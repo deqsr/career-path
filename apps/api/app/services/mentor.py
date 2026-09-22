@@ -1,4 +1,5 @@
 import ipaddress
+import json
 from urllib.parse import urlparse
 
 import httpx
@@ -23,7 +24,8 @@ def validate_ai_endpoint(endpoint: str, settings: Settings) -> str:
                 detail="Приватний endpoint заборонений",
             )
         try:
-            if ipaddress.ip_address(parsed.hostname).is_private:
+            ip = ipaddress.ip_address(parsed.hostname)
+            if ip.is_private or ip.is_loopback:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail="Приватний endpoint заборонений",
@@ -60,9 +62,10 @@ async def ask_mentor(
             {"role": "user", "content": user_message},
         ],
         "temperature": 0.3,
+        "stream": False,
     }
     async with httpx.AsyncClient(
-        timeout=httpx.Timeout(35.0, connect=5.0), follow_redirects=False
+        timeout=httpx.Timeout(45.0, connect=5.0), follow_redirects=False
     ) as client:
         for model in models:
             try:
@@ -72,8 +75,22 @@ async def ask_mentor(
                     json={**body_base, "model": model},
                 )
                 response.raise_for_status()
-                result = response.json()
-                content = result["choices"][0]["message"]["content"]
+                raw_text = response.text.strip()
+                content = ""
+                if raw_text.startswith("data:"):
+                    for line in raw_text.splitlines():
+                        line = line.strip()
+                        if line.startswith("data:") and line != "data: [DONE]":
+                            try:
+                                chunk_data = json.loads(line[5:].strip())
+                                delta = chunk_data.get("choices", [{}])[0].get("delta", {})
+                                content += delta.get("content") or ""
+                            except Exception:
+                                continue
+                else:
+                    result = response.json()
+                    content = result["choices"][0]["message"]["content"]
+
                 if isinstance(content, str) and content.strip():
                     return {"content": content, "model": model}
             except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):

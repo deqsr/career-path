@@ -31,6 +31,8 @@ async def current_user_id(request: Request) -> str:
     authorization = request.headers.get("authorization")
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization.split(" ", 1)[1]
+        if settings.allow_demo_user and settings.environment == "development" and token == "demo-access-token":
+            return "demo-user"
         try:
             payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
             subject = payload.get("sub")
