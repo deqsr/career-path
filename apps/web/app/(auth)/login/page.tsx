@@ -33,6 +33,11 @@ export default function LoginPage() {
     }
   };
 
+  const handleDemoLogin = () => {
+    setAuth("demo-access-token", "demo@careerpath.local");
+    router.push("/dashboard");
+  };
+
   return (
     <>
       <div className="text-center">
@@ -73,7 +78,26 @@ export default function LoginPage() {
         <Button type="submit" className="w-full" isLoading={isLoading}>
           Увійти
         </Button>
+
+        <div className="relative my-4">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-stone-200" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-white px-2 text-stone-400">Або для розробки</span>
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-full text-xs font-medium"
+          onClick={handleDemoLogin}
+        >
+          Швидкий вхід у Demo-режимі
+        </Button>
       </form>
     </>
   );
 }
+

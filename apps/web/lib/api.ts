@@ -59,7 +59,10 @@ export const api = {
   login: (email: string, password: string) => authRequest("/auth/login", { email, password }),
   mentor: (payload: Record<string, unknown>) =>
     request<{ content: string; model: string }>("/mentor/message", { method: "POST", body: JSON.stringify(payload) }),
+  mentorHistory: () =>
+    request<{ messages: { role: string; content: string; model?: string; timestamp: string }[] }>("/mentor/history"),
   reindex: () => request<{ indexed: number; message: string }>("/mentor/index", { method: "POST" }),
+
   runCode: (code: string) => request<{ status: string; stdout: string; stderr: string; exit_code?: number }>("/mentor/run-code", { method: "POST", body: JSON.stringify({ code }) }),
   notes: () => request<{ notes: { id: string; title: string; content_markdown: string; node_id: string | null; updated_at: string }[] }>("/notes"),
   createNote: (title: string, content_markdown: string, node_id?: string) =>

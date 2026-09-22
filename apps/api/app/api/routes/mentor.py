@@ -1,16 +1,35 @@
+from datetime import UTC, datetime
+
 import httpx
 from fastapi import APIRouter, Depends
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import MentorInput, RunCodeInput
 from app.core.config import get_settings
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import current_user_id
+from app.db.models import MentorConversation, UserActivity
 from app.db.session import get_session
 from app.services.mentor import ask_mentor
 from app.services.retrieval import index_chunks, retrieve_context
 
 router = APIRouter(prefix="/mentor", tags=["mentor"])
+
+
+@router.get("/history")
+async def mentor_history(
+    user_id: str = Depends(current_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """Returns previous chat messages with the AI mentor."""
+    conversation = await session.scalar(
+        select(MentorConversation)
+        .where(MentorConversation.user_id == user_id)
+        .order_by(MentorConversation.updated_at.desc())
+        .limit(1)
+    )
+    return {"messages": conversation.messages if conversation else []}
 
 
 @router.post("/message")
@@ -26,7 +45,44 @@ async def mentor_message(
         f"{payload.message} {payload.node_id or ''}",
         settings.embedding_model,
     )
-    return await ask_mentor(payload, context, settings)
+    res = await ask_mentor(payload, context, settings)
+
+    # Persist dialogue into MentorConversation
+    conversation = await session.scalar(
+        select(MentorConversation)
+        .where(MentorConversation.user_id == user_id, MentorConversation.node_id == payload.node_id)
+        .order_by(MentorConversation.updated_at.desc())
+        .limit(1)
+    )
+    if not conversation:
+        conversation = MentorConversation(
+            user_id=user_id,
+            node_id=payload.node_id,
+            messages=[],
+        )
+        session.add(conversation)
+
+    now_iso = datetime.now(UTC).isoformat()
+    current_msgs = list(conversation.messages or [])
+    current_msgs.append({"role": "user", "content": payload.message, "timestamp": now_iso})
+    current_msgs.append({
+        "role": "assistant",
+        "content": res["content"],
+        "model": res.get("model", ""),
+        "timestamp": now_iso,
+    })
+    conversation.messages = current_msgs[-50:]
+
+    activity = UserActivity(
+        user_id=user_id,
+        activity_type="mentor_chat",
+        duration_seconds=60,
+    )
+    session.add(activity)
+    await session.commit()
+
+    return res
+
 
 
 @router.post("/index")
