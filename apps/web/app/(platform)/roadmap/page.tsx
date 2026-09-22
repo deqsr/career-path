@@ -3,93 +3,370 @@
 import * as React from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { RoadmapNode } from "@/lib/types";
+import { RoadmapNode, XPProfile } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { Lock, Unlock, ChevronRight } from "lucide-react";
+import { XPBar } from "@/components/ui/XPBar";
+import {
+  Lock,
+  Unlock,
+  ChevronRight,
+  ChevronDown,
+  CheckCircle2,
+  BookOpen,
+  Code2,
+  Sparkles,
+  Compass,
+  ArrowRight,
+  Check,
+  Brain,
+} from "lucide-react";
 
 export default function RoadmapPage() {
   const [nodes, setNodes] = React.useState<RoadmapNode[]>([]);
+  const [xpProfile, setXpProfile] = React.useState<XPProfile | null>(null);
+  const [expandedNodes, setExpandedNodes] = React.useState<Record<string, boolean>>({});
   const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
-    api.roadmap()
-      .then((data) => setNodes(data.nodes))
+    Promise.all([
+      api.roadmap().catch(() => ({ nodes: [] })),
+      api.xpProfile().catch(() => null),
+    ])
+      .then(([roadmapData, xpData]) => {
+        const loadedNodes = roadmapData.nodes || [];
+        setNodes(loadedNodes);
+        setXpProfile(xpData);
+
+        // Auto-expand the active node by default
+        const activeNode = loadedNodes.find(
+          (n) => n.unlocked && (n.task_count === 0 || n.completed_tasks < n.task_count)
+        );
+        if (activeNode) {
+          setExpandedNodes({ [activeNode.id]: true });
+        }
+      })
       .catch(console.error)
       .finally(() => setIsLoading(false));
   }, []);
 
-  if (isLoading) return <div className="animate-pulse flex space-x-4">Завантаження...</div>;
+  const toggleExpand = (nodeId: string) => {
+    setExpandedNodes((prev) => ({
+      ...prev,
+      [nodeId]: !prev[nodeId],
+    }));
+  };
+
+  if (isLoading) {
+    return (
+      <div className="max-w-4xl mx-auto space-y-6 animate-pulse">
+        <div className="h-28 bg-stone-200/60 rounded-2xl" />
+        <div className="space-y-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-44 bg-stone-100 rounded-2xl" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Calculate overall metrics
+  const totalTasks = nodes.reduce((acc, n) => acc + (n.task_count || 0), 0);
+  const completedTasks = nodes.reduce((acc, n) => acc + (n.completed_tasks || 0), 0);
+  const completedNodesCount = nodes.filter(
+    (n) => n.task_count > 0 && n.completed_tasks === n.task_count
+  ).length;
+  const overallPercent = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+  const totalHours = nodes.reduce((acc, n) => acc + (n.estimated_hours || 0), 0);
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      <div className="mb-8 text-center sm:text-left">
-        <h1 className="text-2xl font-bold text-stone-900">Дорожня карта</h1>
-        <p className="text-stone-600 mt-2">Послідовний план розвитку від початківця до Junior Backend розробника.</p>
+    <div className="space-y-8 max-w-4xl mx-auto pb-12">
+      {/* Header & Vision Statement */}
+      <div className="space-y-2 text-center sm:text-left">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-xs font-semibold text-indigo-700 mb-1">
+          <Compass className="w-3.5 h-3.5" />
+          Кар'єрний трек Junior Python Backend 2026
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
+          Дорожня карта розробника
+        </h1>
+        <p className="text-stone-600 text-sm sm:text-base leading-relaxed max-w-3xl">
+          Послідовний інженерний трек від абсолютного нуля до комерційного офферу. Кожен модуль перевірений вимогами ринку праці.
+        </p>
       </div>
 
-      <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-stone-200 before:to-transparent">
+      {/* Gamification & Global Progress Dashboard */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="md:col-span-7">
+          <XPBar profile={xpProfile} />
+        </div>
+
+        <div className="md:col-span-5 p-5 bg-white border border-stone-200 rounded-2xl shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex justify-between items-center text-xs text-stone-500 mb-1">
+              <span className="font-semibold uppercase tracking-wider text-stone-700">Загальний прогрес</span>
+              <span className="font-bold text-indigo-600 text-sm">{overallPercent}%</span>
+            </div>
+            <div className="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden mb-3">
+              <div
+                className="h-full bg-indigo-600 rounded-full transition-all duration-500"
+                style={{ width: `${overallPercent}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-stone-100 text-center">
+            <div>
+              <div className="text-base font-bold text-stone-900">
+                {completedNodesCount} / {nodes.length}
+              </div>
+              <div className="text-[11px] text-stone-500">модулів</div>
+            </div>
+            <div>
+              <div className="text-base font-bold text-emerald-600">
+                {completedTasks} / {totalTasks}
+              </div>
+              <div className="text-[11px] text-stone-500">практик</div>
+            </div>
+            <div>
+              <div className="text-base font-bold text-stone-700">~{totalHours}</div>
+              <div className="text-[11px] text-stone-500">годин курсу</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Clean Vertical Timeline Layout */}
+      <div className="relative pl-6 sm:pl-8 space-y-6 before:absolute before:left-3 sm:before:left-4 before:top-4 before:bottom-4 before:w-0.5 before:bg-stone-200">
         {nodes.map((node, index) => {
           const isCompleted = node.task_count > 0 && node.completed_tasks === node.task_count;
           const isActive = node.unlocked && !isCompleted;
           const progress = node.task_count > 0 ? (node.completed_tasks / node.task_count) * 100 : 0;
+          const isExpanded = Boolean(expandedNodes[node.id]);
 
           return (
-            <div key={node.id} className="relative flex items-center justify-between md:justify-normal md:even:flex-row-reverse group is-active">
-              <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-white shadow-xs shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10 transition-transform group-hover:scale-105">
+            <div key={node.id} className="relative group">
+              {/* Step indicator node on timeline */}
+              <div
+                className={`absolute -left-6 sm:-left-8 top-6 -translate-x-1/2 w-8 h-8 rounded-full border-4 border-white shadow-xs flex items-center justify-center font-bold text-xs transition-transform group-hover:scale-110 z-10 ${
+                  isCompleted
+                    ? "bg-emerald-500 text-white"
+                    : node.unlocked
+                    ? isActive
+                      ? "bg-indigo-600 text-white ring-4 ring-indigo-100"
+                      : "bg-white text-stone-700 border-2 border-stone-300"
+                    : "bg-stone-100 text-stone-400 border border-stone-200"
+                }`}
+              >
                 {isCompleted ? (
-                  <div className="w-full h-full rounded-full bg-emerald-500 flex items-center justify-center text-white text-xs font-bold shadow-xs">✓</div>
+                  <Check className="w-4 h-4 stroke-[3]" />
                 ) : node.unlocked ? (
-                  <div className={`w-full h-full rounded-full flex items-center justify-center text-xs font-bold shadow-xs ${isActive ? 'bg-indigo-600 text-white ring-2 ring-indigo-300' : 'bg-stone-100 text-stone-700 border border-stone-200'}`}>
-                    {index + 1}
-                  </div>
+                  index + 1
                 ) : (
-                  <div className="w-full h-full rounded-full bg-stone-100 flex items-center justify-center text-stone-400 border border-stone-200">
-                    <Lock className="w-4 h-4" />
-                  </div>
+                  <Lock className="w-3.5 h-3.5" />
                 )}
               </div>
 
-              <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] p-4">
-                <Link href={node.unlocked ? `/modules/${node.id}` : "#"}>
-                  <Card 
-                    className={`transition-all duration-200 rounded-2xl ${
-                      isActive ? 'border-indigo-500 shadow-sm ring-2 ring-indigo-500/15 bg-white' : 
-                      node.unlocked ? 'hover:border-stone-300 hover:shadow-xs bg-white' : 'opacity-65 bg-stone-50/80 border-dashed border-stone-300'
-                    }`}
-                  >
-                    <div className="flex justify-between items-start mb-2">
-                      <h3 className="font-semibold text-lg text-stone-900 group-hover:text-indigo-600 transition-colors">
-                        {node.title}
-                      </h3>
-                      {isCompleted && <Badge variant="success">Завершено</Badge>}
-                      {isActive && <Badge variant="info">Поточний</Badge>}
+              {/* Main Module Card */}
+              <Card
+                className={`transition-all duration-200 rounded-2xl overflow-hidden border ${
+                  isActive
+                    ? "border-indigo-400/80 shadow-md ring-2 ring-indigo-500/10 bg-white"
+                    : node.unlocked
+                    ? "border-stone-200 hover:border-stone-300 hover:shadow-xs bg-white"
+                    : "opacity-75 bg-stone-50/70 border-stone-200"
+                }`}
+              >
+                <div className="p-5 sm:p-6 space-y-4">
+                  {/* Top Bar: Sequence Tag, Market Relevance, Status Badge */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 bg-stone-100 px-2.5 py-1 rounded-md">
+                        Модуль {String(index + 1).padStart(2, "0")}
+                      </span>
+                      {node.market_relevance && (
+                        <span className="text-[11px] font-medium text-indigo-700 bg-indigo-50/80 border border-indigo-100 px-2.5 py-0.5 rounded-md">
+                          🎯 Вимога ринку
+                        </span>
+                      )}
                     </div>
-                    
-                    <p className="text-sm text-stone-600 mb-4 line-clamp-2">{node.summary}</p>
-                    
-                    {node.unlocked && (
-                      <div className="space-y-3">
-                        <ProgressBar progress={progress} label={`Прогрес: ${node.completed_tasks} з ${node.task_count} завдань`} />
-                        <div className="flex justify-between items-center pt-2 text-xs text-stone-500">
-                          <span>~{node.estimated_hours} год</span>
-                          <span className="flex items-center text-indigo-600 font-medium">
-                            До модуля <ChevronRight className="w-3 h-3 ml-1" />
-                          </span>
+
+                    <div className="flex items-center gap-2">
+                      {isCompleted && <Badge variant="success">Завершено ✓</Badge>}
+                      {isActive && <Badge variant="info">Поточний етап</Badge>}
+                      {!node.unlocked && (
+                        <span className="text-xs text-stone-400 flex items-center gap-1 font-medium bg-stone-100 px-2 py-0.5 rounded">
+                          <Lock className="w-3 h-3" /> Заблоковано
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Title & Summary */}
+                  <div>
+                    <h3 className="text-lg sm:text-xl font-bold text-stone-900 group-hover:text-indigo-600 transition-colors">
+                      {node.title}
+                    </h3>
+                    <p className="text-sm text-stone-600 mt-1 leading-relaxed">
+                      {node.summary}
+                    </p>
+                  </div>
+
+                  {/* Progress & Estimates (if unlocked) */}
+                  {node.unlocked ? (
+                    <div className="space-y-2 pt-1">
+                      <ProgressBar
+                        progress={progress}
+                        label={`Виконано завдань: ${node.completed_tasks} з ${node.task_count}`}
+                      />
+                      <div className="flex items-center justify-between text-xs text-stone-500 pt-1">
+                        <span>~{node.estimated_hours} годин інтенсиву</span>
+                        <span className="text-emerald-700 font-medium">
+                          +{node.task_count * 50} XP за всі завдання
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    node.prerequisites &&
+                    node.prerequisites.length > 0 && (
+                      <div className="text-xs text-stone-500 bg-stone-100/70 p-3 rounded-xl border border-stone-200/60">
+                        <span className="font-semibold text-stone-700">Необхідні передумови: </span>
+                        {node.prerequisites.join(", ")}
+                      </div>
+                    )
+                  )}
+
+                  {/* Action Bar & Accordion Trigger */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-stone-100">
+                    {node.unlocked ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => toggleExpand(node.id)}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-stone-900 transition-colors py-1.5 px-2 rounded-lg hover:bg-stone-50"
+                        >
+                          {isExpanded ? (
+                            <>
+                              Згорнути деталі <ChevronDown className="w-4 h-4 rotate-180 transition-transform" />
+                            </>
+                          ) : (
+                            <>
+                              Переглянути уроки та завдання ({node.lessons?.length || 0} уроків, {node.task_count} задач){" "}
+                              <ChevronDown className="w-4 h-4 transition-transform" />
+                            </>
+                          )}
+                        </button>
+
+                        <Link
+                          href={`/modules/${node.id}`}
+                          className={`inline-flex items-center gap-2 text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition-all shadow-2xs ${
+                            isActive
+                              ? "bg-indigo-600 hover:bg-indigo-700 text-white"
+                              : "bg-stone-100 hover:bg-stone-200 text-stone-800"
+                          }`}
+                        >
+                          {isActive ? "Продовжити навчання" : "Перейти до модуля"}
+                          <ArrowRight className="w-4 h-4" />
+                        </Link>
+                      </>
+                    ) : (
+                      <div className="text-xs text-stone-400 italic flex items-center gap-1.5">
+                        <Unlock className="w-3.5 h-3.5" />
+                        Завершіть попередні модулі для відкриття
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Expanded Module Details: Lessons & Tasks Preview */}
+                {node.unlocked && isExpanded && (
+                  <div className="bg-stone-50/70 border-t border-stone-100 p-5 sm:p-6 space-y-4 animate-fadeIn">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Lessons column */}
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
+                          <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
+                          Уроки модуля ({node.lessons?.length || 0})
+                        </h4>
+                        <div className="space-y-1.5">
+                          {node.lessons && node.lessons.length > 0 ? (
+                            node.lessons.map((lesson, lIdx) => (
+                              <Link
+                                key={lesson.id}
+                                href={`/lessons/${lesson.id}`}
+                                className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-stone-200/80 hover:border-indigo-300 hover:shadow-2xs transition-all text-xs group"
+                              >
+                                <div className="flex items-center gap-2 truncate pr-2">
+                                  <span className="w-5 h-5 rounded-full bg-stone-100 text-stone-600 text-[10px] font-bold flex items-center justify-center shrink-0">
+                                    {lIdx + 1}
+                                  </span>
+                                  <span className="font-medium text-stone-800 truncate group-hover:text-indigo-600 transition-colors">
+                                    {lesson.title}
+                                  </span>
+                                </div>
+                                <ChevronRight className="w-3.5 h-3.5 text-stone-400 group-hover:text-indigo-600 shrink-0" />
+                              </Link>
+                            ))
+                          ) : (
+                            <p className="text-xs text-stone-400 italic">Уроки синхронізуються...</p>
+                          )}
                         </div>
                       </div>
-                    )}
-                    
-                    {!node.unlocked && (
-                      <div className="flex items-center text-sm text-stone-500 pt-2 border-t border-stone-100 mt-2">
-                        <Unlock className="w-4 h-4 mr-2" />
-                        Завершіть попередні модулі
+
+                      {/* Tasks column */}
+                      <div className="space-y-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
+                          <Code2 className="w-3.5 h-3.5 text-emerald-600" />
+                          Практичні завдання ({node.tasks?.length || 0})
+                        </h4>
+                        <div className="space-y-1.5">
+                          {node.tasks && node.tasks.length > 0 ? (
+                            node.tasks.slice(0, 5).map((task, tIdx) => {
+                              const isTaskDone = task.status === "completed";
+                              return (
+                                <Link
+                                  key={task.id}
+                                  href={`/tasks/${task.id}`}
+                                  className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-stone-200/80 hover:border-emerald-300 hover:shadow-2xs transition-all text-xs group"
+                                >
+                                  <div className="flex items-center gap-2 truncate pr-2">
+                                    <span
+                                      className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
+                                        isTaskDone
+                                          ? "bg-emerald-100 text-emerald-700"
+                                          : "bg-stone-100 text-stone-600"
+                                      }`}
+                                    >
+                                      {isTaskDone ? "✓" : tIdx + 1}
+                                    </span>
+                                    <span className="font-medium text-stone-800 truncate group-hover:text-emerald-700 transition-colors">
+                                      {task.title}
+                                    </span>
+                                  </div>
+                                  <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded shrink-0">
+                                    +50 XP
+                                  </span>
+                                </Link>
+                              );
+                            })
+                          ) : (
+                            <p className="text-xs text-stone-400 italic">Завдання синхронізуються...</p>
+                          )}
+                          {node.tasks && node.tasks.length > 5 && (
+                            <Link
+                              href={`/modules/${node.id}`}
+                              className="block text-center text-xs font-semibold text-indigo-600 hover:underline pt-1"
+                            >
+                              Ще +{node.tasks.length - 5} практичних завдань у модулі →
+                            </Link>
+                          )}
+                        </div>
                       </div>
-                    )}
-                  </Card>
-                </Link>
-              </div>
+                    </div>
+                  </div>
+                )}
+              </Card>
             </div>
           );
         })}

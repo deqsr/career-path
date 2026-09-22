@@ -54,3 +54,14 @@ def ensure_schema(conn: Connection) -> None:
             conn.execute(
                 text("ALTER TABLE user_activities ADD COLUMN metadata_json JSON DEFAULT '{}'")
             )
+
+        # Ensure users columns
+        user_cols = {
+            row[1]
+            for row in conn.execute(text("PRAGMA table_info(users)")).fetchall()
+        }
+        if "xp" not in user_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN xp INTEGER DEFAULT 0"))
+        if "level" not in user_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN level INTEGER DEFAULT 1"))
+

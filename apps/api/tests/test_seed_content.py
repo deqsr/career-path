@@ -1,13 +1,13 @@
 from app.content.seed import load_yaml_modules
 
 
-def test_seed_has_all_eight_curriculum_modules() -> None:
+def test_seed_has_all_nine_curriculum_modules() -> None:
     modules = load_yaml_modules()
-    assert len(modules) == 8
+    assert len(modules) == 9
 
     # Verify sequential ordering
     sequences = [m["sequence"] for m in modules]
-    assert sequences == [1, 2, 3, 4, 5, 6, 7, 8]
+    assert sequences == [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
     # Verify all expected module IDs exist
     expected_ids = {
@@ -18,10 +18,12 @@ def test_seed_has_all_eight_curriculum_modules() -> None:
         "postgresql",
         "delivery-security",
         "ai-backend",
+        "async-architecture",
         "portfolio-job",
     }
     actual_ids = {m["id"] for m in modules}
     assert actual_ids == expected_ids
+
 
 
 def test_every_module_has_lessons_steps_and_tasks() -> None:
@@ -76,8 +78,9 @@ def test_every_module_has_lessons_steps_and_tasks() -> None:
         interviews = m.get("interview_questions", [])
         total_interviews += len(interviews)
 
-    assert total_lessons >= 16
-    assert total_steps >= 40
-    assert total_tasks >= 24
-    assert total_quizzes >= 24
+    assert total_lessons >= 30
+    assert total_steps >= 60
+    assert total_tasks >= 34
+    assert total_quizzes >= 30
     assert total_interviews >= 20
+

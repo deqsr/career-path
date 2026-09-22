@@ -1,8 +1,10 @@
 import type { 
   DailyPlan, Dashboard, DiagnosticQuestion, QuizResult, RoadmapNode, TaskStatus,
   LessonDetail, TaskDetail, TaskHint, ReviewCard, ReviewStats, ReadinessData, 
-  WeeklyStats, ModuleProgress, InterviewQuestion, NoteDetail, NoteQuizResponse, Lesson
+  WeeklyStats, ModuleProgress, InterviewQuestion, NoteDetail, NoteQuizResponse, Lesson,
+  XPProfile, XPTransaction, ReinforcementTask
 } from "@/lib/types";
+
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const authTokenKey = "career-path-auth-token";
@@ -138,5 +140,25 @@ export const api = {
   deleteNote: (id: string) =>
     request<{ success: boolean }>(`/notes/${id}`, { method: "DELETE" }),
   getModule: (nodeId: string) => request<RoadmapNode>(`/modules/${nodeId}`),
+  
+  // XP & Gamification
+  xpProfile: () => request<XPProfile>("/xp/profile"),
+  xpHistory: () => request<XPTransaction[]>("/xp/history"),
+
+  // Reinforcement tasks
+  reinforcementTasks: () => request<ReinforcementTask[]>("/reinforcement/available"),
+  submitReinforcement: (taskId: string, codeOrAnswer: string) =>
+    request<{
+      status: string;
+      xp_awarded: number;
+      total_xp: number;
+      level: number;
+      did_level_up: boolean;
+      message: string;
+    }>(`/reinforcement/${taskId}/submit`, {
+      method: "POST",
+      body: JSON.stringify({ code_or_answer: codeOrAnswer }),
+    }),
 };
+
 
