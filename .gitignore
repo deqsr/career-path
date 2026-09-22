@@ -1,0 +1,22 @@
+# Secrets and local state
+.env
+.env.*
+!.env.example
+*.db
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+.next/
+coverage/
+*.egg-info/
+*.tsbuildinfo
+
+# Next.js 16 generates local agent instruction aliases while the dev server runs.
+apps/web/AGENTS.md
+apps/web/CLAUDE.md
+
+# Generated model cache and uploaded/untrusted code
+models/
+runtime/
+alembic-preview.sql
