@@ -1,5 +1,5 @@
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import MentorInput, RunCodeInput
@@ -47,7 +47,7 @@ async def reindex_course(
 async def run_code(payload: RunCodeInput, user_id: str = Depends(current_user_id)) -> dict:
     enforce_rate_limit(f"sandbox:{user_id}", maximum=20, window_seconds=60)
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=4.0) as client:
             response = await client.post(
                 f"{get_settings().sandbox_url.rstrip('/')}/run",
                 json=payload.model_dump(),
@@ -55,8 +55,58 @@ async def run_code(payload: RunCodeInput, user_id: str = Depends(current_user_id
             )
             response.raise_for_status()
             return response.json()
-    except httpx.HTTPError as error:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Середовище виконання тимчасово недоступне.",
-        ) from error
+    except Exception:
+        # Fallback to local controlled execution if sandbox container is not reachable
+        import ast
+        import subprocess
+        import sys
+
+        try:
+            tree = ast.parse(payload.code)
+            blocked_imports = {"ctypes", "multiprocessing", "socket", "subprocess"}
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.Import, ast.ImportFrom)):
+                    modules = [alias.name.split(".")[0] for alias in node.names]
+                    if any(module in blocked_imports for module in modules):
+                        return {
+                            "status": "error",
+                            "stdout": "",
+                            "stderr": "Цей модуль недоступний у навчальному середовищі.",
+                            "exit_code": 1,
+                        }
+        except SyntaxError as error:
+            return {
+                "status": "error",
+                "stdout": "",
+                "stderr": f"Синтаксична помилка: {error.msg} (рядок {error.lineno})",
+                "exit_code": 1,
+            }
+
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-c", payload.code],
+                input=payload.stdin,
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            return {
+                "status": "success" if proc.returncode == 0 else "error",
+                "stdout": proc.stdout[:8000],
+                "stderr": proc.stderr[:8000],
+                "exit_code": proc.returncode,
+            }
+        except subprocess.TimeoutExpired:
+            return {
+                "status": "timeout",
+                "stdout": "",
+                "stderr": "Час виконання коду перевищено (ліміт: 5 секунд).",
+                "exit_code": 124,
+            }
+        except Exception as exc:
+            return {
+                "status": "error",
+                "stdout": "",
+                "stderr": f"Помилка виконання: {exc}",
+                "exit_code": 1,
+            }

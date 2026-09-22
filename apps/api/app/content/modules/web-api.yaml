@@ -1,0 +1,247 @@
+id: web-api
+title: "Web та FastAPI"
+summary: "Створення сучасних, швидких та надійних API за допомогою FastAPI та Pydantic."
+sequence: 4
+estimated_hours: 58
+prerequisites: ["python-core", "problem-solving"]
+market_relevance: "FastAPI - стандарт де-факто для нових бекенд-проєктів на Python. Вміння створювати REST API є основною вимогою до Junior розробників."
+
+lessons:
+  - id: lesson-web-1
+    title: "HTTP & REST"
+    outcome: "Розуміння протоколу HTTP, методів (GET, POST), статус-кодів та архітектури REST."
+    sequence: 1
+    steps:
+      - title: "Анатомія HTTP-запиту"
+        content: "Методи, заголовки (Headers), тіло (Body)."
+        code_example: "GET /api/v1/users HTTP/1.1\nHost: api.example.com"
+      - title: "RESTful API Дизайн"
+        content: "Правильне іменування ресурсів (суб'єкти, множина)."
+        code_example: "GET /users/123/orders"
+      - title: "HTTP Status Codes"
+        content: "200, 201, 400, 401, 403, 404, 500."
+        code_example: "return Response(status_code=404)"
+      - title: "JSON формат"
+        content: "Стандарт обміну даними."
+        code_example: '{"user": "Alex", "age": 25}'
+  - id: lesson-web-2
+    title: "FastAPI Basics"
+    outcome: "Створення першого веб-сервера на FastAPI."
+    sequence: 2
+    steps:
+      - title: "Hello World"
+        content: "Створення простого ендпоінту."
+        code_example: "@app.get('/')\ndef read_root(): return {'msg': 'Hello'}"
+      - title: "Path & Query параметри"
+        content: "Як отримувати дані з URL."
+        code_example: "@app.get('/users/{user_id}')\ndef get_user(user_id: int, limit: int = 10): pass"
+      - title: "Автоматична документація"
+        content: "Swagger/OpenAPI генерується автоматично."
+        code_example: "# Зайдіть на /docs"
+      - title: "Dependency Injection"
+        content: "Використання Depends() для спільного коду."
+        code_example: "def get_db(): ...\n@app.get('/')\ndef read(db=Depends(get_db)): pass"
+  - id: lesson-web-3
+    title: "Pydantic & Validation"
+    outcome: "Валідація вхідних даних та серіалізація відповідей за допомогою Pydantic."
+    sequence: 3
+    steps:
+      - title: "Pydantic Models"
+        content: "Оголошення схем даних."
+        code_example: "class User(BaseModel): name: str"
+      - title: "Валідація (Field)"
+        content: "Обмеження для даних."
+        code_example: "age: int = Field(gt=18)"
+      - title: "Nested Models"
+        content: "Вкладені структури."
+        code_example: "class Order(BaseModel): user: User"
+      - title: "Response Models"
+        content: "Фільтрація вихідних даних (приховування паролів)."
+        code_example: "@app.get('/', response_model=UserPublic)"
+  - id: lesson-web-4
+    title: "Auth & Security"
+    outcome: "Захист API за допомогою JWT токенів та управління сесіями."
+    sequence: 4
+    steps:
+      - title: "Автентифікація vs Авторизація"
+        content: "Хто ти такий? vs Що ти можеш робити?"
+        code_example: ""
+      - title: "JWT (JSON Web Tokens)"
+        content: "Stateless автентифікація."
+        code_example: "jwt.encode(payload, secret)"
+      - title: "Хешування паролів"
+        content: "Ніколи не зберігайте паролі в plain text (passlib/bcrypt)."
+        code_example: "pwd_context.hash('secret')"
+      - title: "Захищені ендпоінти"
+        content: "Використання OAuth2PasswordBearer."
+        code_example: "def get_current_user(token: str = Depends(oauth2_scheme)):"
+
+tasks:
+  - id: web-api-contract
+    title: "API Contract Design"
+    brief: "Спроєктуйте REST API (тільки документація/схеми) для сервісу бронювання квитків."
+    task_kind: text
+    estimated_minutes: 45
+    acceptance_criteria:
+      - "Є ресурси для фільмів, сеансів, бронювань"
+    starter_code: "GET /movies/..."
+    hints: []
+  - id: web-fastapi-crud
+    title: "FastAPI CRUD"
+    brief: "Напишіть CRUD API для управління товарами (у пам'яті, використовуючи dict)."
+    task_kind: code
+    estimated_minutes: 60
+    acceptance_criteria:
+      - "Реалізовані всі методи: GET, POST, PUT, DELETE"
+    starter_code: "app = FastAPI()"
+    hints: []
+  - id: web-auth-threat
+    title: "Auth Threat Model"
+    brief: "Знайдіть 3 вразливості у коді автентифікації."
+    task_kind: text
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Знайдено збереження plain-text пароля"
+    starter_code: ""
+    hints: []
+  - id: web-pagination
+    title: "Pagination"
+    brief: "Реалізуйте offset-limit пагінацію для великого списку користувачів."
+    task_kind: code
+    estimated_minutes: 45
+    acceptance_criteria:
+      - "Відповідь містить total_count та дані"
+    starter_code: ""
+    hints: []
+  - id: web-error-handling
+    title: "Error Handling"
+    brief: "Додайте кастомний exception handler для HTTPException в FastAPI."
+    task_kind: code
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Відповідь повинна мати поле 'error_details'"
+    starter_code: ""
+    hints: []
+  - id: web-async-endpoints
+    title: "Async Endpoints"
+    brief: "Зробіть кілька ендпоінтів асинхронними (async def) використовуючи asyncio.sleep."
+    task_kind: code
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Функції мають бути async def"
+    starter_code: ""
+    hints: []
+
+quizzes:
+  - id: q-web-http-methods
+    prompt: "Який HTTP метод є ідемпотентним і використовується для часткового оновлення ресурсу?"
+    options:
+      - "POST"
+      - "PUT"
+      - "PATCH"
+      - "DELETE"
+    correct_index: 2
+    explanation: "PATCH використовується для часткового оновлення. (Примітка: хоча формально PATCH не обов'язково ідемпотентний, PUT (повне оновлення) є таким. Але часткове - PATCH)."
+    difficulty: 2
+  - id: q-web-status
+    prompt: "Який статус-код слід повернути, якщо клієнт надіслав невірні дані (наприклад, age='twenty')?"
+    options:
+      - "200 OK"
+      - "400 Bad Request"
+      - "401 Unauthorized"
+      - "500 Internal Server Error"
+    correct_index: 1
+    explanation: "400 вказує на помилку на стороні клієнта (поганий запит/валідція)."
+    difficulty: 1
+  - id: q-web-fastapi-docs
+    prompt: "Який інструмент генерує документацію в FastAPI за замовчуванням?"
+    options:
+      - "Sphinx"
+      - "MkDocs"
+      - "Swagger UI (через OpenAPI)"
+      - "Postman"
+    correct_index: 2
+    explanation: "FastAPI автоматично створює OpenAPI схему і показує її через Swagger UI."
+    difficulty: 1
+  - id: q-web-depends
+    prompt: "Що робить Depends() у FastAPI?"
+    options:
+      - "Імпортує бібліотеки"
+      - "Реалізує Dependency Injection (виконує функцію перед ендпоінтом)"
+      - "Залежить від бази даних"
+      - "Блокує потік виконання"
+    correct_index: 1
+    explanation: "Depends каже FastAPI викликати функцію і передати її результат в ендпоінт."
+    difficulty: 1
+  - id: q-web-pydantic
+    prompt: "Що робить Pydantic в FastAPI?"
+    options:
+      - "Працює з базою даних"
+      - "Валідує дані та автоматично їх перетворює (parsing/validation)"
+      - "Генерує JWT токени"
+      - "Запускає сервер"
+    correct_index: 1
+    explanation: "Pydantic гарантує, що вхідні та вихідні дані відповідають заданим типам."
+    difficulty: 1
+  - id: q-web-jwt
+    prompt: "Чи можна розшифрувати payload JWT токена без секретного ключа?"
+    options:
+      - "Так, payload кодується (Base64), а не шифрується"
+      - "Ні, потрібен секретний ключ"
+      - "Тільки якщо токен прострочений"
+      - "Залежить від браузера"
+    correct_index: 0
+    explanation: "JWT підписується, щоб уникнути підробки, але сам payload (дані) доступний для читання (Base64Url)."
+    difficulty: 2
+  - id: q-web-passwords
+    prompt: "Як безпечно зберігати паролі користувачів?"
+    options:
+      - "Як звичайний текст"
+      - "Зашифрованими за допомогою симетричного ключа"
+      - "Хешованими за допомогою стійкого алгоритму (bcrypt/Argon2)"
+      - "Зберігати тільки в оперативній пам'яті"
+    correct_index: 2
+    explanation: "Хешування з сіллю (salt) не дозволяє відновити оригінальний пароль у разі витоку БД."
+    difficulty: 1
+  - id: q-web-cors
+    prompt: "Що таке CORS?"
+    options:
+      - "База даних"
+      - "Механізм браузера для обмеження запитів з інших доменів (Cross-Origin)"
+      - "Алгоритм шифрування"
+      - "Менеджер пакетів"
+    correct_index: 1
+    explanation: "CORS (Cross-Origin Resource Sharing) налаштовується на бекенді, щоб дозволити фронтенду звертатись до API."
+    difficulty: 1
+
+interview_questions:
+  - id: iq-web-rest
+    category: web
+    question: "Які основні принципи REST API?"
+    model_answer: "Statelessness, використання HTTP методів (GET, POST, PUT, DELETE), ресурсо-орієнтовані URL, JSON формат."
+    difficulty: 1
+  - id: iq-web-fastapi-vs-django
+    category: web
+    question: "Чому FastAPI такий популярний і чим відрізняється від Django/Flask?"
+    model_answer: "Він асинхронний з коробки, використовує Pydantic для валідації, автоматично генерує Swagger, і дуже швидкий."
+    difficulty: 2
+  - id: iq-web-jwt-auth
+    category: web
+    question: "Опишіть процес авторизації за допомогою JWT."
+    model_answer: "Клієнт відправляє логін/пароль. Сервер перевіряє, генерує JWT з підписом. Клієнт шле JWT у заголовку Authorization (Bearer) для наступних запитів."
+    difficulty: 2
+  - id: iq-web-pydantic-validation
+    category: web
+    question: "Як працює Pydantic під капотом і чим він кращий за звичайні класи даних (dataclasses)?"
+    model_answer: "Pydantic (v2) написаний на Rust, робить жорстку валідацію типів під час виконання (runtime) та кастинг (напр. '123' -> 123)."
+    difficulty: 3
+  - id: iq-web-middleware
+    category: web
+    question: "Що таке Middleware в контексті веб-фреймворків?"
+    model_answer: "Код, який виконується до та/або після обробки запиту (напр. для логування, CORS, автентифікації)."
+    difficulty: 2
+  - id: iq-web-async
+    category: web
+    question: "В чому різниця між def та async def для ендпоінтів у FastAPI?"
+    model_answer: "async def використовується для I/O bound задач з await. Якщо ви не використовуєте await, краще використовувати звичайний def (FastAPI запустить його в окремому потоці)."
+    difficulty: 3

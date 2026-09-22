@@ -1,0 +1,182 @@
+id: problem-solving
+title: "Задачі й алгоритмічне мислення"
+summary: "Структури даних та базові алгоритми, які необхідні для ефективної обробки даних у бекенді."
+sequence: 3
+estimated_hours: 36
+prerequisites: ["python-core"]
+market_relevance: "Розуміння О-велике та вміння працювати з хеш-таблицями допомагає уникнути вузьких місць продуктивності у реальних проєктах."
+
+lessons:
+  - id: lesson-algo-1
+    title: "Big-O & Complexity"
+    outcome: "Навчитесь оцінювати складність вашого коду та уникати вкладених циклів там, де це можливо."
+    sequence: 1
+    steps:
+      - title: "Що таке O(n) та O(1)?"
+        content: "Основи оцінки часу виконання та використання пам'яті."
+        code_example: "# O(1)\nuser = cache['user_id']\n# O(n)\nuser = next(u for u in users if u.id == user_id)"
+      - title: "Складність операцій Python"
+        content: "Скільки коштує list.append() vs list.insert(0)."
+        code_example: "lst.append(1) # O(1)\nlst.insert(0, 1) # O(n)"
+      - title: "Оптимізація пам'яті"
+        content: "Різниця між часовою та просторовою складністю."
+        code_example: "def gen(): yield 1"
+  - id: lesson-algo-2
+    title: "Hash Tables & Arrays"
+    outcome: "Опануєте найчастіше використовувану структуру даних у Python."
+    sequence: 2
+    steps:
+      - title: "Як працюють словники (dict) під капотом"
+        content: "Хешування та вирішення колізій."
+        code_example: "hash('my_string')"
+      - title: "Часова складність dict"
+        content: "Чому пошук у словнику - це майже завжди O(1)."
+        code_example: "user_id in user_dict # O(1)"
+      - title: "Множини (set) для перетинів"
+        content: "Як швидко знайти спільні елементи."
+        code_example: "set(a) & set(b)"
+  - id: lesson-algo-3
+    title: "Stacks, Queues, Recursion"
+    outcome: "Зрозумієте як обробляти дерева даних (наприклад, коментарі користувачів)."
+    sequence: 3
+    steps:
+      - title: "Стеки (LIFO)"
+        content: "Використання списку як стеку."
+        code_example: "stack.append(1); stack.pop()"
+      - title: "Черги (FIFO)"
+        content: "collections.deque для швидкої черги."
+        code_example: "from collections import deque\nq = deque(); q.append(1); q.popleft()"
+      - title: "Рекурсія та її небезпеки"
+        content: "RecursionError та оптимізація."
+        code_example: "def factorial(n): return n * factorial(n-1)"
+
+tasks:
+  - id: algo-complexity
+    title: "Complexity Comparison"
+    brief: "Напишіть дві версії функції пошуку дублікатів: O(n^2) та O(n)."
+    task_kind: code
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Обидві функції працюють коректно"
+    starter_code: "def find_duplicates(items: list) -> list: pass"
+    hints: []
+  - id: algo-two-sum
+    title: "Two Sum"
+    brief: "Знайти два числа, які в сумі дають target, за O(n)."
+    task_kind: code
+    estimated_minutes: 40
+    acceptance_criteria:
+      - "Складність O(n)"
+    starter_code: "def two_sum(nums: list[int], target: int) -> list[int]: pass"
+    hints: []
+  - id: algo-balanced
+    title: "Balanced Brackets"
+    brief: "Перевірка правильності дужок у рядку (використовуйте стек)."
+    task_kind: code
+    estimated_minutes: 40
+    acceptance_criteria:
+      - "Використано стек (LIFO)"
+    starter_code: "def is_balanced(s: str) -> bool: pass"
+    hints: []
+  - id: algo-binary-search
+    title: "Binary Search"
+    brief: "Реалізувати бінарний пошук у відсортованому масиві."
+    task_kind: code
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Складність O(log n)"
+    starter_code: "def binary_search(arr: list[int], target: int) -> int: pass"
+    hints: []
+  - id: algo-merge-intervals
+    title: "Merge Intervals"
+    brief: "Об'єднати пересічні інтервали."
+    task_kind: code
+    estimated_minutes: 45
+    acceptance_criteria:
+      - "Коректне сортування перед об'єднанням"
+    starter_code: "def merge_intervals(intervals: list[list[int]]) -> list[list[int]]: pass"
+    hints: []
+
+quizzes:
+  - id: q-algo-list-pop
+    prompt: "Яка складність видалення першого елемента зі списку (list.pop(0))?"
+    options:
+      - "O(1)"
+      - "O(n)"
+      - "O(log n)"
+      - "O(n^2)"
+    correct_index: 1
+    explanation: "Всі наступні елементи повинні зміститися на одну позицію ліворуч."
+    difficulty: 1
+  - id: q-algo-dict-search
+    prompt: "Яка середня складність пошуку ключа в словнику?"
+    options:
+      - "O(1)"
+      - "O(n)"
+      - "O(log n)"
+      - "O(n log n)"
+    correct_index: 0
+    explanation: "Словники використовують хеш-таблиці, де доступ здійснюється майже миттєво."
+    difficulty: 1
+  - id: q-algo-deque
+    prompt: "Чому для черги краще використовувати deque, а не list?"
+    options:
+      - "Deque займає менше пам'яті"
+      - "Deque має складність O(1) для додавання/видалення з обох кінців"
+      - "List не підтримує методи черги"
+      - "Deque автоматично сортується"
+    correct_index: 1
+    explanation: "List.pop(0) має O(n), а deque.popleft() - O(1)."
+    difficulty: 1
+  - id: q-algo-set
+    prompt: "Яка структура даних лежить в основі set у Python?"
+    options:
+      - "Зв'язаний список"
+      - "Бінарне дерево"
+      - "Хеш-таблиця"
+      - "Масив"
+    correct_index: 2
+    explanation: "Set працює так само, як dict, але зберігає лише ключі (без значень)."
+    difficulty: 1
+  - id: q-algo-binary
+    prompt: "Що потрібно зробити з масивом перед застосуванням бінарного пошуку?"
+    options:
+      - "Видалити дублікати"
+      - "Перетворити на словник"
+      - "Відсортувати"
+      - "Знайти медіану"
+    correct_index: 2
+    explanation: "Бінарний пошук працює тільки на відсортованих даних."
+    difficulty: 1
+  - id: q-algo-recursion
+    prompt: "Який базовий випадок (base case) потрібен рекурсивній функції?"
+    options:
+      - "Щоб не було помилок синтаксису"
+      - "Щоб функція не викликала сама себе нескінченно"
+      - "Для оптимізації пам'яті"
+      - "Щоб повертати нуль"
+    correct_index: 1
+    explanation: "Без базового випадку рекурсія завершиться з помилкою RecursionError (переповнення стеку)."
+    difficulty: 1
+
+interview_questions:
+  - id: iq-algo-complexity
+    category: algos
+    question: "Поясніть різницю між часовою O(1) та O(n) складністю."
+    model_answer: "O(1) - час виконання не залежить від розміру вхідних даних. O(n) - час зростає лінійно з розміром даних."
+    difficulty: 1
+  - id: iq-algo-dict
+    category: algos
+    question: "Як працює словник (dict) в Python під капотом?"
+    model_answer: "Це масив, де індекс обчислюється через hash-функцію від ключа. При колізіях Python використовує open addressing."
+    difficulty: 2
+  - id: iq-algo-stack-queue
+    category: algos
+    question: "В чому різниця між Стеком та Чергою?"
+    model_answer: "Стек (LIFO) - останній зайшов, перший вийшов. Черга (FIFO) - перший зайшов, перший вийшов."
+    difficulty: 1
+  - id: iq-algo-sort
+    category: algos
+    question: "Який алгоритм сортування використовується в Python за замовчуванням (Timsort)?"
+    model_answer: "Timsort - гібридний алгоритм (Merge Sort + Insertion Sort). Оптимізований для реальних даних, має O(n log n)."
+    difficulty: 3

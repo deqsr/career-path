@@ -1,0 +1,182 @@
+id: delivery-security
+title: "Delivery, безпека, спостережуваність"
+summary: "Доставка коду до продакшену за допомогою Docker, CI/CD, логування та основи кібербезпеки API."
+sequence: 6
+estimated_hours: 42
+prerequisites: ["python-core", "web-api", "postgresql"]
+market_relevance: "Контейнеризація (Docker) та навички CI/CD виділяють Junior кандидата та роблять його автономним розробником."
+
+lessons:
+  - id: lesson-ds-1
+    title: "Docker & Compose"
+    outcome: "Запуск застосунку та бази даних в ізольованому середовищі контейнерів."
+    sequence: 1
+    steps:
+      - title: "Що таке Docker?"
+        content: "Контейнери vs Віртуальні машини."
+        code_example: "docker run -p 80:80 nginx"
+      - title: "Dockerfile для Python"
+        content: "Оптимізований образ для бекенду."
+        code_example: "FROM python:3.12-slim\nWORKDIR /app\nCOPY . ."
+      - title: "Docker Compose"
+        content: "Оркестрація API та PostgreSQL локально."
+        code_example: "services:\n  api:\n    build: .\n  db:\n    image: postgres"
+  - id: lesson-ds-2
+    title: "CI/CD & Testing"
+    outcome: "Автоматизація деплою та інтеграційних тестів."
+    sequence: 2
+    steps:
+      - title: "Інтеграційні тести (Testcontainers)"
+        content: "Тестування з реальною БД у CI."
+        code_example: "# Запуск тестів в GitHub Actions з сервісом postgres"
+      - title: "CI Pipeline (GitHub Actions)"
+        content: "Лінтери -> Юніт тести -> Збірка."
+        code_example: "on: push\njobs: test:"
+      - title: "Логування та Метрики"
+        content: "Сприйняття роботи системи (Observability)."
+        code_example: "import logging\nlogger.info('Order processed')"
+  - id: lesson-ds-3
+    title: "Security Fundamentals"
+    outcome: "Захист API від поширених вразливостей (OWASP Top 10)."
+    sequence: 3
+    steps:
+      - title: "SQL Injection"
+        content: "Чому ORM рятують (Bind параметри)."
+        code_example: "# НІКОЛИ: f'SELECT * FROM users WHERE name={name}'"
+      - title: "XSS & CSRF"
+        content: "Міжсайтовий скриптинг та підробка запитів."
+        code_example: "# Використання SameSite кукі"
+      - title: "Rate Limiting"
+        content: "Захист від DDoS та брутфорсу."
+        code_example: "# slowapi / Redis rate limiting"
+
+tasks:
+  - id: ds-containerization
+    title: "Containerization"
+    brief: "Напишіть Dockerfile для FastAPI додатку (використовуючи multi-stage build)."
+    task_kind: code
+    estimated_minutes: 40
+    acceptance_criteria:
+      - "Образ важить менше 300MB"
+    starter_code: "FROM python:3.12"
+    hints: []
+  - id: ds-integration-tests
+    title: "Integration Tests"
+    brief: "Напишіть тест з використанням pytest та тестової бази даних в Docker."
+    task_kind: code
+    estimated_minutes: 50
+    acceptance_criteria:
+      - "Тест створює запис у БД і читає його"
+    starter_code: ""
+    hints: []
+  - id: ds-security-review
+    title: "Security Review"
+    brief: "Знайдіть SQL ін'єкцію у запропонованому коді."
+    task_kind: text
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Вразливість знайдена та запропоновано fix"
+    starter_code: ""
+    hints: []
+  - id: ds-ci-pipeline
+    title: "CI Pipeline"
+    brief: "Створіть .github/workflows/main.yml для тестування і білду Docker образу."
+    task_kind: code
+    estimated_minutes: 45
+    acceptance_criteria:
+      - "Використовується docker/build-push-action"
+    starter_code: ""
+    hints: []
+  - id: ds-deployment-checklist
+    title: "Deployment Checklist"
+    brief: "Складіть чекліст підготовки Python бекенду до продакшену."
+    task_kind: text
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Згадано: секрети, DEBUG=False, логування"
+    starter_code: ""
+    hints: []
+
+quizzes:
+  - id: q-ds-docker
+    prompt: "Чому в Dockerfile часто розділяють копіювання requirements (чи uv.lock) та копіювання коду?"
+    options:
+      - "Так вимагає синтаксис"
+      - "Для кешування: залежності змінюються рідше, ніж код"
+      - "Для безпеки"
+      - "Це зменшує розмір образу"
+    correct_index: 1
+    explanation: "Docker використовує кеш шарів. Якщо requirements не змінились, інсталяція пакетів пропускається."
+    difficulty: 2
+  - id: q-ds-sqli
+    prompt: "Як ORM (наприклад, SQLAlchemy) захищають від SQL-ін'єкцій?"
+    options:
+      - "Вони видаляють лапки з тексту"
+      - "Вони використовують параметризовані запити (prepared statements/bind parameters)"
+      - "Вони перевіряють типи даних"
+      - "Вони шифрують дані"
+    correct_index: 1
+    explanation: "Параметри відправляються базі даних окремо від SQL-коду, що робить ін'єкцію неможливою."
+    difficulty: 1
+  - id: q-ds-logging
+    prompt: "Чому не варто використовувати print() у продакшені?"
+    options:
+      - "Він повільний"
+      - "Він не дозволяє рівні логування (INFO, ERROR) та форматування дат/контексту"
+      - "Він заборонений у Docker"
+      - "Він викликає винятки"
+    correct_index: 1
+    explanation: "Модуль logging дозволяє гнучко керувати, куди і в якому форматі йдуть логи."
+    difficulty: 1
+  - id: q-ds-secrets
+    prompt: "Де слід зберігати секрети (паролі до БД, API ключі) у продакшені?"
+    options:
+      - "У коді (hardcoded)"
+      - "У репозиторії GitHub (private repo)"
+      - "У змінних середовища (Environment variables) або Secret Managers"
+      - "У базі даних"
+    correct_index: 2
+    explanation: "12-factor app: конфігурація повинна бути у змінних середовища."
+    difficulty: 1
+  - id: q-ds-compose
+    prompt: "Яка команда піднімає всі сервіси, описані в docker-compose.yml, у фоні?"
+    options:
+      - "docker-compose run"
+      - "docker-compose start"
+      - "docker-compose up -d"
+      - "docker-compose build"
+    correct_index: 2
+    explanation: "-d (detached) запускає контейнери у фоновому режимі."
+    difficulty: 1
+  - id: q-ds-rate-limit
+    prompt: "Яка технологія найчастіше використовується для реалізації Rate Limiting розподіленого API?"
+    options:
+      - "PostgreSQL"
+      - "Redis"
+      - "Локальні змінні Python (dict)"
+      - "RabbitMQ"
+    correct_index: 1
+    explanation: "Redis працює в пам'яті (дуже швидко) і дозволяє синхронізувати ліміти між кількома екземплярами API."
+    difficulty: 2
+
+interview_questions:
+  - id: iq-ds-docker
+    category: devops
+    question: "Що таке Docker і в чому його перевага над віртуальними машинами?"
+    model_answer: "Docker ізолює застосунки на рівні ОС. Вони легші за ВМ (не мають власного ядра), швидко стартують і гарантують 'працює у мене - працює скрізь'."
+    difficulty: 1
+  - id: iq-ds-owasp
+    category: security
+    question: "Назвіть кілька вразливостей з OWASP Top 10 та як ви від них захищаєтесь."
+    model_answer: "SQL Injection (використовую ORM), Broken Authentication (JWT, хешування паролів, Rate Limiting), XSS (санітизація/екранування на фронтенді)."
+    difficulty: 2
+  - id: iq-ds-cicd
+    category: devops
+    question: "Опишіть ваш ідеальний CI/CD пайплайн."
+    model_answer: "Push -> Lint (Ruff) -> Unit Tests -> Build Docker image -> Integration Tests -> Merge -> Deploy to Staging/Prod."
+    difficulty: 2
+  - id: iq-ds-env
+    category: devops
+    question: "Що таке 12-Factor App і які його принципи ви знаєте?"
+    model_answer: "Методологія створення SaaS. Основне: єдина кодова база, конфігурація в ENV змінних, логування як потік подій (stdout), stateless процеси."
+    difficulty: 3

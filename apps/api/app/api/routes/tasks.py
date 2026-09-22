@@ -1,0 +1,193 @@
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, HTTPException
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import DBSession, UserId
+from app.api.schemas import ProgressInput
+from app.db.models import (
+    LearningTask,
+    ReviewCard,
+    TaskHint,
+    UserActivity,
+    UserHintUsage,
+    UserTaskProgress,
+)
+from app.services.sm2 import schedule_review
+
+router = APIRouter(tags=["tasks"])
+
+
+@router.get("/tasks/{task_id}")
+async def get_task(
+    task_id: str,
+    user_id: str = UserId,
+    session: AsyncSession = DBSession,
+) -> dict:
+    """Returns task detail including user's progress and revealed hints."""
+    task = await session.get(LearningTask, task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Завдання не знайдено")
+
+    progress = await session.scalar(
+        select(UserTaskProgress).where(
+            UserTaskProgress.user_id == user_id,
+            UserTaskProgress.task_id == task_id,
+        )
+    )
+
+    all_hints = list(
+        (
+            await session.scalars(
+                select(TaskHint).where(TaskHint.task_id == task_id).order_by(TaskHint.hint_level)
+            )
+        ).all()
+    )
+
+    used_hints = list(
+        (
+            await session.scalars(
+                select(UserHintUsage).where(
+                    UserHintUsage.user_id == user_id,
+                    UserHintUsage.hint_id.in_([h.id for h in all_hints]),
+                )
+            )
+        ).all()
+    )
+    used_hint_ids = {u.hint_id for u in used_hints}
+
+    revealed_hints = [
+        {"hint_level": h.hint_level, "content": h.content}
+        for h in all_hints
+        if h.id in used_hint_ids
+    ]
+
+    return {
+        "id": task.id,
+        "node_id": task.node_id,
+        "title": task.title,
+        "brief": task.brief,
+        "task_kind": task.task_kind,
+        "estimated_minutes": task.estimated_minutes,
+        "acceptance_criteria": task.acceptance_criteria
+        if isinstance(task.acceptance_criteria, list)
+        else [],
+        "starter_code": task.starter_code or "",
+        "status": progress.status if progress else "not_started",
+        "self_rating": progress.self_rating if progress else None,
+        "hints_used": len(revealed_hints),
+        "total_hints": len(all_hints),
+        "revealed_hints": revealed_hints,
+    }
+
+
+@router.post("/tasks/{task_id}/progress")
+async def set_task_progress(
+    task_id: str,
+    payload: ProgressInput,
+    user_id: str = UserId,
+    session: AsyncSession = DBSession,
+) -> dict:
+    """Updates status for a task and adds it to SM-2 spaced repetition queue on completion."""
+    task = await session.get(LearningTask, task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Завдання не знайдено")
+
+    progress = await session.scalar(
+        select(UserTaskProgress).where(
+            UserTaskProgress.user_id == user_id,
+            UserTaskProgress.task_id == task_id,
+        )
+    )
+    if progress is None:
+        progress = UserTaskProgress(user_id=user_id, task_id=task_id)
+        session.add(progress)
+
+    progress.status = payload.status
+    progress.self_rating = payload.self_rating
+    progress.completed_at = datetime.now(UTC) if payload.status == "completed" else None
+
+    # Track activity
+    activity = UserActivity(
+        user_id=user_id,
+        activity_type="task_attempt" if payload.status != "completed" else "task_completion",
+        reference_id=task_id,
+        duration_seconds=task.estimated_minutes * 60 if payload.status == "completed" else 300,
+    )
+    session.add(activity)
+
+    if payload.status == "completed":
+        card = await session.scalar(
+            select(ReviewCard).where(
+                ReviewCard.user_id == user_id,
+                ReviewCard.source_id == task_id,
+            )
+        )
+        if card is None:
+            card = ReviewCard(user_id=user_id, source_id=task_id)
+            session.add(card)
+
+        schedule = schedule_review(
+            payload.self_rating if payload.self_rating is not None else 4,
+            card.ease_factor,
+            card.interval_days,
+            card.repetitions,
+        )
+        card.ease_factor = schedule.ease_factor
+        card.interval_days = schedule.interval_days
+        card.repetitions = schedule.repetitions
+        card.due_at = schedule.due_at
+
+    await session.commit()
+    return {"task_id": task_id, "status": progress.status}
+
+
+@router.post("/tasks/{task_id}/hint")
+async def get_task_hint(
+    task_id: str,
+    user_id: str = UserId,
+    session: AsyncSession = DBSession,
+) -> dict:
+    """Reveals the next level hint for the task in a progressive manner."""
+    task = await session.get(LearningTask, task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Завдання не знайдено")
+
+    hints = list(
+        (
+            await session.scalars(
+                select(TaskHint).where(TaskHint.task_id == task_id).order_by(TaskHint.hint_level)
+            )
+        ).all()
+    )
+    if not hints:
+        raise HTTPException(status_code=404, detail="Підказки для цього завдання не знайдено")
+
+    used_hints = list(
+        (
+            await session.scalars(
+                select(UserHintUsage).where(
+                    UserHintUsage.user_id == user_id,
+                    UserHintUsage.hint_id.in_([h.id for h in hints]),
+                )
+            )
+        ).all()
+    )
+    used_ids = {u.hint_id for u in used_hints}
+
+    next_hint = next((h for h in hints if h.id not in used_ids), None)
+    if not next_hint:
+        return {"message": "Усі підказки вже відкрито", "has_more": False}
+
+    usage = UserHintUsage(user_id=user_id, hint_id=next_hint.id)
+    session.add(usage)
+    await session.commit()
+
+    return {
+        "hint_level": next_hint.hint_level,
+        "content": next_hint.content,
+        "hints_used": len(used_ids) + 1,
+        "total_hints": len(hints),
+        "has_more": len(used_ids) + 1 < len(hints),
+    }

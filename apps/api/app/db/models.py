@@ -138,3 +138,67 @@ class KnowledgeChunk(Base):
     content: Mapped[str] = mapped_column(Text)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(384), nullable=True)
     metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class LessonStep(Base):
+    __tablename__ = "lesson_steps"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    lesson_id: Mapped[str] = mapped_column(ForeignKey("lessons.id"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    content_markdown: Mapped[str] = mapped_column(Text)
+    code_example: Mapped[str | None] = mapped_column(Text, nullable=True)
+    step_order: Mapped[int] = mapped_column(Integer)
+
+
+class TaskHint(Base):
+    __tablename__ = "task_hints"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    task_id: Mapped[str] = mapped_column(ForeignKey("learning_tasks.id"), index=True)
+    hint_level: Mapped[int] = mapped_column(Integer)  # 1=direction, 2=specific, 3=near-solution
+    content: Mapped[str] = mapped_column(Text)
+
+
+class UserHintUsage(Base):
+    __tablename__ = "user_hint_usage"
+    __table_args__ = (UniqueConstraint("user_id", "hint_id", name="uq_user_hint"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    hint_id: Mapped[str] = mapped_column(ForeignKey("task_hints.id"), index=True)
+    revealed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class InterviewQuestion(Base):
+    __tablename__ = "interview_questions"
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    category: Mapped[str] = mapped_column(String(64))  # python, sql, api, system-design, behavioral
+    question: Mapped[str] = mapped_column(Text)
+    model_answer: Mapped[str] = mapped_column(Text)
+    difficulty: Mapped[int] = mapped_column(Integer, default=1)  # 1=junior, 2=mid consideration
+    node_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class UserActivity(Base):
+    __tablename__ = "user_activities"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    activity_type: Mapped[str] = mapped_column(
+        String(32)
+    )  # lesson_view, task_attempt, quiz_attempt, review_session, mentor_chat
+    reference_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class MentorConversation(Base):
+    __tablename__ = "mentor_conversations"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    node_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    task_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    messages: Mapped[list[dict]] = mapped_column(JSON, default=list)  # [{role, content, timestamp}]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
