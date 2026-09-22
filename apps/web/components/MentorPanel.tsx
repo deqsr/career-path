@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
 
 type Settings = { apiBaseUrl: string; model: string; apiKey: string; fallbacks: string };
+type PersistedSettings = Omit<Settings, "apiKey">;
 
 const initialSettings: Settings = {
   apiBaseUrl: "http://host.docker.internal:20128/v1",
@@ -14,11 +15,7 @@ const initialSettings: Settings = {
 };
 
 export function MentorPanel() {
-  const [settings, setSettings] = useState<Settings>(() => {
-    if (typeof window === "undefined") return initialSettings;
-    const stored = window.localStorage.getItem("career-path-mentor-settings");
-    try { return stored ? { ...initialSettings, ...JSON.parse(stored) as Partial<Settings> } : initialSettings; } catch { return initialSettings; }
-  });
+  const [settings, setSettings] = useState<Settings>(initialSettings);
   const [message, setMessage] = useState("Поясни, як перевірити складність мого алгоритму, але не давай готове рішення.");
   const [code, setCode] = useState("def first_unique(text: str) -> str | None:\n    return None\n");
   const [answer, setAnswer] = useState("");
@@ -26,10 +23,34 @@ export function MentorPanel() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    const restoreTimer = window.setTimeout(() => {
+      const stored = window.localStorage.getItem("career-path-mentor-settings");
+      try {
+        const restored = stored ? JSON.parse(stored) as Partial<PersistedSettings> : {};
+        setSettings((current) => ({
+          ...current,
+          apiBaseUrl: restored.apiBaseUrl ?? current.apiBaseUrl,
+          model: restored.model ?? current.model,
+          fallbacks: restored.fallbacks ?? current.fallbacks,
+        }));
+        window.localStorage.setItem("career-path-mentor-settings", JSON.stringify({
+          apiBaseUrl: restored.apiBaseUrl ?? initialSettings.apiBaseUrl,
+          model: restored.model ?? initialSettings.model,
+          fallbacks: restored.fallbacks ?? initialSettings.fallbacks,
+        } satisfies PersistedSettings));
+      } catch {
+        window.localStorage.removeItem("career-path-mentor-settings");
+      }
+    }, 0);
+    return () => window.clearTimeout(restoreTimer);
+  }, []);
+
   function updateSetting(key: keyof Settings, value: string) {
     const next = { ...settings, [key]: value };
     setSettings(next);
-    window.localStorage.setItem("career-path-mentor-settings", JSON.stringify(next));
+    const { apiKey: _apiKey, ...persisted } = next;
+    window.localStorage.setItem("career-path-mentor-settings", JSON.stringify(persisted));
   }
 
   async function ask() {
@@ -75,7 +96,7 @@ export function MentorPanel() {
       <div className="panel">
         <p className="eyebrow">AI-наставник</p>
         <h2>Підказка, а не автопілот</h2>
-        <p>Ключ залишається лише у вашому браузері. Наставник спочатку дає наступний крок, а не повний розв&apos;язок.</p>
+        <p>Ключ живе лише в пам&apos;яті поточної вкладки. Наставник спочатку дає наступний крок, а не повний розв&apos;язок.</p>
         <div className="settings-grid">
           <label className="full">OpenAI-compatible base URL
             <input value={settings.apiBaseUrl} onChange={(event) => updateSetting("apiBaseUrl", event.target.value)} />
@@ -87,7 +108,7 @@ export function MentorPanel() {
             <input placeholder="deepseek-chat, ..." value={settings.fallbacks} onChange={(event) => updateSetting("fallbacks", event.target.value)} />
           </label>
           <label className="full">API key
-            <input autoComplete="off" placeholder="Зберігається лише локально" type="password" value={settings.apiKey} onChange={(event) => updateSetting("apiKey", event.target.value)} />
+            <input autoComplete="off" placeholder="Не зберігається після перезавантаження" type="password" value={settings.apiKey} onChange={(event) => updateSetting("apiKey", event.target.value)} />
           </label>
         </div>
         <p className="hint">У Docker використовуйте `host.docker.internal`, у запуску без Docker — `localhost`.</p>
