@@ -3,18 +3,21 @@
 import * as React from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { Dashboard, DailyPlan, ReadinessData, WeeklyStats } from "@/lib/types";
+import { Dashboard, DailyPlan, ReadinessData, WeeklyStats, XPProfile } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { XPBar } from "@/components/ui/XPBar";
 import { Button } from "@/components/ui/Button";
 import { ArrowRight, CheckCircle2, RotateCcw, BrainCircuit, Activity, Calendar, Sparkles } from "lucide-react";
+
 
 export default function DashboardPage() {
   const [dashboard, setDashboard] = React.useState<Dashboard | null>(null);
   const [dailyPlan, setDailyPlan] = React.useState<DailyPlan | null>(null);
   const [readiness, setReadiness] = React.useState<ReadinessData | null>(null);
   const [weekly, setWeekly] = React.useState<WeeklyStats | null>(null);
+  const [xpProfile, setXpProfile] = React.useState<XPProfile | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
@@ -23,14 +26,17 @@ export default function DashboardPage() {
       api.dailyPlan().catch(() => null),
       api.getReadiness().catch(() => null),
       api.getWeeklyStats().catch(() => null),
-    ]).then(([d, dp, r, w]) => {
+      api.xpProfile().catch(() => null),
+    ]).then(([d, dp, r, w, xp]) => {
       if (d) setDashboard(d);
       if (dp) setDailyPlan(dp);
       if (r) setReadiness(r);
       if (w) setWeekly(w);
+      if (xp) setXpProfile(xp);
       setIsLoading(false);
     });
   }, []);
+
 
   if (isLoading) {
     return (
@@ -49,8 +55,12 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
+      {/* Gamification Level Banner */}
+      {xpProfile && <XPBar profile={xpProfile} />}
+
       {/* Top Hero Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
         {/* Readiness Score */}
         <Card className="flex flex-col items-center justify-center text-center p-8 bg-gradient-to-b from-white to-stone-50/50">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500 mb-6">Готовність до офферу</h3>

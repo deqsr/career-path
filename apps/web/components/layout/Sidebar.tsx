@@ -3,20 +3,24 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Compass, Map as MapIcon, RotateCcw, StickyNote, Bot, Briefcase, Settings, LogOut, X } from "lucide-react";
+import { LayoutDashboard, Compass, Map as MapIcon, RotateCcw, StickyNote, Bot, Briefcase, Settings, LogOut, X, Sparkles, Zap } from "lucide-react";
 import { useAuthStore } from "@/lib/store";
 import { cn } from "@/components/ui/Button";
+import { api } from "@/lib/api";
+import { XPProfile } from "@/lib/types";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Дашборд", icon: LayoutDashboard },
   { href: "/current", label: "Поточний модуль", icon: Compass },
   { href: "/roadmap", label: "Дорожня карта", icon: MapIcon },
   { href: "/reviews", label: "Повторення", icon: RotateCcw },
+  { href: "/reinforcement", label: "Закріплення", icon: Sparkles },
   { href: "/notes", label: "Нотатки", icon: StickyNote },
   { href: "/mentor", label: "Наставник", icon: Bot },
   { href: "/interviews", label: "Співбесіди", icon: Briefcase },
   { href: "/settings", label: "Налаштування", icon: Settings },
 ];
+
 
 export interface SidebarProps {
   isOpen: boolean;
@@ -27,11 +31,17 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { email, clearAuth } = useAuthStore();
+  const [xp, setXp] = React.useState<XPProfile | null>(null);
+
+  React.useEffect(() => {
+    api.xpProfile().then(setXp).catch(() => null);
+  }, [pathname]);
 
   const handleLogout = () => {
     clearAuth();
     router.push("/login");
   };
+
 
 
   return (
@@ -89,6 +99,20 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
         <div className="p-4 border-t border-stone-100">
           <div className="flex flex-col gap-3">
+            {xp && (
+              <div className="flex items-center justify-between px-2.5 py-1.5 bg-amber-50/80 rounded-xl border border-amber-200/60 text-xs">
+                <div className="flex items-center gap-1.5 font-bold text-amber-900">
+                  <span className="w-4 h-4 rounded bg-amber-500 text-white flex items-center justify-center text-[10px]">
+                    {xp.level}
+                  </span>
+                  <span>Рівень {xp.level}</span>
+                </div>
+                <span className="text-[11px] font-extrabold text-amber-700 flex items-center gap-0.5">
+                  <Zap className="w-3 h-3 fill-amber-500 text-amber-500" />
+                  {xp.xp} XP
+                </span>
+              </div>
+            )}
             <div className="text-sm font-medium text-stone-900 truncate px-2">
               {email || "User"}
             </div>
@@ -101,6 +125,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             </button>
           </div>
         </div>
+
       </aside>
     </>
   );

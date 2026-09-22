@@ -8,6 +8,7 @@ from app.api.deps import DBSession, UserId
 from app.api.schemas.learning import ReviewSubmitInput
 from app.db.models import LearningTask, QuizQuestion, ReviewCard, UserActivity
 from app.services.sm2 import schedule_review
+from app.services.xp import award_xp
 
 router = APIRouter(tags=["review"])
 
@@ -92,7 +93,19 @@ async def submit_review(
         duration_seconds=60,
     )
     session.add(activity)
+
+    # Award +10 XP for spaced repetition review
+    await award_xp(
+        session=session,
+        user_id=user_id,
+        amount=10,
+        reason="Інтервальне повторення картки знань",
+        source_type="review",
+        source_id=card.id,
+    )
+
     await session.commit()
+
 
     return {
         "status": "ok",

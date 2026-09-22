@@ -15,6 +15,7 @@ from app.db.models import (
     UserTaskProgress,
 )
 from app.services.sm2 import schedule_review
+from app.services.xp import award_xp
 
 router = APIRouter(tags=["tasks"])
 
@@ -139,8 +140,19 @@ async def set_task_progress(
         card.repetitions = schedule.repetitions
         card.due_at = schedule.due_at
 
+        # Award +50 XP for practical task completion
+        await award_xp(
+            session=session,
+            user_id=user_id,
+            amount=50,
+            reason=f"Виконано практичне завдання: {task.title}",
+            source_type="task",
+            source_id=task_id,
+        )
+
     await session.commit()
     return {"task_id": task_id, "status": progress.status}
+
 
 
 @router.post("/tasks/{task_id}/hint")

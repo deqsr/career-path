@@ -29,6 +29,8 @@ class User(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    xp: Mapped[int] = mapped_column(Integer, default=0)
+    level: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -213,3 +215,41 @@ class MentorConversation(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class XPTransaction(Base):
+    __tablename__ = "xp_transactions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    amount: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(String(128))
+    source_type: Mapped[str] = mapped_column(String(32))  # task, quiz, review, interview, reinforcement
+    source_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ReinforcementTask(Base):
+    __tablename__ = "reinforcement_tasks"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    node_id: Mapped[str] = mapped_column(ForeignKey("roadmap_nodes.id"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    prompt: Mapped[str] = mapped_column(Text)
+    task_kind: Mapped[str] = mapped_column(String(32), default="code")  # code, quiz, analysis
+    starter_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    solution_criteria: Mapped[list[str]] = mapped_column(JSON, default=list)
+    bonus_xp: Mapped[int] = mapped_column(Integer, default=30)
+    cooldown_days: Mapped[int] = mapped_column(Integer, default=7)
+
+
+class UserReinforcementProgress(Base):
+    __tablename__ = "user_reinforcement_progress"
+    __table_args__ = (UniqueConstraint("user_id", "reinforcement_task_id", name="uq_user_reinforcement"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    reinforcement_task_id: Mapped[str] = mapped_column(ForeignKey("reinforcement_tasks.id"), index=True)
+    completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    xp_awarded: Mapped[int] = mapped_column(Integer, default=30)
+

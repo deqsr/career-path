@@ -1,9 +1,10 @@
 id: portfolio-job
 title: "Портфоліо та вихід на Job Offer"
 summary: "Проєктування комерційного пет-проєкту, оптимізація CV під ATS, налаштування профілів Djinni/LinkedIn, STAR-методологія та проходження live-coding інтерв'ю."
-sequence: 8
+sequence: 9
 estimated_hours: 40
-prerequisites: ["python-core", "web-api", "postgresql", "delivery-security"]
+prerequisites: ["python-core", "web-api", "postgresql", "delivery-security", "async-architecture"]
+
 market_relevance: "На сучасному ринку найму джуніорів вирішальну роль відіграє не просто знання синтаксису, а здатність продемонструвати комерційний підхід до коду: наявність зрілого проєкту на GitHub, чітке резюме та впевнена комунікація за методом STAR."
 
 lessons:

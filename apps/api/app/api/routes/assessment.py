@@ -6,6 +6,7 @@ from app.api.schemas import DiagnosticInput, QuizSubmissionInput
 from app.core.security import current_user_id
 from app.db.models import QuizAttempt, QuizQuestion, RoadmapNode
 from app.db.session import get_session
+from app.services.xp import award_xp
 
 router = APIRouter(prefix="/assessment", tags=["assessment"])
 
@@ -115,7 +116,21 @@ async def submit_node_quiz(
             answers=serialized_answers,
         )
     )
+
+    xp_earned = 0
+    if correct > 0:
+        xp_earned = correct * 15
+        await award_xp(
+            session=session,
+            user_id=user_id,
+            amount=xp_earned,
+            reason=f"Квіз модуля {node_id}: {correct} правильних відповідей",
+            source_type="quiz",
+            source_id=node_id,
+        )
+
     await session.commit()
+
     return {
         "score": round(score * 100),
         "answered": len(answers),

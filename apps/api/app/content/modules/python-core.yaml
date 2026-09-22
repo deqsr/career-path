@@ -1,358 +1,1086 @@
 id: python-core
-title: "Python: впевнена інженерна база (Python 3.14)"
-summary: "Глибоке інженерне занурення у Python 3.14 для бекенд-розробників. Модель пам'яті (PyObject, refcount, cyclic GC), новітня система типізації (PEP 649/749), робота з грошима (Decimal), структури даних, генератори та ООП з фокусом на високонавантажений продуктовий код."
+title: "Python: від абсолютного початківця до перших бекенд-програм"
+summary: "Покроковий курс вивчення Python 3.14 з нуля. Змінні, типи даних, рядки, логічні умови, цикли, структури даних (list, tuple, dict, set) та функції з реальними прикладами з продакшн-коду."
 sequence: 1
-estimated_hours: 48
+estimated_hours: 40
 prerequisites: []
-market_relevance: "Глибоке розуміння внутрішньої архітектури CPython 3.14, моделі пам'яті та типізації — це фундамент, за яким ліди відрізняють сильного інженера від джуніора з поверхневими знаннями на технічних співбесідах у Fintech та SaaS."
+market_relevance: "Бездоганне володіння базовим синтаксисом Python, типами даних, колекціями та функціями — обов'язкова вимога на будь-якому технічному скринінгу. 80% питань на Junior-співбесідах перевіряють саме базові конструкції мови."
 
 lessons:
   - id: lesson-python-core-1
-    title: "Модель пам'яті, змінні та точність у фінансах"
-    outcome: "Розуміння внутрішньої структури PyObject у CPython, різниці між ідентичністю та рівністю, усунення критичних помилок округлення грошей через Decimal у Python 3.14."
+    title: "Перші кроки: змінні, типи даних та введення/виведення"
+    outcome: "Навчитеся писати свої перші програми на Python 3.14, виводити інформацію через f-рядки, зчитувати ввід користувача та правильно працювати з числами."
     sequence: 1
     steps:
-      - title: "CPython PyObject та семантика посилань"
+      - title: "Що таке Python і як він виконує код"
         content: |
-          У Python кожна сутність — це повноцінний об'єкт на кучі (heap), обгорнутий у структуру C-рівня `PyObject`. 
-          Змінна в Python — це не комірка пам'яті зі значенням, а лише **іменоване посилання (покажчик)** на об'єкт.
+          Python — це мова програмування високого рівня з динамічною типізацією. Це означає, що вам не потрібно оголошувати тип змінної вручну — інтерпретатор CPython автоматично визначає його під час виконання.
           
-          Кожен `PyObject` містить щонайменше:
-          1. `ob_refcnt`: лічильник посилань для автоматичного звільнення пам'яті.
-          2. `ob_type`: покажчик на структуру типу (`PyTypeObject`).
+          Головна функція для виведення тексту на екран — `print()`. У Python коментарі починаються зі знака `#` і ігноруються інтерпретатором.
           
-          > 💡 **CPython Optimization (Small Integer Caching):**
-          > CPython кешує цілі числа в діапазоні від `-5` до `256`. Всі змінні з цими значеннями посилатимуться на один і той самий об'єкт у пам'яті (`a is b == True`). Для більших чисел або мутабельних типів створюються окремі об'єкти.
+          > 💡 **Порада для початківця:**
+          > На відміну від мов C++ чи Java, у Python структура блоків коду визначається **відступами (4 пробіли)**, а не фігурними дужками `{}`.
         code_example: |
-          import sys
+          # Перша програма на Python
+          print("Привіт, світе! Я починаю шлях до Backend-розробника.")
+          
+          # print може приймати кілька аргументів через кому
+          print("Статус сервера:", "ONLINE", 200)
 
-          a = 256
-          b = 256
-          print(f"a is b: {a is b}") # True (кешований синглтон)
-
-          x = 1000
-          y = 1000
-          print(f"x is y: {x is y}") # False (різні адреси в пам'яті)
-          print(f"x == y: {x == y}") # True (однакове значення)
-          print(f"Розмір int(0) в байтах: {sys.getsizeof(0)}")
-      - title: "Точність у фінансах: чому float — катастрофа для білінгу"
+      - title: "Змінні та основні типи даних: int, float, str, bool"
         content: |
-          Числа з рухомою комою (`float`) у Python реалізовані за стандартом **IEEE 754** подвійної точності (53 біти мантиси). 
-          Оскільки двійкова система не може точно представити десяткові дроби на кшталт `0.1` або `0.2`, операція `0.1 + 0.2` дає `0.30000000000000004`.
+          Змінна — це іменоване посилання на значення в пам'яті комп'ютера. Створення змінної відбувається за допомогою знака присвоєння `=`.
           
-          У фінансових, платіжних (Fintech) або білінгових системах це призводить до розбіжностей у бухгалтерських балансах та аудит-логах. 
-          Єдине правильне рішення — стандартний модуль `decimal.Decimal`.
+          Чотири базові типи даних у Python:
+          1. `int` (ціле число): `count = 42`
+          2. `float` (число з десятковою крапкою): `price = 19.99`
+          3. `str` (текстовий рядок): `username = "alex"`
+          4. `bool` (булеве значення): `is_active = True` або `False`
           
-          > ⚠️ **Критичне правило:**
-          > Завжди передавайте значення в `Decimal` як **рядок (`str`)** або ціле число! Передача `Decimal(0.1)` зберігає неточність float.
+          Дізнатися тип будь-якої змінної можна функцією `type()`.
         code_example: |
-          from decimal import Decimal, ROUND_HALF_EVEN
+          server_name = "api-gateway-01"  # str
+          port = 8000                     # int
+          cpu_load = 14.5                 # float
+          is_healthy = True               # bool
 
-          # Помилка float у білінгу
-          float_sum = 0.1 + 0.2
-          print(f"0.1 + 0.2 у float: {float_sum}") # 0.30000000000000004
+          print(server_name, type(server_name))
+          print(port, type(port))
+          print(cpu_load, type(cpu_load))
+          print(is_healthy, type(is_healthy))
 
-          # Продакшн-стандарт з Decimal
-          price = Decimal("19.99")
-          quantity = Decimal("3")
-          tax_rate = Decimal("0.20") # 20% ПДВ
-
-          total = (price * quantity * (Decimal("1") + tax_rate)).quantize(
-              Decimal("0.01"), rounding=ROUND_HALF_EVEN
-          )
-          print(f"Точний розрахунок замовлення: {total} UAH")
-      - title: "Сучасна типізація у Python 3.14 (PEP 649 / PEP 749)"
+      - title: "Математичні операції та пріоритети"
         content: |
-          У Python 3.14 відбулася фундаментальна революція в оцінці анотацій типів (**PEP 649 / PEP 749 Deferred Evaluation**).
-          Раніше анотації або обчислювалися під час імпорту модуля (створюючи циклічні залежності та сповільнюючи старт), або перетворювалися на рядки через `from __future__ import annotations`.
+          Python підтримує всі стандартні арифметичні дії:
+          - Додавання: `+`
+          - Віднімання: `-`
+          - Множення: `*`
+          - Звичайне ділення (завжди повертає float!): `/`
+          - Цілочисельне ділення (відкидає дробову частину): `//`
+          - Залишок від ділення (modulo): `%`
+          - Піднесення до степеня: `**`
           
-          У Python 3.14 анотації компілюються у спеціальні функції-генератори та обчислюються **ліниво (on-demand)** через модуль `annotationlib`.
-          
-          Сучасний бекенд-код зобов'язаний використовувати Union-пайпи `|` замість застарілого `Optional`, а також новітні конструкції `typing.Self` та `TypeIs`.
+          > ⚡ **Важливо для бекенду:**
+          > Залишок від ділення `%` часто використовується для визначення парності чисел, пагінації та розподілу завдань між воркерами (Round-Robin).
         code_example: |
-          from typing import Self
-          from decimal import Decimal
+          orders_count = 10
+          page_size = 3
 
-          class Money:
-              def __init__(self, amount: Decimal, currency: str = "UAH") -> None:
-                  self.amount = amount
-                  self.currency = currency
+          # Скільки повних сторінок знадобиться
+          full_pages = orders_count // page_size
+          # Скільки замовлень залишиться на останній сторінці
+          remaining = orders_count % page_size
 
-              def add(self, other: Self) -> Self:
-                  if self.currency != other.currency:
-                      raise ValueError(f"Валюти не співпадають: {self.currency} != {other.currency}")
-                  return self.__class__(self.amount + other.amount, self.currency)
+          print(f"Повних сторінок: {full_pages}, залишкові замовлення: {remaining}")
+          print(f"Ділення: 7 / 2 = {7 / 2}")
+          print(f"Цілочисельне: 7 // 2 = {7 // 2}")
 
-          m1 = Money(Decimal("150.50"))
-          m2 = Money(Decimal("49.50"))
-          m3 = m1.add(m2)
-          print(f"Сума: {m3.amount} {m3.currency}")
+      - title: "f-рядки (Formatted String Literals) — основа формування відповідей"
+        content: |
+          Найзручніший і найшвидший спосіб форматувати рядок у сучасному Python — це **f-рядки** (додаємо букву `f` перед лапками).
+          
+          Всередині фігурних дужок `{}` можна вставляти змінні або навіть виконувати вирази!
+        code_example: |
+          user_id = 4921
+          service = "Billing"
+          latency_ms = 42.158
+
+          # Базовий f-рядок
+          msg = f"User #{user_id} requested {service}"
+          print(msg)
+
+          # Форматування чисел з плаваючою крапкою (наприклад, 2 знаки після коми)
+          print(f"Latency: {latency_ms:.2f} ms")
+
+      - title: "Введення даних з консолі: input() та приведення типів"
+        content: |
+          Функція `input()` зупиняє виконання програми та очікує, поки користувач введе текст і натисне Enter.
+          
+          > ⚠️ **Головна пастка початківців:**
+          > `input()` ЗАВЖДИ повертає **рядок (`str`)**, навіть якщо користувач ввів цифри! Якщо додати `"10" + "20"`, вийде `"1020"`, а не `30`.
+          > Для математики потрібно явно конвертувати рядок у число: `int(value)` або `float(value)`.
+        code_example: |
+          # Симуляція обробки запиту
+          raw_amount = "150"
+          raw_tax_rate = "0.2"
+
+          # Явне приведення типів
+          amount = int(raw_amount)
+          tax_rate = float(raw_tax_rate)
+
+          total = amount + (amount * tax_rate)
+          print(f"Загальна сума з ПДВ: {total:.2f} грн")
+
+      - title: "Практичний кейс: Розрахунок вартості замовлення інтернет-магазину"
+        content: |
+          Об'єднаємо всі отримані знання в реальну задачу: розрахунок підсумкової вартості замовлення з урахуванням кількості товару, ціни за одиницю, персональної знижки та фіксованої доставки.
+        code_example: |
+          item_title = "Клавіатура Keychron K2"
+          unit_price = 3200.0
+          quantity = 2
+          discount_percent = 10  # 10% знижки
+          shipping_cost = 80.0
+
+          # Розрахунок підсумку
+          subtotal = unit_price * quantity
+          discount_amount = subtotal * (discount_percent / 100)
+          total_price = subtotal - discount_amount + shipping_cost
+
+          print("--- ЧЕК ЗАМОВЛЕННЯ ---")
+          print(f"Товар: {item_title} (x{quantity})")
+          print(f"Вартість без знижки: {subtotal:.2f} грн")
+          print(f"Знижка ({discount_percent}%): -{discount_amount:.2f} грн")
+          print(f"Доставка: {shipping_cost:.2f} грн")
+          print(f"ДО СПЛАТИ: {total_price:.2f} грн")
 
   - id: lesson-python-core-2
-    title: "Структури даних під навантаженням та оптимізація пам'яті"
-    outcome: "Глибоке розуміння асимптотики O(1) vs O(n) хеш-таблиць у CPython, оптимізація пам'яті за допомогою __slots__ та використання генераторів для стрімінгу гігабайтних даних."
+    title: "Рядки та текстові дані у бекенд-розробці"
+    outcome: "Опануєте роботу з текстовими даними: зрізи (slicing), методи рядків, очищення від пробілів та парсинг параметрів."
     sequence: 2
     steps:
-      - title: "Внутрішня будова Dict та Set (Compact Hash Tables)"
+      - title: "Індексація рядків та довжина len()"
         content: |
-          Словники в Python починаючи з 3.6+ є **компактними та впорядкованими за часом вставки**.
-          Хеш-таблиця складається з:
-          1. Розрідженого масиву індексів (indices array).
-          2. Щільного масиву записів `entries: [hash, key_ptr, value_ptr]`.
+          Рядок — це впорядкована послідовність символів. Кожен символ має свій числовий індекс, починаючи з **0**.
           
-          Пошук за ключем у середньому виконується за `O(1)`. Проте в разі колізій хешів час може зростати до `O(n)`.
+          Python підтримує також **негативні індекси**: `-1` — це останній символ рядка, `-2` — передостанній тощо.
           
-          Щоб об'єкт міг бути ключем словника або елементом `set`, він зобов'язаний бути **hashable**:
-          - Мати метод `__hash__()`, який повертає незмінне число протягом життя об'єкта.
-          - Реалізовувати метод `__eq__()` для порівняння при збігу хешів.
+          Функція `len(s)` повертає кількість символів у рядку.
         code_example: |
-          # Перевірка на hashable
-          class DeviceIdentifier:
-              def __init__(self, mac: str) -> None:
-                  self.mac = mac
-              def __hash__(self) -> int:
-                  return hash(self.mac)
-              def __eq__(self, other: object) -> bool:
-                  if not isinstance(other, DeviceIdentifier):
-                      return False
-                  return self.mac == other.mac
+          token = "Bearer eyJhbGciOi"
 
-          device_pool = {DeviceIdentifier("00:1A:2B:3C:4D:5E"): "Node-01"}
-          print(f"Знайдено ноду: {device_pool[DeviceIdentifier('00:1A:2B:3C:4D:5E')]}")
-      - title: "Оптимізація пам'яті інстансів через __slots__"
+          print(f"Перший символ: {token[0]}")
+          print(f"Останній символ: {token[-1]}")
+          print(f"Довжина токена: {len(token)} символів")
+
+      - title: "Зрізи рядків (Slicing): [start:stop:step]"
         content: |
-          За замовчуванням кожен екземпляр класу в Python має динамічний атрибут `__dict__`, який займає від 150 до 300 байт пам'яті на кожен створений об'єкт.
-          Якщо у вашому бекенді обробляються сотні тисяч DTO або записів з черги (RabbitMQ, Kafka), пам'ять процесу стрімко зростає.
+          Зріз дозволяє витягнути частину рядка за правилом `[початок:кінець:крок]`.
           
-          Оголошення `__slots__` повідомляє CPython зафіксувати набір атрибутів у вигляді статичного масиву покажчиків фіксованого розміру, ліквідуючи `__dict__`.
-          Це економить до **60% оперативної пам'яті** та прискорює доступ до атрибутів на 20%.
+          > ⚠️ **Зверніть увагу:**
+          > Елемент з індексом `stop` **не включається** в результат (діапазон напіввідкритий: `[start, stop)`).
         code_example: |
-          import sys
+          api_path = "/api/v1/users/42"
 
-          class RegularEvent:
-              def __init__(self, event_id: str, payload_size: int) -> None:
-                  self.event_id = event_id
-                  self.payload_size = payload_size
+          # Перші 7 символів ("/api/v1")
+          prefix = api_path[0:7]
+          print("Префікс:", prefix)
 
-          class SlottedEvent:
-              __slots__ = ("event_id", "payload_size")
-              def __init__(self, event_id: str, payload_size: int) -> None:
-                  self.event_id = event_id
-                  self.payload_size = payload_size
+          # Отримати все після "/api/v1/"
+          resource = api_path[8:]
+          print("Ресурс:", resource)
 
-          r = RegularEvent("EV-001", 1024)
-          s = SlottedEvent("EV-001", 1024)
+          # Перевернути рядок кроком -1
+          reversed_str = "Python"[::-1]
+          print("Реверс:", reversed_str)
 
-          print(f"Звичайний об'єкт з __dict__: {sys.getsizeof(r) + sys.getsizeof(r.__dict__)} байт")
-          print(f"Оптимізований об'єкт з __slots__: {sys.getsizeof(s)} байт")
-      - title: "Стрімінг даних: Генератори проти завантаження списку в RAM"
+      - title: "Очищення та регістр: strip(), lower(), upper(), replace()"
         content: |
-          Головна помилка джуніора при читанні великих файлів (CSV, логи, дампи БД) — виклик `list()` або `f.readlines()`, що миттєво викликає `MemoryError (OOM Killer)`.
-          Генератори (`yield`) генерують елементи **ліниво (lazy evaluation)** за запитом `next()`, утримуючи в пам'яті лише один поточний запис `O(1) RAM`.
+          Дані, введені користувачами, часто містять зайві пробіли або випадковий регістр.
+          
+          Для нормалізації бекенд використовує методи:
+          - `.strip()`: видаляє пробіли та переноси рядків на початку і в кінці
+          - `.lower()` / `.upper()`: переводить у нижній / верхній регістр
+          - `.replace(old, new)`: замінює входження одного підрядка на інший
         code_example: |
-          from typing import Iterator
+          raw_email = "   Alex.Developer@GMAIL.com \n"
 
-          def stream_audit_logs(total_records: int) -> Iterator[str]:
-              for i in range(total_records):
-                  # Утримуємо лише один запис у пам'яті одночасно
-                  yield f'{{"timestamp": 1700000000, "event": "LOGIN", "user_id": {i}}}'
+          # Нормалізація email для збереження в базу даних
+          clean_email = raw_email.strip().lower()
+          print(f"Чистий email: '{clean_email}'")
 
-          # Обробка 100 000 записів із фіксованим споживанням пам'яті
-          consumer = stream_audit_logs(100_000)
-          print("Перший запис:", next(consumer))
-          print("Другий запис:", next(consumer))
+          # Заміна протоколу
+          url = "http://api.myapp.com"
+          secure_url = url.replace("http://", "https://")
+          print("Безпечний URL:", secure_url)
+
+      - title: "Розбиття та склеювання: split() і join()"
+        content: |
+          Два найважливіших методи для обробки списків рядків:
+          - `.split(separator)`: розбиває рядок на список за роздільником
+          - `separator.join(list)`: зшиває список рядків в один рядок
+        code_example: |
+          csv_row = "42,daniil,admin,kyiv"
+          parts = csv_row.split(",")
+          print("Розбитий список:", parts)
+          print(f"ID: {parts[0]}, Роль: {parts[2]}")
+
+          # Склеювання тегів для URL
+          tags = ["python", "backend", "fastapi"]
+          tags_query = "&tag=".join(tags)
+          print("Query string:", f"?tag={tags_query}")
+
+      - title: "Перевірка підрядків: in, startswith(), endswith()"
+        content: |
+          Для перевірки, чи містить рядок певне слово, використовується ключове слово `in`.
+          Для перевірки префіксів та суфіксів — методи `.startswith()` та `.endswith()`.
+        code_example: |
+          log_line = "[ERROR] Database connection failed at port 5432"
+
+          if "ERROR" in log_line:
+              print("🚨 Знайдено помилку в лозі!")
+
+          filename = "report_2026.pdf"
+          if filename.endswith(".pdf"):
+              print("Це PDF документ.")
+
+  - id: lesson-python-core-3
+    title: "Розгалуження та логіка рішень: if, elif, else"
+    outcome: "Зрозумієте булеву алгебру, оператори порівняння та навчитеся писати надійні валідаційні перевірки для вхідних даних."
+    sequence: 3
+    steps:
+      - title: "Оператори порівняння та булеві значення"
+        content: |
+          Булевий тип `bool` має лише два значення: `True` (істина) та `False` (хибність).
+          
+          Оператори порівняння:
+          - Рівність: `==` (не плутати з присвоєнням `=`)
+          - Нерівність: `!=`
+          - Більше / менше: `>`, `<`
+          - Більше або дорівнює / менше або дорівнює: `>=`, `<=`
+        code_example: |
+          http_status = 200
+          is_success = http_status == 200
+          is_not_found = http_status == 404
+
+          print(f"Запит успішний: {is_success}")
+          print(f"Помилка 404: {is_not_found}")
+
+      - title: "Конструкція if, elif, else"
+        content: |
+          Конструкція `if` дозволяє виконувати певний блок коду тільки тоді, коли умова істинна.
+          
+          `elif` (скорочення від else if) перевіряє наступну умову, якщо попередня була хибною.
+          `else` виконується, коли жодна з попередніх умов не спрацювала.
+        code_example: |
+          status_code = 403
+
+          if status_code == 200:
+              print("200 OK — Дані успішно завантажено")
+          elif status_code == 401:
+              print("401 Unauthorized — Потрібна авторизація")
+          elif status_code == 403:
+              print("403 Forbidden — Недостатньо прав доступу")
+          elif status_code >= 500:
+              print("5xx Server Error — Проблема на стороні сервера")
+          else:
+              print(f"Інший статус: {status_code}")
+
+      - title: "Логічні зв'язки: and, or, not"
+        content: |
+          - `and` (І): істинно, тільки якщо **обидві** умови `True`
+          - `or` (АБО): істинно, якщо **хоча б одна** з умов `True`
+          - `not` (НІ): інвертує значення (`not True` -> `False`)
+        code_example: |
+          user_age = 22
+          has_verified_email = True
+          is_banned = False
+
+          # Користувач може створити публікацію, якщо він повнолітній, верифікований і не заблокований
+          can_post = (user_age >= 18) and has_verified_email and (not is_banned)
+
+          if can_post:
+              print("✅ Дозвіл надано: користувач може публікувати.")
+          else:
+              print("❌ Відмовлено: користувач не відповідає вимогам.")
+
+      - title: "Тернарний умовний оператор (однорядковий if)"
+        content: |
+          Коли потрібно присвоїти змінній одне з двох значень залежно від умови, використовують тернарний оператор:
+          `значення_якщо_true if умова else значення_якщо_false`
+        code_example: |
+          is_admin = True
+          role_name = "Адміністратор" if is_admin else "Звичайний користувач"
+          print(f"Ваша роль: {role_name}")
+
+          max_items = 100 if is_admin else 10
+          print(f"Ліміт елементів: {max_items}")
+
+      - title: "Перевірка на 'хибність' (Truthy and Falsy значення)"
+        content: |
+          У Python будь-який об'єкт можна перевірити як булеве значення:
+          Вважаються **хибними (`False`)**:
+          - Число `0` або `0.0`
+          - Порожній рядок `""`
+          - Порожні колекції `[]`, `{}`, `()`
+          - Значення `None`
+          
+          Всі інші значення вважаються істинними (`True`).
+        code_example: |
+          username = ""  # Порожній рядок
+
+          if not username:
+              print("⚠️ Помилка: ім'я користувача не може бути порожнім!")
+
+          items = []
+          if not items:
+              print("Кошик порожній.")
+
+  - id: lesson-python-core-4
+    title: "Цикли та автоматизація повторень: for, while"
+    outcome: "Навчитеся ефективно перебирати колекції, керувати ітераціями за допомогою break та continue і використовувати range()."
+    sequence: 4
+    steps:
+      - title: "Цикл for та функція range()"
+        content: |
+          Цикл `for` використовується для послідовного перебору елементів будь-якої послідовності (рядка, списку тощо).
+          
+          Функція `range(start, stop, step)` генерує послідовність чисел:
+          - `range(5)` -> числа від 0 до 4
+          - `range(1, 6)` -> числа від 1 до 5
+          - `range(0, 10, 2)` -> парні числа: 0, 2, 4, 6, 8
+        code_example: |
+          print("Вивід перших 5 ітерацій:")
+          for i in range(5):
+              print(f"Ітерація #{i + 1}")
+
+          # Сума чисел від 1 до 100
+          total_sum = 0
+          for n in range(1, 101):
+              total_sum += n
+          print(f"Сума 1..100: {total_sum}")
+
+      - title: "Ітерація по рядках та списках"
+        content: |
+          Цикл `for` може проходити безпосередньо по кожному символу або елементу:
+        code_example: |
+          raw_data = "API_STATUS_OK"
+          for char in raw_data:
+              if char == "_":
+                  print("Знайдено роздільник")
+
+          endpoints = ["/users", "/orders", "/payments", "/health"]
+          for endpoint in endpoints:
+              print(f"Перевірка маршруту: GET https://api.service.com{endpoint}")
+
+      - title: "Цикл while: повторення за умовою"
+        content: |
+          Цикл `while` виконує блок коду доти, поки умова залишається `True`.
+          
+          > ⚠️ **Обережно з вічними циклами:**
+          > Якщо умова в `while` ніколи не стає `False`, програма зависне. Завжди змінюйте змінну стану всередині циклу!
+        code_example: |
+          retry_count = 0
+          max_retries = 3
+
+          while retry_count < max_retries:
+              retry_count += 1
+              print(f"Спроба підключення #{retry_count}...")
+
+          print("Всі спроби завершено.")
+
+      - title: "Керування циклом: break та continue"
+        content: |
+          - `break`: негайно зупиняє весь цикл і виходить з нього
+          - `continue`: пропускає поточну ітерацію і переходить до наступної
+        code_example: |
+          items = [10, 25, -1, 40, 55, 999]
+
+          print("Обробка з continue та break:")
+          for item in items:
+              if item == -1:
+                  print("Пропускаємо пошкоджений запис (-1)")
+                  continue
+              if item == 999:
+                  print("Знайдено стоп-маркер (999). Перериваємо цикл.")
+                  break
+              print(f"Оброблено елемент: {item}")
+
+  - id: lesson-python-core-5
+    title: "Списки (list) та кортежі (tuple)"
+    outcome: "Зрозумієте структуру списків, CRUD-операції над елементами, розпакування кортежів та лаконічний синтаксис List Comprehension."
+    sequence: 5
+    steps:
+      - title: "Створення та базові операції зі списками"
+        content: |
+          Список (`list`) — це змінна (мутабельна) впорядкована колекція будь-яких елементів.
+          
+          Основні методи додавання та видалення:
+          - `.append(x)`: додає елемент у кінець списку
+          - `.insert(index, x)`: вставляє елемент на вказаний індекс
+          - `.pop()`: видаляє та повертає останній елемент
+          - `.remove(x)`: видаляє перше входження значення `x`
+        code_example: |
+          tasks = ["Налаштувати Docker", "Створити схему БД"]
+
+          # Додавання
+          tasks.append("Написати API тести")
+          tasks.insert(1, "Створити репозиторій")
+          print("Список завдань:", tasks)
+
+          # Видалення
+          completed = tasks.pop()
+          print("Виконано:", completed)
+          print("Залишилося:", tasks)
+
+      - title: "Сортування та корисні функції: len, sum, min, max, sorted"
+        content: |
+          У Python є два способи сортувати списки:
+          1. `list.sort()`: сортує список **на місці** (мутує оригінал і повертає `None`)
+          2. `sorted(list)`: створює **новий** відсортований список, не змінюючи оригінал
+        code_example: |
+          response_times_ms = [120, 45, 890, 15, 340]
+
+          print(f"Кількість запитів: {len(response_times_ms)}")
+          print(f"Найшвидший запит: {min(response_times_ms)} ms")
+          print(f"Найповільніший запит: {max(response_times_ms)} ms")
+          print(f"Середній час: {sum(response_times_ms) / len(response_times_ms):.1f} ms")
+
+          # Сортування
+          sorted_copy = sorted(response_times_ms)
+          print("Відсортовані запити:", sorted_copy)
+
+      - title: "Кортежі (tuple): незмінні послідовності та розпакування"
+        content: |
+          Кортеж (`tuple`) — це **незмінний (immutable)** аналог списку. Після створення кортежу його елементи не можна змінити, додати або видалити.
+          
+          Кортежі використовуються для фіксованих структур (координати, конфігурації, пари ключ-значення) і підтримують зручне **розпакування (unpacking)**.
+        code_example: |
+          # Кортеж координат сервера (host, port)
+          server_address = ("127.0.0.1", 8000)
+
+          # Розпакування змінних в один рядок
+          host, port = server_address
+          print(f"Підключення до {host} на порту {port}")
+
+          # Швидкий обмін значеннями двох змінних
+          a = 5
+          b = 10
+          a, b = b, a
+          print(f"Після обміну: a={a}, b={b}")
+
+      - title: "List Comprehension — елегантна трансформація списків"
+        content: |
+          List Comprehension — це компактний та ідіоматичний спосіб створення нових списків на основі існуючих.
+          
+          Синтаксис: `[вираз for елемент in послідовність if умова]`
+        code_example: |
+          prices_usd = [10, 25, 50, 100, 5]
+          rate = 41.5
+
+          # Звичайний спосіб
+          prices_uah = []
+          for p in prices_usd:
+              prices_uah.append(round(p * rate, 2))
+
+          # Спосіб через List Comprehension:
+          modern_uah = [round(p * rate, 2) for p in prices_usd]
+          print("Ціни в UAH:", modern_uah)
+
+          # Фільтрація тільки дорогих товарів (> 1000 UAH)
+          expensive = [price for price in modern_uah if price > 1000]
+          print("Дорогі товари:", expensive)
+
+  - id: lesson-python-core-6
+    title: "Словники (dict) та множини (set)"
+    outcome: "Опануєте роботу з ключами і значеннями в dict (аналог JSON), навчитеся безпечно читати поля через .get() та видаляти дублікати за допомогою set."
+    sequence: 6
+    steps:
+      - title: "Словники (dict): структура 'ключ-значення'"
+        content: |
+          Словник (`dict`) — це найважливіша структура даних у бекенді. Майже всі JSON-відповіді та тіла запитів в API перетворюються у словники Python.
+          
+          Словник складається з пар `ключ: значення`. Ключі повинні бути унікальними та незмінними (найчастіше рядки).
+          
+          > ⚠️ **Критично для бекенду:**
+          > Читання `user["age"]` викличе падіння програми (`KeyError`), якщо ключа `age` немає.
+          > Метод `user.get("age", default_value)` повертає значення за замовчуванням (або `None`), захищаючи сервер від падіння!
+        code_example: |
+          user_profile = {
+              "id": 1042,
+              "username": "daniil_dev",
+              "email": "daniil@example.com",
+              "is_active": True
+          }
+
+          # Читання за ключем
+          print("Користувач:", user_profile["username"])
+
+          # Безпечне читання з get()
+          phone = user_profile.get("phone", "Не вказано")
+          print("Телефон:", phone)
+
+      - title: "Модифікація словника та ітерація"
+        content: |
+          Додавання або оновлення значення виконується простим присвоєнням: `d[key] = value`.
+          
+          Для перебору словника у циклі використовуються методи:
+          - `.keys()`: тільки ключі
+          - `.values()`: тільки значення
+          - `.items()`: пари (ключ, значення)
+        code_example: |
+          stats = {"get_requests": 140, "post_requests": 35}
+
+          # Оновлення
+          stats["get_requests"] += 1
+          stats["delete_requests"] = 2
+
+          # Ітерація по парах ключ-значення
+          for metric, value in stats.items():
+              print(f"Метрика: {metric} -> {value}")
+
+      - title: "Множини (set): унікальні елементи та фільтрація дублікатів"
+        content: |
+          Множина (`set`) — це невпорядкована колекція **тільки унікальних** елементів. Будь-які дублікати автоматично відкидаються.
+          
+          Множини підтримують операції теорії множин:
+          - Об'єднання: `a | b`
+          - Перетин (спільні елементи): `a & b`
+          - Різниця: `a - b`
+        code_example: |
+          # Швидке видалення дублікатів зі списку
+          raw_tags = ["python", "api", "docker", "python", "api", "backend"]
+          unique_tags = list(set(raw_tags))
+          print("Унікальні теги:", unique_tags)
+
+          # Перевірка спільних інтересів користувачів
+          user_skills = {"python", "fastapi", "docker"}
+          required_skills = {"python", "postgresql", "docker"}
+
+          matched = user_skills & required_skills
+          missing = required_skills - user_skills
+
+          print("Навички, що співпали:", matched)
+          print("Навички, яких не вистачає:", missing)
+
+  - id: lesson-python-core-7
+    title: "Функції та обробка помилок: створення надійного коду"
+    outcome: "Навчитеся структурувати код у функції, типізувати аргументи, використовувати значення за замовчуванням та перехоплювати помилки за допомогою try/except."
+    sequence: 7
+    steps:
+      - title: "Оголошення функції: def та return"
+        content: |
+          Функція — це іменований блок коду, який виконує конкретну задачу і може викликатися багаторазово з різними аргументами.
+          
+          Функція оголошується ключовим словом `def`, а результат повертається оператором `return`.
+          
+          > 💡 **Правило Clean Code:**
+          > Одна функція повинна вирішувати **одну** задачу і мати зрозумілу дієслівну назву (наприклад, `calculate_total`, `validate_email`).
+        code_example: |
+          def calculate_discount(price: float, discount_percent: int) -> float:
+              """Розраховує вартість зі знижкою."""
+              discount_amount = price * (discount_percent / 100)
+              return round(price - discount_amount, 2)
+
+          final_price = calculate_discount(1500.0, 15)
+          print(f"Ціна зі знижкою: {final_price} грн")
+
+      - title: "Параметри за замовчуванням та іменовані аргументи"
+        content: |
+          Параметри можуть мати значення за замовчуванням. Це робить їх необов'язковими при виклику.
+          
+          > ⚠️ **Критичне правило Python:**
+          > Ніколи не використовуйте мутабельні об'єкти (`[]` або `{}`) як значення за замовчуванням! Використовуйте `None`.
+        code_example: |
+          def create_user_record(username: str, role: str = "viewer", is_active: bool = True) -> dict:
+              return {
+                  "username": username,
+                  "role": role,
+                  "is_active": is_active
+              }
+
+          # Виклик з дефолтними параметрами
+          u1 = create_user_record("ivan")
+          # Виклик з іменованими аргументами
+          u2 = create_user_record("olena", role="admin")
+
+          print(u1)
+          print(u2)
+
+      - title: "Обробка помилок: блок try, except, finally"
+        content: |
+          У продакшні не можна дозволити серверу впасти через неправильний ввід користувача або відсутність файлу. Для цього помилки перехоплюються блоком `try...except`.
+        code_example: |
+          def parse_port_number(port_str: str) -> int:
+              try:
+                  port = int(port_str)
+                  if 1 <= port <= 65535:
+                      return port
+                  else:
+                      print(f"Порт {port} поза діапазоном 1-65535.")
+                      return 8000
+              except ValueError:
+                  print(f"Помилка: '{port_str}' не є цілим числом. Використовуємо 8000.")
+                  return 8000
+
+          print("Результат 1:", parse_port_number("5432"))
+          print("Результат 2:", parse_port_number("invalid_port"))
 
 tasks:
-  - id: py-types
-    title: "Створення надійного конвертера валют на базі Decimal"
-    brief: "Реалізуйте production-grade модуль конвертації валют, що використовує точні десяткові операції, обробляє банківське округлення та валідує ISO-коди."
-    task_kind: code
-    estimated_minutes: 45
+  - id: py-task-calculator
+    title: "Калькулятор замовлення з ПДВ та знижкою"
+    brief: "Напишіть функцію розрахунку фінальної вартості замовлення. Функція повинна враховувати ціну за одиницю, кількість, відсоток знижки та ставку податку."
+    task_kind: "code"
+    estimated_minutes: 25
     acceptance_criteria:
-      - "Усі розрахунки ведуться виключно через Decimal з контрольованим rounding=ROUND_HALF_EVEN"
-      - "Заборонено використання float у будь-яких проміжних арифметичних операціях"
-      - "Покриття валідації невідомої валюти власним класом помилки UnknownCurrencyError"
+      - "Функція calculate_order(price, quantity, discount_pct=0, tax_rate=0.2) повертає float, округлений до 2 знаків."
+      - "Знижка застосовується до вартості товарів ДО нарахування податку."
+      - "Якщо ціна або кількість <= 0, функція повертає 0.0."
     starter_code: |
-      from decimal import Decimal, ROUND_HALF_EVEN
-
-      class UnknownCurrencyError(Exception):
+      def calculate_order(price: float, quantity: int, discount_pct: float = 0.0, tax_rate: float = 0.2) -> float:
+          # Ваш код тут
           pass
 
-      RATES: dict[str, Decimal] = {
-          "USD": Decimal("1.0000"),
-          "EUR": Decimal("0.9200"),
-          "UAH": Decimal("41.2500"),
-      }
-
-      def convert_currency(amount: Decimal, from_curr: str, to_curr: str) -> Decimal:
-          # Реалізуйте логіку конвертації з банківським округленням до 2 знаків
-          pass
+      # Перевірка:
+      # calculate_order(100.0, 2, discount_pct=10, tax_rate=0.2) -> (200 - 20) * 1.2 = 216.0
+      print(calculate_order(100.0, 2, discount_pct=10, tax_rate=0.2))
     hints:
-      - level: 1
-        content: "Перевірте наявність обох валют у словнику RATES. Якщо валюти немає — викидайте UnknownCurrencyError."
-      - level: 2
-        content: "Спочатку приведіть amount до базової валюти (USD), поділивши на RATES[from_curr], потім помножте на курс цільової валюти."
-      - level: 3
-        content: "Використовуйте .quantize(Decimal('0.01'), rounding=ROUND_HALF_EVEN) на фінальному результаті."
+      - "Спочатку знайдіть вартість без знижки: price * quantity."
+      - "Знайдіть суму зі знижкою: subtotal * (1 - discount_pct / 100)."
+      - "Накладіть податок: discounted_total * (1 + tax_rate) та округліть через round(..., 2)."
 
-  - id: py-slots-memory
-    title: "Оптимізація високонавантаженого DTO через __slots__"
-    brief: "Створіть пам'ять-ефективний клас TransactionDTO з використанням __slots__, що унеможливлює додавання довільних атрибутів та зменшує накладні витрати на 50%."
-    task_kind: code
+  - id: py-task-username-validator
+    title: "Валідатор логіна та нормалізація email"
+    brief: "Створіть функцію валідації користувацького логіна та нормалізації email-адреси перед збереженням у БД."
+    task_kind: "code"
+    estimated_minutes: 25
+    acceptance_criteria:
+      - "Логін має бути довжиною від 3 до 20 символів і містити лише малі літери, цифри та нижнє підкреслення."
+      - "Email очищається від пробілів та переводиться в нижній регістр."
+      - "Функція повертає кортеж (is_valid: bool, clean_username: str, clean_email: str)."
+    starter_code: |
+      def normalize_credentials(username: str, email: str) -> tuple[bool, str, str]:
+          # Очистіть пробіли та переведіть у нижній регістр
+          clean_user = username.strip().lower()
+          clean_mail = email.strip().lower()
+          
+          # Перевірте довжину та наявність '@' у пошті
+          is_valid = True
+          # Допишіть логіку перевірки
+          
+          return (is_valid, clean_user, clean_mail)
+    hints:
+      - "Перевірте len(clean_user) >= 3 and len(clean_user) <= 20."
+      - "Перевірте '@' in clean_mail."
+      - "Для перевірки допустимих символів логіна можна використати метод .replace('_', '').isalnum()."
+
+  - id: py-task-fizzbuzz-filter
+    title: "Аналізатор чисел: Розширений FizzBuzz"
+    brief: "Реалізуйте функцію аналізу діапазону чисел, яка повертає список результатів за правилами FizzBuzz для бекенд-метрик."
+    task_kind: "code"
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Якщо число ділиться на 3 і на 5 -> рядок 'FizzBuzz'."
+      - "Якщо тільки на 3 -> 'Fizz', якщо тільки на 5 -> 'Buzz'."
+      - "В іншому випадку — число як рядок str(n)."
+      - "Функція приймає start і end (включно) і повертає list[str]."
+    starter_code: |
+      def generate_fizzbuzz(start: int, end: int) -> list[str]:
+          result = []
+          # Реалізуйте цикл for з range(start, end + 1)
+          return result
+    hints:
+      - "Почніть перевірку з умови ділення і на 3, і на 5 (тобто n % 15 == 0)."
+      - "Використовуйте elif n % 3 == 0, потім elif n % 5 == 0, і нарешті else."
+
+  - id: py-task-cart-summary
+    title: "Агрегатор кошика замовлень"
+    brief: "Напишіть функцію, яка приймає список словників (товарів) і повертає зведену статистику: загальну суму, кількість позицій та найдорожчий товар."
+    task_kind: "code"
     estimated_minutes: 30
     acceptance_criteria:
-      - "Клас оголошує __slots__ із фіксованим списком полів (tx_id, amount, sender, recipient, timestamp)"
-      - "Спроба присвоїти неіснуючий атрибут викликає AttributeError"
-      - "Має строгу типізацію методів"
+      - "Функція summarize_cart(items) повертає dict з ключами: 'total_cost', 'items_count', 'most_expensive_item'."
+      - "Якщо список товарів порожній, повертає total_cost: 0.0, items_count: 0, most_expensive_item: None."
     starter_code: |
-      from decimal import Decimal
-      from datetime import datetime
-
-      class TransactionDTO:
-          __slots__ = ("tx_id", "amount", "sender", "recipient", "timestamp")
-
-          def __init__(self, tx_id: str, amount: Decimal, sender: str, recipient: str, timestamp: datetime) -> None:
-              self.tx_id = tx_id
-              self.amount = amount
-              self.sender = sender
-              self.recipient = recipient
-              self.timestamp = timestamp
+      def summarize_cart(items: list[dict]) -> dict:
+          # items — це список словників виду: [{"title": "Mouse", "price": 450.0, "qty": 2}]
+          if not items:
+              return {"total_cost": 0.0, "items_count": 0, "most_expensive_item": None}
+          
+          # Ваш розрахунок
+          pass
     hints:
-      - level: 1
-        content: "Переконайтеся, що __slots__ містить усі атрибути, які ініціалізуються в __init__."
+      - "Для кожного товару вартість дорівнює item['price'] * item['qty']."
+      - "Знайдіть суму всіх вартостей через цикл або sum()."
+      - "Найдорожчий товар можна знайти, порівнюючи item['price']."
 
-  - id: py-stream-processor
-    title: "Стрімінговий парсер журналів подій на базі генераторів"
-    brief: "Реалізуйте пайплайн обробки логів через ланцюжок генераторів yield, що фільтрує помилки 500 без завантаження всього файлу в оперативну пам'ять."
-    task_kind: code
-    estimated_minutes: 35
+  - id: py-task-catalog-filter
+    title: "Фільтрація каталогу через List Comprehension"
+    brief: "Реалізуйте фільтрацію товарів за діапазоном цін та наявністю на складі за допомогою List Comprehension."
+    task_kind: "code"
+    estimated_minutes: 25
     acceptance_criteria:
-      - "Використання генераторних функцій замість списків"
-      - "Споживання пам'яті O(1) незалежно від кількості рядків"
+      - "Функція filter_products(products, min_price, max_price, in_stock_only=True) повертає список назв товарів (list[str])."
+      - "Використовуйте List Comprehension для фільтрації."
     starter_code: |
-      from typing import Iterator
-
-      def parse_server_logs(lines: Iterator[str]) -> Iterator[dict]:
-          for line in lines:
-              # Парсинг та фільтрація статусів >= 500
-              pass
+      def filter_products(
+          products: list[dict], 
+          min_price: float, 
+          max_price: float, 
+          in_stock_only: bool = True
+      ) -> list[str]:
+          # Кожен product: {"name": "SSD", "price": 1200, "in_stock": True}
+          pass
     hints:
-      - level: 1
-        content: "Використовуйте yield для кожного розпарсеного рядка, що задовольняє умову."
+      - "Синтаксис: [p['name'] for p in products if ...]."
+      - "Умова: min_price <= p['price'] <= max_price and (not in_stock_only or p['in_stock'])."
+
+  - id: py-task-unique-visitors
+    title: "Аналіз логів відвідувачів через set"
+    brief: "Обробіть два списки IP-адрес за два дні: знайдіть кількість унікальних користувачів за весь час та користувачів, які заходили в обидва дні."
+    task_kind: "code"
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Функція analyze_traffic(day1_ips, day2_ips) повертає словник: {'total_unique': int, 'returning_visitors': list[str]}."
+      - "'returning_visitors' має бути відсортованим списком унікальних IP-адрес."
+    starter_code: |
+      def analyze_traffic(day1_ips: list[str], day2_ips: list[str]) -> dict:
+          s1 = set(day1_ips)
+          s2 = set(day2_ips)
+          # Використовуйте операції над множинами: об'єднання (|) та перетин (&)
+          pass
+    hints:
+      - "Всі унікальні IP: s1 | s2, довжина len(s1 | s2)."
+      - "Ті, що були в обидва дні: sorted(list(s1 & s2))."
+
+  - id: py-task-safe-converter
+    title: "Безпечний парсер конфігурацій (try/except)"
+    brief: "Створіть функцію, яка перетворює конфігураційний рядок 'KEY=VALUE' у валідний словник, безпечно обробляючи помилки формату та порожні рядки."
+    task_kind: "code"
+    estimated_minutes: 25
+    acceptance_criteria:
+      - "Функція parse_env_lines(lines: list[str]) повертає dict[str, str]."
+      - "Рядки, що починаються з '#' або порожні, ігноруються."
+      - "Якщо рядок не містить '=', він пропускається без помилки."
+    starter_code: |
+      def parse_env_lines(lines: list[str]) -> dict[str, str]:
+          config = {}
+          for line in lines:
+              clean = line.strip()
+              # Перевірте на коментар чи порожній рядок
+              # Розбийте через clean.split('=', 1)
+              pass
+          return config
+    hints:
+      - "Використовуйте clean.startswith('#') для перевірки коментарів."
+      - "Виклик line.split('=', 1) розділить рядок максимум на 2 частини."
+
+  - id: py-task-user-registry
+    title: "Реєстр користувачів за ID зі словниками"
+    brief: "Створіть сервіс реєстрації та пошуку користувачів. Реалізуйте додавання користувача з генерацією ID та безпечний пошук з поверненням профілю або дефолтного повідомлення."
+    task_kind: "code"
+    estimated_minutes: 25
+    acceptance_criteria:
+      - "Реєстр зберігає користувачів у dict[int, dict]."
+      - "Функція register_user(registry, user_id, username, email) додає запис і повертає True, або False якщо user_id вже існує."
+      - "Функція get_user_display(registry, user_id) повертає рядок 'ID: <id>, Username: <username>', або 'Користувача не знайдено'."
+    starter_code: |
+      def register_user(registry: dict, user_id: int, username: str, email: str) -> bool:
+          if user_id in registry:
+              return False
+          registry[user_id] = {"username": username, "email": email}
+          return True
+
+      def get_user_display(registry: dict, user_id: int) -> str:
+          user = registry.get(user_id)
+          if not user:
+              return "Користувача не знайдено"
+          return f"ID: {user_id}, Username: {user['username']}"
+    hints:
+      - "Використовуйте 'in' для швидкої перевірки наявності ключа O(1)."
+      - "Метод .get(user_id) поверне None, якщо користувача немає."
+
+  - id: py-task-http-query-builder
+    title: "Генератор URL Query String з фільтрів"
+    brief: "Напишіть функцію побудови рядка параметрів URL (?status=active&limit=10) зі словника фільтрів, ігноруючи параметри зі значенням None."
+    task_kind: "code"
+    estimated_minutes: 25
+    acceptance_criteria:
+      - "Функція build_query_string(params: dict) повертає відсортований за ключами query string."
+      - "Якщо словник порожній або всі значення None, повертає порожній рядок ''."
+      - "Значення перетворюються на рядки: {'limit': 10} -> '?limit=10'."
+    starter_code: |
+      def build_query_string(params: dict) -> str:
+          pairs = []
+          for key in sorted(params.keys()):
+              val = params[key]
+              if val is not None:
+                  pairs.append(f"{key}={val}")
+          if not pairs:
+              return ""
+          return "?" + "&".join(pairs)
+    hints:
+      - "Відсортуйте ключі через sorted(params.keys())."
+      - "Пропустіть ключі з val is None."
+      - "Зшийте список пар через '&'.join(pairs)."
+
+  - id: py-task-retry-executor
+    title: "Механізм повторних спроб (Retry Loop)"
+    brief: "Створіть функцію execute_with_retry, яка симулює виклик віддаленого сервісу в циклі while і повертає результат першої успішної спроби або кидає помилку."
+    task_kind: "code"
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Приймає список симульованих статусів responses: list[bool]."
+      - "Робить до max_attempts спроб. Якщо статус True -> повертає номер спроби (1-indexed)."
+      - "Якщо всі спроби вичерпано і жодна не True -> повертає -1."
+    starter_code: |
+      def execute_with_retry(responses: list[bool], max_attempts: int = 3) -> int:
+          attempt = 0
+          while attempt < max_attempts and attempt < len(responses):
+              attempt += 1
+              if responses[attempt - 1]:
+                  return attempt
+          return -1
+    hints:
+      - "Слідкуйте за лічильником attempt та обмеженням max_attempts."
+      - "Повертайте attempt одразу при успішному результаті."
+
+  - id: py-task-log-analyzer
+    title: "Агрегатор статус-кодів HTTP логів"
+    brief: "Напишіть функцію аналізу логів веб-сервера. Функція підраховує кількість запитів для кожного HTTP-статусу (200, 404, 500 тощо) та визначає відсоток помилок."
+    task_kind: "code"
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Функція analyze_http_statuses(statuses: list[int]) повертає dict з ключами: 'counts' (dict[int, int]), 'total' (int), 'error_rate_pct' (float, округлений до 1 знака)."
+      - "Помилками вважаються статуси >= 400."
+      - "Для порожнього списку: total=0, error_rate_pct=0.0."
+    starter_code: |
+      def analyze_http_statuses(statuses: list[int]) -> dict:
+          if not statuses:
+              return {"counts": {}, "total": 0, "error_rate_pct": 0.0}
+          
+          counts = {}
+          errors = 0
+          for status in statuses:
+              counts[status] = counts.get(status, 0) + 1
+              if status >= 400:
+                  errors += 1
+          
+          total = len(statuses)
+          rate = round((errors / total) * 100, 1)
+          return {"counts": counts, "total": total, "error_rate_pct": rate}
+    hints:
+      - "Використовуйте counts[status] = counts.get(status, 0) + 1 для підрахунку."
+      - "Відсоток помилок: (errors / total) * 100."
+
 
 quizzes:
-  - id: q-python-mutability
-    prompt: "Який результат виведе Python при наступному виклику: def add(x, lst=[]): lst.append(x); return lst; print(add(1)); print(add(2))?"
+  - id: q-py-types-division
+    prompt: "Який тип даних та значення поверне операція 10 / 2 у Python 3.14?"
     options:
-      - "[1] потім [2]"
-      - "[1] потім [1, 2]"
-      - "Викличе TypeError"
-      - "[1, 2] двічі"
+      - "int зі значенням 5"
+      - "float зі значенням 5.0"
+      - "int зі значенням 5.0"
+      - "Помилка типізації TypeError"
     correct_index: 1
-    explanation: "Значення за замовчуванням обчислюються один раз під час визначення функції (при імпорті), тому мутабельний список ділиться між усіма викликами функції."
-    difficulty: 2
+    explanation: "У Python оператор ділення '/' завжди повертає тип float, навіть якщо результат ділиться націло (10 / 2 -> 5.0). Для цілочисельного ділення використовується '//'."
 
-  - id: q-python-slots
-    prompt: "Який основний ефект від використання __slots__ у класі Python?"
+  - id: q-py-input-type
+    prompt: "Що поверне функція input(), якщо користувач у консолі введе число 42?"
     options:
-      - "Забороняє наслідування від класу"
-      - "Запобігає створенню __dict__ для кожного екземпляра, заощаджуючи пам'ять"
-      - "Робить об'єкт потокобезпечним (thread-safe)"
-      - "Прискорює збірку сміття Garbage Collector"
+      - "Числове значення int(42)"
+      - "Текстовий рядок '42'"
+      - "Кортеж (42, 'int')"
+      - "Залежить від операційної системи"
     correct_index: 1
-    explanation: "__slots__ виділяє фіксований статичний масив дескрипторів для атрибутів замість динамічного словника __dict__, заощаджуючи до 50-60% пам'яті."
-    difficulty: 2
+    explanation: "Функція input() завжди повертає рядок (str). Щоб виконувати з ним математичні операції, його необхідно явно перетворити на int або float."
 
-  - id: q-python-is-vs-eq
-    prompt: "У чому різниця між операторами 'is' та '=='?"
+  - id: q-py-slicing
+    prompt: "Що буде результатом виразу 'Backend'[1:4]?"
     options:
-      - "'==' перевіряє рівність значень (__eq__), а 'is' — ідентичність об'єктів у пам'яті (id(a) == id(b))"
-      - "'is' швидший аналог '==' для числових типів"
-      - "'is' перевіряє типи даних, а '==' значення"
-      - "Між ними немає різниці в Python 3.14"
+      - "'ack'"
+      - "'Back'"
+      - "'cke'"
+      - "'acke'"
     correct_index: 0
-    explanation: "'==' викликає dunder-метод __eq__, порівнюючи семантичне значення. 'is' перевіряє, чи зберігаються операнди за однією адресою покажчика в C-пам'яті."
-    difficulty: 1
+    explanation: "Зріз [1:4] бере символи з індексами 1, 2, 3 (індекс 4 не включається). Для слова 'Backend': індекс 1 — 'a', 2 — 'c', 3 — 'k'. Результат: 'ack'."
+
+  - id: q-py-dict-get
+    prompt: "У чому головна перевага методу d.get('key') над прямим зверненням d['key']?"
+    options:
+      - "Він працює вдвічі швидше"
+      - "Не викликає виняток KeyError, якщо ключ відсутній, а повертає None або дефолтне значення"
+      - "Автоматично додає ключ у словник, якщо його немає"
+      - "Перетворює значення ключа у рядок"
+    correct_index: 1
+    explanation: "Пряме звернення d['key'] при відсутності ключа викликає падіння програми з помилкою KeyError. Метод .get() безпечно повертає None або передане дефолтне значення."
+
+  - id: q-py-list-vs-tuple
+    prompt: "Яка принципова різниця між list та tuple у Python?"
+    options:
+      - "list може містити тільки числа, а tuple — тільки рядки"
+      - "list є мутабельним (елементи можна змінювати), а tuple — незмінним (immutable)"
+      - "tuple не підтримує індексацію"
+      - "list не можна передавати у функції"
+    correct_index: 1
+    explanation: "Списки (list) є змінюваними (mutable) — в них можна додавати та видаляти елементи. Кортежі (tuple) є незмінними (immutable) — після створення їх не можна модифікувати."
+
+  - id: q-py-truthy-falsy
+    prompt: "Яке з наведених значень оцінюється як True в умовному виразі if x:?"
+    options:
+      - "Порожній рядок ''"
+      - "Число 0"
+      - "Порожній список []"
+      - "Рядок з пробілом ' '"
+    correct_index: 3
+    explanation: "Рядок ' ' містить символ пробілу, тому він не є порожнім і оцінюється як True. Всі порожні контейнери ('', [], {}, set()), число 0 та None оцінюються як False."
+
+  - id: q-py-for-break-else
+    prompt: "Коли виконується блок else у циклі for x in items: ... else: ...?"
+    options:
+      - "Коли цикл було перервано через оператор break"
+      - "Коли цикл завершився природним шляхом без виклику оператора break"
+      - "Коли список items виявився порожнім і цикл жодного разу не запустився"
+      - "Блок else ніколи не виконується в циклах Python"
+    correct_index: 1
+    explanation: "У Python блок else у циклах for та while виконується тоді, коли цикл повністю завершив усі ітерації без зустрічі з оператором break."
+
+  - id: q-py-default-mutable-trap
+    prompt: "Чому оголошення функції 'def append_to(item, target=[])' вважається небезпечною помилкою?"
+    options:
+      - "Python кине синтаксичну помилку під час компіляції"
+      - "Список target створюється лише один раз під час визначення функції і ділиться між усіма наступними викликами"
+      - "Списки не підтримують метод append у дефолтних параметрах"
+      - "У Python параметри за замовчуванням мають бути обов'язково рядками"
+    correct_index: 1
+    explanation: "Значення за замовчуванням обчислюються один раз при визначенні функції. Мутабельний список '[]' зберігатиметься між викликами і накопичуватиме дані інших користувачів."
+
+  - id: q-py-membership-set-vs-list
+    prompt: "Чому операція 'item in collection' для множини (set) працює набагато швидше, ніж для списку (list)?"
+    options:
+      - "Множина компілюється в мову C"
+      - "Множина використовує хеш-таблицю з доступом O(1), тоді як список сканується лінійно O(n)"
+      - "Множина автоматично сортує елементи за алфавітом"
+      - "Список завжди зберігається на жорсткому диску"
+    correct_index: 1
+    explanation: "Множини використовують хешування для миттєвого знаходження комірки пам'яті (в середньому O(1)), тоді як список перевіряє кожен елемент послідовно від початку до кінця (O(n))."
 
 interview_questions:
-  - id: iq-python-mutability
-    category: python
+  - id: iq-python-mutable-vs-immutable
+    category: "python"
+    question: "Поясніть різницю між mutable та immutable типами даних у Python. Які базові типи до якої категорії належать?"
     grade: "Junior"
-    company_type: "Fintech / Core Banking"
-    question: "Поясніть концепцію мутабельності в Python. Які ризики несе використання мутабельних дефолтних аргументів у функціях?"
-    model_answer: |
-      У Python всі об'єкти поділяються на **мутабельні (mutable)** та **імутабельні (immutable)**:
-      - **Імутабельні:** `int`, `float`, `str`, `tuple`, `frozenset`, `bytes`. Будь-яка модифікація створює новий об'єкт у пам'яті.
-      - **Мутабельні:** `list`, `dict`, `set`, `bytearray`, власні класи. Їх стан можна змінювати in-place (`id()` об'єкта залишається незмінним).
-
-      ### Пастка дефолтних аргументів (Default Mutable Argument Trap):
-      У Python значення аргументів за замовчуванням обчислюються **лише один раз** — під час завантаження/компіляції функції інтерпретатором, а не при кожному її виклику.
-      
-      ```python
-      # АНТИПАТЕРН (Critical Bug):
-      def create_order(item: str, items: list[str] = []) -> list[str]:
-          items.append(item)
-          return items
-
-      # Виклик:
-      print(create_order("Book"))  # ['Book']
-      print(create_order("Phone")) # ['Book', 'Phone'] — дані попереднього клієнта витекли!
-      ```
-      
-      ### Правильний продакшн-патерн:
-      Завжди використовуйте `None` як значення за замовчуванням та створюйте новий об'єкт всередині тіла функції:
-      ```python
-      def create_order(item: str, items: list[str] | None = None) -> list[str]:
-          if items is None:
-              items = []
-          items.append(item)
-          return items
-      ```
+    company_type: "Fintech / SaaS"
+    difficulty: 1
+    model_answer: "Мутабельні (mutable) об'єкти дозволяють змінювати свій внутрішній стан без зміни своєї адреси в пам'яті (id). До них належать: list, dict, set. Незмінні (immutable) об'єкти не можна змінити після створення — будь-яка операція створює новий об'єкт. До них належать: int, float, str, tuple, bool, frozenset. Це критично для ключів словників (вони мають бути незмінними для хешування) та параметрів за замовчуванням у функціях."
     key_points:
-      - "Дефолтні аргументи обчислюються в момент визначення функції (definition time), а не в момент виклику (call time)."
-      - "Імутабельні типи створюють новий об'єкт при будь-якій операції зміни."
-      - "Правильний ідіоматичний патерн: `arg: list | None = None` з ініціалізацією всередині тіла."
+      - "Різниця між мутацією і створенням нового об'єкта"
+      - "Приклади mutable (list, dict, set) та immutable (int, str, tuple)"
+      - "Чому ключі в dict мають бути immutable (хешованість)"
+      - "Небезпека використання mutable дефолтних аргументів у функціях (def f(x=[]))"
     red_flags:
-      - "Кандидат вважає, що аргументи за замовчуванням обчислюються щоразу заново під час виклику функції."
-      - "Кандидат пропонує копіювати дефолтний аргумент через copy.deepcopy прямо у сигнатурі функції."
-      - "Плутає кортеж зі списком, не знаючи, що кортеж із списком всередині дозволяє мутувати внутрішній список."
+      - "Вважає, що кортеж (tuple) можна розширювати через append"
+      - "Не розуміє, чому str.lower() не змінює вихідний рядок, а повертає новий"
     star_example:
-      situation: "У мікросервісі білінгу виник баг, через який транзакції одного користувача додавались до квитанцій іншого під час пікових навантажень."
-      task: "Швидко локалізувати причину витоку даних та усунути вразливість."
-      action: "Провів рев'ю коду та виявив `def process_batch(tx, context: dict = {})`. Словник `context` зберігав стан між запитами різних користувачів у межах одного ASGI worker. Замінив на `context: dict | None = None` з ініціалізацією всередині та додав лінтер-правило flake8-bugbear (B006)."
-      result: "Повністю усунули витік даних між запитами та захистили репозиторій автоматичною перевіркою в CI."
+      situation: "У розрахунковому модулі платіжної системи функція накопичувала баланс транзакцій клієнта у спліт-рахунках."
+      task: "Усунути баг, коли дані одного клієнта випадково додавалися до замовлення іншого клієнта."
+      action: "Виявив, що у сигнатурі функції було оголошено мутабельний аргумент за замовчуванням `items=[]`. Замінив на ідіоматичний патерн `items=None` з перевіркою `if items is None: items = []`."
+      result: "Ізоляція пам'яті між викликами відновлена, 100% тестів на паралельні транзакції пройшли успішно."
 
-  - id: iq-python-gil-314
-    category: python
-    grade: "Strong Junior"
-    company_type: "High-load SaaS"
-    question: "Що таке GIL у CPython і які зміни відбулися щодо нього в Python 3.13 та Python 3.14?"
-    model_answer: |
-      **GIL (Global Interpreter Lock)** — це глобальний м'ютекс у CPython, який гарантує, що лише один потік ОС виконує байт-код Python у будь-який момент часу.
-      
-      ### Чому GIL існував історично:
-      1. Керування пам'яттю в CPython базується на лічильнику посилань (`reference counting`). Без GIL кожна зміна `ob_refcnt` вимагала б атомарних операцій або гранулярних локів, що сповільнювало однопотоковий код на 30-50%.
-      2. Простота інтеграції існуючих C-бібліотек, які не були thread-safe.
-
-      ### Наслідки для бекенду:
-      - **I/O-bound задачі** (запити до БД, сторонніх API, читання сокетів): GIL звільняється під час системних викликів, тому `threading` та `asyncio` чудово підходять.
-      - **CPU-bound задачі** (хешування, обробка зображень, ML): багатопоточність не дає прискорення через боротьбу за GIL. Потрібно використовувати `multiprocessing` або Celery/ProcessPool.
-
-      ### Революція у Python 3.13 та 3.14 (PEP 703 — Free-threaded Python):
-      У Python 3.13 з'явився експериментальний білд `--disable-gil`. 
-      У **Python 3.14** підтримка free-threaded режиму значно стабілізована:
-      - Замість глобального GIL застосовано **mimalloc**, biased reference counting та immortal objects.
-      - Справжній паралелізм потоків на багатоядерних процесорах без накладних витрат на IPC (inter-process communication) між процесами.
+  - id: iq-python-list-dict-complexity
+    category: "python"
+    question: "Яка алгоритмічна складність (Big-O) пошуку елемента у списку (list) порівняно зі словником (dict)?"
+    grade: "Junior"
+    company_type: "Product Company"
+    difficulty: 1
+    model_answer: "Пошук за значенням у списку ('if x in my_list') має лінійну складність O(n), оскільки Python змушений перебирати кожен елемент від початку до кінця. Пошук за ключем у словнику ('if key in my_dict') або множині (set) має середню складність O(1) (константний час), тому що базується на хеш-таблиці. Тому для частих перевірок наявності у бекенді слід використовувати set або dict."
     key_points:
-      - "GIL обмежує паралельне виконання байт-коду одним ядром CPU навіть у багатопотоковому режимі."
-      - "Для I/O задач GIL не є перешкодою, оскільки звільняється під час системних викликів."
-      - "У Python 3.14 активно розвивається PEP 703 (Free-threaded Python з відключеним GIL)."
+      - "O(n) для списків через лінійний перебір"
+      - "O(1) для словників та множин завдяки хешуванню"
+      - "Практичний висновок для високонавантаженого бекенду"
     red_flags:
-      - "Кандидат стверджує, що в Python потоки взагалі не працюють або не потрібні."
-      - "Каже, що asyncio дозволяє обходити обмеження GIL для важких CPU-обчислень (asyncio працює в одному потоці!)."
-      - "Не знає різниці між I/O-bound та CPU-bound навантаженнями."
-    star_example:
-      situation: "Сервіс генерації PDF-звітів блокував обробку вхідних HTTP-запитів на FastAPI сервері."
-      task: "Звільнити event loop від блокуючих CPU-задач без деградації часу відповіді."
-      action: "Виніс генерацію звітів у `ProcessPoolExecutor` з обмеженою кількістю воркерів, а згодом налаштував асинхронну чергу Celery + Redis, щоб CPU-навантаження виконувалось на окремих машинах."
-      result: "HTTP API повернулося до p99 latency у 15ms, а генерація звітів масштабується незалежно."
+      - "Думає, що пошук у списку працює миттєво O(1)"
+      - "Не розуміє, як працює хешування ключів"
+
+  - id: iq-python-is-vs-equal
+    category: "python"
+    question: "У чому різниця між операторами '==' та 'is' у Python? Коли обов'язково використовувати саме 'is'?"
+    grade: "Junior"
+    company_type: "Fintech / Product"
+    difficulty: 1
+    model_answer: "Оператор '==' перевіряє рівність значень двох об'єктів (чи однаковий у них вміст, викликаючи метод __eq__). Оператор 'is' перевіряє ідентичність об'єктів — чи посилаються дві змінні на одну й ту саму область у пам'яті (id(a) == id(b)). Оператор 'is' є обов'язковим згідно з PEP 8 для перевірки синглтонів, зокрема 'if x is None' або 'if x is not None'."
+    key_points:
+      - "'==' для рівності значень (value equality)"
+      - "'is' для ідентичності в пам'яті (identity / pointer comparison)"
+      - "Стандарт PEP 8 для порівняння з None ('is None')"
+    red_flags:
+      - "Пише 'if x == None' замість 'if x is None'"
+      - "Не знає про кешування малих чисел (Small Integer Caching)"
+
+  - id: iq-python-scope-legb
+    category: "python"
+    question: "Як працює правило областей видимості LEGB у Python під час пошуку змінної?"
+    grade: "Junior"
+    company_type: "SaaS"
+    difficulty: 1
+    model_answer: "Коли інтерпретатор шукає змінну, він перевіряє 4 області видимості по черзі за правилом LEGB: 1) Local (L) — всередині поточної функції; 2) Enclosing (E) — у зовнішній функції (для замикань); 3) Global (G) — на рівні модуля/файлу; 4) Built-in (B) — вбудовані функції мови (len, print, range). Якщо змінну не знайдено в жодній з них — виникає NameError."
+    key_points:
+      - "Розшифровка LEGB: Local, Enclosing, Global, Built-in"
+      - "Послідовність пошуку від найвужчої до найширшої"
+      - "Роль ключових слів global та nonlocal"
+    red_flags:
+      - "Не знає, що локальні змінні функції не видно ззовні"
+      - "Плутає Built-in функції зі стандартними бібліотеками"
+
+reinforcement_tasks:
+  - id: rf-py-bill-splitter
+    title: "Спліттер рахунку ресторану з чайовими"
+    prompt: "Напишіть функцію split_bill(total_amount: float, people_count: int, tip_pct: int = 10) -> float, яка розраховує точну частку на одну особу з округленням до 2 знаків. Якщо people_count <= 0, повертайте 0.0."
+    task_kind: "code"
+    starter_code: |
+      def split_bill(total_amount: float, people_count: int, tip_pct: int = 10) -> float:
+          # Ваш код тут
+          pass
+    solution_criteria:
+      - "Перевіряє people_count > 0"
+      - "Додає tip_pct до суми: total * (1 + tip_pct / 100)"
+      - "Ділить на people_count і повертає round(..., 2)"
+    bonus_xp: 30
+    cooldown_days: 7
+
+  - id: rf-py-email-masker
+    title: "Маскувальник конфіденційних Email-адрес (GDPR)"
+    prompt: "Напишіть функцію mask_email(email: str) -> str, яка маскує email для логів згідно з вимогами безпеки: 'alex.dev@gmail.com' -> 'a***v@gmail.com'. Перший і останній символи імені зберігаються, решта замінюється на три зірочки."
+    task_kind: "code"
+    starter_code: |
+      def mask_email(email: str) -> str:
+          # Розбийте рядок на username та domain
+          pass
+    solution_criteria:
+      - "Коректно відокремлює домен через split('@')"
+      - "Маскує частину імені користувача"
+      - "Зберігає домен без змін"
+    bonus_xp: 30
+    cooldown_days: 7
+
+  - id: rf-py-cart-tax-calculator
+    title: "Калькулятор диференційованого податку на кошик"
+    prompt: "Напишіть функцію calculate_taxes(items: list[dict], default_tax: float = 0.2) -> float, де кожен товар має 'price' і опціональний 'tax_rate'. Якщо податок не вказано в товарі — береться default_tax. Повертає загальну суму податків з округленням до 2 знаків."
+    task_kind: "code"
+    starter_code: |
+      def calculate_taxes(items: list[dict], default_tax: float = 0.2) -> float:
+          pass
+    solution_criteria:
+      - "Безпечно зчитує tax_rate через item.get('tax_rate', default_tax)"
+      - "Множить price на ставку податку"
+      - "Повертає підсумок round(..., 2)"
+    bonus_xp: 30
+    cooldown_days: 7
+
+  - id: rf-py-query-string-parser
+    title: "Парсер Query String у словник"
+    prompt: "Напишіть функцію parse_query(qs: str) -> dict[str, str], яка розбирає рядок виду '?user=alex&role=admin&active=true' на чистий словник {'user': 'alex', 'role': 'admin', 'active': 'true'}. Якщо рядок починається з '?', символ відкидається."
+    task_kind: "code"
+    starter_code: |
+      def parse_query(qs: str) -> dict[str, str]:
+          pass
+    solution_criteria:
+      - "Відкидає початковий '?' через .lstrip('?')"
+      - "Розбиває пари через .split('&')"
+      - "Розбиває кожну пару через .split('=', 1)"
+    bonus_xp: 30
+    cooldown_days: 7
+
+  - id: rf-py-palindrome-checker
+    title: "Швидкий перевірочник паліндромів для API"
+    prompt: "Напишіть функцію is_palindrome_text(text: str) -> bool, яка перевіряє, чи є фраза паліндромом, ігноруючи регістр, пробіли та розділові знаки. Наприклад, 'A man a plan a canal Panama' -> True."
+    task_kind: "code"
+    starter_code: |
+      def is_palindrome_text(text: str) -> bool:
+          pass
+    solution_criteria:
+      - "Фільтрує тільки літери та цифри через char.isalnum()"
+      - "Переводить у нижній регістр"
+      - "Порівнює рядок з його реверсом [::-1]"
+    bonus_xp: 30
+    cooldown_days: 7
+

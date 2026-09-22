@@ -17,6 +17,7 @@ from app.db.models import (
     Lesson,
     LessonStep,
     QuizQuestion,
+    ReinforcementTask,
     RoadmapNode,
     TaskHint,
 )
@@ -48,7 +49,13 @@ async def sync_curriculum(session: AsyncSession) -> None:
     task_sequence = 0
     all_lessons: list[Lesson] = []
 
+    # Shift existing node sequences to negative values to avoid collision during re-sequencing
+    from sqlalchemy import update
+    await session.execute(update(RoadmapNode).values(sequence=RoadmapNode.sequence - 1000))
+    await session.flush()
+
     for module_data in modules:
+
         # --- Roadmap Node ---
         node = RoadmapNode(
             id=module_data["id"],
@@ -166,7 +173,23 @@ async def sync_curriculum(session: AsyncSession) -> None:
             )
             await session.merge(iq)
 
+        # --- Reinforcement Tasks ---
+        for rf_data in module_data.get("reinforcement_tasks", []):
+            rf_task = ReinforcementTask(
+                id=rf_data["id"],
+                node_id=module_data["id"],
+                title=rf_data["title"],
+                prompt=rf_data["prompt"],
+                task_kind=rf_data.get("task_kind", "code"),
+                starter_code=rf_data.get("starter_code"),
+                solution_criteria=rf_data.get("solution_criteria", []),
+                bonus_xp=rf_data.get("bonus_xp", 30),
+                cooldown_days=rf_data.get("cooldown_days", 7),
+            )
+            await session.merge(rf_task)
+
     # --- Knowledge Chunks for RAG ---
+
     for lesson in all_lessons:
         chunk = KnowledgeChunk(
             id=f"chunk-{lesson.id}",

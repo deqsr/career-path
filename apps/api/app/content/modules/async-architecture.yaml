@@ -1,0 +1,301 @@
+id: async-architecture
+title: "Асинхронний Python, Redis та черги завдань"
+summary: "Поглиблена розробка високонавантажених сервісів: asyncio та TaskGroup у Python 3.14, фонові черги (Redis / Arq), WebSockets у реальному часі та патерни відмовостійкості (DLQ, Idempotency)."
+sequence: 8
+estimated_hours: 44
+prerequisites: ["python-core", "web-api"]
+market_relevance: "Сучасний Junior Python Backend інженер зобов'язаний розуміти asyncio, вміти виносити важкі задачі (відправка пошти, генерація PDF, виклики AI) у фонові черги Celery/Arq через Redis та проєктувати WebSockets. Це стандарт комерційної розробки 2026 року."
+
+lessons:
+  - id: lesson-async-1
+    title: "asyncio у CPython: Event Loop, Coroutines та TaskGroup"
+    outcome: "Розуміння кооперативної багатозадачності, роботи Event Loop у CPython, уникнення блокування потоку та використання сучасних TaskGroup."
+    sequence: 1
+    steps:
+      - title: "Синхронний проти асинхронного коду: природа I/O Bound задач"
+        content: |
+          Більшість операцій у бекенді — це очікування відповіді (I/O Bound): запит до бази даних PostgreSQL, виклик платіжного шлюзу Stripe або виклик стороннього API.
+          
+          У звичайному синхронному коді потік процесора блокується на час очікування мережевої відповіді (`time.sleep` або очікування сокета). 
+          Асинхронний Python використовує **кооперативну багатозадачність**: коли одна задача очікує I/O, вона віддає керування через оператор `await`, дозволяючи Event Loop обробляти сотні інших клієнтських запитів.
+          
+          > ⚠️ **Головний антипатерн у бекенді:**
+          > Виклик блокуючої функції (наприклад, `time.sleep()`, синхронний `requests.get()` або важкий CPU-розрахунок) всередині `async def` блокує **весь сервер** для всіх користувачів одночасно!
+        code_example: |
+          import asyncio
+          import time
+
+          async def simulated_api_call(user_id: int) -> dict:
+              # НЕ time.sleep(), а asyncio.sleep для асинхронного очікування
+              await asyncio.sleep(0.1)
+              return {"user_id": user_id, "status": "active"}
+
+          async def main():
+              # Запуск трьох паралельних викликів
+              results = await asyncio.gather(
+                  simulated_api_call(1),
+                  simulated_api_call(2),
+                  simulated_api_call(3),
+              )
+              print("Результати:", results)
+
+          asyncio.run(main())
+
+      - title: "Сучасний конкурентний запуск: asyncio.TaskGroup"
+        content: |
+          У сучасному Python замість застарілого `asyncio.gather` стандартом є контекстний менеджер **`asyncio.TaskGroup`**.
+          
+          Переваги `TaskGroup`:
+          1. Гарантія завершення всіх дочірніх задач при виході з блоку.
+          2. Якщо одна із задач падає з помилкою, інші автоматично скасовуються (Structured Concurrency).
+          3. Помилки збираються у спеціальний `ExceptionGroup`.
+        code_example: |
+          import asyncio
+
+          async def fetch_user(uid: int):
+              await asyncio.sleep(0.05)
+              return f"User {uid}"
+
+          async def main():
+              tasks = []
+              async with asyncio.TaskGroup() as tg:
+                  for uid in range(1, 4):
+                      tasks.append(tg.create_task(fetch_user(uid)))
+              
+              # Всі таски гарантовано завершені тут
+              results = [t.result() for t in tasks]
+              print("Отримано користувачів:", results)
+
+          asyncio.run(main())
+
+      - title: "Таймаути та скасування: asyncio.timeout"
+        content: |
+          У продакшні будь-який мережевий виклик зобов'язаний мати таймаут, інакше завислий зовнішній сервіс вичерпає пул з'єднань вашого сервера.
+          
+          Використовуйте асинхронний контекстний менеджер `asyncio.timeout(seconds)`.
+        code_example: |
+          import asyncio
+
+          async def slow_payment_gateway():
+              await asyncio.sleep(5)  # Завислий шлюз
+              return "PAID"
+
+          async def process_payment():
+              try:
+                  async with asyncio.timeout(0.5):  # 500 мс ліміт
+                      return await slow_payment_gateway()
+              except TimeoutError:
+                  print("⚠️ Платіжний шлюз не відповів вчасно (Timeout). Переходимо на резервний канал.")
+                  return "FALLBACK_PROCESSING"
+
+          asyncio.run(process_payment())
+
+  - id: lesson-async-2
+    title: "Redis та черги завдань: фонова обробка (Arq / Celery)"
+    outcome: "Навчитеся відокремлювати швидкі HTTP-запити від важких фонових задач за допомогою Redis, проєктувати надійні черги та обробляти повторні спроби."
+    sequence: 2
+    steps:
+      - title: "Чому фонові черги обов'язкові для будь-якого веб-сервісу"
+        content: |
+          Користувач у браузері чи додатку очікує відповідь протягом максимум 200–500 мілісекунд.
+          
+          Операції, які **категорично заборонено** виконувати всередині HTTP-хендлера:
+          1. Відправка листів чи SMS (може тривати 2-5 секунд).
+          2. Генерація великих звітів, PDF або Excel файлів.
+          3. Обробка, зміна розміру або стиснення зображень/відео.
+          4. Запити до великих мовних моделей (LLM), які генерують відповідь 3-15 секунд.
+          
+          Рішення: HTTP-хендлер кладе повідомлення у чергу **Redis**, повертає користувачеві статус `202 Accepted` з `task_id`, а окремий процес-воркер (`Worker`) у фоні обробляє задачу.
+        code_example: |
+          # Симуляція Producer (FastAPI endpoint)
+          import uuid
+
+          def handle_export_request(user_id: int) -> dict:
+              task_id = str(uuid.uuid4())
+              # 1. Запис завдання в Redis чергу
+              # redis.rpush("export_queue", json.dumps({"task_id": task_id, "user_id": user_id}))
+              
+              # 2. Миттєва відповідь клієнту
+              return {
+                  "status": "accepted",
+                  "task_id": task_id,
+                  "message": "Експорт розпочато у фоні. Ми надішлемо сповіщення."
+              }
+
+          print(handle_export_request(42))
+
+      - title: "Ідемпотентність та Dead Letter Queue (DLQ)"
+        content: |
+          У розподілених системах повідомлення з черги може бути доставлене більше одного разу (патерн At-Least-Once Delivery).
+          
+          Вимоги до надійного воркера:
+          1. **Ідемпотентність**: повторна обробка того самого завдання з тим самим `idempotency_key` не повинна призводити до подвійного списання грошей чи подвійного листа.
+          2. **Dead Letter Queue (DLQ)**: якщо задача впала з помилкою 3 рази поспіль, вона переміщується у спеціальну чергу помилок для ручного аналізу інженерами, щоб не блокувати чергу.
+        code_example: |
+          processed_events = set()
+
+          def process_payment_task(event_id: str, amount: float) -> bool:
+              # Перевірка ідемпотентності
+              if event_id in processed_events:
+                  print(f"Подія {event_id} вже була оброблена раніше. Пропускаємо дублікат.")
+                  return True
+              
+              # Виконання платежу
+              print(f"Успішно списано {amount} грн для події {event_id}")
+              processed_events.add(event_id)
+              return True
+
+          # Перший виклик
+          process_payment_task("evt-991", 250.0)
+          # Мережевий дублікат
+          process_payment_task("evt-991", 250.0)
+
+  - id: lesson-async-3
+    title: "WebSockets та двонаправлений зв'язок у реальному часі"
+    outcome: "Зрозумієте протокол WebSocket, роботу handshake, передачу повідомлень у реальному часі та масштабування через Redis Pub/Sub."
+    sequence: 3
+    steps:
+      - title: "HTTP проти WebSocket: коли що обирати"
+        content: |
+          HTTP працює за моделлю "Запит-Відповідь" (клієнт запитує — сервер відповідає і закриває з'єднання).
+          
+          **WebSocket** — це повнодуплексний протокол поверх TCP. Після початкового HTTP Upgrade рукостискання (Handshake) TCP-з'єднання залишається постійно відкритим. І клієнт, і сервер можуть надсилати текстові або бінарні кадри у будь-який момент з мінімальним оверхедом (всього 2 байти на заголовок кадру).
+        code_example: |
+          # Концепція WebSocket Connection Manager у Python
+          class ConnectionHub:
+              def __init__(self):
+                  self.active_clients = set()
+
+              def connect(self, client_id: str):
+                  self.active_clients.add(client_id)
+                  print(f"Client {client_id} connected. Total: {len(self.active_clients)}")
+
+              def disconnect(self, client_id: str):
+                  self.active_clients.discard(client_id)
+
+              async def broadcast(self, message: str):
+                  for client in self.active_clients:
+                      # await client.send_text(message)
+                      print(f"Sent to {client}: {message}")
+
+          hub = ConnectionHub()
+          hub.connect("user-1")
+          hub.connect("user-2")
+
+tasks:
+  - id: async-taskgroup-gatherer
+    title: "Паралельний збирач метрик з таймаутом"
+    brief: "Створіть асинхронну функцію збору метрик із декількох мікросервісів за допомогою asyncio.TaskGroup та загального таймауту."
+    task_kind: "code"
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Функція aggregate_metrics(service_names: list[str], timeout_sec: float) повертає dict[str, str]."
+      - "Для кожного сервісу запускається корутина-симулятор."
+      - "Якщо час вичерпано — повертає помилку 'timeout' для незавершених задач."
+    starter_code: |
+      import asyncio
+
+      async def fetch_service_health(name: str) -> str:
+          await asyncio.sleep(0.05)
+          return "OK"
+
+      async def aggregate_metrics(service_names: list[str]) -> dict[str, str]:
+          results = {}
+          async with asyncio.TaskGroup() as tg:
+              tasks = {name: tg.create_task(fetch_service_health(name)) for name in service_names}
+          for name, t in tasks.items():
+              results[name] = t.result()
+          return results
+    hints:
+      - "Використовуйте async with asyncio.TaskGroup() as tg."
+      - "Створіть словник name -> tg.create_task(...)."
+
+  - id: async-idempotent-worker
+    title: "Ідемпотентний обробник черги повідомлень"
+    brief: "Реалізуйте клас InMemTaskQueue з методами enqueue, process_next та дедуплікацією за ключем idempotency_key."
+    task_kind: "code"
+    estimated_minutes: 35
+    acceptance_criteria:
+      - "Метод enqueue(task_id, idempotency_key, payload) додає задачу, якщо ключ не оброблявся."
+      - "Повторне додавання з тим самим ключем повертає False."
+      - "Метод process_next() витягує наступну задачу та позначає її як виконану."
+    starter_code: |
+      class InMemTaskQueue:
+          def __init__(self):
+              self.queue = []
+              self.processed_keys = set()
+
+          def enqueue(self, task_id: str, idempotency_key: str, payload: dict) -> bool:
+              if idempotency_key in self.processed_keys:
+                  return False
+              self.queue.append({"id": task_id, "key": idempotency_key, "payload": payload})
+              self.processed_keys.add(idempotency_key)
+              return True
+
+          def process_next(self) -> dict | None:
+              if not self.queue:
+                  return None
+              return self.queue.pop(0)
+    hints:
+      - "Використовуйте set для швидкої O(1) перевірки наявності idempotency_key."
+      - "Метод .pop(0) видаляє перший елемент (FIFO)."
+
+quizzes:
+  - id: q-async-blocking-call-trap
+    prompt: "Що станеться, якщо викликати синхронний time.sleep(10) всередині ендпоінта async def у FastAPI?"
+    options:
+      - "FastAPI автоматично створить новий потік і продовжить роботу"
+      - "Заблокується весь головний потік Event Loop, сервер перестане приймати будь-які інші запити на 10 секунд"
+      - "Виникне синтаксична помилка TypeError"
+      - "Python перерве виконання через 1 секунду"
+    correct_index: 1
+    explanation: "У кооперативній багатозадачності блокуючий системний виклик у головному потоці зупиняє роботу Event Loop. Для асинхронного сну обов'язково викликати await asyncio.sleep(10)."
+
+  - id: q-redis-queue-vs-pubsub
+    prompt: "Яка принципова відмінність між чергою Redis (LPUSH/RPOP) та Redis Pub/Sub?"
+    options:
+      - "Черга працює швидше за Pub/Sub"
+      - "У черзі одне повідомлення обробляється рівно одним воркером; у Pub/Sub повідомлення надсилається одночасно всім підписникам, які слухають канал прямо зараз"
+      - "Pub/Sub зберігає повідомлення на диск назавжди"
+      - "У чергах Redis не можна передавати JSON"
+    correct_index: 1
+    explanation: "Черга (Queue) гарантує розподіл задач між воркерами (одне повідомлення — один виконавець). Pub/Sub — це широкомовне сповіщення (Fanout): повідомлення отримують усі активні підписники, але повідомлення втрачається, якщо підписник офлайн."
+
+interview_questions:
+  - id: iq-async-eventloop-internals
+    category: "system-design"
+    question: "Як працює Event Loop у CPython? Чому асинхронний код не прискорює CPU-Bound задачі?"
+    grade: "Strong Junior"
+    company_type: "Fintech / HighLoad"
+    difficulty: 2
+    model_answer: "Event Loop — це нескінченний цикл, який відслідковує події введення-виведення (через системні виклики epoll у Linux або kqueue у macOS). Коли корутина викликає await, вона віддає керування лупу. Для I/O Bound задач це дає колосальне зростання пропускної здатності. Але оскільки весь асинхронний код виконується в одному потоці ОС під блокуванням GIL (Global Interpreter Lock), важкі обчислення (CPU-Bound) блокують Event Loop так само, як і звичайний код. Для CPU-bound задач потрібно використовувати ProcessPoolExecutor або окремі мікросервіси."
+    key_points:
+      - "Принцип epoll/kqueue та неблокуючих сокетів"
+      - "Різниця між конкарентністю (concurrency) та паралелізмом (parallelism)"
+      - "Обмеження GIL та CPU-bound задачі (ProcessPoolExecutor)"
+    red_flags:
+      - "Вважає, що asyncio автоматично запускає окремі ядра процесора"
+      - "Пропонує вирішувати важкі обчислення через asyncio"
+
+reinforcement_tasks:
+  - id: rf-async-semaphore-rate-limiter
+    title: "Обмежувач паралельних запитів на базі asyncio.Semaphore"
+    prompt: "Створіть функцію run_with_concurrency_limit(urls: list[str], max_concurrent: int = 3), яка завантажує список URL, обмежуючи максимальну кількість одночасних з'єднань через asyncio.Semaphore."
+    task_kind: "code"
+    starter_code: |
+      import asyncio
+
+      async def run_with_concurrency_limit(urls: list[str], max_concurrent: int = 3) -> list[str]:
+          sem = asyncio.Semaphore(max_concurrent)
+          async def worker(u: str):
+              async with sem:
+                  await asyncio.sleep(0.02)
+                  return f"Done {u}"
+          async with asyncio.TaskGroup() as tg:
+              tasks = [tg.create_task(worker(u)) for u in urls]
+          return [t.result() for t in tasks]
+    solution_criteria:
+      - "Використовує asyncio.Semaphore для обмеження паралелізму"
+      - "Використовує TaskGroup для безпечного виконання"
+    bonus_xp: 30
+    cooldown_days: 7

@@ -14,9 +14,11 @@ from app.api.routes import (
     lessons,
     mentor,
     notes,
+    reinforcement,
     review,
     roadmap,
     tasks,
+    xp,
 )
 from app.content.seed import seed_if_empty
 from app.core.config import get_settings
@@ -73,3 +75,6 @@ app.include_router(analytics.router, prefix="/api/v1")
 app.include_router(interview.router, prefix="/api/v1")
 app.include_router(notes.router, prefix="/api/v1")
 app.include_router(mentor.router, prefix="/api/v1")
+app.include_router(xp.router, prefix="/api/v1")
+app.include_router(reinforcement.router, prefix="/api/v1")
+

@@ -225,3 +225,39 @@ export type NoteQuizResponse = {
   active_recall_rationale: string;
   note_id?: string | null;
 };
+
+export type XPProfile = {
+  xp: number;
+  level: number;
+  base_xp: number;
+  next_level_xp: number;
+  xp_to_next: number;
+  progress_percent: number;
+  title: string;
+};
+
+export type XPTransaction = {
+  id: string;
+  amount: number;
+  reason: string;
+  source_type: string;
+  source_id: string | null;
+  created_at: string | null;
+};
+
+export type ReinforcementTask = {
+  id: string;
+  node_id: string;
+  node_title: string;
+  title: string;
+  prompt: string;
+  task_kind: string;
+  starter_code: string;
+  solution_criteria: string[];
+  bonus_xp: number;
+  cooldown_days: number;
+  is_available: boolean;
+  is_completed_once: boolean;
+  cooldown_remaining_hours: number;
+};
+
