@@ -1,192 +1,292 @@
 id: engineering-habits
-title: "Інженерні звички"
-summary: "Налаштування оточення, тестування та робота з Git для ефективної командної роботи."
+title: "Інженерні звички та культура якості коду"
+summary: "Стандарти професійної розробки: ультрашвидкий менеджер uv, лінтери Ruff, професійне тестування на pytest (фікстури, моки, асинхронне тестування з AnyIO), Git Rebase, Conventional Commits та безперервна інтеграція (CI/CD)."
 sequence: 2
-estimated_hours: 32
+estimated_hours: 36
 prerequisites: ["python-core"]
-market_relevance: "Вміння працювати в команді, писати тести та використовувати сучасні інструменти (Ruff, uv) є критичним."
+market_relevance: "На технічних співбесідах код перевіряють не лише на працездатність, а й на інженерну культуру: наявність тестів, чистоту Git-історії, конфігурацію лінтерів та здатність писати підтримуваний код у великій команді."
 
 lessons:
   - id: lesson-habits-1
-    title: "Dev Environment (uv, venv, Ruff)"
-    outcome: "Налаштування ізольованого, сучасного та швидкого середовища розробки."
+    title: "Сучасний Toolchain: uv, pyproject.toml та Ruff"
+    outcome: "Налаштування герметичного середовища розробки з нульовими затримками на збірку за допомогою uv та миттєвого лінтингу коду через Ruff."
     sequence: 1
     steps:
-      - title: "Пакетний менеджер uv"
-        content: "uv - швидкий менеджер пакетів на Rust. Замінює pip та poetry."
-        code_example: "uv pip install fastapi"
-      - title: "Віртуальні оточення (venv)"
-        content: "Ізоляція залежностей проєкту."
-        code_example: "uv venv\nsource .venv/bin/activate"
-      - title: "Лінтери та форматтери (Ruff)"
-        content: "Ruff замінює flake8, black, isort і працює миттєво."
-        code_example: "ruff check .\nruff format ."
-      - title: "Pre-commit hooks"
-        content: "Автоматична перевірка коду перед комітом."
-        code_example: "pre-commit install"
+      - title: "Пакетний менеджер uv та PEP 621 (pyproject.toml)"
+        content: |
+          Менеджер пакетів **uv** (написаний на Rust командою Astral) змінив екосистему Python. Він працює у **10–100 разів швидше за pip та poetry**, підтримує глобальне кешування коліс (wheels) та суворе детерміноване блокування залежностей у `uv.lock`.
+          
+          Сучасний стандарт конфігурації проєкту — єдиний файл **`pyproject.toml` (PEP 621)**, який замінив розрізнені `setup.py`, `requirements.txt`, `setup.cfg`.
+        code_example: |
+          # Ініціалізація проєкту та синхронізація залежностей
+          # uv init --app my-backend
+          # uv add fastapi "uvicorn[standard]" pydantic
+          # uv sync --frozen
+          print("Проєкт синхронізовано з детермінованим uv.lock")
+      - title: "Ruff: миттєвий лінтер та форматтер"
+        content: |
+          **Ruff** замінює одночасно Flake8 (разом із десятками плагінів), Black, isort, pydocstyle та pyupgrade.
+          Він виконує перевірку сотень файлів за мілісекунди та підтримує прапорець `--fix` для автоматичного виправлення імпортів і форматування.
+        code_example: |
+          # Запуск лінтингу та форматування коду
+          # ruff check . --fix
+          # ruff format .
+          code_quality = "clean and PEP 8 compliant"
+          print(f"Статус коду: {code_quality}")
+      - title: "Pre-commit хуки: автоматичний бар'єр якості"
+        content: |
+          Жоден невідформатований код або файл із синтаксичними помилками не повинен потрапити у віддалений Git-репозиторій.
+          **Pre-commit хуки** автоматично запускають лінтери, перевіряють відсутність захардкодних секретів та великих бінарних файлів перед кожним викликом `git commit`.
+        code_example: |
+          # Приклад .pre-commit-config.yaml
+          # repos:
+          #   - repo: https://github.com/astral-sh/ruff-pre-commit
+          #     rev: v0.9.0
+          #     hooks:
+          #       - id: ruff
+          #         args: [--fix]
+          #       - id: ruff-format
+          print("Хуки автоматично перевіряють кожен коміт")
+
   - id: lesson-habits-2
-    title: "Testing with pytest"
-    outcome: "Вміння писати юніт-тести та фікстури."
+    title: "Професійне тестування з pytest та pytest-asyncio"
+    outcome: "Побудова піраміди тестів, грамотне використання фікстур (scopes, autouse), ізоляція через моки та тестування асинхронних FastAPI роутів."
     sequence: 2
     steps:
-      - title: "Основи pytest"
-        content: "Найпопулярніший фреймворк для тестування в Python."
-        code_example: "def test_addition():\n    assert 1 + 1 == 2"
-      - title: "Фікстури (Fixtures)"
-        content: "Підготовка даних для тестів."
-        code_example: "@pytest.fixture\ndef db_session(): pass"
-      - title: "Мокування (Mocking)"
-        content: "Ізоляція тестів від зовнішніх сервісів."
-        code_example: "mocker.patch('requests.get')"
-      - title: "Параметризація"
-        content: "Запуск одного тесту з різними даними."
-        code_example: "@pytest.mark.parametrize('input,expected', [(1, 2), (3, 4)])"
+      - title: "Фікстури та їхні життєві цикли (Scopes)"
+        content: |
+          Фікстури в `pytest` реалізують патерн Dependency Injection для тестів.
+          Кожна фікстура має область видимості (**scope**):
+          - `function` (дефолтна): створюється заново для кожного тесту (ідеально для ізольованого стану).
+          - `module`: створюється один раз на тестовий файл.
+          - `session`: ініціалізується один раз на весь запуск тестів (наприклад, старт тестового контейнера PostgreSQL або завантаження важкої ML-моделі).
+          
+          Використання `yield` дозволяє гарантувати виконання коду очищення (teardown) навіть якщо тест завершився з помилкою.
+        code_example: |
+          import pytest
+          from typing import Generator
+
+          @pytest.fixture(scope="function")
+          def db_transaction() -> Generator[str, None, None]:
+              # Setup
+              tx = "BEGIN TRANSACTION"
+              yield tx
+              # Teardown (виконується ЗАВЖДИ)
+              tx = "ROLLBACK"
+
+          def test_create_order(db_transaction: str):
+              assert db_transaction == "BEGIN TRANSACTION"
+      - title: "Тестування асинхронного коду та ASGI з httpx"
+        content: |
+          Для тестування FastAPI без реального відкриття мережевих портів використовується `httpx.AsyncClient` з `ASGITransport`.
+          Це дозволяє виконувати сотні інтеграційних HTTP-тестів за лічені секунди напряму через пайплайн FastAPI у пам'яті процесу.
+        code_example: |
+          import pytest
+          from httpx import AsyncClient, ASGITransport
+          from fastapi import FastAPI
+
+          app = FastAPI()
+          @app.get("/ping")
+          async def ping(): return {"message": "pong"}
+
+          @pytest.mark.asyncio
+          async def test_ping():
+              transport = ASGITransport(app=app)
+              async with AsyncClient(transport=transport, base_url="http://test") as ac:
+                  res = await ac.get("/ping")
+                  assert res.status_code == 200
+                  assert res.json() == {"message": "pong"}
+      - title: "Мокування: коли mock рятує, а коли шкодить"
+        content: |
+          Моки (`unittest.mock.patch`, `AsyncMock`) потрібні для ізоляції від **непідконтрольних зовнішніх сервісів** (надсилання SMS, виклики банку, OpenAI API).
+          
+          > ⚠️ **Пастка Over-Mocking:**
+          > Якщо ви замокуєте всі SQL-запити та ORM, ваші тести перевірятимуть лише виклики функцій, а не реальну роботу бази даних. 
+          > Для бази даних найкраще використовувати легку тестову SQLite у пам'яті або ефемерні Testcontainers Postgres.
+        code_example: |
+          from unittest.mock import AsyncMock
+
+          async def mock_example():
+              mock_payment = AsyncMock(return_value={"status": "PAID", "tx_id": "TX-999"})
+              res = await mock_payment(amount=100)
+              assert res["status"] == "PAID"
+              mock_payment.assert_awaited_once_with(amount=100)
+              print("Мок успішно перевірено")
+
   - id: lesson-habits-3
-    title: "Git & README"
-    outcome: "Ефективна робота з гілками та документація проєкту."
+    title: "Культура Git: Rebase, Conventional Commits та Code Review"
+    outcome: "Чиста лінійна історія Git, стандартизовані коміти для авто-версіонування та вміння аргументовано проводити Code Review."
     sequence: 3
     steps:
-      - title: "Git flow та гілки"
-        content: "Правила найменування гілок та комітів."
-        code_example: "git checkout -b feature/user-auth"
-      - title: "Вирішення конфліктів"
-        content: "Як мерджити зміни без паніки."
-        code_example: "git rebase main"
-      - title: "Pull Requests"
-        content: "Процес code review."
-        code_example: "# Створіть PR на GitHub"
-      - title: "Написання README"
-        content: "Обличчя вашого проєкту."
-        code_example: "# My Project\n\n## Setup..."
+      - title: "Git Rebase проти Git Merge: лінійна історія"
+        content: |
+          У командній розробці постійні merge-коміти (`Merge branch 'main' into feature`) засмічують дерево історії Git, перетворюючи його на «спагеті».
+          
+          **`git rebase main`** переносить ваші локальні коміти на верхівку останнього стану гілки `main`. Історія залишається строго лінійною, що спрощує читання `git log` та пошук багів через `git bisect`.
+        code_example: |
+          # Стандарт оновлення фіча-гілки
+          # git checkout feature/auth
+          # git fetch origin
+          # git rebase origin/main
+          # (вирішення конфліктів) -> git rebase --continue
+          print("Історія лінійна та готова до Pull Request")
+      - title: "Conventional Commits та семантичне версіонування"
+        content: |
+          Кожен коміт має пояснювати свій намір за стандартом Conventional Commits:
+          - `feat: add idempotency key support to payments`
+          - `fix: prevent memory leak in background worker`
+          - `refactor: simplify database session dependency`
+          - `test: add edge cases for negative currency conversion`
+          
+          Це дозволяє автоматично генерувати CHANGELOG.md та керувати версіями (SemVer).
+        code_example: |
+          commit_msg = "feat(auth): implement refresh token rotation with redis blacklist"
+          print(f"Коректний коміт: {commit_msg}")
 
 tasks:
   - id: habits-repo-setup
-    title: "Налаштування репозиторію"
-    brief: "Створіть проєкт з uv, ruff та pre-commit."
+    title: "Налаштування сучасного репозиторію з uv та Ruff"
+    brief: "Сконфігуруйте pyproject.toml для Python 3.14 бекенду з налаштуваннями Ruff (довжина рядка 100, правила E, F, I, B, UP)."
     task_kind: code
     estimated_minutes: 45
     acceptance_criteria:
-      - "Налаштований pyproject.toml"
-      - "Працюючий pre-commit"
-    starter_code: ""
-    hints: []
+      - "Створено валідний pyproject.toml"
+      - "Сконфігуровано секцію [tool.ruff] з лінтером та форматтером"
+    starter_code: |
+      # Створіть pyproject.toml конфігурацію
+      [project]
+      name = "my-backend"
+      version = "0.1.0"
+      requires-python = ">=3.14"
+    hints:
+      - level: 1
+        content: "Додайте [tool.ruff.lint] select = ['E', 'F', 'I', 'B', 'UP']."
+
   - id: habits-boundary-tests
-    title: "Boundary Tests"
-    brief: "Напишіть тести на граничні умови для функції розрахунку знижки."
+    title: "Написання тестів на граничні умови з параметризацією pytest"
+    brief: "Напишіть набір параметризованих тестів для розрахунку банківської комісії з перевіркою нульових, максимальних та некоректних значень."
     task_kind: code
-    estimated_minutes: 45
+    estimated_minutes: 40
     acceptance_criteria:
-      - "Тести для 0, від'ємних значень"
-    starter_code: "def calc_discount(price, pct): pass"
-    hints: []
-  - id: habits-debug-exercise
-    title: "Debug Exercise"
-    brief: "Знайдіть та виправте баг за допомогою дебагера (pdb)."
+      - "Використання @pytest.mark.parametrize"
+      - "Перевірка pytest.raises для винятків ValueError"
+    starter_code: |
+      import pytest
+      from decimal import Decimal
+
+      def calculate_fee(amount: Decimal) -> Decimal:
+          if amount <= Decimal("0"):
+              raise ValueError("Сума має бути більшою за нуль")
+          return (amount * Decimal("0.015")).quantize(Decimal("0.01"))
+    hints:
+      - level: 1
+        content: "Використовуйте @pytest.mark.parametrize('amount,expected', [...])."
+
+  - id: habits-async-mock-test
+    title: "Тестування зовнішнього сервісу з AsyncMock"
+    brief: "Напишіть тест для функції відправки сповіщень, що використовує AsyncMock замість реального відправлення HTTP-запитів."
     task_kind: code
-    estimated_minutes: 30
+    estimated_minutes: 35
     acceptance_criteria:
-      - "Баг знайдено та виправлено"
-    starter_code: "def broken_function(): pass"
-    hints: []
-  - id: habits-ci-pipeline
-    title: "CI Pipeline"
-    brief: "Додайте GitHub Actions для запуску тестів."
-    task_kind: code
-    estimated_minutes: 60
-    acceptance_criteria:
-      - ".github/workflows/test.yml працює"
-    starter_code: ""
-    hints: []
-  - id: habits-code-review
-    title: "Code Review Practice"
-    brief: "Знайдіть 5 помилок у запропонованому коді."
-    task_kind: text
-    estimated_minutes: 30
-    acceptance_criteria:
-      - "Всі порушення PEP8 знайдені"
-    starter_code: "def BAD_code(): pass"
-    hints: []
+      - "Ізоляція від зовнішньої мережі за допомогою unittest.mock.AsyncMock"
+      - "Перевірка кількості викликів через assert_awaited_once_with"
+    starter_code: |
+      import pytest
+      from unittest.mock import AsyncMock
+
+      async def send_order_notification(client, user_id: str, message: str) -> bool:
+          res = await client.post(f"/notify/{user_id}", json={"msg": message})
+          return res.status_code == 200
+    hints:
+      - level: 1
+        content: "Створіть client = AsyncMock(), налаштуйте post.return_value.status_code = 200."
 
 quizzes:
   - id: q-habits-uv
-    prompt: "Яка головна перевага uv?"
+    prompt: "Яка фундаментальна архітектурна відмінність uv від pip?"
     options:
-      - "Швидкість та сумісність з pip"
-      - "Підтримка JavaScript"
-      - "Графічний інтерфейс"
-      - "Це мова програмування"
+      - "uv написаний на Rust, використовує глобальний кеш коліс і виконує розв'язання залежностей у десятки разів швидше"
+      - "uv працює тільки з мовою JavaScript"
+      - "uv підтримує лише ОС Windows"
+      - "uv не підтримує файл pyproject.toml"
     correct_index: 0
-    explanation: "uv написаний на Rust і працює в десятки разів швидше за pip."
-    difficulty: 1
-  - id: q-habits-pytest
-    prompt: "Як запустити лише один тест у pytest?"
-    options:
-      - "pytest test_file.py::test_name"
-      - "pytest -k test_name"
-      - "Обидва варіанти правильні"
-      - "Це неможливо"
-    correct_index: 2
-    explanation: "Можна використовувати шлях з :: або фільтрацію за іменем з -k."
-    difficulty: 1
-  - id: q-habits-git
-    prompt: "Що робить git rebase?"
-    options:
-      - "Видаляє гілку"
-      - "Переміщує ваші коміти поверх іншої гілки (напр., main)"
-      - "Створює бекап"
-      - "Відміняє останній коміт"
-    correct_index: 1
-    explanation: "Rebase переписує історію, ставлячи ваші коміти після останніх змін у базі."
-    difficulty: 2
-  - id: q-habits-fixture
-    prompt: "Як передати фікстуру в тест?"
-    options:
-      - "Імпортувати її"
-      - "Додати аргумент з ім'ям фікстури у визначення тесту"
-      - "Викликати як функцію всередині тесту"
-      - "Через глобальну змінну"
-    correct_index: 1
-    explanation: "Pytest використовує dependency injection на основі імен аргументів."
-    difficulty: 1
-  - id: q-habits-ruff
-    prompt: "Що робить Ruff?"
-    options:
-      - "Створює базу даних"
-      - "Лінтує та форматує код"
-      - "Запускає тести"
-      - "Деплоїть застосунок"
-    correct_index: 1
-    explanation: "Ruff - це надшвидкий лінтер та форматтер для Python."
-    difficulty: 1
-  - id: q-habits-precommit
-    prompt: "Коли запускаються pre-commit хуки?"
-    options:
-      - "При git push"
-      - "При git commit, до його створення"
-      - "При git pull"
-      - "Кожну хвилину"
-    correct_index: 1
-    explanation: "Вони перевіряють код безпосередньо перед комітом."
+    explanation: "uv розроблено на Rust для забезпечення максимальної швидкості та детермінізму при роботі із залежностями Python."
     difficulty: 1
 
+  - id: q-habits-rebase-vs-merge
+    prompt: "У чому головна перевага 'git rebase main' над 'git merge main' при оновленні робочої гілки?"
+    options:
+      - "Rebase зберігає історію абсолютно лінійною без створення зайвих merge-комітів"
+      - "Rebase автоматично вирішує будь-які конфлікти без участі розробника"
+      - "Rebase видаляє вихідні файли"
+      - "Rebase не дозволяє пушити код на сервер"
+    correct_index: 0
+    explanation: "Rebase переносить локальні коміти поверх верхівки цільової гілки, забезпечуючи чисту та легку для аудиту лінійну історію."
+    difficulty: 2
+
 interview_questions:
-  - id: iq-habits-tests
+  - id: iq-habits-testing-strategy
     category: engineering
-    question: "Чому важливо писати тести і які види тестів ви знаєте?"
-    model_answer: "Тести запобігають регресії. Юніт-тести (ізольовані), інтеграційні (між компонентами), E2E (весь флоу)."
-    difficulty: 1
-  - id: iq-habits-mock
+    grade: "Junior"
+    company_type: "Product SaaS"
+    question: "Як ви підходите до тестування бекенд-застосунків? Які рівні тестів використовуєте і як обираєте, що мокувати?"
+    model_answer: |
+      При тестуванні бекенду я дотримуюся класичної **піраміди тестування**:
+      
+      ### 1. Рівні тестів:
+      - **Unit-тести (Основа піраміди):** тестують чисту бізнес-логіку (калькулятори, валідатори, перетворення даних) в ізоляції. Вони мають бути блискавичними (мілісекунди) і запускатися при кожній зміні файлу.
+      - **Integration-тести (Середній рівень):** перевіряють взаємодію сервісів з базою даних або чергами. У FastAPI я тестую роути через `httpx.AsyncClient(transport=ASGITransport(app=app))`. Замість мокування SQL використовую тестову базу даних, щоб переконатися в коректності SQL-запитів, індексів та міграцій.
+      - **End-to-End (E2E) тести:** невелика кількість сценаріїв, що перевіряють весь потік від реєстрації до успішної оплати.
+
+      ### 2. Стратегія мокування:
+      - **Що Я МОКУЮ:** виключно сторонні зовнішні системи, якими ми не керуємо (Stripe API, Telegram-боти, OpenAI, SMTP сервери). Для асинхронних викликів використовую `unittest.mock.AsyncMock`.
+      - **Чого Я НЕ МОКУЮ:** власну базу даних та ORM. Мокування ORM створює ілюзію тестування, але пропускає синтаксичні помилки в SQL, N+1 проблеми та порушення foreign key констрейнтів.
+    key_points:
+      - "Unit-тести для бізнес-логіки, інтеграційні тести з реальними БД для SQL."
+      - "Мокувати слід лише зовнішні непідконтрольні HTTP API або сторонні сервіси."
+      - "Уникайте Over-Mocking — мокування бази даних шкодить надійності тестів."
+    red_flags:
+      - "Кандидат каже, що мокує базу даних і вважає це достатнім для перевірки складних запитів."
+      - "Не знає про фікстури у pytest та їхні scope (function, session)."
+      - "Пише тести, які залежать один від одного або вимагають фіксованого порядку виконання."
+    star_example:
+      situation: "У проєкті було 200 тестів, але кожен реліз ламав базу даних, тому що всі тести використовували фейкові моки ORM замість реальних запитів."
+      task: "Переробити стратегію тестування для гарантії стабільності релізів у продакшні."
+      action: "Впровадив фікстуру тестової SQLite/Postgres сесії з автоматичним відкатом транзакцій (rollback) після кожного тесту. Виніс моки тільки на зовнішній платіжний сервіс через `pytest-mock`."
+      result: "Кількість регресійних помилок на проді знизилася до нуля, а тести виконуються в CI менше ніж за 15 секунд."
+
+  - id: iq-habits-git-rebase
     category: engineering
-    question: "Що таке Mock і коли його використовувати?"
-    model_answer: "Mock - це об'єкт, що імітує поведінку реального. Використовується для ізоляції тестів від БД, API тощо."
-    difficulty: 2
-  - id: iq-habits-gitflow
-    category: engineering
-    question: "Опишіть ваш стандартний процес роботи з Git (Git flow)."
-    model_answer: "Створення гілки від main -> коміти -> push -> Pull Request -> code review -> merge в main."
-    difficulty: 1
-  - id: iq-habits-ci
-    category: engineering
-    question: "Що таке CI/CD в контексті бекенду?"
-    model_answer: "Continuous Integration (авто-запуск тестів та лінтерів при PR) та Continuous Deployment (авто-деплой після мерджу)."
-    difficulty: 2
+    grade: "Strong Junior"
+    company_type: "Fintech / Product"
+    question: "Поясніть різницю між Git Merge та Git Rebase. Яких правил слід дотримуватися при роботі з Rebase у спільних репозиторіях?"
+    model_answer: |
+      Обидві команди служать для інтеграції змін з однієї гілки в іншу, але роблять це принципово по-різному:
+      
+      ### Git Merge:
+      - Створює новий **Merge Commit** із двома батьками.
+      - Повністю зберігає хронологію історії такою, якою вона була.
+      - **Мінус:** при частій роботі багатьох розробників історія перетворюється на заплутаний граф з десятками зайвих комітів `Merge branch...`.
+
+      ### Git Rebase:
+      - Знаходить спільну точку розгалуження, тимчасово зберігає ваші коміти, оновлює основу гілки до останнього коміту цільової гілки (наприклад, `main`), і **почергово накочує ваші коміти заново** поверх неї.
+      - Створює ідеально **лінійну історію**.
+      - Полегшує використання `git bisect` для автоматичного пошуку коміту, що вніс баг.
+
+      ### Головне золоте правило Rebase:
+      > ⚠️ **Ніколи не робіть rebase гілок, які є публічними і з якими працюють інші розробники (наприклад, `main` або спільний `staging`)!**
+      
+      Rebase змінює SHA-хеші комітів. Якщо переписати історію спільної гілки, у колег виникне розсинхронізація дерева, яка потребуватиме складного відновлення. Rebase застосовується виключно до **власних локальних фіча-гілок** перед створенням Pull Request.
+    key_points:
+      - "Merge зберігає історію як є та створює merge-коміт; Rebase створює лінійну історію, переписуючи хеші комітів."
+      - "Rebase використовується для підтягування змін з main у власну фіча-гілку."
+      - "Золоте правило: ніколи не робити rebase публічних спільних гілок."
+    red_flags:
+      - "Кандидат робить git push --force у гілку main або спільні гілки."
+      - "Не знає, чому після rebase змінюються коміт-хеші."
+      - "Панікує при виникненні конфліктів у rebase і не знає команду `git rebase --abort`."
+    star_example:
+      situation: "Під час розробки фічі виникло 5 дрібних комітів на кшталт 'fix typo', 'wip', які засмічували історію проєкту."
+      task: "Підготувати охайний та зрозумілий Pull Request перед здачею на Code Review."
+      action: "Використав інтерактивний rebase `git rebase -i HEAD~5`, щоб об'єднати дрібні виправлення (squash/fixup) у 2 логічні, атомарні коміти з детальними Conventional Commits повідомленнями, після чого підтягнув актуальний `origin/main` через `git rebase origin/main`."
+      result: "PR був схвалений за 15 хвилин без зайвих запитань від Tech Lead, а історія проєкту залишилася бездоганно чистою."
