@@ -8,7 +8,6 @@ and interview questions.
 from pathlib import Path
 
 import yaml
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
@@ -40,12 +39,8 @@ def load_yaml_modules() -> list[dict]:
 _load_yaml_modules = load_yaml_modules
 
 
-async def seed_if_empty(session: AsyncSession) -> None:
-    """Seed the database only if no roadmap nodes exist yet."""
-    existing = await session.scalar(select(RoadmapNode.id).limit(1))
-    if existing:
-        return
-
+async def sync_curriculum(session: AsyncSession) -> None:
+    """Sync and update the database curriculum with latest content from YAML files."""
     modules = _load_yaml_modules()
     if not modules:
         return
@@ -64,7 +59,7 @@ async def seed_if_empty(session: AsyncSession) -> None:
             prerequisites=module_data.get("prerequisites", []),
             market_relevance=module_data.get("market_relevance", ""),
         )
-        session.add(node)
+        await session.merge(node)
 
         # --- Lessons ---
         for lesson_data in module_data.get("lessons", []):
@@ -80,15 +75,16 @@ async def seed_if_empty(session: AsyncSession) -> None:
                 if step.get("code_example"):
                     content_parts.append(f"\n```python\n{step['code_example'].strip()}\n```\n")
 
+            full_content = lesson_data.get("content_markdown") or "\n".join(content_parts)
             lesson = Lesson(
                 id=lesson_data["id"],
                 node_id=module_data["id"],
                 title=lesson_data["title"],
                 outcome=lesson_data.get("outcome", ""),
-                content_markdown="\n".join(content_parts),
+                content_markdown=full_content,
                 sequence=lesson_data.get("sequence", 1),
             )
-            session.add(lesson)
+            await session.merge(lesson)
             all_lessons.append(lesson)
 
             # --- Lesson Steps ---
@@ -101,7 +97,7 @@ async def seed_if_empty(session: AsyncSession) -> None:
                     code_example=step_data.get("code_example"),
                     step_order=step_order,
                 )
-                session.add(step)
+                await session.merge(step)
 
         # --- Tasks ---
         for task_data in module_data.get("tasks", []):
@@ -121,7 +117,7 @@ async def seed_if_empty(session: AsyncSession) -> None:
                 starter_code=task_data.get("starter_code"),
                 sequence=task_sequence,
             )
-            session.add(task)
+            await session.merge(task)
 
             # --- Task Hints ---
             for hint_data in task_data.get("hints", []):
@@ -131,7 +127,7 @@ async def seed_if_empty(session: AsyncSession) -> None:
                     hint_level=hint_data["level"],
                     content=hint_data["content"],
                 )
-                session.add(hint)
+                await session.merge(hint)
 
         # --- Quizzes ---
         for quiz_data in module_data.get("quizzes", []):
@@ -144,7 +140,7 @@ async def seed_if_empty(session: AsyncSession) -> None:
                 explanation=quiz_data["explanation"],
                 difficulty=quiz_data.get("difficulty", 1),
             )
-            session.add(question)
+            await session.merge(question)
 
         # --- Interview Questions ---
         for iq_data in module_data.get("interview_questions", []):
@@ -155,19 +151,29 @@ async def seed_if_empty(session: AsyncSession) -> None:
                 model_answer=iq_data["model_answer"],
                 difficulty=iq_data.get("difficulty", 1),
                 node_id=module_data["id"],
+                grade=iq_data.get("grade")
+                or ("Junior" if iq_data.get("difficulty", 1) <= 1 else "Strong Junior"),
+                company_type=iq_data.get("company_type") or "Fintech / Product SaaS",
+                key_points=iq_data.get("key_points") or [],
+                red_flags=iq_data.get("red_flags") or [],
+                star_example=iq_data.get("star_example"),
             )
-            session.add(iq)
+            await session.merge(iq)
 
     # --- Knowledge Chunks for RAG ---
     for lesson in all_lessons:
-        session.add(
-            KnowledgeChunk(
-                id=f"chunk-{lesson.id}",
-                source_type="lesson",
-                source_id=lesson.id,
-                content=lesson.content_markdown,
-                metadata_json={"node_id": lesson.node_id, "title": lesson.title},
-            )
+        chunk = KnowledgeChunk(
+            id=f"chunk-{lesson.id}",
+            source_type="lesson",
+            source_id=lesson.id,
+            content=lesson.content_markdown,
+            metadata_json={"node_id": lesson.node_id, "title": lesson.title},
         )
+        await session.merge(chunk)
 
     await session.commit()
+
+
+async def seed_if_empty(session: AsyncSession) -> None:
+    """Seed or update database curriculum content."""
+    await sync_curriculum(session)

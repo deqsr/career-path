@@ -1,247 +1,336 @@
 id: web-api
-title: "Web та FastAPI"
-summary: "Створення сучасних, швидких та надійних API за допомогою FastAPI та Pydantic."
+title: "Web Архітектура та FastAPI (Python 3.14)"
+summary: "Створення високонавантажених асинхронних Web API на FastAPI: модель виконання async def vs def (event loop vs thread pool), система Dependency Injection, валідація на Rust-движку Pydantic v2, JWT автентифікація з ротацією токенів, Idempotency-Key патерн та безпека за OWASP API Top 10."
 sequence: 4
 estimated_hours: 58
 prerequisites: ["python-core", "problem-solving"]
-market_relevance: "FastAPI - стандарт де-факто для нових бекенд-проєктів на Python. Вміння створювати REST API є основною вимогою до Junior розробників."
+market_relevance: "FastAPI є стандартом де-факто для сучасної бекенд-інженерії на Python. На співбесідах перевіряють розуміння асинхронного event loop, правильної реалізації Depends(), безпечної роботи з JWT та створення масштабованих контрактів API."
 
 lessons:
   - id: lesson-web-1
-    title: "HTTP & REST"
-    outcome: "Розуміння протоколу HTTP, методів (GET, POST), статус-кодів та архітектури REST."
+    title: "Модель виконання FastAPI: async def проти def"
+    outcome: "Чітке розуміння механізму виконання роутів у FastAPI, усунення блокування Event Loop та правильне делегування синхронного I/O у пул потоків."
     sequence: 1
     steps:
-      - title: "Анатомія HTTP-запиту"
-        content: "Методи, заголовки (Headers), тіло (Body)."
-        code_example: "GET /api/v1/users HTTP/1.1\nHost: api.example.com"
-      - title: "RESTful API Дизайн"
-        content: "Правильне іменування ресурсів (суб'єкти, множина)."
-        code_example: "GET /users/123/orders"
-      - title: "HTTP Status Codes"
-        content: "200, 201, 400, 401, 403, 404, 500."
-        code_example: "return Response(status_code=404)"
-      - title: "JSON формат"
-        content: "Стандарт обміну даними."
-        code_example: '{"user": "Alex", "age": 25}'
+      - title: "Event Loop проти ThreadPool: як FastAPI запускає функції"
+        content: |
+          FastAPI побудований поверх **Starlette** та **AnyIO**. Оголошення ендпоінту визначає, де саме він виконуватиметься:
+          
+          1. **`async def` (Корутина):** виконується безпосередньо в головному **Event Loop**. 
+             - Якщо ви викличете блокуючу операцію (`time.sleep()`, синхронний запит `requests.get()`, важкий CPU-розрахунок), ви **заморозите весь бекенд для всіх користувачів** одночасно!
+             - Використовуйте `async def` тільки коли весь код всередині є неблокуючим (`await asyncio.sleep()`, `await httpx.AsyncClient`, `await session.execute()`).
+          
+          2. **`def` (Синхронна функція):** FastAPI автоматично запускає такий роут в окремому потоці з **ThreadPoolExecutor** (`anyio.to_thread.run_sync`).
+             - Event Loop не блокується. Якщо вам обов'язково треба використати синхронну бібліотеку (наприклад, старий SDK платіжки або Stripe SDK), пишіть звичайний `def`!
+        code_example: |
+          from fastapi import FastAPI
+          import asyncio
+          import time
+
+          app = FastAPI()
+
+          # ПРАВИЛЬНО: Асинхронний ендпоінт з неблокуючим I/O
+          @app.get("/async-ok")
+          async def async_endpoint():
+              await asyncio.sleep(0.1) # Звільняє Event Loop для інших клієнтів
+              return {"status": "ok"}
+
+          # АНТИПАТЕРН: Блокування Event Loop! Усі клієнти чекають!
+          # @app.get("/async-bad")
+          # async def bad_endpoint():
+          #     time.sleep(1) # КАТАСТРОФА: заморожує Event Loop!
+
+          # ПРАВИЛЬНО для синхронного коду: звичайний def (іде в Thread Pool)
+          @app.get("/sync-safe")
+          def sync_endpoint():
+              time.sleep(0.1) # Виконується у фоновому потоці AnyIO
+              return {"status": "safe"}
+      - title: "Контракти REST та статус-коди HTTP"
+        content: |
+          Грамотний REST API розмовляє стандартизованими статус-кодами:
+          - `200 OK`: Успішне читання або модифікація.
+          - `201 Created`: Успішне створення ресурсу (обов'язково повертати об'єкт або заголовок `Location`).
+          - `204 No Content`: Успішне видалення (`DELETE`) без тіла відповіді.
+          - `400 Bad Request`: Синтаксична помилка запиту або порушення бізнес-правила.
+          - `401 Unauthorized`: Відсутня або невалідна автентифікація (клієнт невідомий).
+          - `403 Forbidden`: Клієнт відомий, але не має прав доступу до ресурсу (RBAC).
+          - `404 Not Found`: Ресурс не знайдено.
+          - `409 Conflict`: Конфлікт стану (наприклад, дублікат email або порушення версії ресурсу).
+          - `422 Unprocessable Entity`: Валідація схеми не пройшла (дефолт FastAPI для Pydantic).
+        code_example: |
+          from fastapi import status, HTTPException, Response
+
+          # Приклад повернення правильних статусів
+          @app.delete("/api/v1/items/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+          async def delete_item(item_id: int):
+              # Видалення ресурсу...
+              return Response(status_code=status.HTTP_204_NO_CONTENT)
+
   - id: lesson-web-2
-    title: "FastAPI Basics"
-    outcome: "Створення першого веб-сервера на FastAPI."
+    title: "Dependency Injection (Depends) у FastAPI"
+    outcome: "Побудова масштабованої архітектури бекенду за допомогою Depends(), керування життєвим циклом транзакцій через yield та перевизначення залежностей у тестах."
     sequence: 2
     steps:
-      - title: "Hello World"
-        content: "Створення простого ендпоінту."
-        code_example: "@app.get('/')\ndef read_root(): return {'msg': 'Hello'}"
-      - title: "Path & Query параметри"
-        content: "Як отримувати дані з URL."
-        code_example: "@app.get('/users/{user_id}')\ndef get_user(user_id: int, limit: int = 10): pass"
-      - title: "Автоматична документація"
-        content: "Swagger/OpenAPI генерується автоматично."
-        code_example: "# Зайдіть на /docs"
-      - title: "Dependency Injection"
-        content: "Використання Depends() для спільного коду."
-        code_example: "def get_db(): ...\n@app.get('/')\ndef read(db=Depends(get_db)): pass"
+      - title: "Патерн Dependency Injection: навіщо він потрібен"
+        content: |
+          **Dependency Injection (Впровадження залежностей)** дозволяє відв'язати бізнес-логіку роута від створення інфраструктурних об'єктів (з'єднань з БД, клієнтів Redis, автентифікації).
+          
+          Переваги `Depends()` у FastAPI:
+          1. **DRY (Don't Repeat Yourself):** код перевірки прав чи отримання поточної сесії пишеться один раз.
+          2. **Автоматичне керування життєвим циклом (Context Management):** завдяки `yield` всередині генераторів-залежностей.
+          3. **100% легке тестування:** у тестах можна замінити реальну БД чи зовнішній API на mock за допомогою `app.dependency_overrides`.
+        code_example: |
+          from typing import AsyncGenerator
+          from fastapi import Depends, FastAPI
+
+          app = FastAPI()
+
+          # Генератор сесії БД з гарантованим закриттям
+          async def get_db_session() -> AsyncGenerator[str, None]:
+              session = "DatabaseConnection[Active]"
+              try:
+                  yield session # Передається в роут
+              finally:
+                  # Виконується ЗАВЖДИ після відправки HTTP-відповіді клієнту
+                  session = "DatabaseConnection[Closed]"
+
+          @app.get("/users/me")
+          async def get_me(db: str = Depends(get_db_session)):
+              return {"db_status": db}
+      - title: "Ланцюжки залежностей (Sub-dependencies) та RBAC"
+        content: |
+          Залежності можуть залежати від інших залежностей. FastAPI будує спрямований ациклічний граф (DAG) і кешує результати однакових залежностей у межах одного HTTP-запиту завдяки параметру `use_cache=True`.
+        code_example: |
+          from fastapi import Header, HTTPException, status
+
+          async def get_token(authorization: str = Header(...)) -> str:
+              if not authorization.startswith("Bearer "):
+                  raise HTTPException(status_code=401, detail="Невірний формат токена")
+              return authorization.split(" ")[1]
+
+          async def get_current_user(token: str = Depends(get_token)) -> dict:
+              # Перевірка JWT токена
+              return {"user_id": 42, "role": "admin"}
+
+          def require_role(required_role: str):
+              def role_checker(user: dict = Depends(get_current_user)):
+                  if user.get("role") != required_role:
+                      raise HTTPException(status_code=403, detail="Недостатньо прав")
+                  return user
+              return role_checker
+
+          @app.post("/admin/metrics", dependencies=[Depends(require_role("admin"))])
+          async def admin_dashboard():
+              return {"metrics": "all_systems_operational"}
+
   - id: lesson-web-3
-    title: "Pydantic & Validation"
-    outcome: "Валідація вхідних даних та серіалізація відповідей за допомогою Pydantic."
+    title: "Pydantic v2 та захист за OWASP API Top 10"
+    outcome: "Створення надійних схем валідації на Pydantic v2, захист від витоку чутливих даних (SecretStr, response_model) та реалізація Idempotency-Key."
     sequence: 3
     steps:
-      - title: "Pydantic Models"
-        content: "Оголошення схем даних."
-        code_example: "class User(BaseModel): name: str"
-      - title: "Валідація (Field)"
-        content: "Обмеження для даних."
-        code_example: "age: int = Field(gt=18)"
-      - title: "Nested Models"
-        content: "Вкладені структури."
-        code_example: "class Order(BaseModel): user: User"
-      - title: "Response Models"
-        content: "Фільтрація вихідних даних (приховування паролів)."
-        code_example: "@app.get('/', response_model=UserPublic)"
-  - id: lesson-web-4
-    title: "Auth & Security"
-    outcome: "Захист API за допомогою JWT токенів та управління сесіями."
-    sequence: 4
-    steps:
-      - title: "Автентифікація vs Авторизація"
-        content: "Хто ти такий? vs Що ти можеш робити?"
-        code_example: ""
-      - title: "JWT (JSON Web Tokens)"
-        content: "Stateless автентифікація."
-        code_example: "jwt.encode(payload, secret)"
-      - title: "Хешування паролів"
-        content: "Ніколи не зберігайте паролі в plain text (passlib/bcrypt)."
-        code_example: "pwd_context.hash('secret')"
-      - title: "Захищені ендпоінти"
-        content: "Використання OAuth2PasswordBearer."
-        code_example: "def get_current_user(token: str = Depends(oauth2_scheme)):"
+      - title: "Pydantic v2: валідація на рівні Rust"
+        content: |
+          Pydantic v2 повністю переписаний на **Rust (pydantic-core)**, що дає прискорення валідації у 5–20 разів.
+          
+          Ключові патерни продакшну:
+          - Розділення схем: `UserCreateInput` (пароль у відкритому вигляді), `UserInDB` (хеш пароля), `UserPublicResponse` (пароль виключений).
+          - `SecretStr`: тип даних, який автоматично маскує значення (`'**********'`) при логуванні, серіалізації в JSON або друку в `print()`.
+          - `field_validator(..., mode="after")` для перевірки бізнес-правил.
+        code_example: |
+          from pydantic import BaseModel, EmailStr, Field, field_validator, SecretStr
+
+          class UserRegistration(BaseModel):
+              email: EmailStr
+              password: SecretStr
+              age: int = Field(ge=18, le=120)
+
+              @field_validator("email")
+              @classmethod
+              def normalize_email(cls, v: str) -> str:
+                  return v.strip().lower()
+
+          reg = UserRegistration(email="  Dev@CareerPath.ua ", password="SuperSecurePassword123!", age=25)
+          print(f"Нормалізований email: {reg.email}")
+          print(f"Захищений пароль у логах: {reg.password}") # '**********'
+      - title: "Патерн Idempotency-Key для платіжних та критичних операцій"
+        content: |
+          У разі мережевого збою клієнт або платіжний шлюз може повторно надіслати запит на списання коштів (`POST /payments/charge`).
+          Без механізму ідемпотентності користувач буде двічі списаний на ту саму суму!
+          
+          **Рішення:** клієнт генерує унікальний заголовок `Idempotency-Key: uuid4()`. Бекенд перевіряє цей ключ у Redis:
+          - Якщо запит вже оброблено — повертає збережену попередню відповідь з кодом `200 OK`.
+          - Якщо запит виконується прямо зараз — блокує повторний запит через `SET key NX EX`.
+        code_example: |
+          # Концепція обробника ідемпотентності
+          from fastapi import Header, HTTPException
+
+          async def check_idempotency(idempotency_key: str | None = Header(None)):
+              if not idempotency_key:
+                  return None
+              # Перевірка у Redis / Key-Value сховищі
+              # Якщо вже зафіксовано -> повернення збереженого результату
+              return idempotency_key
 
 tasks:
-  - id: web-api-contract
-    title: "API Contract Design"
-    brief: "Спроєктуйте REST API (тільки документація/схеми) для сервісу бронювання квитків."
-    task_kind: text
-    estimated_minutes: 45
-    acceptance_criteria:
-      - "Є ресурси для фільмів, сеансів, бронювань"
-    starter_code: "GET /movies/..."
-    hints: []
   - id: web-fastapi-crud
-    title: "FastAPI CRUD"
-    brief: "Напишіть CRUD API для управління товарами (у пам'яті, використовуючи dict)."
+    title: "Створення надійного REST API замовлень з валідацією Pydantic v2"
+    brief: "Створіть production-grade роутер для замовлень на FastAPI з використанням Dependency Injection, схем Pydantic v2 та правильних статус-кодів."
     task_kind: code
     estimated_minutes: 60
     acceptance_criteria:
-      - "Реалізовані всі методи: GET, POST, PUT, DELETE"
-    starter_code: "app = FastAPI()"
-    hints: []
-  - id: web-auth-threat
-    title: "Auth Threat Model"
-    brief: "Знайдіть 3 вразливості у коді автентифікації."
-    task_kind: text
-    estimated_minutes: 30
-    acceptance_criteria:
-      - "Знайдено збереження plain-text пароля"
-    starter_code: ""
-    hints: []
-  - id: web-pagination
-    title: "Pagination"
-    brief: "Реалізуйте offset-limit пагінацію для великого списку користувачів."
+      - "Реалізація схем OrderCreate (валідація суми > 0) та OrderResponse"
+      - "Повернення 201 Created при успішному створенні"
+      - "Використання Depends для отримання імітації бази даних"
+    starter_code: |
+      from fastapi import FastAPI, Depends, status, HTTPException
+      from pydantic import BaseModel, Field
+      from decimal import Decimal
+
+      app = FastAPI()
+
+      class OrderCreate(BaseModel):
+          item_name: str = Field(min_length=2, max_length=100)
+          amount: Decimal = Field(gt=Decimal("0"))
+
+      class OrderResponse(BaseModel):
+          id: int
+          item_name: str
+          amount: Decimal
+          status: str
+
+    hints:
+      - level: 1
+        content: "Додайте декоратор @app.post('/api/v1/orders', response_model=OrderResponse, status_code=status.HTTP_201_CREATED)."
+      - level: 2
+        content: "Створіть залежність get_order_service() та впровадьте її через Depends()."
+
+  - id: web-jwt-auth-flow
+    title: "Реалізація системи автентифікації на JWT та Depends"
+    brief: "Створіть захищений ендпоінт /api/v1/users/me, що валідує Bearer токен через залежність get_current_user та повертає дані без пароля."
     task_kind: code
     estimated_minutes: 45
     acceptance_criteria:
-      - "Відповідь містить total_count та дані"
-    starter_code: ""
-    hints: []
-  - id: web-error-handling
-    title: "Error Handling"
-    brief: "Додайте кастомний exception handler для HTTPException в FastAPI."
+      - "Парсинг заголовка Authorization з префіксом Bearer"
+      - "Повернення 401 Unauthorized у разі відсутності або простроченого токена"
+      - "Схема відповіді не містить хешу пароля"
+    starter_code: |
+      from fastapi import FastAPI, Depends, HTTPException, status
+      from fastapi.security import OAuth2PasswordBearer
+
+      oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+      app = FastAPI()
+    hints:
+      - level: 1
+        content: "Використовуйте jwt.decode з перевіркою терміну дії exp."
+
+  - id: web-idempotency-mw
+    title: "Створення Middleware для перевірки Idempotency-Key"
+    brief: "Реалізуйте механізм запобігання дублюванню транзакцій на основі заголовка Idempotency-Key з імітацією швидкого сховища."
     task_kind: code
-    estimated_minutes: 30
+    estimated_minutes: 40
     acceptance_criteria:
-      - "Відповідь повинна мати поле 'error_details'"
-    starter_code: ""
-    hints: []
-  - id: web-async-endpoints
-    title: "Async Endpoints"
-    brief: "Зробіть кілька ендпоінтів асинхронними (async def) використовуючи asyncio.sleep."
-    task_kind: code
-    estimated_minutes: 30
-    acceptance_criteria:
-      - "Функції мають бути async def"
-    starter_code: ""
-    hints: []
+      - "Збереження відповідей за унікальним ключем клієнта"
+      - "Повторний запит з тим самим ключем повертає збережений результат без повторного списання"
+    starter_code: |
+      from fastapi import FastAPI, Header, HTTPException, Response
+
+      app = FastAPI()
+      CACHE = {}
+    hints:
+      - level: 1
+        content: "Перевірте наявність ключа у CACHE перед виконанням бізнес-дії."
 
 quizzes:
-  - id: q-web-http-methods
-    prompt: "Який HTTP метод є ідемпотентним і використовується для часткового оновлення ресурсу?"
+  - id: q-fastapi-async-trap
+    prompt: "Що станеться, якщо всередині роуту 'async def' у FastAPI викликати синхронний time.sleep(5) або синхронний запит до зовнішнього API?"
     options:
-      - "POST"
-      - "PUT"
-      - "PATCH"
-      - "DELETE"
-    correct_index: 2
-    explanation: "PATCH використовується для часткового оновлення. (Примітка: хоча формально PATCH не обов'язково ідемпотентний, PUT (повне оновлення) є таким. Але часткове - PATCH)."
+      - "FastAPI автоматично запустить функцію в окремому потоці AnyIO"
+      - "Головний Event Loop буде заблоковано на 5 секунд для ВСІХ клієнтів застосунку"
+      - "FastAPI поверне статус помилки 500 Internal Server Error"
+      - "Виникне SyntaxError під час запуску"
+    correct_index: 1
+    explanation: "Корутини async def виконуються в єдиному головному Event Loop потоці. Синхронні блокуючі виклики (time.sleep, requests) заморожують весь цикл подій, блокуючи обслуговування інших запитів."
     difficulty: 2
-  - id: q-web-status
-    prompt: "Який статус-код слід повернути, якщо клієнт надіслав невірні дані (наприклад, age='twenty')?"
+
+  - id: q-pydantic-secret
+    prompt: "Яка головна перевага використання типу SecretStr у моделях Pydantic?"
     options:
-      - "200 OK"
-      - "400 Bad Request"
-      - "401 Unauthorized"
-      - "500 Internal Server Error"
+      - "Він шифрує рядок алгоритмом RSA в оперативній пам'яті"
+      - "Він маскує реальне значення ('**********') при логуванні, серіалізації та виведенні у консоль"
+      - "Він автоматично хешує пароль через bcrypt"
+      - "Він обмежує максимальну довжину пароля до 16 символів"
     correct_index: 1
-    explanation: "400 вказує на помилку на стороні клієнта (поганий запит/валідція)."
-    difficulty: 1
-  - id: q-web-fastapi-docs
-    prompt: "Який інструмент генерує документацію в FastAPI за замовчуванням?"
-    options:
-      - "Sphinx"
-      - "MkDocs"
-      - "Swagger UI (через OpenAPI)"
-      - "Postman"
-    correct_index: 2
-    explanation: "FastAPI автоматично створює OpenAPI схему і показує її через Swagger UI."
-    difficulty: 1
-  - id: q-web-depends
-    prompt: "Що робить Depends() у FastAPI?"
-    options:
-      - "Імпортує бібліотеки"
-      - "Реалізує Dependency Injection (виконує функцію перед ендпоінтом)"
-      - "Залежить від бази даних"
-      - "Блокує потік виконання"
-    correct_index: 1
-    explanation: "Depends каже FastAPI викликати функцію і передати її результат в ендпоінт."
-    difficulty: 1
-  - id: q-web-pydantic
-    prompt: "Що робить Pydantic в FastAPI?"
-    options:
-      - "Працює з базою даних"
-      - "Валідує дані та автоматично їх перетворює (parsing/validation)"
-      - "Генерує JWT токени"
-      - "Запускає сервер"
-    correct_index: 1
-    explanation: "Pydantic гарантує, що вхідні та вихідні дані відповідають заданим типам."
-    difficulty: 1
-  - id: q-web-jwt
-    prompt: "Чи можна розшифрувати payload JWT токена без секретного ключа?"
-    options:
-      - "Так, payload кодується (Base64), а не шифрується"
-      - "Ні, потрібен секретний ключ"
-      - "Тільки якщо токен прострочений"
-      - "Залежить від браузера"
-    correct_index: 0
-    explanation: "JWT підписується, щоб уникнути підробки, але сам payload (дані) доступний для читання (Base64Url)."
-    difficulty: 2
-  - id: q-web-passwords
-    prompt: "Як безпечно зберігати паролі користувачів?"
-    options:
-      - "Як звичайний текст"
-      - "Зашифрованими за допомогою симетричного ключа"
-      - "Хешованими за допомогою стійкого алгоритму (bcrypt/Argon2)"
-      - "Зберігати тільки в оперативній пам'яті"
-    correct_index: 2
-    explanation: "Хешування з сіллю (salt) не дозволяє відновити оригінальний пароль у разі витоку БД."
-    difficulty: 1
-  - id: q-web-cors
-    prompt: "Що таке CORS?"
-    options:
-      - "База даних"
-      - "Механізм браузера для обмеження запитів з інших доменів (Cross-Origin)"
-      - "Алгоритм шифрування"
-      - "Менеджер пакетів"
-    correct_index: 1
-    explanation: "CORS (Cross-Origin Resource Sharing) налаштовується на бекенді, щоб дозволити фронтенду звертатись до API."
+    explanation: "SecretStr призначений для запобігання випадковому витоку чутливих даних (паролі, API-ключі, токени) у логи, traceback або сторонні сервіси моніторингу типу Sentry."
     difficulty: 1
 
 interview_questions:
-  - id: iq-web-rest
-    category: web
-    question: "Які основні принципи REST API?"
-    model_answer: "Statelessness, використання HTTP методів (GET, POST, PUT, DELETE), ресурсо-орієнтовані URL, JSON формат."
-    difficulty: 1
-  - id: iq-web-fastapi-vs-django
-    category: web
-    question: "Чому FastAPI такий популярний і чим відрізняється від Django/Flask?"
-    model_answer: "Він асинхронний з коробки, використовує Pydantic для валідації, автоматично генерує Swagger, і дуже швидкий."
-    difficulty: 2
-  - id: iq-web-jwt-auth
-    category: web
-    question: "Опишіть процес авторизації за допомогою JWT."
-    model_answer: "Клієнт відправляє логін/пароль. Сервер перевіряє, генерує JWT з підписом. Клієнт шле JWT у заголовку Authorization (Bearer) для наступних запитів."
-    difficulty: 2
-  - id: iq-web-pydantic-validation
-    category: web
-    question: "Як працює Pydantic під капотом і чим він кращий за звичайні класи даних (dataclasses)?"
-    model_answer: "Pydantic (v2) написаний на Rust, робить жорстку валідацію типів під час виконання (runtime) та кастинг (напр. '123' -> 123)."
-    difficulty: 3
-  - id: iq-web-middleware
-    category: web
-    question: "Що таке Middleware в контексті веб-фреймворків?"
-    model_answer: "Код, який виконується до та/або після обробки запиту (напр. для логування, CORS, автентифікації)."
-    difficulty: 2
-  - id: iq-web-async
-    category: web
-    question: "В чому різниця між def та async def для ендпоінтів у FastAPI?"
-    model_answer: "async def використовується для I/O bound задач з await. Якщо ви не використовуєте await, краще використовувати звичайний def (FastAPI запустить його в окремому потоці)."
-    difficulty: 3
+  - id: iq-web-async-vs-sync
+    category: api
+    grade: "Strong Junior"
+    company_type: "High-load SaaS"
+    question: "Як FastAPI обробляє `async def` ендпоінти порівняно зі звичайними `def`? Коли який тип слід використовувати?"
+    model_answer: |
+      Це фундаментальне архітектурне питання, яке перевіряє розуміння асинхронності в Python.
+      
+      ### Механізм виконання:
+      1. **`async def` ендпоінти:**
+         - Виконуються безпосередньо в **головному Event Loop** потоці ASGI сервера (Uvicorn).
+         - Перемикання контексту між запитами відбувається тільки на ключових словах `await`.
+         - **Коли використовувати:** виключно тоді, коли весь стек викликів асинхронний (асинхронний клієнт БД на кшталт `asyncpg` / `SQLAlchemy async`, `httpx.AsyncClient`, `aioredis`).
+         - **Небезпека:** якщо всередині `async def` викликати важку синхронну операцію (`time.sleep()`, важкий парсинг великого JSON або обчислення хешу), Event Loop заблокується, і жоден інший клієнт не зможе отримати відповідь.
+      
+      2. **Звичайні `def` ендпоінти:**
+         - FastAPI не запускає їх в Event Loop. Він автоматично передає їх у **зовнішній пул потоків (ThreadPoolExecutor)** через бібліотеку AnyIO (`to_thread.run_sync`).
+         - Потік блокується, але Event Loop продовжує крутитися і приймати нові запити.
+         - **Коли використовувати:** якщо ви змушені викликати синхронний код або блокуючі бібліотеки (`requests`, синхронний клієнт AWS Boto3, обробка зображень Pillow).
+    key_points:
+      - "async def виконується в головному Event Loop; блокування в ньому заморожує весь сервер."
+      - "Звичайний def запускається у фоновому пулі потоків AnyIO (Worker Thread Pool)."
+      - "Не змішуйте блокуючий синхронний код всередині async def."
+    red_flags:
+      - "Кандидат каже: 'Я завжди пишу async def скрізь, бо це модно і швидше'."
+      - "Не розуміє, чому requests.get() всередині async def кладе весь бекенд під навантаженням."
+      - "Не знає про існування ThreadPoolExecutor у FastAPI для звичайних def функцій."
+    star_example:
+      situation: "Після деплою нової фічі надсилання сповіщень середній p99 latency всього бекенду стрибнув з 20ms до 4500ms."
+      task: "Терміново знайти причину деградації продуктивності веб-сервісу."
+      action: "Профайлером локалізував роут `async def send_sms()`, всередині якого розробник викликав синхронний SDK платіжного шлюзу `requests.post()` з таймаутом у 5 секунд. Кожен виклик блокував Event Loop. Переписав виклик на `httpx.AsyncClient` з асинхронним `await client.post()` та виніс важку відправку у фоновий таск Celery."
+      result: "Latency повернулося до нормальних 18ms, відновлено пропускну здатність 2000 RPS."
+
+  - id: iq-web-jwt-security
+    category: api
+    grade: "Junior"
+    company_type: "Fintech / SaaS"
+    question: "Як правильно організувати аутентифікацію за допомогою JWT? Як вирішити проблему відкликання (Revocation) токенів?"
+    model_answer: |
+      **JWT (JSON Web Token)** — це компактний, самодостатній (stateless) спосіб безпечної передачі інформації між сторонами у вигляді JSON-об'єкта.
+      
+      ### Структура JWT:
+      - `Header`: алгоритм шифрування (наприклад, `HS256`, `RS256`) та тип токена.
+      - `Payload`: дані (Claims: `sub` - user_id, `exp` - час життя, `roles`). **Увага:** payload не зашифрований, а лише закодований у Base64Url! Ніколи не кладіть туди паролі чи чутливі персональні дані!
+      - `Signature`: криптографічний підпис `HMACSHA256(header + "." + payload, secret)`.
+      
+      ### Продакшн-архітектура з ротацією токенів:
+      1. **Access Token:** короткоживучий (10–15 хвилин). Використовується для кожного запиту в заголовку `Authorization: Bearer <token>`.
+      2. **Refresh Token:** довгоживучий (7–30 днів). Зберігається в захищених куках `HttpOnly, Secure, SameSite=Strict` (захист від XSS). Використовується виключно на роуті `/api/auth/refresh`.
+
+      ### Проблема відкликання (Revocation) та Logout:
+      Оскільки JWT є stateless, сервер не зберігає стан сесії в БД. Якщо токен скомпрометовано, він валідний до закінчення часу `exp`.
+      
+      **Рішення в продакшні (Redis Blacklist):**
+      При натисканні «Вийти» або зміні пароля:
+      - Унікальний ідентифікатор токена `jti` (JWT ID) додається до Redis-чорного списку з TTL, що дорівнює залишковому часу життя токена.
+      - При кожному запиті залежність перевіряє `redis.exists(f"blacklist:{jti}")`. Завдяки O(1) швидкодії Redis це займає менше 1ms і не навантажує основну базу даних.
+    key_points:
+      - "Access token повинен бути короткоживучим (15 хв), Refresh token зберігається в HttpOnly cookie."
+      - "Payload JWT не є таємницею (це відкритий base64), секретним є лише підпис Signature."
+      - "Відкликання (logout) реалізується через Redis Blacklist за claim 'jti' з TTL = exp."
+    red_flags:
+      - "Кандидат пропонує зберігати паролі або номери банківських карток всередині JWT payload."
+      - "Пропонує зберігати JWT токени в LocalStorage браузера (відкрито для XSS атак)."
+      - "Не знає, що робити, якщо користувач змінив пароль, а старий JWT токен все ще активний."
+    star_example:
+      situation: "Аудит безпеки виявив критичну вразливість: сесії користувачів залишалися активними після зміни скомпрометованого пароля."
+      task: "Впровадити миттєве відкликання всіх активних токенів користувача при зміні облікових даних."
+      action: "Додав у JWT payload поле `token_version` (або `password_hash_prefix`). У моделі `User` у БД збережено актуальну версію `token_version`. При зміні пароля лічильник збільшується на одиницю (`UPDATE users SET token_version = token_version + 1`). Додатково налаштував Redis для оперативного блокування поточних access-токенів за їхнім `jti`."
+      result: "Усі відкриті сесії на всіх пристроях миттєво інвалідуються при зміні пароля, що закрило вимогу безпеки PCI-DSS."

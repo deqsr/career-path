@@ -1,7 +1,7 @@
 import type { 
   DailyPlan, Dashboard, DiagnosticQuestion, QuizResult, RoadmapNode, TaskStatus,
   LessonDetail, TaskDetail, TaskHint, ReviewCard, ReviewStats, ReadinessData, 
-  WeeklyStats, ModuleProgress, InterviewQuestion, NoteDetail, Lesson
+  WeeklyStats, ModuleProgress, InterviewQuestion, NoteDetail, NoteQuizResponse, Lesson
 } from "@/lib/types";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -64,11 +64,37 @@ export const api = {
   reindex: () => request<{ indexed: number; message: string }>("/mentor/index", { method: "POST" }),
 
   runCode: (code: string) => request<{ status: string; stdout: string; stderr: string; exit_code?: number }>("/mentor/run-code", { method: "POST", body: JSON.stringify({ code }) }),
-  notes: () => request<{ notes: { id: string; title: string; content_markdown: string; node_id: string | null; updated_at: string }[] }>("/notes"),
-  createNote: (title: string, content_markdown: string, node_id?: string) =>
-    request<{ id: string; title: string }>("/notes", {
+  notes: (nodeId?: string) => {
+    const q = nodeId ? `?node_id=${encodeURIComponent(nodeId)}` : "";
+    return request<{ notes: NoteDetail[] }>(`/notes${q}`);
+  },
+  createNote: (
+    payloadOrTitle:
+      | {
+          title: string;
+          content_markdown: string;
+          node_id?: string | null;
+          lesson_id?: string | null;
+          task_id?: string | null;
+          tags?: string[];
+          is_pinned?: boolean;
+        }
+      | string,
+    content?: string
+  ) => {
+    const payload =
+      typeof payloadOrTitle === "string"
+        ? { title: payloadOrTitle, content_markdown: content || "" }
+        : payloadOrTitle;
+    return request<NoteDetail>("/notes", {
       method: "POST",
-      body: JSON.stringify({ title, content_markdown, node_id: node_id || null }),
+      body: JSON.stringify(payload),
+    });
+  },
+  getNotesQuiz: (noteId?: string, nodeId?: string) =>
+    request<NoteQuizResponse>("/notes/quiz", {
+      method: "POST",
+      body: JSON.stringify({ note_id: noteId || null, node_id: nodeId || null }),
     }),
     
   // Detailed learning endpoints
@@ -86,12 +112,24 @@ export const api = {
   getReadiness: () => request<ReadinessData>("/analytics/readiness"),
   getWeeklyStats: () => request<WeeklyStats>("/analytics/weekly"),
   getModuleProgress: () => request<ModuleProgress[]>("/analytics/modules"),
-  getInterviewQuestions: (category?: string) => {
-    const query = category ? `?category=${encodeURIComponent(category)}` : "";
+  getInterviewQuestions: (category?: string, grade?: string) => {
+    const params = new URLSearchParams();
+    if (category && category !== "all") params.append("category", category);
+    if (grade && grade !== "all") params.append("grade", grade);
+    const query = params.toString() ? `?${params.toString()}` : "";
     return request<InterviewQuestion[]>(`/interview/questions${query}`);
   },
-  practiceInterviewQuestion: (id: string) =>
-    request<{ status: string; question_id: string }>(`/interview/questions/${id}/practice`, { method: "POST" }),
+  practiceInterviewQuestion: (
+    id: string,
+    payload?: { duration_seconds?: number; self_rating?: number; draft_answer?: string }
+  ) =>
+    request<{ status: string; question_id: string; self_rating: number }>(
+      `/interview/questions/${id}/practice`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload || {}),
+      }
+    ),
   updateNote: (id: string, data: Partial<NoteDetail>) =>
     request<NoteDetail>(`/notes/${id}`, {
       method: "PATCH",

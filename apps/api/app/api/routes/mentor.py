@@ -11,6 +11,7 @@ from app.core.rate_limit import enforce_rate_limit
 from app.core.security import current_user_id
 from app.db.models import MentorConversation, UserActivity
 from app.db.session import get_session
+from app.services.analytics import calculate_readiness
 from app.services.mentor import ask_mentor
 from app.services.retrieval import index_chunks, retrieve_context
 
@@ -45,7 +46,24 @@ async def mentor_message(
         f"{payload.message} {payload.node_id or ''}",
         settings.embedding_model,
     )
-    res = await ask_mentor(payload, context, settings)
+
+    student_profile = None
+    try:
+        readiness_data = await calculate_readiness(user_id, session)
+        student_profile = {
+            "readiness_percent": readiness_data.get("overall_percent", 0),
+            "practice_percent": readiness_data.get("practice_percent", 0),
+            "quiz_percent": readiness_data.get("quiz_percent", 0),
+            "weakest_module": readiness_data.get("weakest_module_id"),
+            "strongest_module": readiness_data.get("strongest_module_id"),
+            "current_module_id": payload.node_id
+            or readiness_data.get("weakest_module_id")
+            or "python-core",
+        }
+    except Exception:
+        pass
+
+    res = await ask_mentor(payload, context, settings, student_profile=student_profile)
 
     # Persist dialogue into MentorConversation
     conversation = await session.scalar(

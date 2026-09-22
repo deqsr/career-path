@@ -83,31 +83,31 @@ export default function DashboardPage() {
         </Card>
 
         {/* Next Action */}
-        <Card className="lg:col-span-2 flex flex-col justify-between bg-stone-900 text-white border-none p-8 shadow-md relative overflow-hidden">
-          <div className="absolute right-0 top-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+        <Card className="lg:col-span-2 flex flex-col justify-between bg-gradient-to-br from-white via-stone-50/70 to-emerald-50/30 border border-stone-200 p-8 shadow-xs hover:shadow-sm transition-all rounded-2xl relative overflow-hidden">
+          <div className="absolute right-0 top-0 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-semibold mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 text-xs font-semibold mb-4">
               <Activity className="w-3.5 h-3.5" />
               <span>Рекомендований крок</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold mt-1 text-white tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold mt-1 text-stone-900 tracking-tight">
               {dashboard?.next_action || "Продовжте навчання з наступного модуля"}
             </h2>
             {dailyPlan?.why && (
-              <p className="text-stone-300 mt-4 leading-relaxed text-sm sm:text-base max-w-2xl">
+              <p className="text-stone-600 mt-4 leading-relaxed text-sm sm:text-base max-w-2xl">
                 {dailyPlan.why}
               </p>
             )}
           </div>
           <div className="mt-8 flex flex-wrap gap-4 relative z-10">
             <Link href="/roadmap">
-              <Button className="bg-emerald-500 text-stone-950 hover:bg-emerald-400 font-semibold border-none">
+              <Button className="bg-indigo-600 text-white hover:bg-indigo-700 font-semibold shadow-xs">
                 До карти знань <ArrowRight className="ml-2 w-4 h-4" />
               </Button>
             </Link>
             <Link href="/mentor">
-              <Button variant="secondary" className="bg-stone-800 text-stone-200 hover:bg-stone-700 border-stone-700">
-                <Sparkles className="mr-2 w-4 h-4 text-amber-400" />
+              <Button variant="secondary" className="bg-white text-stone-700 hover:bg-stone-50 border border-stone-300 font-medium shadow-xs">
+                <Sparkles className="mr-2 w-4 h-4 text-amber-500" />
                 Запитати ментора
               </Button>
             </Link>
