@@ -7,9 +7,10 @@ import type { RoadmapNode, TaskStatus } from "@/lib/types";
 type Props = {
   nodes: RoadmapNode[];
   onUpdateTask: (taskId: string, status: TaskStatus) => Promise<void>;
+  onOpenQuiz: (node: RoadmapNode) => void;
 };
 
-export function Roadmap({ nodes, onUpdateTask }: Props) {
+export function Roadmap({ nodes, onUpdateTask, onOpenQuiz }: Props) {
   const [openNode, setOpenNode] = useState(nodes.find((node) => node.unlocked && node.completed_tasks < node.task_count)?.id ?? nodes[0]?.id);
   const [busyTask, setBusyTask] = useState<string | null>(null);
 
@@ -47,6 +48,17 @@ export function Roadmap({ nodes, onUpdateTask }: Props) {
             {isOpen && (
               <div className="node-body">
                 <p className="market-note">Навіщо це для роботи: {node.market_relevance}</p>
+                {node.lessons.map((lesson) => (
+                  <details className="lesson" key={lesson.id}>
+                    <summary>{lesson.title} <span>· як пройти модуль</span></summary>
+                    <p className="lesson-outcome">Після блоку: {lesson.outcome}</p>
+                    <div className="lesson-content">{lesson.content_markdown}</div>
+                  </details>
+                ))}
+                <div className="module-actions">
+                  <button className="button small" disabled={!node.unlocked} onClick={() => onOpenQuiz(node)} type="button">Перевірити модуль</button>
+                  <span>Квіз — це пригадування з поясненнями, не оцінка здібностей.</span>
+                </div>
                 <div className="task-list">
                   {node.tasks.map((task) => (
                     <div className={`task ${task.status === "completed" ? "done" : ""}`} key={task.id}>

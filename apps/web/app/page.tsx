@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 
 import { Diagnostic } from "@/components/Diagnostic";
+import { AuthDialog } from "@/components/AuthDialog";
 import { MentorPanel } from "@/components/MentorPanel";
 import { NotesPanel } from "@/components/NotesPanel";
+import { QuizDialog } from "@/components/QuizDialog";
 import { Roadmap } from "@/components/Roadmap";
 import { api } from "@/lib/api";
 import type { DailyPlan, Dashboard, RoadmapNode, TaskStatus } from "@/lib/types";
@@ -15,6 +17,9 @@ export default function HomePage() {
   const [plan, setPlan] = useState<DailyPlan | null>(null);
   const [error, setError] = useState("");
   const [showDiagnostic, setShowDiagnostic] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
+  const [sessionEmail, setSessionEmail] = useState("");
+  const [quizNode, setQuizNode] = useState<RoadmapNode | null>(null);
 
   async function load() {
     try {
@@ -28,9 +33,23 @@ export default function HomePage() {
     return () => window.clearTimeout(loadTimer);
   }, []);
 
+  useEffect(() => {
+    const sessionTimer = window.setTimeout(() => {
+      setSessionEmail(window.localStorage.getItem("career-path-auth-email") ?? "");
+    }, 0);
+    return () => window.clearTimeout(sessionTimer);
+  }, []);
+
   async function updateTask(taskId: string, status: TaskStatus) {
     await api.updateTask(taskId, status);
     await load();
+  }
+
+  function signOut() {
+    window.localStorage.removeItem("career-path-auth-token");
+    window.localStorage.removeItem("career-path-auth-email");
+    setSessionEmail("");
+    void load();
   }
 
   return (
@@ -40,6 +59,7 @@ export default function HomePage() {
         <div className="topbar-actions">
           <a className="button" href="#notes">Нотатки</a>
           <a className="button" href="#mentor">Наставник</a>
+          {sessionEmail ? <button className="button" onClick={signOut} type="button">Вийти · {sessionEmail}</button> : <button className="button" onClick={() => setShowAuth(true)} type="button">Увійти</button>}
           <button className="button primary" type="button" onClick={() => setShowDiagnostic(true)}>Оцінити старт</button>
         </div>
       </header>
@@ -57,10 +77,11 @@ export default function HomePage() {
         </aside>
       </section>
 
-      {error ? <p className="status" style={{ marginTop: 20 }}>{error} Переконайтеся, що `docker compose up --build` завершився без помилок.</p> : null}
+      {error ? <p className="status" style={{ marginTop: 20 }}>{error === "Failed to fetch" ? "Не вдалося дістатися API. Переконайтеся, що `docker compose up --build` завершився без помилок." : error}</p> : null}
       <section className="dashboard-grid" aria-label="Ваш прогрес">
         <article className="metric"><span>Практик завершено</span><strong>{dashboard ? `${dashboard.completed_tasks}/${dashboard.total_tasks}` : "—"}</strong></article>
         <article className="metric"><span>Готовність за артефактами</span><strong>{dashboard ? `${dashboard.readiness_percent}%` : "—"}</strong></article>
+        <article className="metric copy"><span>Квізи: остання спроба</span><strong>{dashboard?.quiz_average_percent == null ? "ще не складено" : `${dashboard.quiz_average_percent}%`}</strong></article>
         <article className="metric"><span>Повторити сьогодні</span><strong>{dashboard?.reviews_due ?? "—"}</strong></article>
         <article className="metric action"><span>Один наступний крок</span><strong>{dashboard?.next_action ?? "Завантажую маршрут…"}</strong></article>
       </section>
@@ -78,12 +99,14 @@ export default function HomePage() {
 
       <section id="roadmap">
         <div className="section-heading"><div><p className="eyebrow">Зміст курсу</p><h2>Дорожня карта, що реагує на практику</h2></div><p>Наступний критичний блок відкривається після практичних доказів, але повторення доступне завжди.</p></div>
-        <Roadmap nodes={nodes} onUpdateTask={updateTask} />
+        <Roadmap nodes={nodes} onOpenQuiz={setQuizNode} onUpdateTask={updateTask} />
       </section>
       <MentorPanel />
       <NotesPanel />
       <footer className="footer">Career Path не гарантує офер. Він допомагає перетворити навчання на регулярну практику, видимі проєкти й усвідомлену підготовку до співбесід.</footer>
       {showDiagnostic && <Diagnostic onClose={() => setShowDiagnostic(false)} />}
+      {showAuth && <AuthDialog onAuthenticated={(email) => { setSessionEmail(email); void load(); }} onClose={() => setShowAuth(false)} />}
+      {quizNode && <QuizDialog nodeId={quizNode.id} nodeTitle={quizNode.title} onClose={() => setQuizNode(null)} onSubmitted={() => void load()} />}
     </main>
   );
 }
