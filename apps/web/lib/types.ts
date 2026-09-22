@@ -153,12 +153,35 @@ export type ModuleProgress = {
   mastery_percent: number;
 };
 
+export type StarExample = {
+  situation: string;
+  task: string;
+  action: string;
+  result: string;
+};
+
 export type InterviewQuestion = {
   id: string;
   category: string;
   question: string;
   model_answer: string;
   difficulty: number;
+  grade?: "Junior" | "Strong Junior" | string;
+  company_type?: string;
+  key_points?: string[];
+  red_flags?: string[];
+  star_example?: StarExample | null;
+};
+
+export type LearningTask = {
+  id: string;
+  title: string;
+  brief: string;
+  task_kind: string;
+  estimated_minutes: number;
+  acceptance_criteria: string[];
+  starter_code: string | null;
+  status: TaskStatus;
 };
 
 export type ModuleDetail = {
@@ -170,16 +193,7 @@ export type ModuleDetail = {
   market_relevance: string;
   prerequisites: string[];
   lessons: { id: string; title: string; outcome: string; sequence: number; steps_count: number }[];
-  tasks: {
-    id: string;
-    title: string;
-    brief: string;
-    task_kind: string;
-    estimated_minutes: number;
-    acceptance_criteria: string[];
-    starter_code: string | null;
-    status: TaskStatus;
-  }[];
+  tasks: LearningTask[];
   quiz: {
     questions_count: number;
     best_score: number | null;
@@ -191,5 +205,23 @@ export type NoteDetail = {
   title: string;
   content_markdown: string;
   node_id: string | null;
+  lesson_id?: string | null;
+  task_id?: string | null;
+  tags?: string[];
+  is_pinned?: boolean;
   updated_at: string;
+};
+
+export type NoteQuizQuestion = {
+  id: string;
+  prompt: string;
+  options: string[];
+  correct_index: number;
+  explanation: string;
+};
+
+export type NoteQuizResponse = {
+  questions: NoteQuizQuestion[];
+  active_recall_rationale: string;
+  note_id?: string | null;
 };

@@ -21,6 +21,7 @@ from app.api.routes import (
 from app.content.seed import seed_if_empty
 from app.core.config import get_settings
 from app.db.base import Base
+from app.db.ensure_schema import ensure_schema
 from app.db.session import SessionLocal, engine
 
 
@@ -28,6 +29,7 @@ from app.db.session import SessionLocal, engine
 async def lifespan(_: FastAPI):
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(ensure_schema)
     async with SessionLocal() as session:
         await seed_if_empty(session)
     yield

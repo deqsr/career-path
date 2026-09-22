@@ -232,8 +232,8 @@ function MentorChatContent() {
               <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-semibold ${
                   isUser
-                    ? "bg-stone-900 text-white"
-                    : "bg-indigo-100 text-indigo-700"
+                    ? "bg-indigo-600 text-white"
+                    : "bg-indigo-50 text-indigo-700 border border-indigo-100"
                 }`}
               >
                 {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
@@ -243,7 +243,7 @@ function MentorChatContent() {
                 <div
                   className={`p-4 rounded-2xl text-sm leading-relaxed ${
                     isUser
-                      ? "bg-stone-900 text-white rounded-tr-xs"
+                      ? "bg-indigo-600 text-white rounded-tr-xs shadow-xs"
                       : "bg-white border border-stone-200/90 text-stone-800 rounded-tl-xs shadow-xs"
                   }`}
                 >
@@ -282,14 +282,14 @@ function MentorChatContent() {
 
         {isLoading && (
           <div className="flex gap-3 max-w-[80%] mr-auto items-center">
-            <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
               <Bot className="w-4 h-4" />
             </div>
             <div className="p-4 bg-white border border-stone-200 rounded-2xl rounded-tl-xs text-xs text-stone-500 flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-stone-400 animate-bounce" />
-              <div className="w-2 h-2 rounded-full bg-stone-400 animate-bounce [animation-delay:0.2s]" />
-              <div className="w-2 h-2 rounded-full bg-stone-400 animate-bounce [animation-delay:0.4s]" />
-              <span className="ml-1">Наставник генерує відповідь...</span>
+              <div className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce" />
+              <div className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce [animation-delay:0.2s]" />
+              <div className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce [animation-delay:0.4s]" />
+              <span className="ml-1">Наставник аналізує запит та готує відповідь...</span>
             </div>
           </div>
         )}
@@ -318,13 +318,13 @@ function MentorChatContent() {
 
       {/* Code Snippet Drawer if open */}
       {showCodeInput && (
-        <div className="p-3 bg-stone-900 rounded-xl mb-2 space-y-2 border border-stone-800 animate-fadeIn">
-          <div className="flex items-center justify-between text-xs text-stone-400">
+        <div className="p-3 bg-stone-50 rounded-xl mb-2 space-y-2 border border-stone-200 shadow-xs">
+          <div className="flex items-center justify-between text-xs text-stone-600 font-medium">
             <span className="font-mono">Вставити фрагмент коду Python:</span>
             <button
               type="button"
               onClick={() => setShowCodeInput(false)}
-              className="text-stone-400 hover:text-stone-200"
+              className="text-stone-400 hover:text-stone-600"
             >
               ✕ Закрити
             </button>
@@ -334,7 +334,7 @@ function MentorChatContent() {
             onChange={(e) => setCodeSnippet(e.target.value)}
             rows={4}
             placeholder="def my_function():&#10;    ..."
-            className="w-full p-2.5 bg-[#18181b] text-stone-100 font-mono text-xs rounded-lg border border-stone-700 focus:outline-hidden focus:border-stone-500"
+            className="w-full p-2.5 bg-white text-stone-900 font-mono text-xs rounded-lg border border-stone-200 focus:outline-hidden focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
           />
         </div>
       )}
@@ -346,7 +346,7 @@ function MentorChatContent() {
             e.preventDefault();
             handleSend();
           }}
-          className="flex items-center gap-2 bg-white rounded-2xl border border-stone-300 p-2 shadow-sm focus-within:ring-2 focus-within:ring-stone-400 focus-within:border-stone-400 transition-all"
+          className="flex items-center gap-2 bg-white rounded-2xl border border-stone-300 p-2 shadow-xs focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-500 transition-all"
         >
           <button
             type="button"
@@ -379,7 +379,7 @@ function MentorChatContent() {
             type="submit"
             disabled={isLoading || (!input.trim() && !codeSnippet.trim())}
             size="sm"
-            className="rounded-xl px-4 h-9 bg-stone-900 hover:bg-stone-800 text-white"
+            className="rounded-xl px-4 h-9 bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs"
           >
             <Send className="w-4 h-4" />
           </Button>

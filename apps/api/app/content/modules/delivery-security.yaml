@@ -1,182 +1,301 @@
 id: delivery-security
-title: "Delivery, безпека, спостережуваність"
-summary: "Доставка коду до продакшену за допомогою Docker, CI/CD, логування та основи кібербезпеки API."
+title: "Delivery, безпека та спостережуваність (Python 3.14 & Docker)"
+summary: "Production-ready доставка Python-бекенду: багатоетапні Dockerfile (multi-stage) з uv, робота під non-root користувачем, Graceful Shutdown у Uvicorn/FastAPI, структуроване JSON-логування з X-Request-ID, метрики Prometheus та захист за OWASP API Top 10 (BOLA/IDOR, SSRF, Rate Limiting)."
 sequence: 6
 estimated_hours: 42
 prerequisites: ["python-core", "web-api", "postgresql"]
-market_relevance: "Контейнеризація (Docker) та навички CI/CD виділяють Junior кандидата та роблять його автономним розробником."
+market_relevance: "Вміння писати безпечні Dockerfile, налаштовувати структуроване логування, розуміти Graceful Shutdown та захищати API від BOLA/IDOR перетворює джуна-теоретика на автономного інженера, здатного підтримувати сервіс у продакшні."
 
 lessons:
   - id: lesson-ds-1
-    title: "Docker & Compose"
-    outcome: "Запуск застосунку та бази даних в ізольованому середовищі контейнерів."
+    title: "Multi-stage Docker з uv та безпека контейнерів"
+    outcome: "Створення мінімальних та безпечних Docker-образів для Python 3.14 з використанням uv, кешуванням шарів та запуском від non-root користувача."
     sequence: 1
     steps:
-      - title: "Що таке Docker?"
-        content: "Контейнери vs Віртуальні машини."
-        code_example: "docker run -p 80:80 nginx"
-      - title: "Dockerfile для Python"
-        content: "Оптимізований образ для бекенду."
-        code_example: "FROM python:3.12-slim\nWORKDIR /app\nCOPY . ."
-      - title: "Docker Compose"
-        content: "Оркестрація API та PostgreSQL локально."
-        code_example: "services:\n  api:\n    build: .\n  db:\n    image: postgres"
+      - title: "Багатоетапна збірка (Multi-stage Build) з uv"
+        content: |
+          Класична помилка початківців — збирати Docker-образ в один шар: встановлювати `gcc`, компілятори, C-бібліотеки, що роздуває розмір образу до 1.5–2 GB та залишає вразливості в системі (CVE).
+          
+          **Multi-stage підхід:**
+          1. **Builder stage:** встановлює компілятори, завантажує колеса (wheels) та віртуальне оточення за допомогою ультрашвидкого менеджера `uv`.
+          2. **Runtime stage:** використовує мінімальний базовий образ `python:3.14-slim`, куди копіюється **тільки готовий `.venv`** та код застосунку.
+          
+          Результат: образ важить лише ~150–200 MB, не містить зайвих утиліт і збирається за секунди.
+        code_example: |
+          # Приклад продакшн Multi-stage Dockerfile
+          FROM ghcr.io/astral-sh/uv:latest AS uv_bin
+          FROM python:3.14-slim AS builder
+
+          WORKDIR /app
+          COPY --from=uv_bin /uv /uvx /bin/
+          COPY pyproject.toml uv.lock ./
+          RUN uv sync --frozen --no-dev
+
+          FROM python:3.14-slim AS runtime
+          WORKDIR /app
+          COPY --from=builder /app/.venv /app/.venv
+          ENV PATH="/app/.venv/bin:$PATH"
+          COPY . .
+          USER appuser
+          CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+      - title: "Принцип найменших привілеїв: Non-root користувач"
+        content: |
+          За замовчуванням процеси в Docker виконуються від імені `root` (UID 0).
+          Якщо зловмисник знайде вразливість віддаленого виконання коду (RCE) у веб-фреймворку, він отримає root-доступ всередині контейнера і зможе спробувати здійснити **втечу з контейнера (Container Escape)** на хост-машину.
+          
+          Завжди створюйте системного користувача з обмеженими правами:
+          ```dockerfile
+          RUN useradd -u 10001 -m -s /bin/bash appuser && \
+              chown -R appuser:appuser /app
+          USER appuser
+          ```
+        code_example: |
+          # Перевірка користувача в терміналі контейнера
+          # Має повернути UID 10001 (appuser), а не 0 (root)
+          whoami
+          id
+
   - id: lesson-ds-2
-    title: "CI/CD & Testing"
-    outcome: "Автоматизація деплою та інтеграційних тестів."
+    title: "Спостережуваність (Observability) та Graceful Shutdown"
+    outcome: "Реалізація структурованого JSON-логування з кореляційними ID, перевірка здоров'я системи (Liveness/Readiness probes) та коректне завершення роботи без втрати запитів."
     sequence: 2
     steps:
-      - title: "Інтеграційні тести (Testcontainers)"
-        content: "Тестування з реальною БД у CI."
-        code_example: "# Запуск тестів в GitHub Actions з сервісом postgres"
-      - title: "CI Pipeline (GitHub Actions)"
-        content: "Лінтери -> Юніт тести -> Збірка."
-        code_example: "on: push\njobs: test:"
-      - title: "Логування та Метрики"
-        content: "Сприйняття роботи системи (Observability)."
-        code_example: "import logging\nlogger.info('Order processed')"
+      - title: "Структуровані JSON-логи та X-Request-ID"
+        content: |
+          Текстові логи на зразок `print("User logged in")` неможливо ефективно фільтрувати та аналізувати у продакшн-системах агрегації логів (Elasticsearch, Grafana Loki, AWS CloudWatch).
+          
+          Усі логи повинні писатися в **JSON у stdout/stderr** і містити обов'язкові контекстні поля:
+          - `timestamp` (ISO-8601 UTC)
+          - `level` (INFO, WARNING, ERROR)
+          - `request_id` (унікальний UUID для наскрізного трасування запиту між мікросервісами)
+          - `user_id` (якщо клієнт автентифікований)
+          - `latency_ms`
+        code_example: |
+          import logging
+          import json
+          import uuid
+          from fastapi import Request
+
+          # Формат структурованого логу
+          log_entry = {
+              "timestamp": "2026-09-22T12:00:00Z",
+              "level": "INFO",
+              "request_id": str(uuid.uuid4()),
+              "method": "POST",
+              "path": "/api/v1/orders",
+              "status_code": 201,
+              "duration_ms": 34.2,
+              "message": "Order created successfully"
+          }
+          print(json.dumps(log_entry))
+      - title: "Graceful Shutdown: як не втратити клієнтські транзакції"
+        content: |
+          Коли Kubernetes або Docker Compose зупиняє контейнер під час деплою, він надсилає сигнал **SIGTERM**.
+          Застосунок має стандартний таймаут (зазвичай 30 секунд), щоб:
+          1. Припинити прийом нових вхідних запитів (`/health/ready` починає повертати 503).
+          2. Дочекатися завершення виконання всіх вже прийнятих HTTP-запитів.
+          3. Коректно закрити пул з'єднань до бази даних (`await engine.dispose()`).
+          4. Закрити з'єднання з чергами Redis/RabbitMQ.
+          
+          У FastAPI це реалізується через асинхронний контекстний менеджер **`lifespan`**.
+        code_example: |
+          from contextlib import asynccontextmanager
+          from fastapi import FastAPI
+
+          @asynccontextmanager
+          async def lifespan(app: FastAPI):
+              # Startup: ініціалізація пулів
+              print("Підключення до БД та прогрів кешу...")
+              yield
+              # Shutdown: викликається при отриманні SIGTERM/SIGINT
+              print("Graceful Shutdown: закриття пулів з'єднань...")
+              # await db_engine.dispose()
+
+          app = FastAPI(lifespan=lifespan)
+
   - id: lesson-ds-3
-    title: "Security Fundamentals"
-    outcome: "Захист API від поширених вразливостей (OWASP Top 10)."
+    title: "Кібербезпека API за OWASP Top 10"
+    outcome: "Захист бекенду від вразливостей номер один у світі API: BOLA/IDOR, масового присвоєння (Mass Assignment) та перевантаження через відсутність Rate Limiting."
     sequence: 3
     steps:
-      - title: "SQL Injection"
-        content: "Чому ORM рятують (Bind параметри)."
-        code_example: "# НІКОЛИ: f'SELECT * FROM users WHERE name={name}'"
-      - title: "XSS & CSRF"
-        content: "Міжсайтовий скриптинг та підробка запитів."
-        code_example: "# Використання SameSite кукі"
-      - title: "Rate Limiting"
-        content: "Захист від DDoS та брутфорсу."
-        code_example: "# slowapi / Redis rate limiting"
+      - title: "BOLA / IDOR (Broken Object Level Authorization)"
+        content: |
+          **BOLA (IDOR)** — це найнебезпечніша та найчастіша вразливість API за рейтингом OWASP API Security Top 10.
+          Вона виникає, коли ендпоінт приймає ID об'єкта (`GET /api/documents/{doc_id}`) і повертає його без перевірки того, чи **належить цей документ поточному користувачу**!
+          
+          ```python
+          # КРИТИЧНА ВРАЗЛИВІСТЬ BOLA/IDOR:
+          @app.get("/documents/{doc_id}")
+          async def get_doc(doc_id: int, db = Depends(get_db)):
+              doc = await db.get(Document, doc_id)
+              return doc # БУДЬ-ЯКИЙ користувач може прочитати чужі документи, просто перебравши doc_id=1, 2, 3!
+          ```
+          
+          **Захист:** Завжди фільтруйте запит за ID поточного авторизованого користувача:
+          ```python
+          stmt = select(Document).where(Document.id == doc_id, Document.owner_id == current_user.id)
+          ```
+        code_example: |
+          # Безпечна вибірка ресурсу з валідацією прав володіння
+          from fastapi import HTTPException, status
+
+          async def get_user_document(doc_id: int, user_id: str, db):
+              doc = await db.get(Document, doc_id)
+              if not doc:
+                  raise HTTPException(status_code=404, detail="Документ не знайдено")
+              if doc.owner_id != user_id:
+                  # Повертаємо 404 або 403, не розкриваючи існування чужого ID
+                  raise HTTPException(status_code=404, detail="Документ не знайдено")
+              return doc
 
 tasks:
   - id: ds-containerization
-    title: "Containerization"
-    brief: "Напишіть Dockerfile для FastAPI додатку (використовуючи multi-stage build)."
+    title: "Написання безпечного Multi-stage Dockerfile для FastAPI"
+    brief: "Створіть production-ready Dockerfile для FastAPI застосунку, що використовує Python 3.14-slim, uv менеджер пакетів та запускається від non-root користувача."
     task_kind: code
     estimated_minutes: 40
     acceptance_criteria:
-      - "Образ важить менше 300MB"
-    starter_code: "FROM python:3.12"
-    hints: []
-  - id: ds-integration-tests
-    title: "Integration Tests"
-    brief: "Напишіть тест з використанням pytest та тестової бази даних в Docker."
+      - "Використано щонайменше 2 стадії збірки (builder та runtime)"
+      - "Створено окремого non-root користувача (appuser з UID 10001)"
+      - "Фінальний образ не містить компіляторів та dev-залежностей"
+    starter_code: |
+      # Створіть multi-stage Dockerfile для Python 3.14
+      FROM ghcr.io/astral-sh/uv:latest AS uv_bin
+      # ...
+    hints:
+      - level: 1
+        content: "Скопіюйте бінарники uv на стадії збірки: COPY --from=uv_bin /uv /uvx /bin/."
+      - level: 2
+        content: "Скопіюйте готовий .venv з builder у фінальний runtime шар: COPY --from=builder /app/.venv /app/.venv."
+
+  - id: ds-bola-remediation
+    title: "Виправлення вразливості BOLA (IDOR) у фінансовому документі"
+    brief: "Модифікуйте обробник запиту так, щоб він гарантував доступ користувача виключно до власних рахунків та не розкривав існування чужих ID."
     task_kind: code
-    estimated_minutes: 50
-    acceptance_criteria:
-      - "Тест створює запис у БД і читає його"
-    starter_code: ""
-    hints: []
-  - id: ds-security-review
-    title: "Security Review"
-    brief: "Знайдіть SQL ін'єкцію у запропонованому коді."
-    task_kind: text
-    estimated_minutes: 20
-    acceptance_criteria:
-      - "Вразливість знайдена та запропоновано fix"
-    starter_code: ""
-    hints: []
-  - id: ds-ci-pipeline
-    title: "CI Pipeline"
-    brief: "Створіть .github/workflows/main.yml для тестування і білду Docker образу."
-    task_kind: code
-    estimated_minutes: 45
-    acceptance_criteria:
-      - "Використовується docker/build-push-action"
-    starter_code: ""
-    hints: []
-  - id: ds-deployment-checklist
-    title: "Deployment Checklist"
-    brief: "Складіть чекліст підготовки Python бекенду до продакшену."
-    task_kind: text
     estimated_minutes: 30
     acceptance_criteria:
-      - "Згадано: секрети, DEBUG=False, логування"
-    starter_code: ""
-    hints: []
+      - "Фільтрація за owner_id у SQL-запиті"
+      - "Повернення 404 у разі спроби доступу до чужого документа"
+    starter_code: |
+      from fastapi import HTTPException
+
+      def verify_document_access(doc, current_user_id: str):
+          # Додайте перевірку прав володіння
+          pass
+    hints:
+      - level: 1
+        content: "Перевірте doc.owner_id == current_user_id, інакше кидайте HTTPException(status_code=404)."
+
+  - id: ds-graceful-lifespan
+    title: "Реалізація Graceful Shutdown через FastAPI Lifespan"
+    brief: "Напишіть асинхронний контекстний менеджер lifespan, який гарантує коректне закриття пулу з'єднань БД при отриманні сигналу завершення."
+    task_kind: code
+    estimated_minutes: 35
+    acceptance_criteria:
+      - "Використання @asynccontextmanager"
+      - "Блок try/finally для гарантованого виклику engine.dispose()"
+    starter_code: |
+      from contextlib import asynccontextmanager
+      from fastapi import FastAPI
+
+      @asynccontextmanager
+      async def lifespan(app: FastAPI):
+          # Код ініціалізації та коректного закриття
+          yield
+    hints:
+      - level: 1
+        content: "Помістіть код закриття пулу після ключового слова yield."
 
 quizzes:
-  - id: q-ds-docker
-    prompt: "Чому в Dockerfile часто розділяють копіювання requirements (чи uv.lock) та копіювання коду?"
+  - id: q-ds-bola
+    prompt: "Що таке вразливість BOLA (Broken Object Level Authorization / IDOR) у REST API?"
     options:
-      - "Так вимагає синтаксис"
-      - "Для кешування: залежності змінюються рідше, ніж код"
-      - "Для безпеки"
-      - "Це зменшує розмір образу"
+      - "Переповнення буфера пам'яті в парсері JSON"
+      - "Коли бекенд повертає об'єкт за його ID з URL без перевірки, чи має поточний авторизований користувач права доступу до цього конкретного об'єкта"
+      - "Відсутність SSL/TLS шифрування трафіку"
+      - "Помилка конфігурації CORS"
     correct_index: 1
-    explanation: "Docker використовує кеш шарів. Якщо requirements не змінились, інсталяція пакетів пропускається."
-    difficulty: 2
-  - id: q-ds-sqli
-    prompt: "Як ORM (наприклад, SQLAlchemy) захищають від SQL-ін'єкцій?"
+    explanation: "BOLA (IDOR) виникає, коли застосунок перевіряє тільки факт автентифікації (чи залогінений клієнт), але не перевіряє права володіння запитуваним ресурсом (whether user A is allowed to view user B's resource)."
+    difficulty: 1
+
+  - id: q-ds-graceful-shutdown
+    prompt: "Яка мета патерну Graceful Shutdown при зупинці контейнера через сигнал SIGTERM?"
     options:
-      - "Вони видаляють лапки з тексту"
-      - "Вони використовують параметризовані запити (prepared statements/bind parameters)"
-      - "Вони перевіряють типи даних"
-      - "Вони шифрують дані"
+      - "Миттєво примусово вбити всі процеси через kill -9"
+      - "Дати серверу час коректно дообробити активні HTTP-запити та коректно закрити пули з'єднань з БД без обриву транзакцій"
+      - "Очистити всі таблиці бази даних"
+      - "Автоматично перезібрати Docker-образ"
     correct_index: 1
-    explanation: "Параметри відправляються базі даних окремо від SQL-коду, що робить ін'єкцію неможливою."
+    explanation: "Graceful Shutdown гарантує, що жоден клієнтський запит, який вже почав оброблятися, не отримає раптову помилку 'Connection Reset', а з'єднання з БД та транзакції будуть коректно закриті."
     difficulty: 1
-  - id: q-ds-logging
-    prompt: "Чому не варто використовувати print() у продакшені?"
-    options:
-      - "Він повільний"
-      - "Він не дозволяє рівні логування (INFO, ERROR) та форматування дат/контексту"
-      - "Він заборонений у Docker"
-      - "Він викликає винятки"
-    correct_index: 1
-    explanation: "Модуль logging дозволяє гнучко керувати, куди і в якому форматі йдуть логи."
-    difficulty: 1
-  - id: q-ds-secrets
-    prompt: "Де слід зберігати секрети (паролі до БД, API ключі) у продакшені?"
-    options:
-      - "У коді (hardcoded)"
-      - "У репозиторії GitHub (private repo)"
-      - "У змінних середовища (Environment variables) або Secret Managers"
-      - "У базі даних"
-    correct_index: 2
-    explanation: "12-factor app: конфігурація повинна бути у змінних середовища."
-    difficulty: 1
-  - id: q-ds-compose
-    prompt: "Яка команда піднімає всі сервіси, описані в docker-compose.yml, у фоні?"
-    options:
-      - "docker-compose run"
-      - "docker-compose start"
-      - "docker-compose up -d"
-      - "docker-compose build"
-    correct_index: 2
-    explanation: "-d (detached) запускає контейнери у фоновому режимі."
-    difficulty: 1
-  - id: q-ds-rate-limit
-    prompt: "Яка технологія найчастіше використовується для реалізації Rate Limiting розподіленого API?"
-    options:
-      - "PostgreSQL"
-      - "Redis"
-      - "Локальні змінні Python (dict)"
-      - "RabbitMQ"
-    correct_index: 1
-    explanation: "Redis працює в пам'яті (дуже швидко) і дозволяє синхронізувати ліміти між кількома екземплярами API."
-    difficulty: 2
 
 interview_questions:
-  - id: iq-ds-docker
-    category: devops
-    question: "Що таке Docker і в чому його перевага над віртуальними машинами?"
-    model_answer: "Docker ізолює застосунки на рівні ОС. Вони легші за ВМ (не мають власного ядра), швидко стартують і гарантують 'працює у мене - працює скрізь'."
-    difficulty: 1
-  - id: iq-ds-owasp
-    category: security
-    question: "Назвіть кілька вразливостей з OWASP Top 10 та як ви від них захищаєтесь."
-    model_answer: "SQL Injection (використовую ORM), Broken Authentication (JWT, хешування паролів, Rate Limiting), XSS (санітизація/екранування на фронтенді)."
-    difficulty: 2
-  - id: iq-ds-cicd
-    category: devops
-    question: "Опишіть ваш ідеальний CI/CD пайплайн."
-    model_answer: "Push -> Lint (Ruff) -> Unit Tests -> Build Docker image -> Integration Tests -> Merge -> Deploy to Staging/Prod."
-    difficulty: 2
-  - id: iq-ds-env
-    category: devops
-    question: "Що таке 12-Factor App і які його принципи ви знаєте?"
-    model_answer: "Методологія створення SaaS. Основне: єдина кодова база, конфігурація в ENV змінних, логування як потік подій (stdout), stateless процеси."
-    difficulty: 3
+  - id: iq-ds-docker-security
+    category: system-design
+    grade: "Junior"
+    company_type: "Product SaaS / Fintech"
+    question: "Які найкращі практики безпеки та оптимізації розміру ви застосовуєте при написанні Dockerfile для Python бекенду?"
+    model_answer: |
+      При підготовці Docker-образів для продакшну я керуюся наступними обов'язковими інженерними правилами:
+      
+      ### 1. Безпека (Container Hardening):
+      - **Запуск під non-root користувачем:** ніколи не запускати застосунок від `root` (UID 0). Створюю окремого користувача `RUN useradd -u 10001 appuser` та оголошую директиву `USER appuser`. Це нівелює ризик Container Escape у разі вразливостей у коді.
+      - **Мінімізація attack surface:** використовувати базові образи `python:3.14-slim` або `distroless` замість повного Debian/Ubuntu. У фінальному образі відсутні компілятори (`gcc`), пакети розробки та утиліти (`curl`, `wget`, `netcat`), які зловмисник міг би використати для бокового руху (lateral movement).
+      - **Не хардкодити секрети:** ніяких паролів чи API-ключів у `ENV` або директивах `COPY`. Секрети передаються виключно в runtime через Secret Manager / Kubernetes Secrets / `.env`.
+
+      ### 2. Оптимізація та кешування шарів (Layer Caching):
+      - **Правильний порядок копіювання:** спочатку копіюються файли залежностей (`pyproject.toml`, `uv.lock`) і встановлюються пакети, і лише потім копіюється вихідний код застосунку. Завдяки цьому шар бібліотек кешується Docker і не перевстановлюється при кожній дрібній зміні файлу `.py`.
+      - **Використання `.dockerignore`:** обов'язково виключати `.git`, `.venv`, `__pycache__`, тестові дампи, логи та локальні секрети.
+      - **Multi-stage builds:** збірка бібліотек у builder-шарі, копіювання лише чистого `.venv` у фінальний мінімальний runtime-образ.
+    key_points:
+      - "Завжди запускайте застосунок від non-root користувача (USER appuser)."
+      - "Використовуйте Multi-stage build для зменшення ваги образу та видалення компіляторів."
+      - "Розділяйте копіювання залежностей і вихідного коду для ефективного кешування шарів Docker."
+    red_flags:
+      - "Кандидат каже: 'Я просто пишу FROM python:latest, COPY . ., RUN pip install -r requirements.txt і запускаю як root'."
+      - "Зашиває паролі до бази даних прямо в Dockerfile або комітить їх у Git."
+      - "Не знає про існування .dockerignore і копіює локальний важкий .venv у контейнер."
+    star_example:
+      situation: "Docker-образ сервісу важив 1.8 GB, а збірка в GitHub Actions тривала 12 хвилин на кожен pull request через постійне перекомпілювання C-залежностей."
+      task: "Прискорити CI пайплайн та зменшити розмір релізного образу для оптимізації витрат на Docker Registry."
+      action: "Переписав Dockerfile на Multi-stage build з використанням `uv` для паралельного завантаження коліс, налаштував BuildKit cache mount (`--mount=type=cache,target=/root/.cache/uv`), оптимізував порядок шарів та додав надійний `.dockerignore`."
+      result: "Розмір релізного образу зменшився з 1800 MB до 165 MB (у 11 разів!), а час збірки в CI скоротився з 12 хвилин до 45 секунд."
+
+  - id: iq-ds-bola-idor
+    category: system-design
+    grade: "Strong Junior"
+    company_type: "Fintech / Core Banking"
+    question: "Що таке вразливість BOLA (Broken Object Level Authorization / IDOR) і як захистити від неї бекенд-застосунок?"
+    model_answer: |
+      **BOLA (IDOR — Insecure Direct Object Reference)** посідає **1-ше місце у рейтингу OWASP API Security Top 10**.
+      
+      Вона виникає, коли клієнт звертається до ендпоінту з прямим ідентифікатором об'єкта (наприклад, `GET /api/v1/invoices/12345`), сервер успішно перевіряє JWT токен (клієнт залогінений), але **не перевіряє, чи має саме цей клієнт права переглядати інвойс #12345**!
+      
+      Зловмисник може просто в циклі перебрати `invoices/1`, `invoices/2`... і вивантажити фінансові дані всіх користувачів платформи.
+
+      ### Комплексний захист від BOLA:
+      1. **Сувора перевірка володіння на рівні запиту до БД:**
+         Ніколи не вибирати запис просто за `id`. Завжди додавати фільтр за поточним користувачем або його організацією (Tenant):
+         ```python
+         stmt = select(Invoice).where(
+             Invoice.id == invoice_id,
+             Invoice.organization_id == current_user.organization_id
+         )
+         ```
+      2. **Використання UUIDv4 або NanoID замість автоінкрементних цілих чисел (Sequential IDs):**
+         Хоча це не замінює авторизацію, це унеможливлює простий перебір та здогадування номерів записів у URL.
+      3. **Централізований шар політик доступу (Policy / RBAC / ABAC):**
+         Винесення перевірки прав у декоратори, middleware або спеціальні Guard-класи перед виконанням бізнес-логіки.
+      4. **Правильний статус-код:** повертати `404 Not Found` замість `403 Forbidden`, щоб не підтверджувати зловмиснику існування чужого ID в системі.
+    key_points:
+      - "BOLA — це відсутність перевірки зв'язку між поточним користувачем та запитуваним ресурсом."
+      - "Завжди додавайте умову `owner_id == current_user.id` або `org_id == current_user.org_id` у SQL-запит."
+      - "UUIDv4 замість автоінкрементних int захищає від сліпого перебору."
+    red_flags:
+      - "Кандидат плутає автентифікацію (хто ти) з авторизацією (чи маєш ти право читати цей конкретний запис)."
+      - "Вважає, що простої заміни int на UUID достатньо для захисту від BOLA (якщо зловмисник дізнається UUID, він все одно прочитає чужі дані без перевірки прав!)."
+    star_example:
+      situation: "Під час тестування на проникнення (Penetration Testing) етичний хакер зміг отримати доступ до виписок по рахунках інших клієнтів шляхом зміни `account_id` у запиті."
+      task: "Усунути вразливість BOLA та гарантувати неможливість доступу до чужих банківських даних."
+      action: "Створив FastAPI Depends `get_authorized_account()`, який звіряє зв'язок `account.user_id == current_user.id` безпосередньо в базі даних перед передачею об'єкта в ендпоінт. Якщо зв'язок відсутній — повертається 404. Покрив перевірку матрицею автоматизованих тестів у pytest."
+      result: "Вразливість повністю ліквідована, сервіс успішно пройшов банківський аудит безпеки."

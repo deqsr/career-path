@@ -4,6 +4,7 @@ from datetime import datetime
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     JSON,
+    Boolean,
     DateTime,
     Float,
     ForeignKey,
@@ -122,8 +123,12 @@ class Note(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
     user_id: Mapped[str] = mapped_column(String(36), index=True)
     node_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    lesson_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    task_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     title: Mapped[str] = mapped_column(String(200))
     content_markdown: Mapped[str] = mapped_column(Text)
+    tags: Mapped[list[str]] = mapped_column(JSON, default=list)
+    is_pinned: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
@@ -177,6 +182,11 @@ class InterviewQuestion(Base):
     model_answer: Mapped[str] = mapped_column(Text)
     difficulty: Mapped[int] = mapped_column(Integer, default=1)  # 1=junior, 2=mid consideration
     node_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    grade: Mapped[str] = mapped_column(String(32), default="Junior")  # Junior, Strong Junior
+    company_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    key_points: Mapped[list[str]] = mapped_column(JSON, default=list)
+    red_flags: Mapped[list[str]] = mapped_column(JSON, default=list)
+    star_example: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
 class UserActivity(Base):
@@ -185,9 +195,10 @@ class UserActivity(Base):
     user_id: Mapped[str] = mapped_column(String(36), index=True)
     activity_type: Mapped[str] = mapped_column(
         String(32)
-    )  # lesson_view, task_attempt, quiz_attempt, review_session, mentor_chat
+    )  # lesson_view, task_attempt, quiz_attempt, review_session, mentor_chat, interview_practice
     reference_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     duration_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

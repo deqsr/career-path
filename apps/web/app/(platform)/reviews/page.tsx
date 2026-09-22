@@ -170,7 +170,7 @@ export default function ReviewsPage() {
               <div className="pt-6 border-t border-stone-100 text-center">
                 <Button
                   onClick={() => setIsRevealed(true)}
-                  className="bg-stone-900 hover:bg-stone-800 text-white px-8 py-3 font-semibold"
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 font-semibold shadow-xs"
                 >
                   <Eye className="w-4 h-4 mr-2" />
                   Показати відповідь / опис
@@ -213,26 +213,54 @@ export default function ReviewsPage() {
             )}
           </Card>
         </div>
-      ) : (
-        /* Empty State: All cards reviewed */
-        <Card className="p-12 text-center space-y-6 bg-gradient-to-b from-white to-emerald-50/30 border-emerald-200">
-          <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-10 h-10" />
+      ) : (stats?.total_cards ?? 0) === 0 ? (
+        /* Empty State 1: New user with no cards yet */
+        <Card className="p-10 sm:p-12 text-center space-y-6 bg-gradient-to-b from-white to-stone-50/50 border-stone-200 shadow-xs rounded-2xl">
+          <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200/60 flex items-center justify-center mx-auto shadow-2xs">
+            <Layers className="w-8 h-8" />
           </div>
-          <div className="max-w-md mx-auto space-y-2">
-            <h2 className="text-2xl font-bold text-stone-900">Всі повторення завершено!</h2>
+          <div className="max-w-md mx-auto space-y-3">
+            <h2 className="text-2xl font-bold text-stone-900 tracking-tight">Картки повторення ще не сформовано</h2>
             <p className="text-stone-600 text-sm leading-relaxed">
-              Чудова робота! Ви повторили всі заплановані картки на сьогодні. Нові картки з'являться після виконання нових завдань або завтра.
+              Інтервальне повторення <strong>SuperMemo-2 (SM-2)</strong> активується автоматично, коли ви проходите уроки та розв'язуєте практичні завдання. 
+              Система розраховує оптимальні інтервали (1 день → 6 днів → коефіцієнт легкості EF) для закріплення знань у довготривалій пам'яті.
             </p>
           </div>
-          <div className="flex justify-center gap-4 pt-2">
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link href="/roadmap">
-              <Button className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">
+              <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs">
+                Почати навчання з першого модуля <ArrowRight className="w-4 h-4 ml-1.5" />
+              </Button>
+            </Link>
+            <Link href="/dashboard">
+              <Button variant="secondary" className="bg-white border-stone-200 text-stone-700 hover:bg-stone-50">
+                До дашборду
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      ) : (
+        /* Empty State 2: All today's cards reviewed */
+        <Card className="p-10 sm:p-12 text-center space-y-6 bg-gradient-to-b from-white to-emerald-50/30 border-emerald-200/80 shadow-xs rounded-2xl">
+          <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 flex items-center justify-center mx-auto shadow-2xs">
+            <CheckCircle2 className="w-8 h-8" />
+          </div>
+          <div className="max-w-md mx-auto space-y-2">
+            <h2 className="text-2xl font-bold text-stone-900 tracking-tight">Всі повторення на сьогодні завершено!</h2>
+            <p className="text-stone-600 text-sm leading-relaxed">
+              Чудова робота! Ви опрацювали всі заплановані картки на сьогодні. Нова черга повторень сформується за алгоритмом SM-2 автоматично.
+            </p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <Link href="/roadmap">
+              <Button className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs">
                 Продовжити курс <ArrowRight className="w-4 h-4 ml-1.5" />
               </Button>
             </Link>
             <Link href="/dashboard">
-              <Button variant="secondary">До дашборду</Button>
+              <Button variant="secondary" className="bg-white border-stone-200 text-stone-700 hover:bg-stone-50">
+                До дашборду
+              </Button>
             </Link>
           </div>
         </Card>

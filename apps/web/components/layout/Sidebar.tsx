@@ -3,12 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Map as MapIcon, RotateCcw, StickyNote, Bot, Briefcase, Settings, LogOut, X } from "lucide-react";
+import { LayoutDashboard, Compass, Map as MapIcon, RotateCcw, StickyNote, Bot, Briefcase, Settings, LogOut, X } from "lucide-react";
 import { useAuthStore } from "@/lib/store";
 import { cn } from "@/components/ui/Button";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Дашборд", icon: LayoutDashboard },
+  { href: "/current", label: "Поточний модуль", icon: Compass },
   { href: "/roadmap", label: "Дорожня карта", icon: MapIcon },
   { href: "/reviews", label: "Повторення", icon: RotateCcw },
   { href: "/notes", label: "Нотатки", icon: StickyNote },

@@ -36,16 +36,16 @@ export default function RoadmapPage() {
           const progress = node.task_count > 0 ? (node.completed_tasks / node.task_count) * 100 : 0;
 
           return (
-            <div key={node.id} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
-              <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-white shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">
+            <div key={node.id} className="relative flex items-center justify-between md:justify-normal md:even:flex-row-reverse group is-active">
+              <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-white shadow-xs shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10 transition-transform group-hover:scale-105">
                 {isCompleted ? (
-                  <div className="w-full h-full rounded-full bg-emerald-500 flex items-center justify-center text-white text-xs font-bold">✓</div>
+                  <div className="w-full h-full rounded-full bg-emerald-500 flex items-center justify-center text-white text-xs font-bold shadow-xs">✓</div>
                 ) : node.unlocked ? (
-                  <div className={`w-full h-full rounded-full flex items-center justify-center text-xs font-bold ${isActive ? 'bg-indigo-600 text-white' : 'bg-stone-200 text-stone-600'}`}>
+                  <div className={`w-full h-full rounded-full flex items-center justify-center text-xs font-bold shadow-xs ${isActive ? 'bg-indigo-600 text-white ring-2 ring-indigo-300' : 'bg-stone-100 text-stone-700 border border-stone-200'}`}>
                     {index + 1}
                   </div>
                 ) : (
-                  <div className="w-full h-full rounded-full bg-stone-100 flex items-center justify-center text-stone-400">
+                  <div className="w-full h-full rounded-full bg-stone-100 flex items-center justify-center text-stone-400 border border-stone-200">
                     <Lock className="w-4 h-4" />
                   </div>
                 )}
@@ -54,9 +54,9 @@ export default function RoadmapPage() {
               <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] p-4">
                 <Link href={node.unlocked ? `/modules/${node.id}` : "#"}>
                   <Card 
-                    className={`transition-all duration-200 ${
-                      isActive ? 'border-indigo-500 shadow-md ring-1 ring-indigo-500' : 
-                      node.unlocked ? 'hover:border-stone-300 hover:shadow-md' : 'opacity-70 bg-stone-50'
+                    className={`transition-all duration-200 rounded-2xl ${
+                      isActive ? 'border-indigo-500 shadow-sm ring-2 ring-indigo-500/15 bg-white' : 
+                      node.unlocked ? 'hover:border-stone-300 hover:shadow-xs bg-white' : 'opacity-65 bg-stone-50/80 border-dashed border-stone-300'
                     }`}
                   >
                     <div className="flex justify-between items-start mb-2">

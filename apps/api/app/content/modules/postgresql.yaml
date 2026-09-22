@@ -1,242 +1,301 @@
 id: postgresql
-title: "PostgreSQL та дані"
-summary: "Робота з реляційними базами даних, оптимізація запитів, транзакції та SQLAlchemy ORM."
+title: "PostgreSQL: архітектура, індекси та транзакції"
+summary: "Глибоке інженерне занурення у PostgreSQL для Python-бекендерів: внутрішній устрій сторінок (8KB blocks), MVCC (xmin/xmax/vacuum), B-Tree/GIN індекси, рівні ізоляції транзакцій, блокування FOR UPDATE SKIP LOCKED, ліквідація N+1 в SQLAlchemy 2.0 та керування пулом з'єднань."
 sequence: 5
 estimated_hours: 54
 prerequisites: ["python-core", "web-api"]
-market_relevance: "SQL - друга за важливістю навичка після Python для бекенд розробника. Знання індексів і транзакцій часто перевіряють на співбесідах."
+market_relevance: "Бази даних — це найвужче місце будь-якого бекенду. Розуміння MVCC, планів виконання EXPLAIN ANALYZE, рівнів ізоляції та усунення N+1 є головним маркером зрілості Strong Junior / Middle розробника на технічних інтерв'ю."
 
 lessons:
   - id: lesson-pg-1
-    title: "SQL Fundamentals"
-    outcome: "Написання складних запитів, агрегація та об'єднання таблиць (JOIN)."
+    title: "Внутрішній устрій PostgreSQL: MVCC та зберігання даних"
+    outcome: "Розуміння сторінкової організації пам'яті (8KB pages), як працює MVCC через xmin/xmax, чому виникають dead tuples та яку роль відіграє autovacuum."
     sequence: 1
     steps:
-      - title: "SELECT та фільтрація"
-        content: "Основи вибірки даних."
-        code_example: "SELECT * FROM users WHERE active = true;"
-      - title: "JOIN (Об'єднання)"
-        content: "Як зв'язати таблиці (INNER, LEFT)."
-        code_example: "SELECT u.name, o.id FROM users u LEFT JOIN orders o ON u.id = o.user_id;"
-      - title: "Агрегація (GROUP BY)"
-        content: "Підрахунок статистик."
-        code_example: "SELECT status, COUNT(*) FROM orders GROUP BY status;"
-      - title: "Підзапити та CTE"
-        content: "Складні запити через WITH."
-        code_example: "WITH active_users AS (SELECT id FROM users) SELECT * FROM orders WHERE user_id IN (SELECT id FROM active_users);"
+      - title: "Сторінки (8KB Pages) та Heap-файли"
+        content: |
+          PostgreSQL зберігає дані таблиць у так званих **Heap-файлах**, розбитих на блоки фіксованого розміру — **сторінки по 8 KB**.
+          
+          Будова кожної 8KB сторінки:
+          1. **Page Header (24 байти):** метадані сторінки, LSN (Log Sequence Number для WAL).
+          2. **Line Pointers (ItemIds):** масив покажчиків 4 байти кожен, що ростуть зверху вниз.
+          3. **Free Space:** вільне місце між покажчиками та самими рядками.
+          4. **Tuple Data:** самі рядки (tuples), які додаються знизу сторінки вгору.
+          
+          > 💡 **Чому це важливо для швидкодії:**
+          > Читання з диска завжди відбувається блоками по 8 KB. Якщо ваші рядки занадто «товсті» або таблиця фрагментована, СУБД змушена читати сотні зайвих сторінок у Shared Buffers.
+        code_example: |
+          -- Перегляд системних стовпчиків ctid (ідентифікатор блоку та зміщення)
+          -- ctid = (номер_блоку, номер_кортежу)
+          SELECT ctid, id, email FROM users LIMIT 5;
+      - title: "MVCC (Multi-Version Concurrency Control): xmin та xmax"
+        content: |
+          PostgreSQL ніколи не перезаписує рядок «на місці» під час `UPDATE` і не видаляє фізично під час `DELETE`. Замість цього використовується **MVCC**.
+          
+          Кожен кортеж містить приховані поля:
+          - `xmin`: номер транзакції (TXID), яка створила рядок.
+          - `xmax`: номер транзакції, яка видалила або оновила рядок (для живих рядків `xmax = 0`).
+          
+          Під час `UPDATE` старий рядок позначається як видалений (`xmax = current_tx`), а новий рядок вставляється зі своїм `xmin`.
+          Старі рядки стають **Dead Tuples (мертвими кортежами)**. Їх очищенням займається фоновий процес **VACUUM / AutoVACUUM**.
+        code_example: |
+          -- Дослідження прихованих системних колонок MVCC
+          SELECT xmin, xmax, ctid, id, status FROM orders WHERE id = 1;
+      - title: "HOT (Heap-Only Tuples) та чому оновлення індексованих колонок дороге"
+        content: |
+          Коли ви робите `UPDATE`, якщо нова версія рядка вміщується на тій самій сторінці 8KB і **жодна індексована колонка не змінилася**, PostgreSQL використовує **HOT (Heap-Only Tuple)** оптимізацію. Індекси не оновлюються, що зменшує навантаження на диск у рази.
+          Якщо оновити колонку з індексом — СУБД зобов'язана записати новий запис у кожен B-Tree індекс!
+        code_example: |
+          -- Моніторинг dead tuples та ефективності vacuum
+          SELECT relname, n_live_tup, n_dead_tup, last_autovacuum
+          FROM pg_stat_user_tables
+          ORDER BY n_dead_tup DESC;
+
   - id: lesson-pg-2
-    title: "Data Modeling & Normalization"
-    outcome: "Проєктування схеми БД: типи зв'язків та нормальні форми."
+    title: "Індекси та аналіз запитів (EXPLAIN ANALYZE)"
+    outcome: "Майстерне володіння B-Tree, GIN та частковими індексами, читання плану запитів EXPLAIN ANALYZE та запобігання Seq Scan."
     sequence: 2
     steps:
-      - title: "Зв'язки: 1-to-N, N-to-N"
-        content: "Як моделювати реальний світ."
-        code_example: "CREATE TABLE user_roles (user_id INT, role_id INT);"
-      - title: "Нормалізація (1NF, 2NF, 3NF)"
-        content: "Усунення дублювання даних."
-        code_example: "-- Розділення таблиці customers та addresses"
-      - title: "Типи даних PostgreSQL"
-        content: "JSONB, UUID, ENUM."
-        code_example: "CREATE TABLE docs (id UUID, data JSONB);"
-      - title: "Foreign Keys (Зовнішні ключі)"
-        content: "Захист цілісності даних."
-        code_example: "ALTER TABLE orders ADD CONSTRAINT fk_user FOREIGN KEY (user_id) REFERENCES users(id);"
+      - title: "B-Tree індекси: правило провідної колонки"
+        content: |
+          **B-Tree (Balanced Tree)** — стандартний і найефективніший індекс для операцій `=`, `<`, `>`, `<=`, `>=`, `BETWEEN`, `IN`.
+          Глибина B-Tree дерева зазвичай складає всього 3–4 рівні навіть для мільйонів записів, тому пошук займає лише кілька читань сторінок `O(log N)`.
+          
+          > ⚠️ **Правило провідної колонки в складених індексах (Composite Index):**
+          > Якщо індекс створено на `(status, created_at)`, запит `WHERE status = 'PAID' AND created_at > now()` використає індекс повністю.
+          > Запит `WHERE status = 'PAID'` використає індекс.
+          > Проте запит `WHERE created_at > now()` **не зможе використати цей індекс ефективно**, оскільки він відсортований за першим полем!
+        code_example: |
+          -- Створення правильного складеного індексу
+          CREATE INDEX idx_orders_status_created ON orders (status, created_at DESC);
+
+          -- Частковий індекс (Partial Index) — зберігає лише активні замовлення, займаючи в 10 разів менше місця!
+          CREATE INDEX idx_orders_active_processing 
+          ON orders (user_id) 
+          WHERE status IN ('PENDING', 'PROCESSING');
+      - title: "Аналіз плану виконання: EXPLAIN ANALYZE та Buffer Hits"
+        content: |
+          `EXPLAIN` показує очікуваний оптимізатором план. `EXPLAIN (ANALYZE, BUFFERS)` **фактично виконує запит** і повертає точний час та статистику Shared Buffers (оперативної пам'яті).
+          
+          Ключові вузли плану:
+          1. **Seq Scan (Sequential Scan):** послідовне вичитування всієї таблиці. Прийнятно для малих таблиць (< 1000 рядків), фатально для мільйонних.
+          2. **Index Scan:** пряме читання B-Tree + звернення до Heap-сторінки за даними рядка.
+          3. **Index Only Scan:** усі запитувані поля є в індексі, звернення до Heap непотрібне!
+          4. **Bitmap Index Scan + Bitmap Heap Scan:** коли під умову підпадає багато рядків, СУБД будує бітову карту сторінок, сортує їх фізично і читає послідовно.
+        code_example: |
+          -- Продакшн-шаблон профілювання запиту
+          EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
+          SELECT id, user_id, amount
+          FROM orders
+          WHERE status = 'PAID' AND user_id = 42;
+      - title: "GIN індекси для JSONB та повнотекстового пошуку"
+        content: |
+          Колонка типу `JSONB` зберігає розпарсений бінарний JSON. Для пошуку всередині JSONB B-Tree не підходить.
+          Використовується **GIN (Generalized Inverted Index)** з оператором перевірки входження `@>`.
+        code_example: |
+          -- Створення GIN індексу на jsonb-колонку
+          CREATE INDEX idx_users_metadata_gin ON users USING gin (metadata jsonb_path_ops);
+
+          -- Швидкий пошук за внутрішніми ключами JSON: O(1) замість перебору
+          SELECT id, email FROM users WHERE metadata @> '{"role": "team_lead", "verified": true}';
+
   - id: lesson-pg-3
-    title: "Indexes & Performance"
-    outcome: "Як пришвидшити повільні запити та коли не варто використовувати індекси."
+    title: "Транзакції, рівні ізоляції та блокування"
+    outcome: "Глибоке розуміння ACID, аномалій ізоляції (Non-repeatable Read, Phantom Read), використання SELECT FOR UPDATE та розв'язання Deadlocks."
     sequence: 3
     steps:
-      - title: "B-Tree індекси"
-        content: "Як вони працюють."
-        code_example: "CREATE INDEX idx_user_email ON users(email);"
-      - title: "EXPLAIN ANALYZE"
-        content: "Профілювання запитів."
-        code_example: "EXPLAIN ANALYZE SELECT * FROM users WHERE email = 'test@test.com';"
-      - title: "Проблема N+1"
-        content: "Як ORM роблять забагато запитів."
-        code_example: "# Погана практика: цикл по users і виклик user.orders"
-      - title: "Пагінація (Offset vs Keyset)"
-        content: "Чому OFFSET повільний на великих даних."
-        code_example: "SELECT * FROM items WHERE id > 1000 LIMIT 10;"
-  - id: lesson-pg-4
-    title: "Transactions & Isolation"
-    outcome: "Забезпечення цілісності даних при одночасній роботі багатьох користувачів (ACID)."
-    sequence: 4
-    steps:
-      - title: "ACID"
-        content: "Atomicity, Consistency, Isolation, Durability."
-        code_example: "BEGIN; UPDATE acc SET bal = bal - 100; UPDATE acc SET bal = bal + 100; COMMIT;"
-      - title: "Рівні ізоляції"
-        content: "Read Committed vs Repeatable Read."
-        code_example: "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;"
-      - title: "Deadlocks"
-        content: "Що робити, коли транзакції блокують одна одну."
-        code_example: "-- Завжди оновлюйте таблиці в одному порядку"
-      - title: "SQLAlchemy та Alembic"
-        content: "ORM та міграції."
-        code_example: "alembic revision --autogenerate -m 'init'"
+      - title: "Рівні ізоляції та аномалії"
+        content: |
+          Стандарт SQL визначає 4 рівні ізоляції. У PostgreSQL підтримуються три (Read Uncommitted прирівняний до Read Committed):
+          
+          1. **Read Committed (дефолтний):** кожен запит всередині транзакції бачить новий знімок (snapshot) даних на момент початку *цього запиту*.
+             - Можливі аномалії: **Non-repeatable Read** (повторне читання того самого рядка повертає нові дані) та **Phantom Read**.
+          2. **Repeatable Read:** знімок даних робиться **один раз на початку всієї транзакції**. Усі запити бачать однаковий стан БД.
+             - Захищає від Phantom Read. Якщо транзакція намагається змінити рядок, змінений іншою транзакцією після створення знімка, виникає `could not serialize access due to concurrent update`.
+          3. **Serializable:** гарантує такий результат, ніби всі транзакції виконувалися суворо послідовно (SSI).
+        code_example: |
+          -- Встановлення рівня ізоляції для сесії або транзакції
+          BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+          SELECT balance FROM accounts WHERE id = 1;
+          -- Інша транзакція змінила баланс, але ми до кінця бачимо початкове значення
+          COMMIT;
+      - title: "Песимістичні блокування: SELECT FOR UPDATE SKIP LOCKED"
+        content: |
+          Коли кілька воркерів розбирають чергу завдань або списання коштів з балансу, звичайний `SELECT` призводить до стану гонитви (Race Condition).
+          
+          - `SELECT ... FOR UPDATE`: блокує обрані рядки на ексклюзивний запис. Інші транзакції будуть чекати завершення `COMMIT/ROLLBACK`.
+          - `FOR UPDATE SKIP LOCKED`: **ідеальний патерн для асинхронних черг**. Воркер пропускає вже заблоковані іншими процесами рядки та миттєво бере наступний вільний!
+        code_example: |
+          -- Захоплення наступної вільної задачі без блокування колег
+          BEGIN;
+          SELECT id, payload
+          FROM task_queue
+          WHERE status = 'NEW'
+          ORDER BY priority DESC, id ASC
+          LIMIT 1
+          FOR UPDATE SKIP LOCKED;
+
+          UPDATE task_queue SET status = 'PROCESSING' WHERE id = 123;
+          COMMIT;
 
 tasks:
   - id: pg-sql-joins
-    title: "SQL Joins Query"
-    brief: "Напишіть запит, що повертає топ-5 користувачів за сумою замовлень."
-    task_kind: text
-    estimated_minutes: 30
-    acceptance_criteria:
-      - "Використання JOIN та GROUP BY"
-    starter_code: "SELECT ..."
-    hints: []
-  - id: pg-schema-norm
-    title: "Schema Normalization"
-    brief: "Спроєктуйте БД для блогу (користувачі, пости, теги)."
-    task_kind: text
+    title: "Оптимізація аналітичного запиту з CTE та індексами"
+    brief: "Напишіть запит, який розраховує топ-5 клієнтів за сумою підтверджених замовлень (PAID) за поточний рік, уникаючи Seq Scan на мільйонній таблиці."
+    task_kind: code
     estimated_minutes: 40
     acceptance_criteria:
-      - "Наявність N:N зв'язку (posts_tags)"
-    starter_code: ""
-    hints: []
-  - id: pg-explain-analyze
-    title: "EXPLAIN Analysis"
-    brief: "Проаналізуйте вивід EXPLAIN і знайдіть причину 'Seq Scan'."
-    task_kind: text
-    estimated_minutes: 20
+      - "Використання JOIN та фільтрації за індексованими полями"
+      - "Агрегація за допомогою GROUP BY з правильним сортуванням"
+      - "Використання конструкції WITH (CTE) для читабельності складного розрахунку"
+    starter_code: |
+      -- Напишіть SQL-запит для генерації звіту
+      WITH customer_revenue AS (
+          SELECT 
+              user_id,
+              SUM(amount) AS total_spent
+          FROM orders
+          WHERE status = 'PAID'
+          GROUP BY user_id
+      )
+      SELECT ...
+    hints:
+      - level: 1
+        content: "З'єднайте CTE customer_revenue з таблицею users за полем id, щоб отримати ім'я та email клієнта."
+      - level: 2
+        content: "Додайте ORDER BY total_spent DESC та LIMIT 5."
+
+  - id: pg-eager-loading
+    title: "Ліквідація N+1 запитів у SQLAlchemy 2.0"
+    brief: "Оптимізуйте вибірку постів та їхніх авторів і коментарів, замінивши N окремих запитів на 2 ефективних за допомогою selectinload."
+    task_kind: code
+    estimated_minutes: 35
     acceptance_criteria:
-      - "Пропонований індекс вирішує проблему"
-    starter_code: ""
-    hints: []
-  - id: pg-transaction-design
-    title: "Transaction Design"
-    brief: "Опишіть логику переводу коштів з блокуванням (SELECT FOR UPDATE)."
+      - "Використання .options(selectinload(...))"
+      - "Кількість запитів до БД суворо обмежена 2 незалежно від кількості записів"
+    starter_code: |
+      from sqlalchemy import select
+      from sqlalchemy.orm import selectinload
+
+      # Допишіть запит для вибірки постів з авторами
+      stmt = select(Post)
+    hints:
+      - level: 1
+        content: "Додайте .options(selectinload(Post.author), selectinload(Post.comments)) до вибірки."
+
+  - id: pg-queue-skip-locked
+    title: "Побудова черги завдань на базі FOR UPDATE SKIP LOCKED"
+    brief: "Напишіть безпечний SQL-запит для одночасної обробки черги задач кількома воркерами без блокування та гонитви станів."
     task_kind: code
     estimated_minutes: 30
     acceptance_criteria:
-      - "Використання FOR UPDATE"
-    starter_code: "session.execute('SELECT * FROM accounts WHERE id = 1 FOR UPDATE')"
-    hints: []
-  - id: pg-sqlalchemy-orm
-    title: "SQLAlchemy ORM"
-    brief: "Створіть моделі User та Order та напишіть запит (joinedload)."
-    task_kind: code
-    estimated_minutes: 45
-    acceptance_criteria:
-      - "Вирішення N+1 через joinedload"
-    starter_code: "from sqlalchemy.orm import declarative_base"
-    hints: []
-  - id: pg-migration-exercise
-    title: "Migration Exercise"
-    brief: "Напишіть alembic міграцію для додавання стовпця status."
-    task_kind: code
-    estimated_minutes: 30
-    acceptance_criteria:
-      - "Функції upgrade() та downgrade()"
-    starter_code: "def upgrade(): pass"
-    hints: []
+      - "Використання SELECT ... FOR UPDATE SKIP LOCKED"
+      - "Гарантія того, що один і той самий таск не візьмуть два воркери"
+    starter_code: |
+      -- Запит на отримання наступного доступного таска
+      SELECT id, payload FROM tasks WHERE status = 'PENDING'
+    hints:
+      - level: 1
+        content: "Додайте ORDER BY priority DESC, id ASC LIMIT 1 FOR UPDATE SKIP LOCKED."
 
 quizzes:
-  - id: q-pg-acid
-    prompt: "Що з переліченого гарантує, що транзакція буде виконана повністю або взагалі не виконана?"
+  - id: q-pg-isolation
+    prompt: "Яка аномалія МОЖЛИВА на рівні ізоляції Read Committed у PostgreSQL, але НЕМОЖЛИВА на рівні Repeatable Read?"
     options:
-      - "Atomicity (Атомарність)"
-      - "Consistency (Консистентність)"
-      - "Isolation (Ізоляція)"
-      - "Durability (Довговічність)"
-    correct_index: 0
-    explanation: "Атомарність означає 'все або нічого'."
-    difficulty: 1
-  - id: q-pg-join
-    prompt: "Який JOIN залишає ВСІ записи з лівої таблиці, навіть якщо немає відповідностей у правій?"
-    options:
-      - "INNER JOIN"
-      - "LEFT JOIN"
-      - "RIGHT JOIN"
-      - "CROSS JOIN"
+      - "Dirty Read (брудне читання)"
+      - "Non-repeatable Read (неповторюване читання)"
+      - "Deadlock"
+      - "Table Corruption"
     correct_index: 1
-    explanation: "LEFT (OUTER) JOIN."
-    difficulty: 1
-  - id: q-pg-index
-    prompt: "Чому не варто створювати індекси на всі колонки таблиці?"
-    options:
-      - "Індекси сповільнюють SELECT"
-      - "PostgreSQL дозволяє тільки 5 індексів"
-      - "Індекси займають пам'ять і сповільнюють операції запису (INSERT/UPDATE/DELETE)"
-      - "Вони конфліктують між собою"
-    correct_index: 2
-    explanation: "При кожній зміні даних БД повинна оновлювати і індекси."
+    explanation: "У Read Committed кожен окремий SELECT бачить зафіксовані зміни інших транзакцій. Тому повторне читання того самого рядка може повернути оновлені дані (Non-repeatable Read). У Repeatable Read знімок фіксується на старті всієї транзакції."
     difficulty: 2
-  - id: q-pg-explain
-    prompt: "Що вказує Seq Scan у виводі EXPLAIN?"
+
+  - id: q-pg-skip-locked
+    prompt: "Для чого використовується модифікатор SKIP LOCKED у конструкції SELECT ... FOR UPDATE?"
     options:
-      - "Швидкий пошук"
-      - "Послідовне сканування всієї таблиці (часто ознака відсутності індексу)"
-      - "Помилку в запиті"
-      - "Сканування по індексу"
+      - "Щоб ігнорувати помилки доступу прав користувача"
+      - "Щоб воркери не чекали на заблоковані іншими транзакціями рядки, а одразу брали вільні (ідеально для черг)"
+      - "Для прискорення читання індексів B-Tree"
+      - "Щоб зняти локи з усієї таблиці"
     correct_index: 1
-    explanation: "Sequential Scan проходить по кожному рядку."
-    difficulty: 1
-  - id: q-pg-nplus1
-    prompt: "Як в SQLAlchemy вирішити проблему N+1 запитів при вибірці колекції?"
-    options:
-      - "session.commit()"
-      - "session.add_all()"
-      - "joinedload() або selectinload()"
-      - "filter_by()"
-    correct_index: 2
-    explanation: "Ці методи вказують ORM завантажити пов'язані об'єкти відразу (eager loading)."
-    difficulty: 2
-  - id: q-pg-for-update
-    prompt: "Що робить SELECT ... FOR UPDATE?"
-    options:
-      - "Оновлює дані"
-      - "Блокує вибрані рядки від зміни іншими транзакціями до завершення поточної"
-      - "Створює індекс"
-      - "Видаляє рядки"
-    correct_index: 1
-    explanation: "Це песимістичне блокування, важливе для фінансових операцій."
-    difficulty: 2
-  - id: q-pg-uuid
-    prompt: "Чому для ID часто використовують UUID замість серійних чисел (SERIAL)?"
-    options:
-      - "Він займає менше місця"
-      - "Його легше читати"
-      - "Його складніше передбачити і легше генерувати розподілено"
-      - "Він працює швидше з індексами"
-    correct_index: 2
-    explanation: "UUID корисні для безпеки (не можна вгадати /users/1) та мікросервісів."
-    difficulty: 1
-  - id: q-pg-jsonb
-    prompt: "В чому різниця між JSON та JSONB у PostgreSQL?"
-    options:
-      - "JSONB зберігається як бінарний формат і підтримує індексування"
-      - "Немає різниці"
-      - "JSON працює швидше"
-      - "JSONB доступний тільки в MySQL"
-    correct_index: 0
-    explanation: "JSONB майже завжди є кращим вибором завдяки підтримці GIN індексів та швидкому пошуку."
+    explanation: "SKIP LOCKED пропускає рядки, що вже утримуються іншими транзакціями, запобігаючи блокуванню потоків і дозволяючи будувати конкурентні черги задач на чистій БД."
     difficulty: 2
 
 interview_questions:
-  - id: iq-pg-n1
-    category: database
-    question: "Що таке проблема N+1 і як її вирішити?"
-    model_answer: "Коли замість 1 запиту з JOIN, ORM робить 1 запит для отримання списку (1) і ще N запитів для отримання зв'язків кожного елемента. Вирішення: Eager loading (JOIN/IN)."
-    difficulty: 2
-  - id: iq-pg-indexes
-    category: database
-    question: "Як працюють індекси B-Tree? Коли вони не допоможуть?"
-    model_answer: "B-Tree структурує дані як дерево, що дає логарифмічний пошук (O(log N)). Не допоможуть при LIKE '%text%' або якщо таблиця занадто мала."
-    difficulty: 3
-  - id: iq-pg-transactions
-    category: database
-    question: "Що таке рівні ізоляції транзакцій і які проблеми вони вирішують?"
-    model_answer: "Read Uncommitted, Read Committed (default в Postgres), Repeatable Read, Serializable. Вони захищають від Dirty Read, Non-repeatable Read, Phantom Read."
-    difficulty: 3
-  - id: iq-pg-acid-expl
-    category: database
-    question: "Поясніть принципи ACID на прикладі грошового переказу."
-    model_answer: "А (транзакція або зняла і зарахувала, або відмінилась), C (баланс не став від'ємним, якщо це заборонено), I (інший процес не бачить проміжні стани), D (після коміту дані не пропадуть при збої)."
-    difficulty: 2
-  - id: iq-pg-sql-vs-nosql
-    category: database
-    question: "Коли ви оберете PostgreSQL, а коли MongoDB?"
-    model_answer: "PostgreSQL - для структурованих даних, складних зв'язків (JOIN) та фінансів (ACID). Mongo - для слабко структурованих документів (напр. логи, парсинг), хоча PG має JSONB, який часто покриває ці потреби."
-    difficulty: 1
+  - id: iq-pg-acid-isolation
+    category: sql
+    grade: "Strong Junior"
+    company_type: "Fintech / Payments"
+    question: "Поясніть рівні ізоляції транзакцій у PostgreSQL та які проблеми паралельного доступу вони вирішують."
+    model_answer: |
+      Транзакція — це послідовність операцій з БД, що володіє властивостями **ACID** (Atomicity, Consistency, Isolation, Durability).
+      
+      Рівні ізоляції визначають, наскільки зміни, зроблені однією транзакцією, видимі для інших одночасних транзакцій:
+      
+      ### 1. Read Committed (дефолтний у PostgreSQL):
+      - Захищає від: **Dirty Read** (читання незафіксованих даних). У PG брудне читання неможливе в принципі через MVCC.
+      - Вразливий до: **Non-repeatable Read** (якщо транзакція А читає рядок, транзакція Б змінює його і робить `COMMIT`, наступне читання в транзакції А поверне нове значення) та **Phantom Read** (поява нових рядків при повторній вибірці).
+      
+      ### 2. Repeatable Read:
+      - Створює Snapshot на початку першого запиту транзакції. Транзакція бачить стан БД, заморожений на цей момент.
+      - Захищає від: Dirty Read, Non-repeatable Read та Phantom Read!
+      - Поведінка при конфлікті: Якщо обидві транзакції одночасно намагаються модифікувати той самий рядок, друга отримає помилку `40001: could not serialize access due to concurrent update`. Застосунок зобов'язаний зробити **retry**.
+
+      ### 3. Serializable (SSI):
+      - Найсуворіший рівень. Запобігає **Write Skew** (перекіс запису). Використовує SIREAD-блокування в оперативній пам'яті для виявлення небезпечних циклів залежностей.
+    key_points:
+      - "У PostgreSQL рівень Read Committed є стандартним і захищає від Dirty Read завдяки MVCC."
+      - "Repeatable Read усуває Non-repeatable та Phantom Reads, фіксуючи знімок на старті."
+      - "При конфліктах у Repeatable Read / Serializable застосунок обов'язково повинен реалізовувати механізм повторних спроб (retry loop)."
+    red_flags:
+      - "Кандидат думає, що Dirty Read можливий у стандартному PostgreSQL (через архітектуру MVCC PostgreSQL ніколи не читає 'брудні' незакомічені сторінки)."
+      - "Не знає різниці між Non-repeatable Read (зміна існуючого рядка) та Phantom Read (вставка нових рядків у діапазон)."
+      - "Пропонує скрізь ставити Serializable 'про всяк випадок', не розуміючи колосального зростання serialization failures та падіння throughput."
+    star_example:
+      situation: "Під час розпродажу «Чорної п'ятниці» баланс складських залишків товару пішов у мінус через стан гонитви при паралельних замовленнях."
+      task: "Гарантувати сувору узгодженість залишків без оверселінгу (продажу відсутнього товару)."
+      action: "Перевів логіку бронювання товару на `SELECT quantity FROM stock WHERE product_id = :id FOR UPDATE`, що блокує рядок конкретного товару на час списання. Також додав DB CHECK constraint `CHECK (quantity >= 0)` як останню лінію оборони на рівні схеми."
+      result: "Повністю ліквідували помилки оверселінгу, зберегли 100% точність складу при піку в 1500 rps."
+
+  - id: iq-pg-n-plus-one
+    category: sql
+    grade: "Junior"
+    company_type: "Product SaaS"
+    question: "Що таке проблема N+1 у SQL/ORM і як її ефективно вирішити в SQLAlchemy 2.0?"
+    model_answer: |
+      **Проблема N+1** — найпоширеніший антипатерн продуктивності при використанні ORM (SQLAlchemy, Django ORM).
+      
+      Вона виникає, коли ви робите **1 запит** для отримання списку з N батьківських записів, а потім у циклі звертаєтесь до зв'язаного поля (relationship), що генерує **ще N окремих SQL-запитів** до бази даних.
+      
+      ```python
+      # АНТИПАТЕРН (1 + 100 = 101 запит до бази даних!):
+      users = await session.scalars(select(User).limit(100))
+      for user in users:
+          print(user.profile.bio) # Щоразу летить: SELECT * FROM profiles WHERE user_id = ...
+      ```
+      
+      ### Рішення в SQLAlchemy 2.0 (Eager Loading):
+      
+      1. **`joinedload(User.profile)`**:
+         Робить один SQL `LEFT OUTER JOIN`. Ідеально підходить для зв'язків **One-to-One** та **Many-to-One**.
+         ```python
+         stmt = select(User).options(joinedload(User.profile))
+         ```
+      
+      2. **`selectinload(User.orders)`**:
+         Робить рівно **2 запити**:
+         - 1-й: `SELECT * FROM users LIMIT 100;`
+         - 2-й: `SELECT * FROM orders WHERE user_id IN (1, 2, 3, ...);`
+         Це найкращий і найефективніший вибір для зв'язків **One-to-Many** та **Many-to-Many**, оскільки `JOIN` на великі колекції роздуває обсяг переданих даних (дублювання батьківських рядків).
+    key_points:
+      - "N+1 виникає через ліниве завантаження (lazy loading) зв'язаних сутностей у циклі."
+      - "joinedload виконує SQL JOIN (підходить для 1-to-1 / Many-to-1)."
+      - "selectinload виконує другий запит з оператором WHERE id IN (...) (найкращий вибір для 1-to-Many / Many-to-Many)."
+    red_flags:
+      - "Кандидат радить відключити ORM і скрізь писати тільки сирий SQL замість правильного налаштування жадібного завантаження (options)."
+      - "Плутає joinedload та selectinload, використовуючи joinedload для великих зв'язків One-to-Many, що призводить до гігантських декартових добутків у пам'яті."
+    star_example:
+      situation: "Ендпоінт `/api/v1/users/feed` відповідав за 1.8 секунди при навантаженні всього 50 RPS, вичерпуючи пул з'єднань PostgreSQL."
+      task: "Оптимізувати час відповіді ендпоінта до менш ніж 100ms."
+      action: "Увімкнув логування SQL у розробці (`echo=True`) та побачив 200+ дрібних запитів до коментарів і лайків на кожен HTTP-запит. Додав `options(selectinload(Post.comments), selectinload(Post.author))` у запит SQLAlchemy."
+      result: "Кількість запитів до БД скоротилася з 201 до 3. Час відповіді знизився з 1800ms до 42ms (у 40 разів швидше), навантаження на CPU сервера БД впало на 70%."

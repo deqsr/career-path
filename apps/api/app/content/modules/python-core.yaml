@@ -1,262 +1,358 @@
 id: python-core
-title: "Python: впевнена база"
-summary: "Глибоке занурення у Python для бекенд-розробників. Типи даних, структури, функції та ООП з фокусом на продуктовий код."
+title: "Python: впевнена інженерна база (Python 3.14)"
+summary: "Глибоке інженерне занурення у Python 3.14 для бекенд-розробників. Модель пам'яті (PyObject, refcount, cyclic GC), новітня система типізації (PEP 649/749), робота з грошима (Decimal), структури даних, генератори та ООП з фокусом на високонавантажений продуктовий код."
 sequence: 1
 estimated_hours: 48
 prerequisites: []
-market_relevance: "Глибоке розуміння ядра Python є обов'язковим для проходження технічних співбесід та написання ефективного коду."
+market_relevance: "Глибоке розуміння внутрішньої архітектури CPython 3.14, моделі пам'яті та типізації — це фундамент, за яким ліди відрізняють сильного інженера від джуніора з поверхневими знаннями на технічних співбесідах у Fintech та SaaS."
 
 lessons:
   - id: lesson-python-core-1
-    title: "Типи даних і змінні"
-    outcome: "Після цього уроку ви розумітимете як працюють змінні в Python, як уникнути помилок з числами з рухомою комою у фінансах."
+    title: "Модель пам'яті, змінні та точність у фінансах"
+    outcome: "Розуміння внутрішньої структури PyObject у CPython, різниці між ідентичністю та рівністю, усунення критичних помилок округлення грошей через Decimal у Python 3.14."
     sequence: 1
     steps:
-      - title: "Змінні та посилання"
+      - title: "CPython PyObject та семантика посилань"
         content: |
-          В Python змінні - це посилання на об'єкти в пам'яті. Це критично розуміти при роботі з мутабельними типами.
+          У Python кожна сутність — це повноцінний об'єкт на кучі (heap), обгорнутий у структуру C-рівня `PyObject`. 
+          Змінна в Python — це не комірка пам'яті зі значенням, а лише **іменоване посилання (покажчик)** на об'єкт.
+          
+          Кожен `PyObject` містить щонайменше:
+          1. `ob_refcnt`: лічильник посилань для автоматичного звільнення пам'яті.
+          2. `ob_type`: покажчик на структуру типу (`PyTypeObject`).
+          
+          > 💡 **CPython Optimization (Small Integer Caching):**
+          > CPython кешує цілі числа в діапазоні від `-5` до `256`. Всі змінні з цими значеннями посилатимуться на один і той самий об'єкт у пам'яті (`a is b == True`). Для більших чисел або мутабельних типів створюються окремі об'єкти.
         code_example: |
-          user_id = 105
-          transaction_id = user_id # обидва вказують на 105
-      - title: "Цілі числа та рядки"
+          import sys
+
+          a = 256
+          b = 256
+          print(f"a is b: {a is b}") # True (кешований синглтон)
+
+          x = 1000
+          y = 1000
+          print(f"x is y: {x is y}") # False (різні адреси в пам'яті)
+          print(f"x == y: {x == y}") # True (однакове значення)
+          print(f"Розмір int(0) в байтах: {sys.getsizeof(0)}")
+      - title: "Точність у фінансах: чому float — катастрофа для білінгу"
         content: |
-          Робота з ідентифікаторами та текстом.
+          Числа з рухомою комою (`float`) у Python реалізовані за стандартом **IEEE 754** подвійної точності (53 біти мантиси). 
+          Оскільки двійкова система не може точно представити десяткові дроби на кшталт `0.1` або `0.2`, операція `0.1 + 0.2` дає `0.30000000000000004`.
+          
+          У фінансових, платіжних (Fintech) або білінгових системах це призводить до розбіжностей у бухгалтерських балансах та аудит-логах. 
+          Єдине правильне рішення — стандартний модуль `decimal.Decimal`.
+          
+          > ⚠️ **Критичне правило:**
+          > Завжди передавайте значення в `Decimal` як **рядок (`str`)** або ціле число! Передача `Decimal(0.1)` зберігає неточність float.
         code_example: |
-          order_ref = "ORD-2023-01"
-          amount_cents = 15000
-      - title: "Робота з грошима: чому не float?"
-        content: |
-          Використання float для грошей призводить до втрати точності. Завжди використовуйте Decimal.
-        code_example: |
-          from decimal import Decimal
+          from decimal import Decimal, ROUND_HALF_EVEN
+
+          # Помилка float у білінгу
+          float_sum = 0.1 + 0.2
+          print(f"0.1 + 0.2 у float: {float_sum}") # 0.30000000000000004
+
+          # Продакшн-стандарт з Decimal
           price = Decimal("19.99")
-      - title: "Type Hints (анотації типів)"
+          quantity = Decimal("3")
+          tax_rate = Decimal("0.20") # 20% ПДВ
+
+          total = (price * quantity * (Decimal("1") + tax_rate)).quantize(
+              Decimal("0.01"), rounding=ROUND_HALF_EVEN
+          )
+          print(f"Точний розрахунок замовлення: {total} UAH")
+      - title: "Сучасна типізація у Python 3.14 (PEP 649 / PEP 749)"
         content: |
-          Сучасний Python завжди типізований.
+          У Python 3.14 відбулася фундаментальна революція в оцінці анотацій типів (**PEP 649 / PEP 749 Deferred Evaluation**).
+          Раніше анотації або обчислювалися під час імпорту модуля (створюючи циклічні залежності та сповільнюючи старт), або перетворювалися на рядки через `from __future__ import annotations`.
+          
+          У Python 3.14 анотації компілюються у спеціальні функції-генератори та обчислюються **ліниво (on-demand)** через модуль `annotationlib`.
+          
+          Сучасний бекенд-код зобов'язаний використовувати Union-пайпи `|` замість застарілого `Optional`, а також новітні конструкції `typing.Self` та `TypeIs`.
         code_example: |
-          def calculate_tax(amount: Decimal) -> Decimal:
-              pass
+          from typing import Self
+          from decimal import Decimal
+
+          class Money:
+              def __init__(self, amount: Decimal, currency: str = "UAH") -> None:
+                  self.amount = amount
+                  self.currency = currency
+
+              def add(self, other: Self) -> Self:
+                  if self.currency != other.currency:
+                      raise ValueError(f"Валюти не співпадають: {self.currency} != {other.currency}")
+                  return self.__class__(self.amount + other.amount, self.currency)
+
+          m1 = Money(Decimal("150.50"))
+          m2 = Money(Decimal("49.50"))
+          m3 = m1.add(m2)
+          print(f"Сума: {m3.amount} {m3.currency}")
+
   - id: lesson-python-core-2
-    title: "Колекції та ітерації"
-    outcome: "Ви навчитесь ефективно обробляти списки користувачів та словники з даними."
+    title: "Структури даних під навантаженням та оптимізація пам'яті"
+    outcome: "Глибоке розуміння асимптотики O(1) vs O(n) хеш-таблиць у CPython, оптимізація пам'яті за допомогою __slots__ та використання генераторів для стрімінгу гігабайтних даних."
     sequence: 2
     steps:
-      - title: "Списки та кортежі"
-        content: "Списки для змінних колекцій, кортежі - для незмінних записів."
-        code_example: "allowed_roles = ('admin', 'manager')"
-      - title: "Словники (dict)"
-        content: "Основна структура для роботи з JSON-подібними даними."
-        code_example: "user = {'id': 1, 'email': 'test@test.com'}"
-      - title: "Множини (set)"
-        content: "Для швидкого пошуку та унікалізації."
-        code_example: "visited_ips = {'192.168.1.1'}"
-      - title: "List/Dict Comprehensions"
-        content: "Створення нових колекцій на льоту."
-        code_example: "active_users = [u for u in users if u.is_active]"
-  - id: lesson-python-core-3
-    title: "Функції та Scope"
-    outcome: "Розуміння області видимості та правильного дизайну функцій."
-    sequence: 3
-    steps:
-      - title: "Оголошення та аргументи"
-        content: "Як передавати параметри."
-        code_example: "def process_payment(amount: Decimal, currency: str = 'UAH'):"
-      - title: "Мутабельні аргументи за замовчуванням"
-        content: "Класична пастка Python."
-        code_example: "def add_item(item, cart=None):\n    if cart is None: cart = []"
-      - title: "args та kwargs"
-        content: "Для гнучких інтерфейсів."
-        code_example: "def build_query(**filters):"
-      - title: "Генератори (yield)"
-        content: "Ефективна обробка великих файлів."
-        code_example: "def read_logs(file): yield line"
-  - id: lesson-python-core-4
-    title: "Винятки та Модулі"
-    outcome: "Як обробляти помилки та структурувати проєкт."
-    sequence: 4
-    steps:
-      - title: "Обробка помилок (try/except)"
-        content: "Як не покласти бекенд через помилку мережі."
-        code_example: "try: api_call() \nexcept NetworkError: retry()"
-      - title: "Створення власних винятків"
-        content: "Бізнес-помилки."
-        code_example: "class InsufficientFundsError(Exception): pass"
-      - title: "Модулі та пакети"
-        content: "Імпорти та структура."
-        code_example: "from app.services.payment import process"
-      - title: "Робота з файлами"
-        content: "Контекстні менеджери."
-        code_example: "with open('data.csv') as f: data = f.read()"
+      - title: "Внутрішня будова Dict та Set (Compact Hash Tables)"
+        content: |
+          Словники в Python починаючи з 3.6+ є **компактними та впорядкованими за часом вставки**.
+          Хеш-таблиця складається з:
+          1. Розрідженого масиву індексів (indices array).
+          2. Щільного масиву записів `entries: [hash, key_ptr, value_ptr]`.
+          
+          Пошук за ключем у середньому виконується за `O(1)`. Проте в разі колізій хешів час може зростати до `O(n)`.
+          
+          Щоб об'єкт міг бути ключем словника або елементом `set`, він зобов'язаний бути **hashable**:
+          - Мати метод `__hash__()`, який повертає незмінне число протягом життя об'єкта.
+          - Реалізовувати метод `__eq__()` для порівняння при збігу хешів.
+        code_example: |
+          # Перевірка на hashable
+          class DeviceIdentifier:
+              def __init__(self, mac: str) -> None:
+                  self.mac = mac
+              def __hash__(self) -> int:
+                  return hash(self.mac)
+              def __eq__(self, other: object) -> bool:
+                  if not isinstance(other, DeviceIdentifier):
+                      return False
+                  return self.mac == other.mac
+
+          device_pool = {DeviceIdentifier("00:1A:2B:3C:4D:5E"): "Node-01"}
+          print(f"Знайдено ноду: {device_pool[DeviceIdentifier('00:1A:2B:3C:4D:5E')]}")
+      - title: "Оптимізація пам'яті інстансів через __slots__"
+        content: |
+          За замовчуванням кожен екземпляр класу в Python має динамічний атрибут `__dict__`, який займає від 150 до 300 байт пам'яті на кожен створений об'єкт.
+          Якщо у вашому бекенді обробляються сотні тисяч DTO або записів з черги (RabbitMQ, Kafka), пам'ять процесу стрімко зростає.
+          
+          Оголошення `__slots__` повідомляє CPython зафіксувати набір атрибутів у вигляді статичного масиву покажчиків фіксованого розміру, ліквідуючи `__dict__`.
+          Це економить до **60% оперативної пам'яті** та прискорює доступ до атрибутів на 20%.
+        code_example: |
+          import sys
+
+          class RegularEvent:
+              def __init__(self, event_id: str, payload_size: int) -> None:
+                  self.event_id = event_id
+                  self.payload_size = payload_size
+
+          class SlottedEvent:
+              __slots__ = ("event_id", "payload_size")
+              def __init__(self, event_id: str, payload_size: int) -> None:
+                  self.event_id = event_id
+                  self.payload_size = payload_size
+
+          r = RegularEvent("EV-001", 1024)
+          s = SlottedEvent("EV-001", 1024)
+
+          print(f"Звичайний об'єкт з __dict__: {sys.getsizeof(r) + sys.getsizeof(r.__dict__)} байт")
+          print(f"Оптимізований об'єкт з __slots__: {sys.getsizeof(s)} байт")
+      - title: "Стрімінг даних: Генератори проти завантаження списку в RAM"
+        content: |
+          Головна помилка джуніора при читанні великих файлів (CSV, логи, дампи БД) — виклик `list()` або `f.readlines()`, що миттєво викликає `MemoryError (OOM Killer)`.
+          Генератори (`yield`) генерують елементи **ліниво (lazy evaluation)** за запитом `next()`, утримуючи в пам'яті лише один поточний запис `O(1) RAM`.
+        code_example: |
+          from typing import Iterator
+
+          def stream_audit_logs(total_records: int) -> Iterator[str]:
+              for i in range(total_records):
+                  # Утримуємо лише один запис у пам'яті одночасно
+                  yield f'{{"timestamp": 1700000000, "event": "LOGIN", "user_id": {i}}}'
+
+          # Обробка 100 000 записів із фіксованим споживанням пам'яті
+          consumer = stream_audit_logs(100_000)
+          print("Перший запис:", next(consumer))
+          print("Другий запис:", next(consumer))
 
 tasks:
   - id: py-types
-    title: "Напишіть типізований конвертер валют"
-    brief: "Створіть функцію, яка конвертує суму з однієї валюти в іншу."
+    title: "Створення надійного конвертера валют на базі Decimal"
+    brief: "Реалізуйте production-grade модуль конвертації валют, що використовує точні десяткові операції, обробляє банківське округлення та валідує ISO-коди."
     task_kind: code
     estimated_minutes: 45
     acceptance_criteria:
-      - "Обробляє Decimal без float-помилок"
-      - "Має type hints"
-      - "Покритий щонайменше трьома тестами"
+      - "Усі розрахунки ведуться виключно через Decimal з контрольованим rounding=ROUND_HALF_EVEN"
+      - "Заборонено використання float у будь-яких проміжних арифметичних операціях"
+      - "Покриття валідації невідомої валюти власним класом помилки UnknownCurrencyError"
     starter_code: |
-      from decimal import Decimal
-      
-      def convert(amount: Decimal, rate: Decimal) -> Decimal:
+      from decimal import Decimal, ROUND_HALF_EVEN
+
+      class UnknownCurrencyError(Exception):
+          pass
+
+      RATES: dict[str, Decimal] = {
+          "USD": Decimal("1.0000"),
+          "EUR": Decimal("0.9200"),
+          "UAH": Decimal("41.2500"),
+      }
+
+      def convert_currency(amount: Decimal, from_curr: str, to_curr: str) -> Decimal:
+          # Реалізуйте логіку конвертації з банківським округленням до 2 знаків
           pass
     hints:
       - level: 1
-        content: "Використайте Decimal."
-  - id: py-unique-char
-    title: "Унікальні символи"
-    brief: "Знайти перший унікальний символ в рядку."
+        content: "Перевірте наявність обох валют у словнику RATES. Якщо валюти немає — викидайте UnknownCurrencyError."
+      - level: 2
+        content: "Спочатку приведіть amount до базової валюти (USD), поділивши на RATES[from_curr], потім помножте на курс цільової валюти."
+      - level: 3
+        content: "Використовуйте .quantize(Decimal('0.01'), rounding=ROUND_HALF_EVEN) на фінальному результаті."
+
+  - id: py-slots-memory
+    title: "Оптимізація високонавантаженого DTO через __slots__"
+    brief: "Створіть пам'ять-ефективний клас TransactionDTO з використанням __slots__, що унеможливлює додавання довільних атрибутів та зменшує накладні витрати на 50%."
     task_kind: code
     estimated_minutes: 30
     acceptance_criteria:
-      - "Складність O(n)"
-    starter_code: "def first_unique(s: str) -> str: pass"
-    hints: []
-  - id: py-csv-exceptions
-    title: "Дизайн помилок CSV"
-    brief: "Парсер з кастомними винятками."
+      - "Клас оголошує __slots__ із фіксованим списком полів (tx_id, amount, sender, recipient, timestamp)"
+      - "Спроба присвоїти неіснуючий атрибут викликає AttributeError"
+      - "Має строгу типізацію методів"
+    starter_code: |
+      from decimal import Decimal
+      from datetime import datetime
+
+      class TransactionDTO:
+          __slots__ = ("tx_id", "amount", "sender", "recipient", "timestamp")
+
+          def __init__(self, tx_id: str, amount: Decimal, sender: str, recipient: str, timestamp: datetime) -> None:
+              self.tx_id = tx_id
+              self.amount = amount
+              self.sender = sender
+              self.recipient = recipient
+              self.timestamp = timestamp
+    hints:
+      - level: 1
+        content: "Переконайтеся, що __slots__ містить усі атрибути, які ініціалізуються в __init__."
+
+  - id: py-stream-processor
+    title: "Стрімінговий парсер журналів подій на базі генераторів"
+    brief: "Реалізуйте пайплайн обробки логів через ланцюжок генераторів yield, що фільтрує помилки 500 без завантаження всього файлу в оперативну пам'ять."
     task_kind: code
-    estimated_minutes: 40
+    estimated_minutes: 35
     acceptance_criteria:
-      - "Власні класи помилок"
-    starter_code: "def parse_csv(content: str): pass"
-    hints: []
-  - id: py-list-ops
-    title: "Обробка списку замовлень"
-    brief: "Фільтрація та трансформація даних."
-    task_kind: code
-    estimated_minutes: 20
-    acceptance_criteria:
-      - "Використання list comprehension"
-    starter_code: "def filter_orders(orders: list[dict]) -> list[dict]: pass"
-    hints: []
-  - id: py-dict-counter
-    title: "Підрахунок IP адрес"
-    brief: "Знайти найбільш активного клієнта."
-    task_kind: code
-    estimated_minutes: 20
-    acceptance_criteria:
-      - "Використання collections.Counter"
-    starter_code: "def top_ips(logs: list[str]) -> list[tuple]: pass"
-    hints: []
-  - id: py-file-reader
-    title: "Безпечне читання конфігів"
-    brief: "Прочитати JSON файл безпечно."
-    task_kind: code
-    estimated_minutes: 20
-    acceptance_criteria:
-      - "Використання контекстного менеджера"
-    starter_code: "def read_config(path: str) -> dict: pass"
-    hints: []
+      - "Використання генераторних функцій замість списків"
+      - "Споживання пам'яті O(1) незалежно від кількості рядків"
+    starter_code: |
+      from typing import Iterator
+
+      def parse_server_logs(lines: Iterator[str]) -> Iterator[dict]:
+          for line in lines:
+              # Парсинг та фільтрація статусів >= 500
+              pass
+    hints:
+      - level: 1
+        content: "Використовуйте yield для кожного розпарсеного рядка, що задовольняє умову."
 
 quizzes:
   - id: q-python-mutability
-    prompt: "Що станеться, якщо default-аргумент функції — порожній список?"
+    prompt: "Який результат виведе Python при наступному виклику: def add(x, lst=[]): lst.append(x); return lst; print(add(1)); print(add(2))?"
     options:
-      - "Список створюється на кожен виклик"
-      - "Список спільний між викликами"
-      - "Python заборонить функцію"
-      - "Нічого, якщо є type hint"
+      - "[1] потім [2]"
+      - "[1] потім [1, 2]"
+      - "Викличе TypeError"
+      - "[1, 2] двічі"
     correct_index: 1
-    explanation: "Значення default обчислюється один раз під час визначення функції."
-    difficulty: 1
-  - id: q-python-generators
-    prompt: "Яка головна перевага генераторів над списками?"
-    options:
-      - "Вони швидші"
-      - "Вони споживають менше пам'яті"
-      - "Їх легше писати"
-      - "Вони автоматично сортуються"
-    correct_index: 1
-    explanation: "Генератори обчислюють значення ліниво."
-    difficulty: 1
-  - id: q-python-exceptions
-    prompt: "Який блок виконається ЗАВЖДИ, незалежно від винятків?"
-    options:
-      - "except"
-      - "finally"
-      - "else"
-      - "always"
-    correct_index: 1
-    explanation: "finally використовується для очищення ресурсів."
-    difficulty: 1
-  - id: q-python-is-vs-eq
-    prompt: "У чому різниця між 'is' та '=='?"
-    options:
-      - "Немає різниці"
-      - "'==' перевіряє значення, 'is' - ідентичність об'єктів"
-      - "'is' перевіряє значення, '==' - ідентичність"
-      - "'is' використовується тільки для чисел"
-    correct_index: 1
-    explanation: "is перевіряє, чи вказують змінні на один об'єкт в пам'яті."
+    explanation: "Значення за замовчуванням обчислюються один раз під час визначення функції (при імпорті), тому мутабельний список ділиться між усіма викликами функції."
     difficulty: 2
-  - id: q-python-list-comp
-    prompt: "Як відфільтрувати парні числа у list comprehension?"
+
+  - id: q-python-slots
+    prompt: "Який основний ефект від використання __slots__ у класі Python?"
     options:
-      - "[x for x in nums if x % 2 == 0]"
-      - "[x if x % 2 == 0 in nums]"
-      - "[x from nums where x % 2 == 0]"
-      - "[x for nums if x % 2 == 0]"
+      - "Забороняє наслідування від класу"
+      - "Запобігає створенню __dict__ для кожного екземпляра, заощаджуючи пам'ять"
+      - "Робить об'єкт потокобезпечним (thread-safe)"
+      - "Прискорює збірку сміття Garbage Collector"
+    correct_index: 1
+    explanation: "__slots__ виділяє фіксований статичний масив дескрипторів для атрибутів замість динамічного словника __dict__, заощаджуючи до 50-60% пам'яті."
+    difficulty: 2
+
+  - id: q-python-is-vs-eq
+    prompt: "У чому різниця між операторами 'is' та '=='?"
+    options:
+      - "'==' перевіряє рівність значень (__eq__), а 'is' — ідентичність об'єктів у пам'яті (id(a) == id(b))"
+      - "'is' швидший аналог '==' для числових типів"
+      - "'is' перевіряє типи даних, а '==' значення"
+      - "Між ними немає різниці в Python 3.14"
     correct_index: 0
-    explanation: "Синтаксис: [expression for item in iterable if condition]."
-    difficulty: 1
-  - id: q-python-type-hints
-    prompt: "Чи зупинять type hints виконання коду при помилці типів у Runtime?"
-    options:
-      - "Так"
-      - "Ні, вони ігноруються під час виконання"
-      - "Тільки в Python 3.12+"
-      - "Так, якщо імпортувати typing"
-    correct_index: 1
-    explanation: "Type hints використовуються статичними аналізаторами (mypy), але не впливають на runtime."
-    difficulty: 1
-  - id: q-python-scope
-    prompt: "Як змінити глобальну змінну всередині функції?"
-    options:
-      - "Просто присвоїти значення"
-      - "Використати ключове слово global"
-      - "Використати nonlocal"
-      - "Це неможливо"
-    correct_index: 1
-    explanation: "Потрібно задекларувати 'global var_name' перед зміною."
-    difficulty: 1
-  - id: q-python-modules
-    prompt: "Що робить __init__.py?"
-    options:
-      - "Ініціалізує базу даних"
-      - "Робить директорію Python-пакетом"
-      - "Встановлює залежності"
-      - "Компілює код"
-    correct_index: 1
-    explanation: "Хоча з Python 3.3 з'явились namespace packages, __init__.py досі використовується для звичайних пакетів."
+    explanation: "'==' викликає dunder-метод __eq__, порівнюючи семантичне значення. 'is' перевіряє, чи зберігаються операнди за однією адресою покажчика в C-пам'яті."
     difficulty: 1
 
 interview_questions:
   - id: iq-python-mutability
     category: python
-    question: "Поясніть різницю між mutable та immutable типами в Python."
-    model_answer: "Mutable типи (list, dict, set) можна змінювати після створення. Immutable (int, str, tuple) - не можна."
-    difficulty: 1
-  - id: iq-python-decorators
+    grade: "Junior"
+    company_type: "Fintech / Core Banking"
+    question: "Поясніть концепцію мутабельності в Python. Які ризики несе використання мутабельних дефолтних аргументів у функціях?"
+    model_answer: |
+      У Python всі об'єкти поділяються на **мутабельні (mutable)** та **імутабельні (immutable)**:
+      - **Імутабельні:** `int`, `float`, `str`, `tuple`, `frozenset`, `bytes`. Будь-яка модифікація створює новий об'єкт у пам'яті.
+      - **Мутабельні:** `list`, `dict`, `set`, `bytearray`, власні класи. Їх стан можна змінювати in-place (`id()` об'єкта залишається незмінним).
+
+      ### Пастка дефолтних аргументів (Default Mutable Argument Trap):
+      У Python значення аргументів за замовчуванням обчислюються **лише один раз** — під час завантаження/компіляції функції інтерпретатором, а не при кожному її виклику.
+      
+      ```python
+      # АНТИПАТЕРН (Critical Bug):
+      def create_order(item: str, items: list[str] = []) -> list[str]:
+          items.append(item)
+          return items
+
+      # Виклик:
+      print(create_order("Book"))  # ['Book']
+      print(create_order("Phone")) # ['Book', 'Phone'] — дані попереднього клієнта витекли!
+      ```
+      
+      ### Правильний продакшн-патерн:
+      Завжди використовуйте `None` як значення за замовчуванням та створюйте новий об'єкт всередині тіла функції:
+      ```python
+      def create_order(item: str, items: list[str] | None = None) -> list[str]:
+          if items is None:
+              items = []
+          items.append(item)
+          return items
+      ```
+    key_points:
+      - "Дефолтні аргументи обчислюються в момент визначення функції (definition time), а не в момент виклику (call time)."
+      - "Імутабельні типи створюють новий об'єкт при будь-якій операції зміни."
+      - "Правильний ідіоматичний патерн: `arg: list | None = None` з ініціалізацією всередині тіла."
+    red_flags:
+      - "Кандидат вважає, що аргументи за замовчуванням обчислюються щоразу заново під час виклику функції."
+      - "Кандидат пропонує копіювати дефолтний аргумент через copy.deepcopy прямо у сигнатурі функції."
+      - "Плутає кортеж зі списком, не знаючи, що кортеж із списком всередині дозволяє мутувати внутрішній список."
+    star_example:
+      situation: "У мікросервісі білінгу виник баг, через який транзакції одного користувача додавались до квитанцій іншого під час пікових навантажень."
+      task: "Швидко локалізувати причину витоку даних та усунути вразливість."
+      action: "Провів рев'ю коду та виявив `def process_batch(tx, context: dict = {})`. Словник `context` зберігав стан між запитами різних користувачів у межах одного ASGI worker. Замінив на `context: dict | None = None` з ініціалізацією всередині та додав лінтер-правило flake8-bugbear (B006)."
+      result: "Повністю усунули витік даних між запитами та захистили репозиторій автоматичною перевіркою в CI."
+
+  - id: iq-python-gil-314
     category: python
-    question: "Що таке декоратор і як він працює?"
-    model_answer: "Декоратор - це функція, яка приймає іншу функцію, розширює її поведінку і повертає нову функцію."
-    difficulty: 2
-  - id: iq-python-gil
-    category: python
-    question: "Що таке GIL в Python?"
-    model_answer: "Global Interpreter Lock - м'ютекс, який дозволяє лише одному потоку виконувати байт-код Python одночасно."
-    difficulty: 3
-  - id: iq-python-magic
-    category: python
-    question: "Що таке магічні методи (dunder methods)?"
-    model_answer: "Методи з подвійним підкресленням (__init__, __str__), які визначають поведінку об'єктів для вбудованих операцій."
-    difficulty: 2
-  - id: iq-python-memory
-    category: python
-    question: "Як працює збірник сміття в Python?"
-    model_answer: "Основний механізм - підрахунок посилань (reference counting). Додатково є збірник для циклічних посилань."
-    difficulty: 3
+    grade: "Strong Junior"
+    company_type: "High-load SaaS"
+    question: "Що таке GIL у CPython і які зміни відбулися щодо нього в Python 3.13 та Python 3.14?"
+    model_answer: |
+      **GIL (Global Interpreter Lock)** — це глобальний м'ютекс у CPython, який гарантує, що лише один потік ОС виконує байт-код Python у будь-який момент часу.
+      
+      ### Чому GIL існував історично:
+      1. Керування пам'яттю в CPython базується на лічильнику посилань (`reference counting`). Без GIL кожна зміна `ob_refcnt` вимагала б атомарних операцій або гранулярних локів, що сповільнювало однопотоковий код на 30-50%.
+      2. Простота інтеграції існуючих C-бібліотек, які не були thread-safe.
+
+      ### Наслідки для бекенду:
+      - **I/O-bound задачі** (запити до БД, сторонніх API, читання сокетів): GIL звільняється під час системних викликів, тому `threading` та `asyncio` чудово підходять.
+      - **CPU-bound задачі** (хешування, обробка зображень, ML): багатопоточність не дає прискорення через боротьбу за GIL. Потрібно використовувати `multiprocessing` або Celery/ProcessPool.
+
+      ### Революція у Python 3.13 та 3.14 (PEP 703 — Free-threaded Python):
+      У Python 3.13 з'явився експериментальний білд `--disable-gil`. 
+      У **Python 3.14** підтримка free-threaded режиму значно стабілізована:
+      - Замість глобального GIL застосовано **mimalloc**, biased reference counting та immortal objects.
+      - Справжній паралелізм потоків на багатоядерних процесорах без накладних витрат на IPC (inter-process communication) між процесами.
+    key_points:
+      - "GIL обмежує паралельне виконання байт-коду одним ядром CPU навіть у багатопотоковому режимі."
+      - "Для I/O задач GIL не є перешкодою, оскільки звільняється під час системних викликів."
+      - "У Python 3.14 активно розвивається PEP 703 (Free-threaded Python з відключеним GIL)."
+    red_flags:
+      - "Кандидат стверджує, що в Python потоки взагалі не працюють або не потрібні."
+      - "Каже, що asyncio дозволяє обходити обмеження GIL для важких CPU-обчислень (asyncio працює в одному потоці!)."
+      - "Не знає різниці між I/O-bound та CPU-bound навантаженнями."
+    star_example:
+      situation: "Сервіс генерації PDF-звітів блокував обробку вхідних HTTP-запитів на FastAPI сервері."
+      task: "Звільнити event loop від блокуючих CPU-задач без деградації часу відповіді."
+      action: "Виніс генерацію звітів у `ProcessPoolExecutor` з обмеженою кількістю воркерів, а згодом налаштував асинхронну чергу Celery + Redis, щоб CPU-навантаження виконувалось на окремих машинах."
+      result: "HTTP API повернулося до p99 latency у 15ms, а генерація звітів масштабується незалежно."

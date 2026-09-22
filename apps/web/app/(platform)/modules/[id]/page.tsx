@@ -183,18 +183,17 @@ export default function ModulePage() {
 
         {/* Sidebar */}
         <div className="space-y-6">
-          <Card className="bg-stone-900 text-white border-none p-6">
-            <div className="flex items-center gap-2 mb-4 text-amber-400">
+          <Card className="bg-gradient-to-br from-white to-amber-50/40 border border-amber-200/70 p-6 shadow-xs rounded-2xl">
+            <div className="flex items-center gap-2 mb-3 text-amber-600">
               <Brain className="w-5 h-5" />
-              <h3 className="font-bold">Перевірка знань</h3>
+              <h3 className="font-bold text-stone-900">Перевірка знань</h3>
             </div>
-            <p className="text-sm text-stone-300 mb-6 leading-relaxed">
+            <p className="text-sm text-stone-600 mb-6 leading-relaxed">
               Пройдіть тематичний квіз з вибором відповідей. Результат безпосередньо впливає на показник готовності кандидата.
             </p>
             <Button
               onClick={handleOpenQuiz}
-              variant="secondary"
-              className="w-full bg-white text-stone-900 hover:bg-stone-100 border-none font-semibold"
+              className="w-full bg-amber-500 hover:bg-amber-600 text-white border-none font-semibold shadow-xs"
             >
               Пройти квіз модуля
             </Button>
