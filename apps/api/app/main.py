@@ -1,0 +1,51 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.api.routes import assessment, auth, learning, mentor, notes
+from app.content.seed import seed_if_empty
+from app.core.config import get_settings
+from app.db.session import SessionLocal, engine
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    async with SessionLocal() as session:
+        await seed_if_empty(session)
+    yield
+    await engine.dispose()
+
+
+settings = get_settings()
+app = FastAPI(title="Career Path API", version="0.1.0", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    return response
+
+
+@app.get("/health", tags=["system"])
+async def health() -> JSONResponse:
+    return JSONResponse({"status": "ok", "service": "career-path-api"})
+
+
+app.include_router(auth.router, prefix="/api/v1")
+app.include_router(learning.router, prefix="/api/v1")
+app.include_router(assessment.router, prefix="/api/v1")
+app.include_router(notes.router, prefix="/api/v1")
+app.include_router(mentor.router, prefix="/api/v1")

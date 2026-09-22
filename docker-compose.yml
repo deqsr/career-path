@@ -1,0 +1,91 @@
+services:
+  web:
+    build: ./apps/web
+    command: npm run dev
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    volumes:
+      - ./apps/web:/app
+      - /app/node_modules
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    build: ./apps/api
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://career:career@postgres:5432/career
+      SANDBOX_URL: http://sandbox:8001
+      SANDBOX_SHARED_TOKEN: ${SANDBOX_SHARED_TOKEN:-local-development-sandbox-token}
+      ALLOW_DEMO_USER: ${ALLOW_DEMO_USER:-true}
+      AI_ALLOW_PRIVATE_ENDPOINTS: ${AI_ALLOW_PRIVATE_ENDPOINTS:-true}
+    volumes:
+      - ./apps/api:/app
+      - model-cache:/root/.cache/huggingface
+    networks:
+      - default
+      - sandbox-internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+      sandbox:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: career
+      POSTGRES_USER: career
+      POSTGRES_PASSWORD: career
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U career -d career"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  sandbox:
+    build: ./apps/sandbox
+    environment:
+      SANDBOX_MAX_CODE_BYTES: ${SANDBOX_MAX_CODE_BYTES:-12000}
+      SANDBOX_TIMEOUT_SECONDS: ${SANDBOX_TIMEOUT_SECONDS:-3}
+      SANDBOX_SHARED_TOKEN: ${SANDBOX_SHARED_TOKEN:-local-development-sandbox-token}
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    networks:
+      - sandbox-internal
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
+  model-cache:
+
+networks:
+  sandbox-internal:
+    internal: true
