@@ -35,3 +35,10 @@ async def login(payload: LoginInput, session: AsyncSession = Depends(get_session
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Невірний email або пароль"
         )
     return TokenOutput(access_token=create_access_token(user.id))
+
+
+@router.post("/demo", response_model=TokenOutput)
+async def demo_login() -> TokenOutput:
+    return TokenOutput(access_token="demo-access-token")
+
+
