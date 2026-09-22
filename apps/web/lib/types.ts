@@ -4,7 +4,8 @@ export type Task = {
   id: string;
   title: string;
   brief: string;
-  kind: string;
+  kind?: string;
+  task_kind?: string;
   estimated_minutes: number;
   acceptance_criteria: string[];
   starter_code: string | null;
@@ -16,12 +17,14 @@ export type Lesson = {
   title: string;
   outcome: string;
   content_markdown: string;
+  sequence?: number;
 };
 
 export type RoadmapNode = {
   id: string;
   title: string;
   summary: string;
+  sequence: number;
   estimated_hours: number;
   prerequisites: string[];
   market_relevance: string;
@@ -51,7 +54,7 @@ export type DailyPlan = {
 
 export type DiagnosticQuestion = {
   id: string;
-  node_id: string;
+  node_id?: string;
   prompt: string;
   options: string[];
 };
@@ -61,4 +64,132 @@ export type QuizResult = {
   answered: number;
   feedback: { question_id: string; correct: boolean; explanation: string }[];
   next_step: string;
+};
+
+export type LessonStep = {
+  id: string;
+  title: string;
+  content_markdown: string;
+  code_example: string | null;
+  step_order: number;
+};
+
+export type LessonDetail = {
+  id: string;
+  node_id: string;
+  title: string;
+  outcome: string;
+  content_markdown: string;
+  steps: LessonStep[];
+};
+
+export type TaskDetail = {
+  id: string;
+  node_id: string;
+  title: string;
+  brief: string;
+  task_kind: string;
+  estimated_minutes: number;
+  acceptance_criteria: string[];
+  starter_code: string;
+  status: TaskStatus;
+  self_rating: number | null;
+  hints_used: number;
+  total_hints: number;
+  revealed_hints: { hint_level: number; content: string }[];
+};
+
+export type TaskHint = {
+  hint_level: number;
+  content: string;
+  hints_used: number;
+  total_hints: number;
+  has_more: boolean;
+};
+
+export type ReviewCard = {
+  id: string;
+  source_id: string;
+  source_type: string;
+  prompt: string;
+  summary: string;
+  ease_factor: number;
+  interval_days: number;
+  repetitions: number;
+  due_at: string | null;
+};
+
+export type ReviewStats = {
+  total_cards: number;
+  due_today: number;
+  mastered: number;
+};
+
+export type ReadinessData = {
+  overall_percent: number;
+  practice_percent: number;
+  quiz_percent: number;
+  review_retention_percent: number;
+  interview_percent: number;
+  weakest_module_id: string | null;
+  strongest_module_id: string | null;
+};
+
+export type WeeklyDayStat = {
+  date: string;
+  tasks_completed: number;
+  quiz_score: number;
+  minutes_studied: number;
+};
+
+export type WeeklyStats = WeeklyDayStat[];
+
+export type ModuleProgress = {
+  node_id: string;
+  title: string;
+  tasks_done: number;
+  tasks_total: number;
+  quiz_best_score: number | null;
+  mastery_percent: number;
+};
+
+export type InterviewQuestion = {
+  id: string;
+  category: string;
+  question: string;
+  model_answer: string;
+  difficulty: number;
+};
+
+export type ModuleDetail = {
+  id: string;
+  title: string;
+  summary: string;
+  sequence: number;
+  estimated_hours: number;
+  market_relevance: string;
+  prerequisites: string[];
+  lessons: { id: string; title: string; outcome: string; sequence: number; steps_count: number }[];
+  tasks: {
+    id: string;
+    title: string;
+    brief: string;
+    task_kind: string;
+    estimated_minutes: number;
+    acceptance_criteria: string[];
+    starter_code: string | null;
+    status: TaskStatus;
+  }[];
+  quiz: {
+    questions_count: number;
+    best_score: number | null;
+  };
+};
+
+export type NoteDetail = {
+  id: string;
+  title: string;
+  content_markdown: string;
+  node_id: string | null;
+  updated_at: string;
 };

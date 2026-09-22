@@ -1,0 +1,242 @@
+id: postgresql
+title: "PostgreSQL та дані"
+summary: "Робота з реляційними базами даних, оптимізація запитів, транзакції та SQLAlchemy ORM."
+sequence: 5
+estimated_hours: 54
+prerequisites: ["python-core", "web-api"]
+market_relevance: "SQL - друга за важливістю навичка після Python для бекенд розробника. Знання індексів і транзакцій часто перевіряють на співбесідах."
+
+lessons:
+  - id: lesson-pg-1
+    title: "SQL Fundamentals"
+    outcome: "Написання складних запитів, агрегація та об'єднання таблиць (JOIN)."
+    sequence: 1
+    steps:
+      - title: "SELECT та фільтрація"
+        content: "Основи вибірки даних."
+        code_example: "SELECT * FROM users WHERE active = true;"
+      - title: "JOIN (Об'єднання)"
+        content: "Як зв'язати таблиці (INNER, LEFT)."
+        code_example: "SELECT u.name, o.id FROM users u LEFT JOIN orders o ON u.id = o.user_id;"
+      - title: "Агрегація (GROUP BY)"
+        content: "Підрахунок статистик."
+        code_example: "SELECT status, COUNT(*) FROM orders GROUP BY status;"
+      - title: "Підзапити та CTE"
+        content: "Складні запити через WITH."
+        code_example: "WITH active_users AS (SELECT id FROM users) SELECT * FROM orders WHERE user_id IN (SELECT id FROM active_users);"
+  - id: lesson-pg-2
+    title: "Data Modeling & Normalization"
+    outcome: "Проєктування схеми БД: типи зв'язків та нормальні форми."
+    sequence: 2
+    steps:
+      - title: "Зв'язки: 1-to-N, N-to-N"
+        content: "Як моделювати реальний світ."
+        code_example: "CREATE TABLE user_roles (user_id INT, role_id INT);"
+      - title: "Нормалізація (1NF, 2NF, 3NF)"
+        content: "Усунення дублювання даних."
+        code_example: "-- Розділення таблиці customers та addresses"
+      - title: "Типи даних PostgreSQL"
+        content: "JSONB, UUID, ENUM."
+        code_example: "CREATE TABLE docs (id UUID, data JSONB);"
+      - title: "Foreign Keys (Зовнішні ключі)"
+        content: "Захист цілісності даних."
+        code_example: "ALTER TABLE orders ADD CONSTRAINT fk_user FOREIGN KEY (user_id) REFERENCES users(id);"
+  - id: lesson-pg-3
+    title: "Indexes & Performance"
+    outcome: "Як пришвидшити повільні запити та коли не варто використовувати індекси."
+    sequence: 3
+    steps:
+      - title: "B-Tree індекси"
+        content: "Як вони працюють."
+        code_example: "CREATE INDEX idx_user_email ON users(email);"
+      - title: "EXPLAIN ANALYZE"
+        content: "Профілювання запитів."
+        code_example: "EXPLAIN ANALYZE SELECT * FROM users WHERE email = 'test@test.com';"
+      - title: "Проблема N+1"
+        content: "Як ORM роблять забагато запитів."
+        code_example: "# Погана практика: цикл по users і виклик user.orders"
+      - title: "Пагінація (Offset vs Keyset)"
+        content: "Чому OFFSET повільний на великих даних."
+        code_example: "SELECT * FROM items WHERE id > 1000 LIMIT 10;"
+  - id: lesson-pg-4
+    title: "Transactions & Isolation"
+    outcome: "Забезпечення цілісності даних при одночасній роботі багатьох користувачів (ACID)."
+    sequence: 4
+    steps:
+      - title: "ACID"
+        content: "Atomicity, Consistency, Isolation, Durability."
+        code_example: "BEGIN; UPDATE acc SET bal = bal - 100; UPDATE acc SET bal = bal + 100; COMMIT;"
+      - title: "Рівні ізоляції"
+        content: "Read Committed vs Repeatable Read."
+        code_example: "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;"
+      - title: "Deadlocks"
+        content: "Що робити, коли транзакції блокують одна одну."
+        code_example: "-- Завжди оновлюйте таблиці в одному порядку"
+      - title: "SQLAlchemy та Alembic"
+        content: "ORM та міграції."
+        code_example: "alembic revision --autogenerate -m 'init'"
+
+tasks:
+  - id: pg-sql-joins
+    title: "SQL Joins Query"
+    brief: "Напишіть запит, що повертає топ-5 користувачів за сумою замовлень."
+    task_kind: text
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Використання JOIN та GROUP BY"
+    starter_code: "SELECT ..."
+    hints: []
+  - id: pg-schema-norm
+    title: "Schema Normalization"
+    brief: "Спроєктуйте БД для блогу (користувачі, пости, теги)."
+    task_kind: text
+    estimated_minutes: 40
+    acceptance_criteria:
+      - "Наявність N:N зв'язку (posts_tags)"
+    starter_code: ""
+    hints: []
+  - id: pg-explain-analyze
+    title: "EXPLAIN Analysis"
+    brief: "Проаналізуйте вивід EXPLAIN і знайдіть причину 'Seq Scan'."
+    task_kind: text
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Пропонований індекс вирішує проблему"
+    starter_code: ""
+    hints: []
+  - id: pg-transaction-design
+    title: "Transaction Design"
+    brief: "Опишіть логику переводу коштів з блокуванням (SELECT FOR UPDATE)."
+    task_kind: code
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Використання FOR UPDATE"
+    starter_code: "session.execute('SELECT * FROM accounts WHERE id = 1 FOR UPDATE')"
+    hints: []
+  - id: pg-sqlalchemy-orm
+    title: "SQLAlchemy ORM"
+    brief: "Створіть моделі User та Order та напишіть запит (joinedload)."
+    task_kind: code
+    estimated_minutes: 45
+    acceptance_criteria:
+      - "Вирішення N+1 через joinedload"
+    starter_code: "from sqlalchemy.orm import declarative_base"
+    hints: []
+  - id: pg-migration-exercise
+    title: "Migration Exercise"
+    brief: "Напишіть alembic міграцію для додавання стовпця status."
+    task_kind: code
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Функції upgrade() та downgrade()"
+    starter_code: "def upgrade(): pass"
+    hints: []
+
+quizzes:
+  - id: q-pg-acid
+    prompt: "Що з переліченого гарантує, що транзакція буде виконана повністю або взагалі не виконана?"
+    options:
+      - "Atomicity (Атомарність)"
+      - "Consistency (Консистентність)"
+      - "Isolation (Ізоляція)"
+      - "Durability (Довговічність)"
+    correct_index: 0
+    explanation: "Атомарність означає 'все або нічого'."
+    difficulty: 1
+  - id: q-pg-join
+    prompt: "Який JOIN залишає ВСІ записи з лівої таблиці, навіть якщо немає відповідностей у правій?"
+    options:
+      - "INNER JOIN"
+      - "LEFT JOIN"
+      - "RIGHT JOIN"
+      - "CROSS JOIN"
+    correct_index: 1
+    explanation: "LEFT (OUTER) JOIN."
+    difficulty: 1
+  - id: q-pg-index
+    prompt: "Чому не варто створювати індекси на всі колонки таблиці?"
+    options:
+      - "Індекси сповільнюють SELECT"
+      - "PostgreSQL дозволяє тільки 5 індексів"
+      - "Індекси займають пам'ять і сповільнюють операції запису (INSERT/UPDATE/DELETE)"
+      - "Вони конфліктують між собою"
+    correct_index: 2
+    explanation: "При кожній зміні даних БД повинна оновлювати і індекси."
+    difficulty: 2
+  - id: q-pg-explain
+    prompt: "Що вказує Seq Scan у виводі EXPLAIN?"
+    options:
+      - "Швидкий пошук"
+      - "Послідовне сканування всієї таблиці (часто ознака відсутності індексу)"
+      - "Помилку в запиті"
+      - "Сканування по індексу"
+    correct_index: 1
+    explanation: "Sequential Scan проходить по кожному рядку."
+    difficulty: 1
+  - id: q-pg-nplus1
+    prompt: "Як в SQLAlchemy вирішити проблему N+1 запитів при вибірці колекції?"
+    options:
+      - "session.commit()"
+      - "session.add_all()"
+      - "joinedload() або selectinload()"
+      - "filter_by()"
+    correct_index: 2
+    explanation: "Ці методи вказують ORM завантажити пов'язані об'єкти відразу (eager loading)."
+    difficulty: 2
+  - id: q-pg-for-update
+    prompt: "Що робить SELECT ... FOR UPDATE?"
+    options:
+      - "Оновлює дані"
+      - "Блокує вибрані рядки від зміни іншими транзакціями до завершення поточної"
+      - "Створює індекс"
+      - "Видаляє рядки"
+    correct_index: 1
+    explanation: "Це песимістичне блокування, важливе для фінансових операцій."
+    difficulty: 2
+  - id: q-pg-uuid
+    prompt: "Чому для ID часто використовують UUID замість серійних чисел (SERIAL)?"
+    options:
+      - "Він займає менше місця"
+      - "Його легше читати"
+      - "Його складніше передбачити і легше генерувати розподілено"
+      - "Він працює швидше з індексами"
+    correct_index: 2
+    explanation: "UUID корисні для безпеки (не можна вгадати /users/1) та мікросервісів."
+    difficulty: 1
+  - id: q-pg-jsonb
+    prompt: "В чому різниця між JSON та JSONB у PostgreSQL?"
+    options:
+      - "JSONB зберігається як бінарний формат і підтримує індексування"
+      - "Немає різниці"
+      - "JSON працює швидше"
+      - "JSONB доступний тільки в MySQL"
+    correct_index: 0
+    explanation: "JSONB майже завжди є кращим вибором завдяки підтримці GIN індексів та швидкому пошуку."
+    difficulty: 2
+
+interview_questions:
+  - id: iq-pg-n1
+    category: database
+    question: "Що таке проблема N+1 і як її вирішити?"
+    model_answer: "Коли замість 1 запиту з JOIN, ORM робить 1 запит для отримання списку (1) і ще N запитів для отримання зв'язків кожного елемента. Вирішення: Eager loading (JOIN/IN)."
+    difficulty: 2
+  - id: iq-pg-indexes
+    category: database
+    question: "Як працюють індекси B-Tree? Коли вони не допоможуть?"
+    model_answer: "B-Tree структурує дані як дерево, що дає логарифмічний пошук (O(log N)). Не допоможуть при LIKE '%text%' або якщо таблиця занадто мала."
+    difficulty: 3
+  - id: iq-pg-transactions
+    category: database
+    question: "Що таке рівні ізоляції транзакцій і які проблеми вони вирішують?"
+    model_answer: "Read Uncommitted, Read Committed (default в Postgres), Repeatable Read, Serializable. Вони захищають від Dirty Read, Non-repeatable Read, Phantom Read."
+    difficulty: 3
+  - id: iq-pg-acid-expl
+    category: database
+    question: "Поясніть принципи ACID на прикладі грошового переказу."
+    model_answer: "А (транзакція або зняла і зарахувала, або відмінилась), C (баланс не став від'ємним, якщо це заборонено), I (інший процес не бачить проміжні стани), D (після коміту дані не пропадуть при збої)."
+    difficulty: 2
+  - id: iq-pg-sql-vs-nosql
+    category: database
+    question: "Коли ви оберете PostgreSQL, а коли MongoDB?"
+    model_answer: "PostgreSQL - для структурованих даних, складних зв'язків (JOIN) та фінансів (ACID). Mongo - для слабко структурованих документів (напр. логи, парсинг), хоча PG має JSONB, який часто покриває ці потреби."
+    difficulty: 1

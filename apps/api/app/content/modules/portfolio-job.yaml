@@ -1,0 +1,173 @@
+id: portfolio-job
+title: "Портфоліо та пошук роботи"
+summary: "Підготовка до ринку праці, створення пет-проєкту та проходження технічних співбесід."
+sequence: 8
+estimated_hours: 40
+prerequisites: ["python-core", "web-api", "postgresql", "delivery-security"]
+market_relevance: "Навички самопрезентації та проходження співбесід так само важливі, як і технічні знання."
+
+lessons:
+  - id: lesson-pj-1
+    title: "Project Planning & Execution"
+    outcome: "Створення власного пет-проєкту, який покаже ваші навички роботодавцю."
+    sequence: 1
+    steps:
+      - title: "Вибір теми пет-проєкту"
+        content: "Уникайте 'ще одного To-Do списку'. Робіть щось з інтеграціями (API, парсинг)."
+        code_example: "# Ідея: Бот для моніторингу цін на квартири (OLX + Telegram API)"
+      - title: "Архітектура та MVP"
+        content: "Фокус на основному функціоналі."
+        code_example: ""
+      - title: "Документація"
+        content: "Ніхто не дивиться код без хорошого README."
+        code_example: ""
+  - id: lesson-pj-2
+    title: "CV & GitHub Profile"
+    outcome: "Створення резюме, яке проходить ATS (системи трекінгу) та привертає увагу рекрутерів."
+    sequence: 2
+    steps:
+      - title: "Структура резюме"
+        content: "Досвід, навички, освіта. Формат PDF."
+        code_example: ""
+      - title: "Оформлення GitHub"
+        content: "Pinned repositories, зелені квадрати."
+        code_example: ""
+      - title: "Супровідний лист (Cover Letter)"
+        content: "Як написати коротко і по суті."
+        code_example: ""
+  - id: lesson-pj-3
+    title: "Interview Preparation"
+    outcome: "Як проходити співбесіди (HR-скринінг, технічна, live-coding)."
+    sequence: 3
+    steps:
+      - title: "Поведінкові питання (STAR)"
+        content: "Situation, Task, Action, Result."
+        code_example: ""
+      - title: "Live-coding / Алгоритми"
+        content: "Як думати вголос."
+        code_example: ""
+      - title: "Що питати у роботодавця?"
+        content: "Співбесіда - це двосторонній процес."
+        code_example: ""
+
+tasks:
+  - id: pj-api-project
+    title: "API Project Completion"
+    brief: "Опублікуйте свій фінальний проєкт (FastAPI + PostgreSQL + Docker) на GitHub."
+    task_kind: text
+    estimated_minutes: 120
+    acceptance_criteria:
+      - "Наявність README з інструкцією по запуску"
+    starter_code: ""
+    hints: []
+  - id: pj-mock-interview
+    title: "Mock Interview"
+    brief: "Пройдіть тестову співбесіду (з ментором або запишіть себе на відео)."
+    task_kind: text
+    estimated_minutes: 60
+    acceptance_criteria:
+      - "Відповіді на 10 базових питань"
+    starter_code: ""
+    hints: []
+  - id: pj-job-pipeline
+    title: "Job Pipeline"
+    brief: "Створіть профіль на Djinni та LinkedIn, підготуйте резюме."
+    task_kind: text
+    estimated_minutes: 60
+    acceptance_criteria:
+      - "Посилання на профілі"
+    starter_code: ""
+    hints: []
+  - id: pj-tech-article
+    title: "Technical Article"
+    brief: "Напишіть коротку статтю на DOU або Medium про якусь технічну проблему, яку ви вирішили під час навчання."
+    task_kind: text
+    estimated_minutes: 90
+    acceptance_criteria:
+      - "Стаття мінімум на 500 слів"
+    starter_code: ""
+    hints: []
+
+quizzes:
+  - id: q-pj-readme
+    prompt: "Що є найважливішим у README.md для пет-проєкту?"
+    options:
+      - "Ліцензія"
+      - "Довгий опис технологій"
+      - "Чітка інструкція 'Як запустити проєкт локально' (Quick Start)"
+      - "Список подяк"
+    correct_index: 2
+    explanation: "Рекрутери та ліди хочуть перевірити код. Якщо його неможливо запустити за 5 хвилин - вони закриють сторінку."
+    difficulty: 1
+  - id: q-pj-cv
+    prompt: "Якого формату має бути ваше резюме при відправці?"
+    options:
+      - ".docx"
+      - ".pdf"
+      - "Посилання на Google Doc"
+      - ".txt"
+    correct_index: 1
+    explanation: "PDF виглядає однаково на всіх пристроях і коректно парситься ATS системами."
+    difficulty: 1
+  - id: q-pj-star
+    prompt: "Для чого використовується метод STAR на співбесідах?"
+    options:
+      - "Для оптимізації алгоритмів"
+      - "Для відповідей на поведінкові питання (про ваш досвід та факапи)"
+      - "Для проєктування баз даних"
+      - "Для оцінки складності задачі"
+    correct_index: 1
+    explanation: "STAR допомагає структурувати відповідь: Ситуація, Завдання, Дія, Результат."
+    difficulty: 1
+  - id: q-pj-djinni
+    prompt: "Що варто обов'язково вказати в профілі на Djinni, щоб отримувати релевантні пропозиції?"
+    options:
+      - "Своє хобі"
+      - "Бажану зарплату, ключові технології (Python, FastAPI, SQL) та рівень англійської"
+      - "Точну домашню адресу"
+      - "Улюблені фільми"
+    correct_index: 1
+    explanation: "Рекрутери фільтрують кандидатів саме за технологіями, з/п та англійською."
+    difficulty: 1
+  - id: q-pj-pet
+    prompt: "Який пет-проєкт найкраще покаже ваші навички бекенд розробника?"
+    options:
+      - "Клон Netflix (тільки верстка)"
+      - "Калькулятор на Python"
+      - "API для обробки реальних даних (наприклад, агрегатор новин з Telegram) з БД, тестами та Docker"
+      - "To-Do list на Flask без БД"
+    correct_index: 2
+    explanation: "Проєкт повинен демонструвати роботу з базами даних, інтеграціями та інфраструктурою."
+    difficulty: 1
+  - id: q-pj-livecoding
+    prompt: "Що найважливіше під час live-coding секції на співбесіді?"
+    options:
+      - "Написати код мовчки і максимально швидко"
+      - "Використовувати найскладніші фічі мови"
+      - "Думати вголос, комунікувати з інтерв'юером та обговорювати крайові випадки (edge cases)"
+      - "Одразу написати ідеальний код без помилок"
+    correct_index: 2
+    explanation: "Інтерв'юер хоче побачити ВАШ ПРОЦЕС МИСЛЕННЯ, а не просто правильну відповідь."
+    difficulty: 1
+
+interview_questions:
+  - id: iq-pj-weakness
+    category: soft-skills
+    question: "Назвіть вашу найбільшу слабкість. (Типове HR питання)"
+    model_answer: "Будьте чесними, але покажіть як ви з цим працюєте. Напр: 'Іноді я занадто занурююсь в оптимізацію коду, коли це не критично. Зараз я стараюсь спочатку зробити MVP, а оптимізувати потім'."
+    difficulty: 1
+  - id: iq-pj-conflict
+    category: soft-skills
+    question: "Розкажіть про ситуацію, коли ви були не згодні з тімлідом/колегою."
+    model_answer: "Розкажіть конструктивну історію (STAR). Покажіть, що ви можете аргументувати свою позицію, але при цьому готові прийняти рішення команди."
+    difficulty: 2
+  - id: iq-pj-architecture
+    category: soft-skills
+    question: "Чому ви вибрали саме ці технології для свого пет-проєкту?"
+    model_answer: "Поясніть вибір: 'FastAPI для швидкості та авто-схем, PostgreSQL бо дані структуровані'."
+    difficulty: 2
+  - id: iq-pj-questions
+    category: soft-skills
+    question: "Чи є у вас запитання до нас?"
+    model_answer: "Завжди майте питання. 'Який типовий робочий день розробника?', 'Як налаштований процес CI/CD?', 'Чому відкрилась ця вакансія?'."
+    difficulty: 1

@@ -1,4 +1,8 @@
-import type { DailyPlan, Dashboard, DiagnosticQuestion, QuizResult, RoadmapNode, TaskStatus } from "@/lib/types";
+import type { 
+  DailyPlan, Dashboard, DiagnosticQuestion, QuizResult, RoadmapNode, TaskStatus,
+  LessonDetail, TaskDetail, TaskHint, ReviewCard, ReviewStats, ReadinessData, 
+  WeeklyStats, ModuleProgress, InterviewQuestion, NoteDetail, Lesson
+} from "@/lib/types";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const authTokenKey = "career-path-auth-token";
@@ -30,6 +34,7 @@ async function authRequest(path: string, body: Record<string, string>): Promise<
 }
 
 export const api = {
+  // Existing endpoints
   roadmap: () => request<{ nodes: RoadmapNode[] }>("/roadmap"),
   dashboard: () => request<Dashboard>("/dashboard"),
   dailyPlan: () => request<DailyPlan>("/daily-plan"),
@@ -62,4 +67,35 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ title, content_markdown, node_id: node_id || null }),
     }),
+    
+  // Detailed learning endpoints
+  getLesson: (id: string) => request<LessonDetail>(`/lessons/${id}`),
+  completeLesson: (lessonId: string) => request<{ status: string }>(`/lessons/${lessonId}/complete`, { method: "POST" }),
+  getTask: (id: string) => request<TaskDetail>(`/tasks/${id}`),
+  getTaskHint: (taskId: string) => request<TaskHint>(`/tasks/${taskId}/hint`, { method: "POST" }),
+  getReviewCards: () => request<ReviewCard[]>("/review/today"),
+  submitReview: (cardId: string, quality: number) => 
+    request<{ status: string; card_id: string; interval_days: number; next_review: string | null; repetitions: number }>("/review/submit", {
+      method: "POST",
+      body: JSON.stringify({ card_id: cardId, quality }),
+    }),
+  getReviewStats: () => request<ReviewStats>("/review/stats"),
+  getReadiness: () => request<ReadinessData>("/analytics/readiness"),
+  getWeeklyStats: () => request<WeeklyStats>("/analytics/weekly"),
+  getModuleProgress: () => request<ModuleProgress[]>("/analytics/modules"),
+  getInterviewQuestions: (category?: string) => {
+    const query = category ? `?category=${encodeURIComponent(category)}` : "";
+    return request<InterviewQuestion[]>(`/interview/questions${query}`);
+  },
+  practiceInterviewQuestion: (id: string) =>
+    request<{ status: string; question_id: string }>(`/interview/questions/${id}/practice`, { method: "POST" }),
+  updateNote: (id: string, data: Partial<NoteDetail>) =>
+    request<NoteDetail>(`/notes/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+  deleteNote: (id: string) =>
+    request<{ success: boolean }>(`/notes/${id}`, { method: "DELETE" }),
+  getModule: (nodeId: string) => request<RoadmapNode>(`/modules/${nodeId}`),
 };
+

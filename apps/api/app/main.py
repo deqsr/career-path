@@ -4,7 +4,19 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import assessment, auth, learning, mentor, notes
+from app.api.routes import (
+    analytics,
+    assessment,
+    auth,
+    interview,
+    learning,
+    lessons,
+    mentor,
+    notes,
+    review,
+    roadmap,
+    tasks,
+)
 from app.content.seed import seed_if_empty
 from app.core.config import get_settings
 from app.db.session import SessionLocal, engine
@@ -24,7 +36,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "OPTIONS", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
@@ -45,7 +57,13 @@ async def health() -> JSONResponse:
 
 
 app.include_router(auth.router, prefix="/api/v1")
+app.include_router(roadmap.router, prefix="/api/v1")
+app.include_router(lessons.router, prefix="/api/v1")
+app.include_router(tasks.router, prefix="/api/v1")
 app.include_router(learning.router, prefix="/api/v1")
 app.include_router(assessment.router, prefix="/api/v1")
+app.include_router(review.router, prefix="/api/v1")
+app.include_router(analytics.router, prefix="/api/v1")
+app.include_router(interview.router, prefix="/api/v1")
 app.include_router(notes.router, prefix="/api/v1")
 app.include_router(mentor.router, prefix="/api/v1")

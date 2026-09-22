@@ -1,0 +1,262 @@
+id: python-core
+title: "Python: впевнена база"
+summary: "Глибоке занурення у Python для бекенд-розробників. Типи даних, структури, функції та ООП з фокусом на продуктовий код."
+sequence: 1
+estimated_hours: 48
+prerequisites: []
+market_relevance: "Глибоке розуміння ядра Python є обов'язковим для проходження технічних співбесід та написання ефективного коду."
+
+lessons:
+  - id: lesson-python-core-1
+    title: "Типи даних і змінні"
+    outcome: "Після цього уроку ви розумітимете як працюють змінні в Python, як уникнути помилок з числами з рухомою комою у фінансах."
+    sequence: 1
+    steps:
+      - title: "Змінні та посилання"
+        content: |
+          В Python змінні - це посилання на об'єкти в пам'яті. Це критично розуміти при роботі з мутабельними типами.
+        code_example: |
+          user_id = 105
+          transaction_id = user_id # обидва вказують на 105
+      - title: "Цілі числа та рядки"
+        content: |
+          Робота з ідентифікаторами та текстом.
+        code_example: |
+          order_ref = "ORD-2023-01"
+          amount_cents = 15000
+      - title: "Робота з грошима: чому не float?"
+        content: |
+          Використання float для грошей призводить до втрати точності. Завжди використовуйте Decimal.
+        code_example: |
+          from decimal import Decimal
+          price = Decimal("19.99")
+      - title: "Type Hints (анотації типів)"
+        content: |
+          Сучасний Python завжди типізований.
+        code_example: |
+          def calculate_tax(amount: Decimal) -> Decimal:
+              pass
+  - id: lesson-python-core-2
+    title: "Колекції та ітерації"
+    outcome: "Ви навчитесь ефективно обробляти списки користувачів та словники з даними."
+    sequence: 2
+    steps:
+      - title: "Списки та кортежі"
+        content: "Списки для змінних колекцій, кортежі - для незмінних записів."
+        code_example: "allowed_roles = ('admin', 'manager')"
+      - title: "Словники (dict)"
+        content: "Основна структура для роботи з JSON-подібними даними."
+        code_example: "user = {'id': 1, 'email': 'test@test.com'}"
+      - title: "Множини (set)"
+        content: "Для швидкого пошуку та унікалізації."
+        code_example: "visited_ips = {'192.168.1.1'}"
+      - title: "List/Dict Comprehensions"
+        content: "Створення нових колекцій на льоту."
+        code_example: "active_users = [u for u in users if u.is_active]"
+  - id: lesson-python-core-3
+    title: "Функції та Scope"
+    outcome: "Розуміння області видимості та правильного дизайну функцій."
+    sequence: 3
+    steps:
+      - title: "Оголошення та аргументи"
+        content: "Як передавати параметри."
+        code_example: "def process_payment(amount: Decimal, currency: str = 'UAH'):"
+      - title: "Мутабельні аргументи за замовчуванням"
+        content: "Класична пастка Python."
+        code_example: "def add_item(item, cart=None):\n    if cart is None: cart = []"
+      - title: "args та kwargs"
+        content: "Для гнучких інтерфейсів."
+        code_example: "def build_query(**filters):"
+      - title: "Генератори (yield)"
+        content: "Ефективна обробка великих файлів."
+        code_example: "def read_logs(file): yield line"
+  - id: lesson-python-core-4
+    title: "Винятки та Модулі"
+    outcome: "Як обробляти помилки та структурувати проєкт."
+    sequence: 4
+    steps:
+      - title: "Обробка помилок (try/except)"
+        content: "Як не покласти бекенд через помилку мережі."
+        code_example: "try: api_call() \nexcept NetworkError: retry()"
+      - title: "Створення власних винятків"
+        content: "Бізнес-помилки."
+        code_example: "class InsufficientFundsError(Exception): pass"
+      - title: "Модулі та пакети"
+        content: "Імпорти та структура."
+        code_example: "from app.services.payment import process"
+      - title: "Робота з файлами"
+        content: "Контекстні менеджери."
+        code_example: "with open('data.csv') as f: data = f.read()"
+
+tasks:
+  - id: py-types
+    title: "Напишіть типізований конвертер валют"
+    brief: "Створіть функцію, яка конвертує суму з однієї валюти в іншу."
+    task_kind: code
+    estimated_minutes: 45
+    acceptance_criteria:
+      - "Обробляє Decimal без float-помилок"
+      - "Має type hints"
+      - "Покритий щонайменше трьома тестами"
+    starter_code: |
+      from decimal import Decimal
+      
+      def convert(amount: Decimal, rate: Decimal) -> Decimal:
+          pass
+    hints:
+      - level: 1
+        content: "Використайте Decimal."
+  - id: py-unique-char
+    title: "Унікальні символи"
+    brief: "Знайти перший унікальний символ в рядку."
+    task_kind: code
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Складність O(n)"
+    starter_code: "def first_unique(s: str) -> str: pass"
+    hints: []
+  - id: py-csv-exceptions
+    title: "Дизайн помилок CSV"
+    brief: "Парсер з кастомними винятками."
+    task_kind: code
+    estimated_minutes: 40
+    acceptance_criteria:
+      - "Власні класи помилок"
+    starter_code: "def parse_csv(content: str): pass"
+    hints: []
+  - id: py-list-ops
+    title: "Обробка списку замовлень"
+    brief: "Фільтрація та трансформація даних."
+    task_kind: code
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Використання list comprehension"
+    starter_code: "def filter_orders(orders: list[dict]) -> list[dict]: pass"
+    hints: []
+  - id: py-dict-counter
+    title: "Підрахунок IP адрес"
+    brief: "Знайти найбільш активного клієнта."
+    task_kind: code
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Використання collections.Counter"
+    starter_code: "def top_ips(logs: list[str]) -> list[tuple]: pass"
+    hints: []
+  - id: py-file-reader
+    title: "Безпечне читання конфігів"
+    brief: "Прочитати JSON файл безпечно."
+    task_kind: code
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Використання контекстного менеджера"
+    starter_code: "def read_config(path: str) -> dict: pass"
+    hints: []
+
+quizzes:
+  - id: q-python-mutability
+    prompt: "Що станеться, якщо default-аргумент функції — порожній список?"
+    options:
+      - "Список створюється на кожен виклик"
+      - "Список спільний між викликами"
+      - "Python заборонить функцію"
+      - "Нічого, якщо є type hint"
+    correct_index: 1
+    explanation: "Значення default обчислюється один раз під час визначення функції."
+    difficulty: 1
+  - id: q-python-generators
+    prompt: "Яка головна перевага генераторів над списками?"
+    options:
+      - "Вони швидші"
+      - "Вони споживають менше пам'яті"
+      - "Їх легше писати"
+      - "Вони автоматично сортуються"
+    correct_index: 1
+    explanation: "Генератори обчислюють значення ліниво."
+    difficulty: 1
+  - id: q-python-exceptions
+    prompt: "Який блок виконається ЗАВЖДИ, незалежно від винятків?"
+    options:
+      - "except"
+      - "finally"
+      - "else"
+      - "always"
+    correct_index: 1
+    explanation: "finally використовується для очищення ресурсів."
+    difficulty: 1
+  - id: q-python-is-vs-eq
+    prompt: "У чому різниця між 'is' та '=='?"
+    options:
+      - "Немає різниці"
+      - "'==' перевіряє значення, 'is' - ідентичність об'єктів"
+      - "'is' перевіряє значення, '==' - ідентичність"
+      - "'is' використовується тільки для чисел"
+    correct_index: 1
+    explanation: "is перевіряє, чи вказують змінні на один об'єкт в пам'яті."
+    difficulty: 2
+  - id: q-python-list-comp
+    prompt: "Як відфільтрувати парні числа у list comprehension?"
+    options:
+      - "[x for x in nums if x % 2 == 0]"
+      - "[x if x % 2 == 0 in nums]"
+      - "[x from nums where x % 2 == 0]"
+      - "[x for nums if x % 2 == 0]"
+    correct_index: 0
+    explanation: "Синтаксис: [expression for item in iterable if condition]."
+    difficulty: 1
+  - id: q-python-type-hints
+    prompt: "Чи зупинять type hints виконання коду при помилці типів у Runtime?"
+    options:
+      - "Так"
+      - "Ні, вони ігноруються під час виконання"
+      - "Тільки в Python 3.12+"
+      - "Так, якщо імпортувати typing"
+    correct_index: 1
+    explanation: "Type hints використовуються статичними аналізаторами (mypy), але не впливають на runtime."
+    difficulty: 1
+  - id: q-python-scope
+    prompt: "Як змінити глобальну змінну всередині функції?"
+    options:
+      - "Просто присвоїти значення"
+      - "Використати ключове слово global"
+      - "Використати nonlocal"
+      - "Це неможливо"
+    correct_index: 1
+    explanation: "Потрібно задекларувати 'global var_name' перед зміною."
+    difficulty: 1
+  - id: q-python-modules
+    prompt: "Що робить __init__.py?"
+    options:
+      - "Ініціалізує базу даних"
+      - "Робить директорію Python-пакетом"
+      - "Встановлює залежності"
+      - "Компілює код"
+    correct_index: 1
+    explanation: "Хоча з Python 3.3 з'явились namespace packages, __init__.py досі використовується для звичайних пакетів."
+    difficulty: 1
+
+interview_questions:
+  - id: iq-python-mutability
+    category: python
+    question: "Поясніть різницю між mutable та immutable типами в Python."
+    model_answer: "Mutable типи (list, dict, set) можна змінювати після створення. Immutable (int, str, tuple) - не можна."
+    difficulty: 1
+  - id: iq-python-decorators
+    category: python
+    question: "Що таке декоратор і як він працює?"
+    model_answer: "Декоратор - це функція, яка приймає іншу функцію, розширює її поведінку і повертає нову функцію."
+    difficulty: 2
+  - id: iq-python-gil
+    category: python
+    question: "Що таке GIL в Python?"
+    model_answer: "Global Interpreter Lock - м'ютекс, який дозволяє лише одному потоку виконувати байт-код Python одночасно."
+    difficulty: 3
+  - id: iq-python-magic
+    category: python
+    question: "Що таке магічні методи (dunder methods)?"
+    model_answer: "Методи з подвійним підкресленням (__init__, __str__), які визначають поведінку об'єктів для вбудованих операцій."
+    difficulty: 2
+  - id: iq-python-memory
+    category: python
+    question: "Як працює збірник сміття в Python?"
+    model_answer: "Основний механізм - підрахунок посилань (reference counting). Додатково є збірник для циклічних посилань."
+    difficulty: 3

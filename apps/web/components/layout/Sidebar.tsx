@@ -1,0 +1,106 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { LayoutDashboard, Map as MapIcon, RotateCcw, StickyNote, Bot, Briefcase, Settings, LogOut, X } from "lucide-react";
+import { useAuthStore } from "@/lib/store";
+import { cn } from "@/components/ui/Button";
+
+const NAV_ITEMS = [
+  { href: "/dashboard", label: "Дашборд", icon: LayoutDashboard },
+  { href: "/roadmap", label: "Дорожня карта", icon: MapIcon },
+  { href: "/reviews", label: "Повторення", icon: RotateCcw },
+  { href: "/notes", label: "Нотатки", icon: StickyNote },
+  { href: "/mentor", label: "Наставник", icon: Bot },
+  { href: "/interviews", label: "Співбесіди", icon: Briefcase },
+  { href: "/settings", label: "Налаштування", icon: Settings },
+];
+
+export interface SidebarProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export function Sidebar({ isOpen, onClose }: SidebarProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { email, clearAuth } = useAuthStore();
+
+  const handleLogout = () => {
+    clearAuth();
+    router.push("/login");
+  };
+
+
+  return (
+    <>
+      {/* Mobile backdrop */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-stone-900/50 backdrop-blur-sm lg:hidden"
+          onClick={onClose}
+        />
+      )}
+
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-white border-r border-stone-200 transition-transform duration-300 ease-in-out lg:translate-x-0",
+          isOpen ? "translate-x-0" : "-translate-x-full"
+        )}
+      >
+        <div className="flex h-16 shrink-0 items-center justify-between px-6 border-b border-stone-100">
+          <Link href="/dashboard" className="flex items-center gap-2" onClick={onClose}>
+            <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold">
+              CP
+            </div>
+            <span className="font-semibold text-lg tracking-tight">career/path</span>
+          </Link>
+          <button className="lg:hidden" onClick={onClose}>
+            <X className="w-5 h-5 text-stone-500" />
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+          {NAV_ITEMS.map((item) => {
+            const isActive = pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onClose}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors relative",
+                  isActive
+                    ? "bg-emerald-50 text-emerald-900"
+                    : "text-stone-600 hover:bg-stone-50 hover:text-stone-900"
+                )}
+              >
+                {isActive && (
+                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-emerald-500 rounded-r-full" />
+                )}
+                <item.icon className={cn("w-5 h-5", isActive ? "text-emerald-600" : "text-stone-400")} />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-stone-100">
+          <div className="flex flex-col gap-3">
+            <div className="text-sm font-medium text-stone-900 truncate px-2">
+              {email || "User"}
+            </div>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-stone-600 hover:bg-rose-50 hover:text-rose-600 transition-colors w-full"
+            >
+              <LogOut className="w-4 h-4" />
+              Вийти
+            </button>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}

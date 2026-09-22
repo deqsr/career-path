@@ -1,0 +1,192 @@
+id: engineering-habits
+title: "Інженерні звички"
+summary: "Налаштування оточення, тестування та робота з Git для ефективної командної роботи."
+sequence: 2
+estimated_hours: 32
+prerequisites: ["python-core"]
+market_relevance: "Вміння працювати в команді, писати тести та використовувати сучасні інструменти (Ruff, uv) є критичним."
+
+lessons:
+  - id: lesson-habits-1
+    title: "Dev Environment (uv, venv, Ruff)"
+    outcome: "Налаштування ізольованого, сучасного та швидкого середовища розробки."
+    sequence: 1
+    steps:
+      - title: "Пакетний менеджер uv"
+        content: "uv - швидкий менеджер пакетів на Rust. Замінює pip та poetry."
+        code_example: "uv pip install fastapi"
+      - title: "Віртуальні оточення (venv)"
+        content: "Ізоляція залежностей проєкту."
+        code_example: "uv venv\nsource .venv/bin/activate"
+      - title: "Лінтери та форматтери (Ruff)"
+        content: "Ruff замінює flake8, black, isort і працює миттєво."
+        code_example: "ruff check .\nruff format ."
+      - title: "Pre-commit hooks"
+        content: "Автоматична перевірка коду перед комітом."
+        code_example: "pre-commit install"
+  - id: lesson-habits-2
+    title: "Testing with pytest"
+    outcome: "Вміння писати юніт-тести та фікстури."
+    sequence: 2
+    steps:
+      - title: "Основи pytest"
+        content: "Найпопулярніший фреймворк для тестування в Python."
+        code_example: "def test_addition():\n    assert 1 + 1 == 2"
+      - title: "Фікстури (Fixtures)"
+        content: "Підготовка даних для тестів."
+        code_example: "@pytest.fixture\ndef db_session(): pass"
+      - title: "Мокування (Mocking)"
+        content: "Ізоляція тестів від зовнішніх сервісів."
+        code_example: "mocker.patch('requests.get')"
+      - title: "Параметризація"
+        content: "Запуск одного тесту з різними даними."
+        code_example: "@pytest.mark.parametrize('input,expected', [(1, 2), (3, 4)])"
+  - id: lesson-habits-3
+    title: "Git & README"
+    outcome: "Ефективна робота з гілками та документація проєкту."
+    sequence: 3
+    steps:
+      - title: "Git flow та гілки"
+        content: "Правила найменування гілок та комітів."
+        code_example: "git checkout -b feature/user-auth"
+      - title: "Вирішення конфліктів"
+        content: "Як мерджити зміни без паніки."
+        code_example: "git rebase main"
+      - title: "Pull Requests"
+        content: "Процес code review."
+        code_example: "# Створіть PR на GitHub"
+      - title: "Написання README"
+        content: "Обличчя вашого проєкту."
+        code_example: "# My Project\n\n## Setup..."
+
+tasks:
+  - id: habits-repo-setup
+    title: "Налаштування репозиторію"
+    brief: "Створіть проєкт з uv, ruff та pre-commit."
+    task_kind: code
+    estimated_minutes: 45
+    acceptance_criteria:
+      - "Налаштований pyproject.toml"
+      - "Працюючий pre-commit"
+    starter_code: ""
+    hints: []
+  - id: habits-boundary-tests
+    title: "Boundary Tests"
+    brief: "Напишіть тести на граничні умови для функції розрахунку знижки."
+    task_kind: code
+    estimated_minutes: 45
+    acceptance_criteria:
+      - "Тести для 0, від'ємних значень"
+    starter_code: "def calc_discount(price, pct): pass"
+    hints: []
+  - id: habits-debug-exercise
+    title: "Debug Exercise"
+    brief: "Знайдіть та виправте баг за допомогою дебагера (pdb)."
+    task_kind: code
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Баг знайдено та виправлено"
+    starter_code: "def broken_function(): pass"
+    hints: []
+  - id: habits-ci-pipeline
+    title: "CI Pipeline"
+    brief: "Додайте GitHub Actions для запуску тестів."
+    task_kind: code
+    estimated_minutes: 60
+    acceptance_criteria:
+      - ".github/workflows/test.yml працює"
+    starter_code: ""
+    hints: []
+  - id: habits-code-review
+    title: "Code Review Practice"
+    brief: "Знайдіть 5 помилок у запропонованому коді."
+    task_kind: text
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Всі порушення PEP8 знайдені"
+    starter_code: "def BAD_code(): pass"
+    hints: []
+
+quizzes:
+  - id: q-habits-uv
+    prompt: "Яка головна перевага uv?"
+    options:
+      - "Швидкість та сумісність з pip"
+      - "Підтримка JavaScript"
+      - "Графічний інтерфейс"
+      - "Це мова програмування"
+    correct_index: 0
+    explanation: "uv написаний на Rust і працює в десятки разів швидше за pip."
+    difficulty: 1
+  - id: q-habits-pytest
+    prompt: "Як запустити лише один тест у pytest?"
+    options:
+      - "pytest test_file.py::test_name"
+      - "pytest -k test_name"
+      - "Обидва варіанти правильні"
+      - "Це неможливо"
+    correct_index: 2
+    explanation: "Можна використовувати шлях з :: або фільтрацію за іменем з -k."
+    difficulty: 1
+  - id: q-habits-git
+    prompt: "Що робить git rebase?"
+    options:
+      - "Видаляє гілку"
+      - "Переміщує ваші коміти поверх іншої гілки (напр., main)"
+      - "Створює бекап"
+      - "Відміняє останній коміт"
+    correct_index: 1
+    explanation: "Rebase переписує історію, ставлячи ваші коміти після останніх змін у базі."
+    difficulty: 2
+  - id: q-habits-fixture
+    prompt: "Як передати фікстуру в тест?"
+    options:
+      - "Імпортувати її"
+      - "Додати аргумент з ім'ям фікстури у визначення тесту"
+      - "Викликати як функцію всередині тесту"
+      - "Через глобальну змінну"
+    correct_index: 1
+    explanation: "Pytest використовує dependency injection на основі імен аргументів."
+    difficulty: 1
+  - id: q-habits-ruff
+    prompt: "Що робить Ruff?"
+    options:
+      - "Створює базу даних"
+      - "Лінтує та форматує код"
+      - "Запускає тести"
+      - "Деплоїть застосунок"
+    correct_index: 1
+    explanation: "Ruff - це надшвидкий лінтер та форматтер для Python."
+    difficulty: 1
+  - id: q-habits-precommit
+    prompt: "Коли запускаються pre-commit хуки?"
+    options:
+      - "При git push"
+      - "При git commit, до його створення"
+      - "При git pull"
+      - "Кожну хвилину"
+    correct_index: 1
+    explanation: "Вони перевіряють код безпосередньо перед комітом."
+    difficulty: 1
+
+interview_questions:
+  - id: iq-habits-tests
+    category: engineering
+    question: "Чому важливо писати тести і які види тестів ви знаєте?"
+    model_answer: "Тести запобігають регресії. Юніт-тести (ізольовані), інтеграційні (між компонентами), E2E (весь флоу)."
+    difficulty: 1
+  - id: iq-habits-mock
+    category: engineering
+    question: "Що таке Mock і коли його використовувати?"
+    model_answer: "Mock - це об'єкт, що імітує поведінку реального. Використовується для ізоляції тестів від БД, API тощо."
+    difficulty: 2
+  - id: iq-habits-gitflow
+    category: engineering
+    question: "Опишіть ваш стандартний процес роботи з Git (Git flow)."
+    model_answer: "Створення гілки від main -> коміти -> push -> Pull Request -> code review -> merge в main."
+    difficulty: 1
+  - id: iq-habits-ci
+    category: engineering
+    question: "Що таке CI/CD в контексті бекенду?"
+    model_answer: "Continuous Integration (авто-запуск тестів та лінтерів при PR) та Continuous Deployment (авто-деплой після мерджу)."
+    difficulty: 2

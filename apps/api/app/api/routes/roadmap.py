@@ -1,0 +1,198 @@
+from fastapi import APIRouter, HTTPException
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import DBSession, UserId
+from app.db.models import (
+    LearningTask,
+    Lesson,
+    LessonStep,
+    QuizAttempt,
+    QuizQuestion,
+    RoadmapNode,
+    UserTaskProgress,
+)
+
+router = APIRouter(tags=["roadmap"])
+
+
+@router.get("/roadmap")
+async def get_roadmap(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    """Returns complete roadmap hierarchy with user progress and unlocked status."""
+    nodes = list((await session.scalars(select(RoadmapNode).order_by(RoadmapNode.sequence))).all())
+    tasks = list(
+        (await session.scalars(select(LearningTask).order_by(LearningTask.sequence))).all()
+    )
+    lessons = list((await session.scalars(select(Lesson).order_by(Lesson.sequence))).all())
+    progress_rows = list(
+        (
+            await session.scalars(
+                select(UserTaskProgress).where(UserTaskProgress.user_id == user_id)
+            )
+        ).all()
+    )
+    progress = {row.task_id: row.status for row in progress_rows}
+
+    completed_by_node = {
+        node.id: sum(
+            1 for task in tasks if task.node_id == node.id and progress.get(task.id) == "completed"
+        )
+        for node in nodes
+    }
+    task_count = {node.id: sum(1 for task in tasks if task.node_id == node.id) for node in nodes}
+
+    result = []
+    for node in nodes:
+        prerequisites_met = all(
+            completed_by_node.get(prerequisite, 0) >= task_count.get(prerequisite, 1)
+            for prerequisite in node.prerequisites
+        )
+        result.append(
+            {
+                "id": node.id,
+                "title": node.title,
+                "summary": node.summary,
+                "sequence": node.sequence,
+                "estimated_hours": node.estimated_hours,
+                "prerequisites": node.prerequisites,
+                "market_relevance": node.market_relevance,
+                "unlocked": not node.prerequisites or prerequisites_met,
+                "completed_tasks": completed_by_node[node.id],
+                "task_count": task_count[node.id],
+                "lessons": [
+                    {
+                        "id": lesson.id,
+                        "title": lesson.title,
+                        "outcome": lesson.outcome,
+                        "sequence": lesson.sequence,
+                    }
+                    for lesson in lessons
+                    if lesson.node_id == node.id
+                ],
+
+                "tasks": [
+                    {
+                        "id": t.id,
+                        "title": t.title,
+                        "brief": t.brief,
+                        "task_kind": t.task_kind,
+                        "estimated_minutes": t.estimated_minutes,
+                        "acceptance_criteria": t.acceptance_criteria,
+                        "starter_code": t.starter_code,
+                        "status": progress.get(t.id, "not_started"),
+                    }
+                    for t in tasks
+                    if t.node_id == node.id
+                ],
+            }
+        )
+
+    return {"nodes": result}
+
+
+@router.get("/modules/{node_id}")
+async def get_module(
+    node_id: str,
+    user_id: str = UserId,
+    session: AsyncSession = DBSession,
+) -> dict:
+    """Returns detailed module content: lessons with steps, tasks with user progress, and quiz info."""
+    node = await session.get(RoadmapNode, node_id)
+    if not node:
+        raise HTTPException(status_code=404, detail="Модуль не знайдено")
+
+    lessons = list(
+        (
+            await session.scalars(
+                select(Lesson).where(Lesson.node_id == node_id).order_by(Lesson.sequence)
+            )
+        ).all()
+    )
+
+    tasks = list(
+        (
+            await session.scalars(
+                select(LearningTask)
+                .where(LearningTask.node_id == node_id)
+                .order_by(LearningTask.sequence)
+            )
+        ).all()
+    )
+
+    progress_rows = list(
+        (
+            await session.scalars(
+                select(UserTaskProgress).where(
+                    UserTaskProgress.user_id == user_id,
+                    UserTaskProgress.task_id.in_([t.id for t in tasks]),
+                )
+            )
+        ).all()
+    )
+    progress_map = {p.task_id: p.status for p in progress_rows}
+
+    # Lessons with steps
+    lessons_out = []
+    for lesson in lessons:
+        steps_count = (
+            await session.scalar(
+                select(func.count(LessonStep.id)).where(LessonStep.lesson_id == lesson.id)
+            )
+            or 0
+        )
+        lessons_out.append(
+            {
+                "id": lesson.id,
+                "title": lesson.title,
+                "outcome": lesson.outcome,
+                "sequence": lesson.sequence,
+                "steps_count": steps_count,
+            }
+        )
+
+
+    # Tasks with user status
+    tasks_out = [
+        {
+            "id": t.id,
+            "title": t.title,
+            "brief": t.brief,
+            "task_kind": t.task_kind,
+            "estimated_minutes": t.estimated_minutes,
+            "acceptance_criteria": t.acceptance_criteria,
+            "starter_code": t.starter_code,
+            "status": progress_map.get(t.id, "not_started"),
+        }
+        for t in tasks
+    ]
+
+    # Quiz info
+    quiz_questions_count = (
+        await session.scalar(
+            select(func.count(QuizQuestion.id)).where(QuizQuestion.node_id == node_id)
+        )
+        or 0
+    )
+
+    best_attempt = await session.scalar(
+        select(func.max(QuizAttempt.score)).where(
+            QuizAttempt.user_id == user_id,
+            QuizAttempt.node_id == node_id,
+        )
+    )
+
+    return {
+        "id": node.id,
+        "title": node.title,
+        "summary": node.summary,
+        "sequence": node.sequence,
+        "estimated_hours": node.estimated_hours,
+        "market_relevance": node.market_relevance,
+        "prerequisites": node.prerequisites,
+        "lessons": lessons_out,
+        "tasks": tasks_out,
+        "quiz": {
+            "questions_count": quiz_questions_count,
+            "best_score": round(best_attempt) if best_attempt is not None else None,
+        },
+    }
