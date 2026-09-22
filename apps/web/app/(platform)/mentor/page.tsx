@@ -57,8 +57,28 @@ function MentorChatContent() {
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
+    api.mentorHistory()
+      .then((data) => {
+        if (data.messages && data.messages.length > 0) {
+          const loaded: Message[] = data.messages.map((m, idx) => ({
+            id: `hist-${idx}`,
+            sender: m.role === "user" ? "user" : "mentor",
+            content: m.content,
+            model: m.model,
+            timestamp: m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Раніше",
+          }));
+          setMessages(loaded);
+        }
+      })
+      .catch(() => {
+        // Fallback to welcome message if history retrieval fails
+      });
+  }, []);
+
+  React.useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
 
   const handleSend = async (textToSend?: string) => {
     const text = textToSend || input;
