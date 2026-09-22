@@ -120,12 +120,18 @@ async def sync_curriculum(session: AsyncSession) -> None:
             await session.merge(task)
 
             # --- Task Hints ---
-            for hint_data in task_data.get("hints", []):
+            for idx, hint_data in enumerate(task_data.get("hints", []), start=1):
+                if isinstance(hint_data, dict):
+                    hint_lvl = hint_data.get("level", idx)
+                    hint_text = hint_data.get("content", "")
+                else:
+                    hint_lvl = idx
+                    hint_text = str(hint_data)
                 hint = TaskHint(
-                    id=f"{task_data['id']}-hint-{hint_data['level']}",
+                    id=f"{task_data['id']}-hint-{hint_lvl}",
                     task_id=task_data["id"],
-                    hint_level=hint_data["level"],
-                    content=hint_data["content"],
+                    hint_level=hint_lvl,
+                    content=hint_text,
                 )
                 await session.merge(hint)
 
