@@ -29,6 +29,10 @@ class DiagnosticInput(BaseModel):
     answers: list[DiagnosticAnswer] = Field(min_length=1, max_length=30)
 
 
+class QuizSubmissionInput(BaseModel):
+    answers: list[DiagnosticAnswer] = Field(min_length=1, max_length=10)
+
+
 class NoteInput(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     content_markdown: str = Field(min_length=1, max_length=20_000)

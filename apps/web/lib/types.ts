@@ -11,6 +11,13 @@ export type Task = {
   status: TaskStatus;
 };
 
+export type Lesson = {
+  id: string;
+  title: string;
+  outcome: string;
+  content_markdown: string;
+};
+
 export type RoadmapNode = {
   id: string;
   title: string;
@@ -21,6 +28,7 @@ export type RoadmapNode = {
   unlocked: boolean;
   completed_tasks: number;
   task_count: number;
+  lessons: Lesson[];
   tasks: Task[];
 };
 
@@ -29,6 +37,8 @@ export type Dashboard = {
   total_tasks: number;
   readiness_percent: number;
   reviews_due: number;
+  quiz_average_percent: number | null;
+  weakest_node_id: string | null;
   next_action: string;
 };
 
@@ -44,4 +54,11 @@ export type DiagnosticQuestion = {
   node_id: string;
   prompt: string;
   options: string[];
+};
+
+export type QuizResult = {
+  score: number;
+  answered: number;
+  feedback: { question_id: string; correct: boolean; explanation: string }[];
+  next_step: string;
 };

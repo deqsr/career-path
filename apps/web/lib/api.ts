@@ -1,11 +1,21 @@
-import type { DailyPlan, Dashboard, DiagnosticQuestion, RoadmapNode, TaskStatus } from "@/lib/types";
+import type { DailyPlan, Dashboard, DiagnosticQuestion, QuizResult, RoadmapNode, TaskStatus } from "@/lib/types";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const authTokenKey = "career-path-auth-token";
+
+function getAccessToken() {
+  return typeof window === "undefined" ? null : window.localStorage.getItem(authTokenKey);
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getAccessToken();
   const response = await fetch(`${apiUrl}/api/v1${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...init?.headers,
+    },
     cache: "no-store",
   });
   if (!response.ok) {
@@ -13,6 +23,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(body?.detail ?? "Не вдалося отримати дані.");
   }
   return response.json() as Promise<T>;
+}
+
+async function authRequest(path: string, body: Record<string, string>): Promise<{ access_token: string }> {
+  return request<{ access_token: string }>(path, { method: "POST", body: JSON.stringify(body) });
 }
 
 export const api = {
@@ -30,6 +44,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ answers }),
     }),
+  nodeQuiz: (nodeId: string) => request<{ questions: DiagnosticQuestion[] }>(`/assessment/nodes/${nodeId}/quiz`),
+  submitNodeQuiz: (nodeId: string, answers: { question_id: string; selected_index: number }[]) =>
+    request<QuizResult>(`/assessment/nodes/${nodeId}/quiz`, {
+      method: "POST",
+      body: JSON.stringify({ answers }),
+    }),
+  register: (email: string, password: string) => authRequest("/auth/register", { email, password }),
+  login: (email: string, password: string) => authRequest("/auth/login", { email, password }),
   mentor: (payload: Record<string, unknown>) =>
     request<{ content: string; model: string }>("/mentor/message", { method: "POST", body: JSON.stringify(payload) }),
   reindex: () => request<{ indexed: number; message: string }>("/mentor/index", { method: "POST" }),

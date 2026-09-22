@@ -2,28 +2,27 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.schemas import DiagnosticInput
+from app.api.schemas import DiagnosticInput, QuizSubmissionInput
 from app.core.security import current_user_id
-from app.db.models import QuizAttempt, QuizQuestion
+from app.db.models import QuizAttempt, QuizQuestion, RoadmapNode
 from app.db.session import get_session
 
 router = APIRouter(prefix="/assessment", tags=["assessment"])
 
 
+def serialize_question(question: QuizQuestion) -> dict:
+    return {
+        "id": question.id,
+        "node_id": question.node_id,
+        "prompt": question.prompt,
+        "options": question.options,
+    }
+
+
 @router.get("/diagnostic")
 async def get_diagnostic(session: AsyncSession = Depends(get_session)) -> dict:
     questions = list((await session.scalars(select(QuizQuestion))).all())
-    return {
-        "questions": [
-            {
-                "id": question.id,
-                "node_id": question.node_id,
-                "prompt": question.prompt,
-                "options": question.options,
-            }
-            for question in questions
-        ]
-    }
+    return {"questions": [serialize_question(question) for question in questions]}
 
 
 @router.post("/diagnostic")
@@ -66,4 +65,69 @@ async def submit_diagnostic(
     return {
         "recommendations": recommendations,
         "message": "Це початкова карта прогалин, а не вирок про здібності.",
+    }
+
+
+@router.get("/nodes/{node_id}/quiz")
+async def get_node_quiz(node_id: str, session: AsyncSession = Depends(get_session)) -> dict:
+    if not await session.get(RoadmapNode, node_id):
+        raise HTTPException(status_code=404, detail="Модуль не знайдено")
+    questions = list(
+        (
+            await session.scalars(
+                select(QuizQuestion)
+                .where(QuizQuestion.node_id == node_id)
+                .order_by(QuizQuestion.id)
+            )
+        ).all()
+    )
+    return {"questions": [serialize_question(question) for question in questions]}
+
+
+@router.post("/nodes/{node_id}/quiz")
+async def submit_node_quiz(
+    node_id: str,
+    payload: QuizSubmissionInput,
+    user_id: str = Depends(current_user_id),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    if not await session.get(RoadmapNode, node_id):
+        raise HTTPException(status_code=404, detail="Модуль не знайдено")
+    questions = {
+        question.id: question
+        for question in (
+            await session.scalars(select(QuizQuestion).where(QuizQuestion.node_id == node_id))
+        ).all()
+    }
+    answers = [answer for answer in payload.answers if answer.question_id in questions]
+    if not answers:
+        raise HTTPException(status_code=422, detail="Відповіді не належать цьому модулю")
+    serialized_answers = {answer.question_id: answer.selected_index for answer in answers}
+    correct = sum(
+        answer.selected_index == questions[answer.question_id].correct_index for answer in answers
+    )
+    score = correct / len(answers)
+    session.add(
+        QuizAttempt(
+            user_id=user_id,
+            node_id=node_id,
+            score=score,
+            answers=serialized_answers,
+        )
+    )
+    await session.commit()
+    return {
+        "score": round(score * 100),
+        "answered": len(answers),
+        "feedback": [
+            {
+                "question_id": answer.question_id,
+                "correct": answer.selected_index == questions[answer.question_id].correct_index,
+                "explanation": questions[answer.question_id].explanation,
+            }
+            for answer in answers
+        ],
+        "next_step": "Закріпіть пояснення своїми словами у нотатці й поверніться до практики."
+        if score < 0.8
+        else "Добре. Тепер застосуйте це в практичній задачі без підказок.",
     }

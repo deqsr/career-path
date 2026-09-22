@@ -6,7 +6,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import ProgressInput
 from app.core.security import current_user_id
-from app.db.models import LearningTask, ReviewCard, RoadmapNode, UserTaskProgress
+from app.db.models import (
+    LearningTask,
+    Lesson,
+    QuizAttempt,
+    ReviewCard,
+    RoadmapNode,
+    UserTaskProgress,
+)
 from app.db.session import get_session
 from app.services.sm2 import schedule_review
 
@@ -21,6 +28,7 @@ async def get_roadmap(
     tasks = list(
         (await session.scalars(select(LearningTask).order_by(LearningTask.sequence))).all()
     )
+    lessons = list((await session.scalars(select(Lesson).order_by(Lesson.sequence))).all())
     progress_rows = list(
         (
             await session.scalars(
@@ -53,6 +61,16 @@ async def get_roadmap(
                 "unlocked": not node.prerequisites or prerequisites_met,
                 "completed_tasks": completed_by_node[node.id],
                 "task_count": task_count[node.id],
+                "lessons": [
+                    {
+                        "id": lesson.id,
+                        "title": lesson.title,
+                        "outcome": lesson.outcome,
+                        "content_markdown": lesson.content_markdown,
+                    }
+                    for lesson in lessons
+                    if lesson.node_id == node.id
+                ],
                 "tasks": [
                     {
                         "id": task.id,
@@ -120,6 +138,7 @@ async def daily_plan(
     tasks = list(
         (await session.scalars(select(LearningTask).order_by(LearningTask.sequence))).all()
     )
+    nodes = list((await session.scalars(select(RoadmapNode).order_by(RoadmapNode.sequence))).all())
     progress_rows = list(
         (
             await session.scalars(
@@ -128,6 +147,20 @@ async def daily_plan(
         ).all()
     )
     completed = {row.task_id for row in progress_rows if row.status == "completed"}
+    task_count = {node.id: sum(task.node_id == node.id for task in tasks) for node in nodes}
+    completed_by_node = {
+        node.id: sum(task.node_id == node.id and task.id in completed for task in tasks)
+        for node in nodes
+    }
+    unlocked = {
+        node.id
+        for node in nodes
+        if not node.prerequisites
+        or all(
+            completed_by_node.get(prerequisite, 0) >= task_count.get(prerequisite, 1)
+            for prerequisite in node.prerequisites
+        )
+    }
     due_cards = list(
         (
             await session.scalars(
@@ -139,7 +172,9 @@ async def daily_plan(
     )
     by_id = {task.id: task for task in tasks}
     reviews = [by_id[card.source_id].title for card in due_cards if card.source_id in by_id]
-    next_tasks = [task for task in tasks if task.id not in completed][:2]
+    next_tasks = [task for task in tasks if task.node_id in unlocked and task.id not in completed][
+        :2
+    ]
     return {
         "reviews": reviews,
         "next_tasks": [
@@ -165,6 +200,36 @@ async def dashboard(
         ).all()
     )
     done = sum(1 for row in progress_rows if row.status == "completed")
+    attempts = list(
+        (
+            await session.scalars(
+                select(QuizAttempt)
+                .where(QuizAttempt.user_id == user_id)
+                .order_by(QuizAttempt.created_at.desc())
+            )
+        ).all()
+    )
+    latest_scores: dict[str, float] = {}
+    for attempt in attempts:
+        latest_scores.setdefault(attempt.node_id, attempt.score)
+    quiz_average = (
+        round(sum(latest_scores.values()) / len(latest_scores) * 100) if latest_scores else None
+    )
+    practice_readiness = done / len(tasks) if tasks else 0
+    knowledge_readiness = (quiz_average or 0) / 100
+    readiness = (
+        round((practice_readiness * 0.7 + knowledge_readiness * 0.3) * 100)
+        if quiz_average is not None
+        else round(practice_readiness * 100)
+    )
+    next_task = next(
+        (
+            task
+            for task in tasks
+            if task.id not in {row.task_id for row in progress_rows if row.status == "completed"}
+        ),
+        None,
+    )
     reviews_due = await session.scalar(
         select(func.count())
         .select_from(ReviewCard)
@@ -173,7 +238,13 @@ async def dashboard(
     return {
         "completed_tasks": done,
         "total_tasks": len(tasks),
-        "readiness_percent": round(done / len(tasks) * 100) if tasks else 0,
+        "readiness_percent": readiness,
         "reviews_due": reviews_due or 0,
-        "next_action": "Виконайте найближче незавершене завдання і коротко поясніть своє рішення.",
+        "quiz_average_percent": quiz_average,
+        "weakest_node_id": min(latest_scores, key=latest_scores.get) if latest_scores else None,
+        "next_action": (
+            f"Наступне: {next_task.title}"
+            if next_task
+            else "Усі практики завершено — оберіть pet-проєкт і mock interview."
+        ),
     }

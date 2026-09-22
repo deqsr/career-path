@@ -10,13 +10,15 @@
 
 - [x] Дослідження roadmap 2023, ринку України 2026 та evidence-informed методик.
 - [x] Архітектурне рішення: Next.js, FastAPI, PostgreSQL + pgvector, sandbox.
-- [x] Україномовний перший реліз: roadmap, 24 задачі, діагностика, щоденний план,
-      SM-2, нотатки, локальний AI-наставник і retrieval контекст.
+- [x] Україномовний перший реліз: roadmap, 24 задачі, міні-уроки, модульні квізи
+      з поясненнями, діагностика, щоденний план, SM-2, нотатки, локальний
+      AI-наставник і retrieval контекст.
 - [x] Локальна контейнеризація, обмеження sandbox, валідація, auth-підготовка,
       rate limiting, тести та CI.
 - [ ] E2E-перевірка Compose на машині з Docker Desktop.
-- [ ] Справжня реєстрація, email verification, password reset, CSRF/cookie auth
-      перед публічним запуском.
+- [x] Реєстрація та вхід для локального використання через JWT.
+- [ ] Email verification, password reset, CSRF/cookie auth та refresh/session
+      rotation перед публічним запуском.
 - [ ] Розширення банку завдань, hidden tests, AI-оцінювання за рубрикою та
       проектні milestones.
 - [ ] Публічний деплой: Vercel тільки для web; API, PostgreSQL і sandbox — окремо.
