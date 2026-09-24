@@ -9,7 +9,7 @@ interface TaskPrerequisitesCardProps {
   prerequisites: TaskPrerequisite[];
 }
 
-export function TaskPrerequisitesCard({ prerequisites }: TaskPrerequisitesCardProps) {
+function TaskPrerequisitesCardComponent({ prerequisites }: TaskPrerequisitesCardProps) {
   if (!prerequisites || prerequisites.length === 0) return null;
 
   // Check which lessons have been marked complete in local storage or progression
@@ -113,3 +113,5 @@ export function TaskPrerequisitesCard({ prerequisites }: TaskPrerequisitesCardPr
     </div>
   );
 }
+
+export const TaskPrerequisitesCard = React.memo(TaskPrerequisitesCardComponent);

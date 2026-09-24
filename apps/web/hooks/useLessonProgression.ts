@@ -175,35 +175,41 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     [currentStep]
   );
 
-  const goToStep = (idx: number) => {
-    if (isStepLocked(idx)) return;
-    setCurrentStep(idx);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const goToStep = React.useCallback(
+    (idx: number) => {
+      if (isStepLocked(idx)) return;
+      setCurrentStep(idx);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [isStepLocked]
+  );
 
-  const goToNextStep = () => {
+  const goToNextStep = React.useCallback(() => {
     if (!isStepCompleted(currentStep)) return;
     if (currentStep < steps.length - 1) {
       setCurrentStep((prev) => prev + 1);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-  };
+  }, [currentStep, isStepCompleted, steps.length]);
 
-  const goToPrevStep = () => {
+  const goToPrevStep = React.useCallback(() => {
     if (currentStep > 0) {
       setCurrentStep((prev) => prev - 1);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-  };
+  }, [currentStep]);
 
-  const handleUpdateCode = (code: string) => {
-    setUserCodePerStep((prev) => ({
-      ...prev,
-      [currentStep]: code,
-    }));
-  };
+  const handleUpdateCode = React.useCallback(
+    (code: string) => {
+      setUserCodePerStep((prev) => ({
+        ...prev,
+        [currentStep]: code,
+      }));
+    },
+    [currentStep]
+  );
 
-  const handleResetCode = () => {
+  const handleResetCode = React.useCallback(() => {
     if (!activeMicroTask?.starter_code) return;
     if (window.confirm("Скинути код кроку до початкового шаблону?")) {
       setUserCodePerStep((prev) => ({
@@ -212,10 +218,10 @@ export function useLessonProgression(lesson: LessonDetail | null) {
       }));
       setCodeOutput(null);
     }
-  };
+  }, [activeMicroTask?.starter_code, currentStep]);
 
   // Run playground code
-  const handleRunPlayground = async () => {
+  const handleRunPlayground = React.useCallback(async () => {
     if (!currentStepCode.trim()) return;
     setIsRunningCode(true);
     setCodeOutput(null);
@@ -242,10 +248,10 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     } finally {
       setIsRunningCode(false);
     }
-  };
+  }, [currentStep, currentStepCode]);
 
   // Run verification tests
-  const handleVerifySolution = async () => {
+  const handleVerifySolution = React.useCallback(async () => {
     if (!currentStepCode.trim()) return;
     setIsRunningCode(true);
     setCodeOutput(null);
@@ -288,9 +294,9 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     } finally {
       setIsRunningCode(false);
     }
-  };
+  }, [activeMicroTask?.test_code, currentStep, currentStepCode]);
 
-  const toggleHints = () => {
+  const toggleHints = React.useCallback(() => {
     setShowHintsPerStep((prev) => ({
       ...prev,
       [currentStep]: !prev[currentStep],
@@ -302,9 +308,9 @@ export function useLessonProgression(lesson: LessonDetail | null) {
         [currentStep]: [1],
       }));
     }
-  };
+  }, [activeMicroTask?.hints, currentStep, revealedHintsPerStep]);
 
-  const revealNextHint = () => {
+  const revealNextHint = React.useCallback(() => {
     if (!activeMicroTask?.hints) return;
     const currentRevealed = revealedHintsPerStep[currentStep] || [];
     const nextLevel = currentRevealed.length + 1;
@@ -314,18 +320,18 @@ export function useLessonProgression(lesson: LessonDetail | null) {
         [currentStep]: [...currentRevealed, nextLevel],
       }));
     }
-  };
+  }, [activeMicroTask?.hints, currentStep, revealedHintsPerStep]);
 
-  const toggleSolution = () => {
+  const toggleSolution = React.useCallback(() => {
     const attempts = attemptsPerStep[currentStep] || 0;
     if (attempts < 3) return; // Strict 3 attempts lock
     setShowSolutionPerStep((prev) => ({
       ...prev,
       [currentStep]: !prev[currentStep],
     }));
-  };
+  }, [attemptsPerStep, currentStep]);
 
-  const requestAiReview = async () => {
+  const requestAiReview = React.useCallback(async () => {
     if (!activeMicroTask) return;
     setAiFeedbackPerStep((prev) => ({
       ...prev,
@@ -367,9 +373,9 @@ ${currentStepCode}
         },
       }));
     }
-  };
+  }, [activeMicroTask, activeStep?.title, currentStep, currentStepCode]);
 
-  const completeLesson = async () => {
+  const completeLesson = React.useCallback(async () => {
     if (!lessonId) return;
     setIsCompleting(true);
     try {
@@ -380,7 +386,7 @@ ${currentStepCode}
     } finally {
       setIsCompleting(false);
     }
-  };
+  }, [lessonId]);
 
   return {
     currentStep,

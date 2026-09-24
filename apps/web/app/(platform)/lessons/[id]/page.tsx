@@ -73,6 +73,10 @@ export default function LessonPage() {
   const isTheoryRead = Boolean(progression.theoryReadPerStep[currentStep]);
   const isMicroTaskPassed = Boolean(progression.microTaskPassedPerStep[currentStep]);
 
+  const handleMarkTheoryRead = React.useCallback(() => {
+    progression.markTheoryRead(currentStep);
+  }, [progression.markTheoryRead, currentStep]);
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Top Header & Navigation */}
@@ -152,7 +156,7 @@ export default function LessonPage() {
             codeExample={activeStep.code_example}
             stepNumber={currentStep + 1}
             isTheoryRead={isTheoryRead}
-            onMarkTheoryRead={() => progression.markTheoryRead(currentStep)}
+            onMarkTheoryRead={handleMarkTheoryRead}
           />
 
           {/* Step Micro-Task Editor (if defined) */}

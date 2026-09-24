@@ -13,7 +13,7 @@ interface StepTabsProps {
   onSelectStep: (idx: number) => void;
 }
 
-export function StepTabs({
+function StepTabsComponent({
   steps,
   currentStep,
   completedSteps,
@@ -100,3 +100,5 @@ export function StepTabs({
     </div>
   );
 }
+
+export const StepTabs = React.memo(StepTabsComponent);

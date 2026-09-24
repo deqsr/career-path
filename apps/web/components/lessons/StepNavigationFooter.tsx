@@ -18,7 +18,7 @@ interface StepNavigationFooterProps {
   isCompleting: boolean;
 }
 
-export function StepNavigationFooter({
+function StepNavigationFooterComponent({
   currentStep,
   totalSteps,
   isTheoryRead,
@@ -167,3 +167,5 @@ export function StepNavigationFooter({
     </div>
   );
 }
+
+export const StepNavigationFooter = React.memo(StepNavigationFooterComponent);

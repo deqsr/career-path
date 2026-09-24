@@ -15,7 +15,7 @@ interface TheoryViewerProps {
   onMarkTheoryRead: () => void;
 }
 
-export function TheoryViewer({
+function TheoryViewerComponent({
   title,
   content,
   codeExample,
@@ -141,3 +141,13 @@ export function TheoryViewer({
     </div>
   );
 }
+
+export const TheoryViewer = React.memo(TheoryViewerComponent, (prev, next) => {
+  return (
+    prev.title === next.title &&
+    prev.content === next.content &&
+    prev.codeExample === next.codeExample &&
+    prev.stepNumber === next.stepNumber &&
+    prev.isTheoryRead === next.isTheoryRead
+  );
+});
