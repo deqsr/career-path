@@ -27,6 +27,46 @@ import {
 } from "lucide-react";
 import { TaskPrerequisitesCard } from "@/components/tasks/TaskPrerequisitesCard";
 
+const TaskBrief = React.memo(function TaskBrief({ title, brief }: { title: string; brief: string }) {
+  return (
+    <div>
+      <h1 className="text-xl font-bold text-stone-900 mb-2">{title}</h1>
+      <div className="prose prose-stone text-sm text-stone-700 leading-relaxed">
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>{brief}</ReactMarkdown>
+      </div>
+    </div>
+  );
+});
+
+const TaskHintsList = React.memo(function TaskHintsList({
+  hints,
+}: {
+  hints: { hint_level: number; content: string }[];
+}) {
+  if (hints.length === 0) {
+    return (
+      <p className="text-xs text-stone-400">
+        Застрягли? Відкрийте підказку, щоб отримати спрямування без спойлерів.
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-2.5">
+      {hints.map((hint, idx) => (
+        <div
+          key={idx}
+          className="p-3 bg-amber-50/70 rounded-xl border border-amber-200 text-xs text-stone-800 leading-relaxed"
+        >
+          <span className="font-bold text-amber-900 block mb-1">
+            Підказка {hint.hint_level}:
+          </span>
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{hint.content}</ReactMarkdown>
+        </div>
+      ))}
+    </div>
+  );
+});
+
 export default function TaskPage() {
   const params = useParams();
   const router = useRouter();
@@ -211,12 +251,7 @@ export default function TaskPage() {
         {/* Left Column: Brief, Criteria & Hints */}
         <div className="lg:col-span-5 space-y-6">
           <Card className="p-6 space-y-5">
-            <div>
-              <h1 className="text-xl font-bold text-stone-900 mb-2">{task.title}</h1>
-              <div className="prose prose-stone text-sm text-stone-700 leading-relaxed">
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>{task.brief}</ReactMarkdown>
-              </div>
-            </div>
+            <TaskBrief title={task.title} brief={task.brief} />
 
             {/* Prerequisites & Required Competencies */}
             {task.prerequisites && task.prerequisites.length > 0 && (
@@ -277,20 +312,7 @@ export default function TaskPage() {
                 )}
               </div>
 
-              {hints.length > 0 ? (
-                <div className="space-y-2.5">
-                  {hints.map((hint, idx) => (
-                    <div key={idx} className="p-3 bg-amber-50/70 rounded-xl border border-amber-200 text-xs text-stone-800 leading-relaxed">
-                      <span className="font-bold text-amber-900 block mb-1">Підказка {hint.hint_level}:</span>
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{hint.content}</ReactMarkdown>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-stone-400">
-                  Застрягли? Відкрийте підказку, щоб отримати спрямування без спойлерів.
-                </p>
-              )}
+              <TaskHintsList hints={hints} />
             </div>
           </Card>
         </div>

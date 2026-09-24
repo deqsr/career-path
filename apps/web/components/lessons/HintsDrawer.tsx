@@ -13,7 +13,7 @@ interface HintsDrawerProps {
   onRevealNext: () => void;
 }
 
-export function HintsDrawer({
+function HintsDrawerComponent({
   hints,
   revealedLevels,
   isOpen,
@@ -113,3 +113,5 @@ export function HintsDrawer({
     </div>
   );
 }
+
+export const HintsDrawer = React.memo(HintsDrawerComponent);

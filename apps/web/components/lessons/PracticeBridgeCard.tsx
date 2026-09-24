@@ -13,7 +13,7 @@ interface PracticeBridgeCardProps {
   lessonTitle: string;
 }
 
-export function PracticeBridgeCard({
+function PracticeBridgeCardComponent({
   tasks,
   isLessonCompleted,
   lessonTitle,
@@ -111,3 +111,5 @@ export function PracticeBridgeCard({
     </div>
   );
 }
+
+export const PracticeBridgeCard = React.memo(PracticeBridgeCardComponent);
