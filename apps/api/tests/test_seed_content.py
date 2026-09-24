@@ -78,9 +78,13 @@ def test_every_module_has_lessons_steps_and_tasks() -> None:
         interviews = m.get("interview_questions", [])
         total_interviews += len(interviews)
 
-    assert total_lessons >= 63, f"Expected >=63 lessons, got {total_lessons}"
-    assert total_steps >= 230, f"Expected >=230 steps, got {total_steps}"
-    assert total_tasks >= 90, f"Expected >=90 tasks, got {total_tasks}"
-    assert total_quizzes >= 89, f"Expected >=89 quizzes, got {total_quizzes}"
-    assert total_interviews >= 40, f"Expected >=40 interviews, got {total_interviews}"
+        # Reinforcement tasks
+        reinforcements = m.get("reinforcement_tasks", [])
+        assert len(reinforcements) >= 5, f"Module {m['id']} should have at least 5 reinforcement tasks, got {len(reinforcements)}"
+
+    assert total_lessons >= 81, f"Expected >=81 lessons, got {total_lessons}"
+    assert total_steps >= 310, f"Expected >=310 steps, got {total_steps}"
+    assert total_tasks >= 135, f"Expected >=135 tasks, got {total_tasks}"
+    assert total_quizzes >= 135, f"Expected >=135 quizzes, got {total_quizzes}"
+    assert total_interviews >= 55, f"Expected >=55 interviews, got {total_interviews}"
 
