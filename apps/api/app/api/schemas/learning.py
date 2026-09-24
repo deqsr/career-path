@@ -14,6 +14,7 @@ class LessonStepOut(BaseModel):
     content_markdown: str
     code_example: str | None = None
     step_order: int
+    micro_task: dict | None = None
 
 
 class LessonDetailOut(BaseModel):

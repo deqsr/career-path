@@ -155,6 +155,7 @@ class LessonStep(Base):
     content_markdown: Mapped[str] = mapped_column(Text)
     code_example: Mapped[str | None] = mapped_column(Text, nullable=True)
     step_order: Mapped[int] = mapped_column(Integer)
+    micro_task: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
 class TaskHint(Base):
