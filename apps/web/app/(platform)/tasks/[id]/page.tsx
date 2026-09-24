@@ -25,6 +25,7 @@ import {
   Clock,
   Code2,
 } from "lucide-react";
+import { TaskPrerequisitesCard } from "@/components/tasks/TaskPrerequisitesCard";
 
 export default function TaskPage() {
   const params = useParams();
@@ -216,6 +217,13 @@ export default function TaskPage() {
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{task.brief}</ReactMarkdown>
               </div>
             </div>
+
+            {/* Prerequisites & Required Competencies */}
+            {task.prerequisites && task.prerequisites.length > 0 && (
+              <div className="pt-2">
+                <TaskPrerequisitesCard prerequisites={task.prerequisites} />
+              </div>
+            )}
 
             {/* Acceptance Criteria */}
             {task.acceptance_criteria && task.acceptance_criteria.length > 0 && (

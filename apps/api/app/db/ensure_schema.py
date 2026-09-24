@@ -73,4 +73,12 @@ def ensure_schema(conn: Connection) -> None:
         if "micro_task" not in step_cols:
             conn.execute(text("ALTER TABLE lesson_steps ADD COLUMN micro_task JSON"))
 
+        # Ensure learning_tasks columns
+        task_cols = {
+            row[1]
+            for row in conn.execute(text("PRAGMA table_info(learning_tasks)")).fetchall()
+        }
+        if "prerequisites" not in task_cols:
+            conn.execute(text("ALTER TABLE learning_tasks ADD COLUMN prerequisites JSON DEFAULT '[]'"))
+
 
