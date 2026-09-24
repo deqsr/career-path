@@ -542,6 +542,52 @@ lessons:
           print("Навички, що співпали:", matched)
           print("Навички, яких не вистачає:", missing)
 
+      - title: "Dictionary Comprehension — швидка генерація словників"
+        content: |
+          Подібно до генераторів списків, ви можете створювати словники в один рядок.
+          Синтаксис: `{key_expr: value_expr for item in collection if condition}`.
+          Це ідеально підходить для трансформації ключів, фільтрації даних, або швидкого перетворення двох списків у словник (через `zip`).
+          
+          > 💡 **Продакшн кейс:**
+          > Часто потрібно індексувати список об'єктів за їх ID (наприклад, для швидкого пошуку O(1)). Це легко робиться через Dictionary Comprehension.
+        code_example: |
+          users = [
+              {"id": 101, "name": "Anna", "active": True},
+              {"id": 102, "name": "Bob", "active": False},
+              {"id": 103, "name": "Charlie", "active": True}
+          ]
+
+          # Індексація списку: створюємо словник, де ключ — це ID
+          users_by_id = {u["id"]: u for u in users}
+          print("Користувач 102:", users_by_id[102]["name"])
+
+          # Фільтрація словника
+          active_only = {uid: u for uid, u in users_by_id.items() if u["active"]}
+          print("Активні ID:", list(active_only.keys()))
+
+      - title: "Модуль collections: defaultdict та Counter"
+        content: |
+          Стандартна бібліотека `collections` містить спеціалізовані словники, які значно спрощують код.
+          
+          - `defaultdict` автоматично створює значення за замовчуванням для неіснуючих ключів. Замість того, щоб щоразу писати `d.get(k, 0)` або `d.setdefault(k, [])`, ви просто працюєте з ключем.
+          - `Counter` — це готовий інструмент для підрахунку кількості елементів (частотний аналіз).
+        code_example: |
+          from collections import defaultdict, Counter
+
+          # Групування даних з defaultdict
+          logs = [("ERROR", "DB timeout"), ("INFO", "Login OK"), ("ERROR", "Disk full")]
+          grouped_logs = defaultdict(list)
+          
+          for level, msg in logs:
+              grouped_logs[level].append(msg)
+              
+          print("Усі помилки:", grouped_logs["ERROR"])
+
+          # Підрахунок з Counter
+          ip_addresses = ["192.168.1.1", "10.0.0.5", "192.168.1.1", "127.0.0.1", "10.0.0.5", "10.0.0.5"]
+          traffic_counter = Counter(ip_addresses)
+          print("Топ-2 IP адреси:", traffic_counter.most_common(2))
+
   - id: lesson-python-core-7
     title: "Функції та обробка помилок: створення надійного коду"
     outcome: "Навчитеся структурувати код у функції, типізувати аргументи, використовувати значення за замовчуванням та перехоплювати помилки за допомогою try/except."
@@ -604,6 +650,267 @@ lessons:
 
           print("Результат 1:", parse_port_number("5432"))
           print("Результат 2:", parse_port_number("invalid_port"))
+
+      - title: "Змінна кількість аргументів: *args та **kwargs"
+        content: |
+          Часто ви не знаєте заздалегідь, скільки аргументів буде передано у функцію. Для цього в Python існують оператори розпакування:
+          
+          - `*args` (arguments) збирає всі позиційні аргументи в кортеж (`tuple`).
+          - `**kwargs` (keyword arguments) збирає всі іменовані аргументи в словник (`dict`).
+          
+          > 💡 **Стандарт іменування:**
+          > Назви `args` та `kwargs` є загальноприйнятою конвенцією (від PEP 8). Ви могли б назвати їх `*a` та `**kw`, але так ніхто не робить у продакшні.
+        code_example: |
+          def build_user_profile(user_id: int, *roles, **extra_info):
+              profile = {
+                  "id": user_id,
+                  "roles": list(roles),
+                  "metadata": extra_info
+              }
+              return profile
+
+          # Передаємо 2 ролі та 2 додаткових параметри
+          user_data = build_user_profile(42, "admin", "editor", location="Kyiv", is_verified=True)
+          
+          print(f"Ролі: {user_data['roles']}")
+          print(f"Метадані: {user_data['metadata']}")
+
+      - title: "Типізація у функціях: модуль typing (Optional, Union, Callable)"
+        content: |
+          Python — мова з динамічною типізацією, але для великих проектів (і для сучасних фреймворків як FastAPI) типізація є обов'язковою. Це допомагає IDE підказувати методи та інструментам на зразок `mypy` знаходити баги.
+          
+          Модуль `typing` надає розширені типи:
+          - `Optional[T]` — означає, що значення може бути типу `T` або `None` (у Python 3.10+ пишеться як `T | None`).
+          - `Union[T1, T2]` — значення може бути одного з кількох типів (`T1 | T2`).
+          - `Callable` — вказує, що аргумент є функцією.
+        code_example: |
+          from typing import Optional, Union, Callable
+
+          def fetch_data(url: str, timeout: Union[int, float] = 5.0) -> Optional[dict]:
+              if not url:
+                  return None
+              return {"status": "ok", "latency": timeout}
+
+          def process_with_callback(data: list, on_success: Callable) -> None:
+              for item in data:
+                  on_success(item)
+
+          result = fetch_data("https://api.example.com", timeout=2.5)
+          print("Результат запиту:", result)
+
+  - id: lesson-python-core-8
+    title: "Декоратори та генератори"
+    outcome: "Навчитеся змінювати поведінку функцій на льоту за допомогою декораторів та працювати з великими обсягами даних через генератори."
+    sequence: 8
+    steps:
+      - title: "Функції вищого порядку та замикання (closures)"
+        content: |
+          У Python функції є об'єктами першого класу (First-Class Objects). Це означає, що функцію можна присвоїти змінній, передати як аргумент або повернути з іншої функції.
+          
+          Коли внутрішня функція запам'ятовує стан змінних із зовнішньої області видимості навіть після того, як зовнішня функція завершила роботу, це називається **замиканням (closure)**.
+        code_example: |
+          def multiplier_factory(factor: int):
+              def multiply(number: int) -> int:
+                  return number * factor
+              
+              return multiply
+
+          double = multiplier_factory(2)
+          triple = multiplier_factory(3)
+
+          print("2 * 5 =", double(5))
+          print("3 * 5 =", triple(5))
+
+      - title: "Декоратори (@): синтаксис та functools.wraps"
+        content: |
+          Декоратор — це функція, яка приймає іншу функцію, додає їй нову поведінку і повертає її. Це реалізація паттерну "Декоратор" у Python.
+          
+          Для зручності використовується синтаксис `@decorator_name`.
+          > ⚠️ **Важливо:**
+          > Декоратор підміняє оригінальну функцію своєю обгорткою. Щоб зберегти оригінальне ім'я та документацію (docstring) функції, завжди використовуйте `@wraps` з модуля `functools`.
+        code_example: |
+          import time
+          from functools import wraps
+
+          def timer_decorator(func):
+              @wraps(func)
+              def wrapper(*args, **kwargs):
+                  start_time = time.time()
+                  result = func(*args, **kwargs)
+                  end_time = time.time()
+                  print(f"⏱️ Функція {func.__name__} виконувалась {end_time - start_time:.4f} секунд")
+                  return result
+              return wrapper
+
+          @timer_decorator
+          def slow_computation():
+              time.sleep(0.5)
+              return "Готово!"
+
+          print(slow_computation())
+          print("Оригінальне ім'я:", slow_computation.__name__)
+
+      - title: "Генератори (yield) та ліниві обчислення"
+        content: |
+          Генератор — це особлива функція, яка не повертає всі дані одразу (через `return`), а "видає" їх по одному за допомогою ключового слова `yield`.
+          
+          Після виклику `yield` функція призупиняється (зберігаючи свій стан), а при наступному запиті продовжує роботу з того ж місця. Це називається **лінивими обчисленнями (lazy evaluation)** і критично важливо для економії оперативної пам'яті (RAM) при обробці великих файлів.
+        code_example: |
+          def fibonacci_generator(limit: int):
+              a, b = 0, 1
+              while a < limit:
+                  yield a
+                  a, b = b, a + b
+
+          fib_gen = fibonacci_generator(50)
+          
+          print(next(fib_gen))  # 0
+          print(next(fib_gen))  # 1
+          print(next(fib_gen))  # 1
+          
+          print("Решта чисел:")
+          for num in fib_gen:
+              print(num, end=" ")
+          print()
+
+      - title: "Генераторні вирази (Generator Expressions)"
+        content: |
+          Генераторні вирази дуже схожі на List Comprehension, але замість квадратних дужок `[]` використовуються круглі `()`.
+          
+          Різниця фундаментальна: List Comprehension створює список цілком у пам'яті, а генераторний вираз створює об'єкт-генератор, який обчислює елементи "на льоту".
+        code_example: |
+          import sys
+
+          list_comp = [x**2 for x in range(100000)]
+          gen_expr = (x**2 for x in range(100000))
+
+          print(f"Розмір списку: {sys.getsizeof(list_comp)} байт")
+          print(f"Розмір генератора: {sys.getsizeof(gen_expr)} байт")
+
+          print("Перший квадрат:", next(gen_expr))
+
+  - id: lesson-python-core-9
+    title: "Об'єктно-орієнтоване програмування (ООП)"
+    outcome: "Опануєте парадигму ООП у Python: класи, інкапсуляцію, спадкування, поліморфізм, магічні методи та датакласи."
+    sequence: 9
+    steps:
+      - title: "Класи, об'єкти, __init__ та self"
+        content: |
+          Клас — це шаблон (креслення) для створення об'єктів. Об'єкт — це конкретний екземпляр класу.
+          
+          - `__init__` — це магічний метод, який автоматично викликається при створенні об'єкта. Він діє як конструктор.
+          - `self` — це посилання на поточний екземпляр об'єкта. Через `self` ми отримуємо доступ до атрибутів та методів класу. На відміну від `this` в інших мовах, `self` у Python передається явно.
+        code_example: |
+          class User:
+              def __init__(self, username: str, email: str):
+                  self.username = username
+                  self.email = email
+                  self.is_active = True
+              
+              def get_profile(self) -> str:
+                  status = "Активний" if self.is_active else "Заблокований"
+                  return f"{self.username} ({self.email}) - {status}"
+
+          user1 = User("admin_olena", "olena@example.com")
+          user2 = User("guest_ivan", "ivan@example.com")
+          
+          print(user1.get_profile())
+
+      - title: "Інкапсуляція та @property"
+        content: |
+          У Python немає строгих модифікаторів доступу (public, private, protected). Натомість діє конвенція: атрибути, що починаються з одного підкреслення `_name`, вважаються захищеними, а з двома `__name` — приватними.
+          
+          Для безпечного доступу до внутрішніх даних та їх валідації використовуються геттери та сеттери за допомогою декораторів `@property` та `@name.setter`.
+        code_example: |
+          class BankAccount:
+              def __init__(self, owner: str, balance: float):
+                  self.owner = owner
+                  self._balance = balance  # Захищений атрибут
+                  
+              @property
+              def balance(self) -> float:
+                  return self._balance
+                  
+              @balance.setter
+              def balance(self, new_amount: float):
+                  if new_amount < 0:
+                      raise ValueError("Баланс не може бути від'ємним!")
+                  self._balance = new_amount
+
+          acc = BankAccount("Даниїл", 1000)
+          print(f"Баланс: {acc.balance}")
+          
+          acc.balance = 500
+          print(f"Новий баланс: {acc.balance}")
+
+      - title: "Спадкування, поліморфізм та super()"
+        content: |
+          Спадкування дозволяє створити новий клас на основі існуючого. Клас-нащадок отримує всі методи батьківського класу і може перевизначати їх (поліморфізм).
+          
+          Функція `super()` використовується для виклику методів батьківського класу (наприклад, батьківського `__init__`).
+        code_example: |
+          class Employee:
+              def __init__(self, name: str, salary: float):
+                  self.name = name
+                  self.salary = salary
+                  
+              def work(self) -> str:
+                  return f"{self.name} виконує звичайну роботу."
+
+          class Developer(Employee):
+              def __init__(self, name: str, salary: float, language: str):
+                  super().__init__(name, salary)
+                  self.language = language
+                  
+              def work(self) -> str:
+                  return f"{self.name} пише код на {self.language}."
+
+          emp = Employee("Іван", 1500)
+          dev = Developer("Олена", 3500, "Python")
+          
+          print(emp.work())
+          print(dev.work())
+
+      - title: "Dataclasses (Датакласи)"
+        content: |
+          У бекенді часто потрібно створювати класи виключно для зберігання даних (наприклад, відповідь з БД). Писати для кожного `__init__`, `__repr__` та `__eq__` — це багато шаблонного коду.
+          
+          Декоратор `@dataclass` (з модуля `dataclasses`) автоматично генерує всі ці методи на основі анотацій типів!
+        code_example: |
+          from dataclasses import dataclass
+
+          @dataclass
+          class ProductResponse:
+              id: int
+              title: str
+              price: float
+              in_stock: bool = True
+
+          p1 = ProductResponse(id=42, title="Механічна клавіатура", price=3200.0)
+          p2 = ProductResponse(id=42, title="Механічна клавіатура", price=3200.0)
+
+          print(p1)
+          print(f"p1 == p2: {p1 == p2}")
+
+      - title: "Абстрактні класи (abc.ABC)"
+        content: |
+          Абстрактний клас — це клас, який не можна інстанціювати. Він слугує інтерфейсом, змушуючи класи-нащадки обов'язково реалізувати певні абстрактні методи.
+          
+          У Python це робиться через модуль `abc` та декоратор `@abstractmethod`.
+        code_example: |
+          from abc import ABC, abstractmethod
+
+          class NotificationSender(ABC):
+              @abstractmethod
+              def send(self, message: str) -> None:
+                  pass
+
+          class EmailSender(NotificationSender):
+              def send(self, message: str) -> None:
+                  print(f"📧 Відправка Email: {message}")
+                  
+          email_svc = EmailSender()
+          email_svc.send("Ваше замовлення прийнято!")
 
 tasks:
   - id: py-task-calculator
@@ -853,6 +1160,162 @@ tasks:
       - "Відсоток помилок: (errors / total) * 100."
 
 
+  - id: task-python-core-12
+    title: "Декоратор для логування часу виконання"
+    brief: "Напишіть декоратор @execution_time, який заміряє час виконання функції та виводить його в консоль. Використовуйте functools.wraps."
+    task_kind: "code"
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Декоратор приймає функцію і повертає обгортку, що заміряє час."
+      - "Має зберігатися ім'я функції через @wraps(func)."
+      - "Функція-обгортка повертає оригінальний результат роботи функції."
+    starter_code: |
+      import time
+      from functools import wraps
+
+      def execution_time(func):
+          # Ваш код тут
+          pass
+          
+      @execution_time
+      def compute_squares(n: int) -> list:
+          return [i * i for i in range(n)]
+    hints:
+      - "Запам'ятайте час до виклику func: start = time.time()."
+      - "Збережіть результат виклику func(*args, **kwargs) у змінну."
+      - "Виведіть різницю end - start та поверніть результат."
+
+  - id: task-python-core-13
+    title: "Генератор для читання логів"
+    brief: "Створіть генератор yield_log_lines, який отримує на вхід список рядків і 'видає' (yield) тільки ті рядки, що містять слово ERROR."
+    task_kind: "code"
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Функція має бути генератором (використовувати yield)."
+      - "Має фільтрувати рядки за наявністю підрядка 'ERROR'."
+    starter_code: |
+      def yield_log_lines(lines: list[str]):
+          # Ваш код тут
+          pass
+          
+      # logs = ["INFO: start", "ERROR: timeout", "INFO: stop"]
+      # list(yield_log_lines(logs)) -> ["ERROR: timeout"]
+    hints:
+      - "Використовуйте цикл for line in lines."
+      - "Якщо 'ERROR' in line, тоді yield line."
+
+  - id: task-python-core-14
+    title: "Ієрархія класів для геометричних фігур"
+    brief: "Створіть абстрактний батьківський клас Shape з абстрактним методом area(). Реалізуйте від нього нащадків Rectangle та Circle з їхніми розрахунками площі."
+    task_kind: "code"
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Shape наслідується від ABC і має @abstractmethod area()."
+      - "Rectangle у __init__ приймає width та height, Circle — radius."
+      - "Площа прямокутника — width * height, кола — 3.14 * radius**2."
+    starter_code: |
+      from abc import ABC, abstractmethod
+
+      class Shape(ABC):
+          # Додайте абстрактний метод area(self)
+          pass
+          
+      class Rectangle(Shape):
+          # Реалізуйте __init__ та area
+          pass
+          
+      class Circle(Shape):
+          # Реалізуйте __init__ та area
+          pass
+    hints:
+      - "Не забудьте імпортувати ABC та abstractmethod."
+      - "Rectangle(w, h).area() має повертати w * h."
+
+  - id: task-python-core-15
+    title: "Датаклас для API відповіді"
+    brief: "Створіть датаклас UserResponse, який міститиме id(int), username(str), email(str) та is_admin(bool) з дефолтним значенням False."
+    task_kind: "code"
+    estimated_minutes: 15
+    acceptance_criteria:
+      - "Клас UserResponse має бути задекорований @dataclass."
+      - "Поле is_admin повинно мати значення за замовчуванням False."
+    starter_code: |
+      from dataclasses import dataclass
+
+      # Додайте декоратор і поля
+      class UserResponse:
+          pass
+    hints:
+      - "Анотації типів обов'язкові для полів датакласу."
+      - "Дефолтне значення вказується як is_admin: bool = False."
+
+  - id: task-python-core-16
+    title: "Власний ітератор для пагінації"
+    brief: "Напишіть клас PaginationIterator, який отримує список елементів та розмір сторінки (page_size). Він повинен повертати наступну сторінку при кожному виклику get_next_page()."
+    task_kind: "code"
+    estimated_minutes: 25
+    acceptance_criteria:
+      - "Клас зберігає стан (поточний індекс)."
+      - "Метод get_next_page() повертає зріз списку (slice) розміром page_size."
+      - "Якщо елементів більше немає, повертає порожній список."
+    starter_code: |
+      class PaginationIterator:
+          def __init__(self, items: list, page_size: int):
+              self.items = items
+              self.page_size = page_size
+              self.current_idx = 0
+              
+          def get_next_page(self) -> list:
+              # Ваш код тут
+              pass
+    hints:
+      - "Збережіть зріз start_idx = self.current_idx."
+      - "end_idx = start_idx + self.page_size."
+      - "Оновіть self.current_idx і поверніть self.items[start_idx:end_idx]."
+
+  - id: task-python-core-17
+    title: "Інкапсуляція в класі Wallet"
+    brief: "Створіть клас Wallet із приватним атрибутом __balance. Додайте метод deposit(amount) та property balance. Якщо deposit < 0, кидайте ValueError."
+    task_kind: "code"
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Приватний атрибут __balance не доступний напряму."
+      - "Властивість @property balance повертає баланс."
+      - "Метод deposit(amount) збільшує баланс або кидає ValueError, якщо сума < 0."
+    starter_code: |
+      class Wallet:
+          def __init__(self):
+              self.__balance = 0.0
+              
+          # Реалізуйте property та метод deposit
+          pass
+    hints:
+      - "@property def balance(self): return self.__balance."
+      - "def deposit(self, amount): if amount < 0: raise ValueError(...)."
+
+  - id: task-python-core-18
+    title: "Декоратор з аргументами (Retry)"
+    brief: "Напишіть декоратор @retry(retries=3), який буде намагатися викликати функцію вказану кількість разів у разі Exception."
+    task_kind: "code"
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Декоратор приймає аргумент retries."
+      - "Ловить Exception і повторює виклик, якщо спроби не вичерпано."
+      - "Якщо всі спроби провалені, прокидає помилку далі (raise)."
+    starter_code: |
+      from functools import wraps
+
+      def retry(retries: int = 3):
+          def decorator(func):
+              @wraps(func)
+              def wrapper(*args, **kwargs):
+                  # Реалізуйте цикл while або for
+                  pass
+              return wrapper
+          return decorator
+    hints:
+      - "Використовуйте for attempt in range(retries): try: ... except Exception as e: if attempt == retries - 1: raise e."
+
 quizzes:
   - id: q-py-types-division
     prompt: "Який тип даних та значення поверне операція 10 / 2 у Python 3.14?"
@@ -944,6 +1407,66 @@ quizzes:
     correct_index: 1
     explanation: "Множини використовують хешування для миттєвого знаходження комірки пам'яті (в середньому O(1)), тоді як список перевіряє кожен елемент послідовно від початку до кінця (O(n))."
 
+  - id: q-py-decorator-syntax
+    prompt: "Що фактично робить запис @my_decorator перед визначенням функції my_func?"
+    options:
+      - "Перетворює my_func на метод класу"
+      - "Імпортує my_decorator з іншого модуля"
+      - "Еквівалентно виклику my_func = my_decorator(my_func)"
+      - "Реєструє my_func як глобальну змінну"
+    correct_index: 2
+    explanation: "Синтаксис @decorator — це синтаксичний цукор. Він передає функцію в декоратор як аргумент і перезаписує ім'я функції тим, що повернув декоратор."
+
+  - id: q-py-generator-yield
+    prompt: "Яке ключове слово перетворює звичайну функцію Python на генератор?"
+    options:
+      - "generate"
+      - "yield"
+      - "return"
+      - "async"
+    correct_index: 1
+    explanation: "Ключове слово yield призупиняє виконання функції та повертає значення. При наступному запиті (next()) виконання продовжується з того ж місця."
+
+  - id: q-py-init-method
+    prompt: "Яка основна роль магічного методу __init__ у класах Python?"
+    options:
+      - "Він створює новий об'єкт у пам'яті (аллокація)"
+      - "Він видаляє об'єкт з пам'яті (деструктор)"
+      - "Він ініціалізує атрибути вже створеного екземпляра класу"
+      - "Він викликається щоразу при виклику будь-якого методу класу"
+    correct_index: 2
+    explanation: "__init__ не створює об'єкт (це робить __new__), а лише приймає вже створений порожній об'єкт (через self) та встановлює його початковий стан."
+
+  - id: q-py-oop-inheritance
+    prompt: "Яка функція використовується у класі-нащадку для виклику методу з батьківського класу?"
+    options:
+      - "parent()"
+      - "base()"
+      - "super()"
+      - "this()"
+    correct_index: 2
+    explanation: "Функція super() повертає тимчасовий об'єкт суперкласу, що дозволяє викликати його методи (наприклад, super().__init__())."
+
+  - id: q-py-dataclass-advantage
+    prompt: "У чому головна перевага використання @dataclass?"
+    options:
+      - "Він робить клас у 10 разів швидшим"
+      - "Він автоматично генерує методи __init__, __repr__ та __eq__"
+      - "Він автоматично зберігає дані в базу даних"
+      - "Він захищає атрибути від зміни (робить їх константами)"
+    correct_index: 1
+    explanation: "@dataclass усуває необхідність писати шаблонний код (boilerplate) для класів, що призначені для зберігання даних."
+
+  - id: q-py-abc-module
+    prompt: "Що станеться, якщо спробувати створити екземпляр класу (інстанціювати), який успадковує ABC і має нереалізовані @abstractmethod?"
+    options:
+      - "Створиться об'єкт з порожніми методами"
+      - "Буде кинуто виняток TypeError під час створення об'єкта"
+      - "Буде кинуто AttributeError під час виклику методу"
+      - "Код не скомпілюється"
+    correct_index: 1
+    explanation: "Python (через модуль abc) не дозволяє створювати об'єкти абстрактних класів. Якщо нащадок не реалізував усі абстрактні методи, при спробі ініціалізації виникне TypeError."
+
 interview_questions:
   - id: iq-python-mutable-vs-immutable
     category: "python"
@@ -1010,6 +1533,68 @@ interview_questions:
     red_flags:
       - "Не знає, що локальні змінні функції не видно ззовні"
       - "Плутає Built-in функції зі стандартними бібліотеками"
+
+  - id: iq-python-decorators-vs-hof
+    category: "python"
+    question: "Що таке декоратори у Python і як вони пов'язані з функціями вищого порядку та замиканнями?"
+    grade: "Junior"
+    company_type: "Fintech / SaaS"
+    difficulty: 2
+    model_answer: "Декоратор у Python — це функція вищого порядку (Higher-Order Function), яка приймає іншу функцію як аргумент, розширює або модифікує її поведінку без зміни її вихідного коду, і повертає нову функцію (обгортку wrapper). Декоратори базуються на замиканнях (closures), зберігаючи доступ до оригінальної функції. Для збереження метаданих декорованої функції (__name__, __doc__) обов'язково використовується @functools.wraps."
+    key_points:
+      - "Функції як first-class objects (можна передавати як аргументи)"
+      - "Замикання (closure) як механізм утримання посилання на оригінальну функцію"
+      - "Роль @functools.wraps для збереження метаданих"
+      - "Приклади з бекенду: логування часу виконання, валідація прав, retry-механізми"
+    red_flags:
+      - "Не знає, що декоратор насправді повертає нову функцію"
+      - "Забуває про functools.wraps, через що губляться __name__ і документація"
+    star_example:
+      situation: "В API часто виникали тимчасові таймаути при зверненні до зовнішнього платіжного шлюзу."
+      task: "Реалізувати автоматичні повторні спроби (retries) з експоненційною затримкою без дублювання коду в кожному роуті."
+      action: "Створив параметризований декоратор @retry(max_retries=3, backoff_factor=1.5), який перехоплював мережеві винятки, логував кожну невдалу спробу та робив повторний запит."
+      result: "Кількість помилок 502/504 на стороні клієнтів впала на 92%, а бізнес-код залишився чистим."
+
+  - id: iq-python-generators-memory
+    category: "python"
+    question: "Чим генератор (yield) відрізняється від звичайного повернення списку (return list), і коли в бекенді критично обирати саме генератор?"
+    grade: "Junior"
+    company_type: "Product"
+    difficulty: 2
+    model_answer: "Звичайна функція з return [list] створює весь набір даних в оперативній пам'яті (RAM) одночасно, що при мільйонах записів спричиняє Out-Of-Memory (OOM). Генератор (yield) повертає лінивий ітератор, який генерує елементи по одному за вимогою (on-demand), зберігаючи стан виконання між викликами next(). Складність за пам'яттю для генератора становить O(1) замість O(n)."
+    key_points:
+      - "Ліниве обчислення (lazy evaluation) vs жадібне (eager)"
+      - "O(1) пам'яті для генератора проти O(n) для списку"
+      - "Використання в бекенді: читання гігабайтних CSV/JSON логів, потокова вибірка з БД (курсори)"
+    red_flags:
+      - "Намагається звернутися до елемента генератора за індексом (gen[0])"
+      - "Не знає про ключове слово yield"
+    star_example:
+      situation: "Експорт звіту на 500,000 транзакцій спричиняв збій сервера бекенду через споживання понад 2 ГБ оперативної пам'яті."
+      task: "Переробити вивантаження даних так, щоб споживання пам'яті залишалося стабільним незалежно від обсягу."
+      action: "Замінив зчитування всіх рядків через .all() на серверний курсор з генератором (yield), який стрімив рядки у StreamingResponse безпосередньо клієнту."
+      result: "Споживання RAM знизилося з 2 ГБ до 35 МБ, а час до першого відправленого байта (TTFB) зменшився в 8 разів."
+
+  - id: iq-python-oop-mro
+    category: "python"
+    question: "Як у Python працює множинне успадкування та що таке MRO (Method Resolution Order)?"
+    grade: "Strong Junior"
+    company_type: "Fintech / Product"
+    difficulty: 2
+    model_answer: "Python підтримує множинне успадкування (multiple inheritance), де клас може мати кілька батьків. Щоб вирішити, метод якого батька викликати першим у разі однакових назв (проблема 'діаманта' / diamond problem), Python використовує алгоритм лінеаризації C3 для побудови порядку вирішення методів — MRO. Переглянути порядок можна через Class.__mro__ або Class.mro(). Функція super() слідує саме за цим ланцюжком MRO."
+    key_points:
+      - "Алгоритм C3 лінеаризації"
+      - "Як переглянути MRO (.__mro__)"
+      - "Як super() шукає наступний метод у ланцюжку MRO"
+      - "Mixins (домішки) як правильний патерн множинного успадкування в Python"
+    red_flags:
+      - "Думає, що порядок успадкування не має значення"
+      - "Не знає про існування MRO і як super() працює з ним"
+    star_example:
+      situation: "У складній системі прав користувачів кілька базових класів перекривали один одного, викликаючи непередбачувану поведінку під час автентифікації."
+      task: "Розібратися в конфлікті методів та зробити поведінку передбачуваною."
+      action: "Проаналізував MRO за допомогою Class.mro(), виявив цикл у порядку пошуку, реорганізував класи в легкі Mixin-класи без конфліктуючих конструкторів та використав super().__init__()."
+      result: "Ієрархія класів стала прозорою, баг з доступом було виправлено, тестове покриття модулів прав зросло до 95%."
 
 reinforcement_tasks:
   - id: rf-py-bill-splitter
@@ -1082,5 +1667,50 @@ reinforcement_tasks:
       - "Переводить у нижній регістр"
       - "Порівнює рядок з його реверсом [::-1]"
     bonus_xp: 30
+    cooldown_days: 7
+
+
+  - id: rf-py-retry-decorator
+    title: "Декоратор @retry для HTTP-запитів"
+    prompt: "Напишіть декоратор @retry(max_retries: int), який перехоплює ConnectionError (для симуляції достатньо Exception) і повторює виклик функції. Між спробами робіть print('Retrying...'). Після вичерпання спроб помилка прокидається."
+    task_kind: "code"
+    starter_code: |
+      from functools import wraps
+      
+      def retry(max_retries: int = 3):
+          pass
+    solution_criteria:
+      - "Приймає max_retries і повертає decorator(func)"
+      - "Використовує цикл for і перехоплює виняток"
+      - "При останній невдачі використовує raise"
+    bonus_xp: 35
+    cooldown_days: 7
+
+  - id: rf-py-fibonacci-generator
+    title: "Нескінченний генератор парних чисел Фібоначчі"
+    prompt: "Створіть генератор even_fibonacci(), який видає (yield) тільки ПАРНІ числа з послідовності Фібоначчі. Генератор має працювати нескінченно (через while True)."
+    task_kind: "code"
+    starter_code: |
+      def even_fibonacci():
+          pass
+    solution_criteria:
+      - "Використовує while True для генерації"
+      - "Обчислює числа Фібоначчі (a, b = b, a + b)"
+      - "Перевіряє, якщо a % 2 == 0, тоді yield a"
+    bonus_xp: 35
+    cooldown_days: 7
+
+  - id: rf-py-bank-account-class
+    title: "Просунутий клас BankAccount"
+    prompt: "Створіть клас BankAccount. Він повинен мати приватний баланс (__balance), властивість (property) balance (read-only) та методи deposit() і withdraw(). Реалізуйте __str__ для зручного виведення ('Рахунок: <баланс> UAH')."
+    task_kind: "code"
+    starter_code: |
+      class BankAccount:
+          pass
+    solution_criteria:
+      - "Інкапсулює баланс в __balance"
+      - "Реалізовано методи deposit та withdraw з перевірками"
+      - "Реалізовано магічний метод __str__"
+    bonus_xp: 40
     cooldown_days: 7
 

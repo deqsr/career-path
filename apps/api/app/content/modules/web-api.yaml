@@ -87,6 +87,24 @@ lessons:
               params=params
           )
           print(response.json()["args"]) # {'limit': '10', 'offset': '20'}
+      - title: "Версії HTTP: від 1.0 до HTTP/3"
+        content: |
+          Еволюція протоколу HTTP значно вплинула на продуктивність сучасних веб-застосунків.
+          - **HTTP/1.0** встановлював нове з'єднання для кожного запиту, що було дуже повільно.
+          - **HTTP/1.1** додав `Keep-Alive`, дозволяючи перевикористовувати одне з'єднання для кількох запитів.
+          - **HTTP/2** представив мультиплексування: кілька запитів можуть відправлятись одночасно через одне TCP з'єднання без блокування (Head-of-line blocking). Дані передаються в бінарному вигляді.
+          - **HTTP/3 (QUIC)** використовує протокол UDP замість TCP, що робить з'єднання ще швидшим та стійкішим до втрати пакетів, особливо на мобільних пристроях.
+          
+          > 💡 **Tip:** FastAPI через сервер Uvicorn може підтримувати HTTP/2 (при використанні httptools) або працювати за зворотним проксі, таким як Nginx, який обробляє HTTP/2/3 з'єднання і передає їх як HTTP/1.1 на Uvicorn.
+        code_example: |
+          # Для клієнтських запитів по HTTP/2 в Python використовується httpx замість requests
+          # pip install httpx[http2]
+          import httpx
+          
+          async def fetch_http2():
+              async with httpx.AsyncClient(http2=True) as client:
+                  response = await client.get("https://nghttp2.org/httpbin/get")
+                  print(f"HTTP Version used: {response.http_version}")
 
   - id: lesson-webapi-2
     title: "Перший FastAPI застосунок"
@@ -162,6 +180,28 @@ lessons:
           @app.get("/search")
           def search(query: str):
               return {"search_results_for": query}
+      - title: "Порядок визначення роутів (особливості FastAPI)"
+        content: |
+          Порядок визначення роутів у FastAPI (і загалом у багатьох фреймворках) має значення. FastAPI перевіряє роути зверху вниз.
+          
+          Якщо у вас є статичний роут `/users/me` і динамічний `/users/{user_id}`, статичний **повинен бути визначений першим**.
+          Інакше, коли ви перейдете на `/users/me`, FastAPI сприйме "me" як `user_id` і передасть його в динамічний роут.
+          
+          > ⚠️ **Увага:** Завжди розміщуйте більш конкретні (статичні) шляхи перед загальними (динамічними).
+        code_example: |
+          from fastapi import FastAPI
+          
+          app = FastAPI()
+          
+          # Правильний порядок: спочатку статичний
+          @app.get("/users/me")
+          def read_user_me():
+              return {"user_id": "the current user"}
+          
+          # Потім динамічний
+          @app.get("/users/{user_id}")
+          def read_user(user_id: str):
+              return {"user_id": user_id}
       - title: "Автоматична Swagger документація"
         content: |
           Одна з найбільших переваг FastAPI — це **автоматична генерація інтерактивної документації** за стандартом OpenAPI.
@@ -272,6 +312,38 @@ lessons:
           #   "email": "test@test.com",
           #   "address": {"city": "Kyiv", "street": "Khreshchatyk", "zip_code": "01001"}
           # }
+      - title: "Моделі для відповіді (response_model)"
+        content: |
+          Часто нам потрібно відфільтрувати дані перед тим, як відправити їх клієнту. Наприклад, ми не хочемо повертати `password` або внутрішні ідентифікатори.
+          
+          FastAPI пропонує параметр `response_model` в декораторах роутів. Він автоматично конвертує та фільтрує об'єкт, який повертає функція, відповідно до схеми.
+          
+          > ⚡ **Важливо:** Це забезпечує безпеку даних: клієнт побачить тільки ті поля, що описані в `response_model`, навіть якщо ви випадково повернете об'єкт бази даних з паролями.
+        code_example: |
+          from fastapi import FastAPI
+          from pydantic import BaseModel
+          
+          app = FastAPI()
+          
+          class UserOut(BaseModel):
+              id: int
+              username: str
+              email: str
+              
+          class UserInDB(UserOut):
+              hashed_password: str
+              
+          @app.get("/users/me", response_model=UserOut)
+          def get_current_user():
+              # Симулюємо об'єкт з бази, що містить пароль
+              user = UserInDB(
+                  id=1, 
+                  username="admin", 
+                  email="admin@test.com", 
+                  hashed_password="secret_hash"
+              )
+              # FastAPI автоматично відкине hashed_password у відповіді!
+              return user
 
   - id: lesson-webapi-4
     title: "CRUD операції та структура проєкту"
@@ -377,6 +449,37 @@ lessons:
           # Та саму залежність можна перевикористати!
           def get_posts(params: dict = Depends(pagination_params)):
               return {"posts": [], "params_used": params}
+      - title: "Патерн Repository (Репозиторій)"
+        content: |
+          Щоб не змішувати логіку маршрутизації (HTTP) з логікою роботи з даними (fake_db/SQLAlchemy), використовують патерн **Repository**. 
+          Це клас, який інкапсулює всі операції CRUD для конкретної сутності. 
+          
+          Такий підхід значно спрощує тестування і дозволяє змінити джерело даних (наприклад, з in-memory на PostgreSQL), не змінюючи код роутів.
+        code_example: |
+          from fastapi import APIRouter, Depends
+          
+          # Наш репозиторій інкапсулює логіку бази даних
+          class UserRepository:
+              def __init__(self):
+                  self.db = {}
+                  
+              def get(self, user_id: int):
+                  return self.db.get(user_id)
+                  
+              def create(self, user_id: int, name: str):
+                  self.db[user_id] = name
+                  return name
+          
+          # Залежність для отримання репозиторію
+          def get_user_repo():
+              return UserRepository()
+              
+          router = APIRouter()
+          
+          @router.get("/users/{user_id}")
+          def read_user(user_id: int, repo: UserRepository = Depends(get_user_repo)):
+              # Роут нічого не знає про те, як працює база
+              return repo.get(user_id)
 
   - id: lesson-webapi-5
     title: "Обробка помилок та мідлвари"
@@ -387,7 +490,7 @@ lessons:
         content: |
           У FastAPI ви не повинні повертати словник з повідомленням про помилку. Замість цього ви *викидаєте* (raise) `HTTPException`. FastAPI автоматично перехопить цей виняток і сформує правильну HTTP-відповідь із вказаним статус-кодом.
           
-          Це робить код чистішим: якщо виникла помилка, ви просто викидаєте Exception і виконання функції припиняється.
+          Це робить код чистішим: якщо виникла помилка, виंपूर्сто викидаєте Exception і виконання функції припиняється.
         code_example: |
           from fastapi import FastAPI, HTTPException
           
@@ -432,6 +535,30 @@ lessons:
               if name == "error":
                   raise MyCustomError(name=name)
               return {"status": "ok"}
+      - title: "Обробка помилок валідації (RequestValidationError)"
+        content: |
+          Коли Pydantic не може звалідувати вхідні дані, FastAPI автоматично генерує `RequestValidationError` і повертає 422 код статусу.
+          
+          Проте іноді вам потрібно кастомізувати цей формат: наприклад, змінити структуру відповіді або залогувати вміст тіла запиту, що спричинив помилку.
+          Для цього ми можемо перевизначити вбудований exception handler.
+        code_example: |
+          from fastapi import FastAPI, Request, status
+          from fastapi.exceptions import RequestValidationError
+          from fastapi.responses import JSONResponse
+          
+          app = FastAPI()
+          
+          @app.exception_handler(RequestValidationError)
+          async def validation_exception_handler(request: Request, exc: RequestValidationError):
+              print(f"Validation error: {exc.errors()}")
+              return JSONResponse(
+                  status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                  content={
+                      "error": "Unprocessable Entity",
+                      "details": exc.errors(),
+                      "body_passed": exc.body
+                  },
+              )
       - title: "Що таке Middlewares?"
         content: |
           Middleware (проміжне ПЗ) — це функція, яка спрацьовує на **кожен** запит до того, як він дійде до вашого роуту, і на **кожну** відповідь перед тим, як вона повернеться клієнту.
@@ -559,6 +686,35 @@ lessons:
           # Цей роут захищений. Без токена FastAPI поверне 401 помилку.
           def read_users_me(current_user: dict = Depends(get_current_user)):
               return {"user": current_user, "message": "Secret profile info!"}
+      - title: "Role-based Access Control (RBAC) - базова авторизація"
+        content: |
+          Автентифікація підтверджує *хто ви є*, тоді як авторизація перевіряє *що вам дозволено робити*.
+          
+          Використовуючи залежності, ми можемо створити `get_current_active_user`, що перевіряє статус акаунту, або `get_current_admin_user`, що перевіряє чи є у користувача права адміністратора.
+          
+          > 💡 **Tip:** Залежності можуть викликати інші залежності! Це ідеальний спосіб будувати ланцюги перевірок.
+        code_example: |
+          from fastapi import Depends, HTTPException
+          
+          # Симуляція користувача
+          class User:
+              username: str
+              role: str
+              
+          # Залежність 1: Отримати користувача
+          def get_current_user():
+              return User(username="admin_user", role="admin")
+              
+          # Залежність 2: Перевірити роль (викликає Залежність 1)
+          def get_admin_user(current_user: User = Depends(get_current_user)):
+              if current_user.role != "admin":
+                  raise HTTPException(status_code=403, detail="Not enough privileges")
+              return current_user
+              
+          # Використання
+          @app.delete("/users/{user_id}")
+          def delete_user(user_id: int, current_admin: User = Depends(get_admin_user)):
+              return {"msg": "User deleted"}
 
   - id: lesson-webapi-7
     title: "Фонові задачі та деплой"
@@ -628,6 +784,230 @@ lessons:
           # Команда для продакшн-запуску:
           # Запускаємо 4 воркери Uvicorn під керуванням Gunicorn
           # gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000
+      - title: "Dependency Overrides для тестування"
+        content: |
+          Коли ви пишете тести, ви не хочете підключатися до реальної бази даних або відправляти справжні email.
+          
+          FastAPI дозволяє легко "підміняти" залежності (Dependencies) під час тестування за допомогою `app.dependency_overrides`.
+          Це дозволяє передати mock-об'єкт або тестову базу даних замість реальної.
+        code_example: |
+          from fastapi import FastAPI, Depends
+          from fastapi.testclient import TestClient
+          
+          app = FastAPI()
+          
+          def get_db():
+              return "Production DB Session"
+              
+          @app.get("/data")
+          def read_data(db: str = Depends(get_db)):
+              return {"db": db}
+              
+          # У файлі тестів:
+          def get_test_db():
+              return "Test DB Session"
+              
+          # Перевизначаємо залежність
+          app.dependency_overrides[get_db] = get_test_db
+          
+          client = TestClient(app)
+          response = client.get("/data")
+          print(response.json()) # {"db": "Test DB Session"}
+
+  - id: lesson-webapi-8
+    title: "Пагінація, фільтрація та сортування"
+    outcome: "Реалізація гнучких механізмів вибірки даних для великих списків."
+    sequence: 8
+    steps:
+      - title: "Offset-based Pagination"
+        content: |
+          Найпростіший спосіб пагінації (розбиття на сторінки) — використання `limit` та `offset`. 
+          - `limit`: максимальна кількість записів, які ми хочемо отримати.
+          - `offset`: скільки записів пропустити від початку.
+          
+          Цей підхід легко реалізувати в базах даних (наприклад, `LIMIT 10 OFFSET 20` в SQL), але він стає дуже повільним на великих зміщеннях, оскільки базі доводиться рахувати всі рядки до `offset`.
+        code_example: |
+          from fastapi import APIRouter, Depends
+          
+          router = APIRouter()
+          
+          def pagination_params(skip: int = 0, limit: int = 100):
+              return {"skip": skip, "limit": limit}
+              
+          @router.get("/items")
+          def get_items(commons: dict = Depends(pagination_params)):
+              # Симуляція запиту до БД з offset
+              # return db.query(Item).offset(commons["skip"]).limit(commons["limit"]).all()
+              return {"skip": commons["skip"], "limit": commons["limit"]}
+      - title: "Cursor-based Pagination"
+        content: |
+          Курсорна пагінація — набагато швидша альтернатива. Замість "пропусти 1000 записів", ми кажемо "дай мені 10 записів, ідентифікатор яких більше, ніж останній, який я бачив".
+          
+          Курсором зазвичай виступає унікальне поле (ID або час створення). Це забезпечує стабільну вибірку `O(1)` незалежно від сторінки, хоча і не дозволяє "стрибати" на конкретну сторінку, як 10-та чи 100-та.
+        code_example: |
+          from fastapi import APIRouter, Query
+          from typing import Optional
+          
+          router = APIRouter()
+          
+          @router.get("/tweets")
+          def get_tweets(limit: int = 10, cursor: Optional[int] = Query(None)):
+              # cursor - це ID останнього отриманого твіта
+              query = "SELECT * FROM tweets"
+              if cursor:
+                  query += f" WHERE id > {cursor}"
+              query += f" ORDER BY id ASC LIMIT {limit}"
+              
+              return {"query_executed": query, "next_cursor": "id_of_last_tweet_in_batch"}
+      - title: "Фільтрація за допомогою Query параметрів"
+        content: |
+          Фільтрація дозволяє клієнту знаходити специфічні дані. У FastAPI це легко робиться через Query параметри, які можна зробити опціональними.
+          
+          Використовуйте `Query` з `fastapi`, щоб додати валідацію та документацію (наприклад, дозволені значення чи мінімальну довжину).
+        code_example: |
+          from fastapi import APIRouter, Query
+          from typing import Optional
+          
+          router = APIRouter()
+          
+          @router.get("/products")
+          def search_products(
+              category: Optional[str] = None,
+              min_price: Optional[float] = Query(None, gt=0),
+              max_price: Optional[float] = Query(None, gt=0),
+              in_stock: bool = True
+          ):
+              filters = {"in_stock": in_stock}
+              if category:
+                  filters["category"] = category
+              if min_price:
+                  filters["min_price"] = min_price
+              
+              return {"active_filters": filters}
+      - title: "Динамічне сортування"
+        content: |
+          Сортування в API зазвичай керується параметрами `sort_by` та `sort_order` (або `asc`/`desc`).
+          
+          > ⚠️ **Важливо:** Завжди валідуйте поля, за якими клієнт хоче відсортувати дані. Не підставляйте параметри напряму в SQL, щоб уникнути SQL Injection. Використовуйте `Enum` для фіксації дозволених полів сортування.
+        code_example: |
+          from fastapi import APIRouter, Query
+          from enum import Enum
+          
+          router = APIRouter()
+          
+          class SortBy(str, Enum):
+              price = "price"
+              created_at = "created_at"
+              rating = "rating"
+              
+          @router.get("/catalog")
+          def get_catalog(
+              sort_by: SortBy = SortBy.created_at,
+              descending: bool = True
+          ):
+              direction = "DESC" if descending else "ASC"
+              return {"message": f"Sorting by {sort_by.value} in {direction} order"}
+
+  - id: lesson-webapi-9
+    title: "Файли, WebSocket та просунутий FastAPI"
+    outcome: "Робота з бінарними даними, стрімінг та підтримка двостороннього зв'язку через WebSocket."
+    sequence: 9
+    steps:
+      - title: "Завантаження файлів (UploadFile)"
+        content: |
+          FastAPI дозволяє легко приймати файли через `multipart/form-data`.
+          
+          Замість читання всього файлу в пам'ять, використовуйте `UploadFile`, який підтримує асинхронне читання та зберігає великі файли в тимчасову пам'ять на диску (spooled). Це рятує сервер від браку оперативної пам'яті (OOM).
+          
+          > 💡 **Tip:** Для цього необхідно встановити пакет `python-multipart` (`pip install python-multipart`).
+        code_example: |
+          from fastapi import FastAPI, File, UploadFile
+          import shutil
+          import os
+          
+          app = FastAPI()
+          
+          @app.post("/uploadfile/")
+          async def create_upload_file(file: UploadFile = File(...)):
+              # Зберігаємо файл на диск локально
+              file_location = f"files/{file.filename}"
+              os.makedirs("files", exist_ok=True)
+              
+              with open(file_location, "wb+") as file_object:
+                  shutil.copyfileobj(file.file, file_object)
+                  
+              return {"info": f"file '{file.filename}' saved at '{file_location}'"}
+      - title: "Віддача та стрімінг файлів (FileResponse, StreamingResponse)"
+        content: |
+          Для віддачі статичних файлів використовуйте `FileResponse`. Він автоматично визначає правильний `Content-Type` та підтримує Range-запити.
+          
+          Для стрімінгу даних, які генеруються "на льоту" (наприклад, експорт великих CSV з бази або відеострімінг), використовуйте `StreamingResponse` з генератором.
+        code_example: |
+          from fastapi import FastAPI
+          from fastapi.responses import FileResponse, StreamingResponse
+          import time
+          
+          app = FastAPI()
+          
+          @app.get("/download")
+          def download_file():
+              return FileResponse("path/to/large/file.zip", filename="archive.zip")
+              
+          # Генератор, який імітує довге формування даних
+          def fake_data_streamer():
+              for i in range(5):
+                  yield f"Дані рядок {i}\n".encode("utf-8")
+                  time.sleep(1)
+                  
+          @app.get("/stream")
+          def stream_data():
+              return StreamingResponse(fake_data_streamer(), media_type="text/csv")
+      - title: "Основи WebSocket у FastAPI"
+        content: |
+          HTTP — це протокол запит-відповідь. Сервер не може сам відправити дані клієнту, поки той не запитає.
+          
+          **WebSocket** встановлює постійне, двостороннє з'єднання. Клієнт і сервер можуть надсилати повідомлення один одному в будь-який момент (наприклад, для чатів або живих сповіщень). FastAPI має вбудовану підтримку через клас `WebSocket`.
+        code_example: |
+          from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+          
+          app = FastAPI()
+          
+          @app.websocket("/ws")
+          async def websocket_endpoint(websocket: WebSocket):
+              await websocket.accept()
+              try:
+                  while True:
+                      data = await websocket.receive_text()
+                      await websocket.send_text(f"Message text was: {data}")
+              except WebSocketDisconnect:
+                  print("Client disconnected")
+      - title: "Налаштування кастомної OpenAPI схеми"
+        content: |
+          Автоматичний Swagger - це круто, але іноді вам потрібно змінити глобальні налаштування OpenAPI (додати логотип компанії, кастомні схеми авторизації, або змінити інформацію про ліцензію).
+          
+          Ви можете змінити словник OpenAPI перед тим, як FastAPI його відрендерить.
+        code_example: |
+          from fastapi import FastAPI
+          from fastapi.openapi.utils import get_openapi
+          
+          app = FastAPI()
+          
+          def custom_openapi():
+              if app.openapi_schema:
+                  return app.openapi_schema
+              openapi_schema = get_openapi(
+                  title="My Custom API",
+                  version="2.5.0",
+                  description="Це дуже кастомний API з модифікованою схемою",
+                  routes=app.routes,
+              )
+              openapi_schema["info"]["x-logo"] = {
+                  "url": "https://fastapi.tiangolo.com/img/logo-margin/logo-teal.png"
+              }
+              app.openapi_schema = openapi_schema
+              return app.openapi_schema
+              
+          app.openapi = custom_openapi
 
 tasks:
   - id: task-webapi-1
@@ -864,6 +1244,122 @@ tasks:
       - level: 1
         content: "Не забудьте вказати status_code=201 в @app.post"
 
+  - id: task-webapi-11
+    title: "Курсорна пагінація"
+    brief: "Реалізуйте роут GET /messages, який використовує курсорну пагінацію для видачі повідомлень."
+    task_kind: "code"
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "В роуті є опціональний параметр cursor типу int"
+      - "Повертаються повідомлення, ID яких строго більше cursor (якщо він переданий)"
+      - "Повертається об'єкт з даними та next_cursor"
+    starter_code: |
+      from fastapi import FastAPI, Query
+      from typing import Optional
+
+      app = FastAPI()
+
+      # Симуляція БД
+      messages = [{"id": i, "text": f"Msg {i}"} for i in range(1, 101)]
+
+      @app.get("/messages")
+      def get_messages(limit: int = 10, cursor: Optional[int] = None):
+          # Ваш код тут
+          pass
+    hints:
+      - level: 1
+        content: "Відфільтруйте список messages через спискове включення (list comprehension) if msg['id'] > cursor"
+
+  - id: task-webapi-12
+    title: "Завантаження та валідація файлу"
+    brief: "Створіть POST роут /upload, що приймає UploadFile та перевіряє, щоб файл мав розширення .txt."
+    task_kind: "code"
+    estimated_minutes: 25
+    acceptance_criteria:
+      - "Використовується UploadFile"
+      - "Перевіряється file.filename.endswith('.txt')"
+      - "Якщо не txt, повертається HTTPException 400"
+    starter_code: |
+      from fastapi import FastAPI, File, UploadFile, HTTPException
+
+      app = FastAPI()
+
+      @app.post("/upload")
+      async def upload_file(file: UploadFile = File(...)):
+          # Ваш код тут
+          pass
+    hints:
+      - level: 1
+        content: "Викидайте HTTPException(status_code=400, detail='Only txt files allowed')"
+
+  - id: task-webapi-13
+    title: "Простий WebSocket Chat"
+    brief: "Реалізуйте WebSocket роут /ws, який приймає повідомлення від клієнта та відправляє їх назад з префіксом 'Echo:'."
+    task_kind: "code"
+    estimated_minutes: 25
+    acceptance_criteria:
+      - "Використовується декоратор @app.websocket"
+      - "Використовується await websocket.accept()"
+      - "Цикл while True обробляє receive_text і send_text"
+    starter_code: |
+      from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+
+      app = FastAPI()
+
+      @app.websocket("/ws")
+      async def websocket_endpoint(websocket: WebSocket):
+          # Ваш код тут
+          pass
+    hints:
+      - level: 1
+        content: "Не забудьте огорнути цикл в try...except WebSocketDisconnect"
+
+  - id: task-webapi-14
+    title: "Версіювання API з APIRouter"
+    brief: "Створіть два роутери: v1_router і v2_router з різними префіксами та підключіть їх у main app."
+    task_kind: "code"
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Створено APIRouter з prefix='/v1'"
+      - "Створено APIRouter з prefix='/v2'"
+      - "Обидва роутери включені через app.include_router"
+    starter_code: |
+      from fastapi import FastAPI, APIRouter
+
+      app = FastAPI()
+
+      # Створіть роутери та роути /info
+      v1_router = None
+      v2_router = None
+
+      # Підключіть роутери
+    hints:
+      - level: 1
+        content: "v1_router = APIRouter(prefix='/api/v1')"
+
+  - id: task-webapi-15
+    title: "Повноцінний REST: Products API"
+    brief: "Реалізуйте CRUD для продуктів (Product) з використанням in-memory словника. Додайте Pydantic моделі та пагінацію (skip/limit) для GET /products."
+    task_kind: "code"
+    estimated_minutes: 45
+    acceptance_criteria:
+      - "Є Pydantic моделі ProductIn та ProductOut"
+      - "Реалізовані GET, POST, PUT, DELETE"
+      - "GET /products підтримує пагінацію"
+      - "Коректна обробка 404 помилок"
+    starter_code: |
+      from fastapi import FastAPI, HTTPException
+      from pydantic import BaseModel
+
+      app = FastAPI()
+      products_db = {}
+      current_id = 1
+
+      # Напишіть ваш код тут
+    hints:
+      - level: 1
+        content: "Створіть роут POST /products, який генерує id та зберігає продукт у словник."
+
 quizzes:
   - id: quiz-webapi-1
     prompt: "Який HTTP метод використовується для часткового оновлення ресурсу?"
@@ -935,6 +1431,41 @@ quizzes:
     explanation: "BackgroundTasks дозволяють швидко відповісти клієнту, а важкі операції виконати у фоновому режимі."
     difficulty: 1
 
+  - id: quiz-webapi-11
+    prompt: "Який недолік використання offset/limit для пагінації у великих базах даних?"
+    options: ["Вона не підтримується у FastAPI", "Вона дуже повільна на великих значеннях offset, оскільки БД повинна перебрати всі пропущені рядки", "Вона працює тільки для NoSQL баз даних", "Потребує додаткових бібліотек"]
+    correct_index: 1
+    explanation: "При offset-based пагінації база зчитує всі рядки до потрібного offset і відкидає їх, що стає вкрай неефективним при мільйонах записів."
+    difficulty: 2
+
+  - id: quiz-webapi-12
+    prompt: "Для чого у FastAPI використовується UploadFile замість bytes?"
+    options: ["Для більшої швидкості мережі", "Для збереження пам'яті (запобігає Out Of Memory помилкам) шляхом запису великих файлів на диск", "Щоб автоматично архівувати файли", "UploadFile є застарілим"]
+    correct_index: 1
+    explanation: "UploadFile зберігає файл в SpooledTemporaryFile на диску, що запобігає використанню великого об'єму оперативної пам'яті."
+    difficulty: 2
+
+  - id: quiz-webapi-13
+    prompt: "Що таке WebSocket?"
+    options: ["Оновлена версія HTTP", "Бібліотека Python для парсингу сайтів", "Протокол для постійного двостороннього з'єднання між клієнтом і сервером", "Аналог бази даних"]
+    correct_index: 2
+    explanation: "WebSocket забезпечує постійний зв'язок без overhead від заголовків HTTP, дозволяючи серверу відправляти повідомлення в будь-який момент."
+    difficulty: 1
+
+  - id: quiz-webapi-14
+    prompt: "Яку функцію Pydantic варто використати, якщо ми хочемо відфільтрувати пароль з моделі перед тим, як повернути її клієнту?"
+    options: ["Використати response_model у декораторі роуту", "Видалити поле пароля вручну через del", "Зашифрувати пароль", "Повернути JSONResponse"]
+    correct_index: 0
+    explanation: "response_model дозволяє Pydantic та FastAPI автоматично відфільтрувати поля, які не входять у схему відповіді."
+    difficulty: 1
+
+  - id: quiz-webapi-15
+    prompt: "Навіщо потрібен патерн Repository?"
+    options: ["Щоб зменшити кількість файлів", "Щоб інкапсулювати логіку доступу до бази даних та відділити її від HTTP логіки", "Щоб пришвидшити обробку HTTP запитів", "Для валідації JSON"]
+    correct_index: 1
+    explanation: "Repository ізолює логіку роботи з даними. Завдяки цьому HTTP роут не знає, як дані зберігаються (в SQL, NoSQL чи in-memory), що полегшує тестування і підтримку."
+    difficulty: 2
+
 interview_questions:
   - id: iq-webapi-1
     category: "FastAPI/Architecture"
@@ -990,6 +1521,28 @@ interview_questions:
     key_points: ["Depends()", "Перевикористання коду", "Автоматичний виклик"]
     red_flags: ["Плутає з імпортами в Python"]
     star_example: "Я створив залежність get_current_user, яка перевіряла JWT токен. Потім просто додавав current_user: dict = Depends(get_current_user) в роути, які потребували авторизації."
+
+  - id: iq-webapi-6
+    category: "Architecture/Performance"
+    question: "Чим курсорна пагінація відрізняється від offset/limit, і коли її варто використовувати?"
+    model_answer: "Offset/limit працює добре на маленьких таблицях. На великих об'ємах даних offset стає повільним (O(N)), оскільки базі доводиться рахувати та пропускати всі попередні рядки. Курсорна пагінація використовує індекси (наприклад, id > cursor) і виконується за O(1), незалежно від сторінки. Вона ідеальна для 'нескінченних стрічок' (infinite scroll), як у соцмережах."
+    difficulty: 3
+    grade: "Middle"
+    company_type: "Product"
+    key_points: ["O(1) vs O(N)", "Використання індексів", "Infinite scroll"]
+    red_flags: ["Не розуміє проблеми продуктивності offset"]
+    star_example: "На попередньому проєкті у нас була стрічка коментарів, яка гальмувала при гортанні. Я замінив limit/offset на cursor-based пагінацію, і швидкість завантаження стала стабільною незалежно від глибини."
+
+  - id: iq-webapi-7
+    category: "Networking"
+    question: "В чому різниця між HTTP та WebSocket, і коли ви обрали б WebSocket?"
+    model_answer: "HTTP - протокол request-response (клієнт запитав, сервер відповів), з'єднання закривається. WebSocket - це постійне двостороннє TCP-з'єднання, де сервер може надсилати дані клієнту без запиту. WebSocket ідеальний для чатів, трейдинг-платформ, сповіщень в реальному часі."
+    difficulty: 2
+    grade: "Junior+"
+    company_type: "All"
+    key_points: ["Двосторонній зв'язок", "Постійне з'єднання", "Real-time"]
+    red_flags: ["Думає, що WebSocket це фреймворк", "Каже, що WebSocket замінює HTTP"]
+    star_example: "Коли потрібно було реалізувати 'живе' оновлення статусу замовлення в доставці, спочатку пробували long polling (постійні HTTP запити), але сервер не витримував навантаження. Перехід на WebSocket знизив навантаження в 10 разів."
 
 reinforcement_tasks:
   - id: rf-webapi-1
@@ -1051,4 +1604,34 @@ reinforcement_tasks:
       # Ваш код тут
     solution_criteria: ["Залежність викидає 403 при неправильному ключі", "Роут /secret-data використовує Depends(verify_key)"]
     bonus_xp: 40
+    cooldown_days: 7
+
+  - id: rf-webapi-5
+    title: "Кастомний роутер для аналітики"
+    prompt: "Створіть APIRouter з префіксом /analytics. Додайте туди роут GET /stats. Підключіть роутер до головного FastAPI застосунку."
+    task_kind: "code"
+    starter_code: |
+      from fastapi import FastAPI, APIRouter
+
+      app = FastAPI()
+
+      # Ваш код тут
+    solution_criteria: ["Створено APIRouter з prefix='/analytics'", "Роут /stats створено на роутері", "Використано app.include_router"]
+    bonus_xp: 25
+    cooldown_days: 3
+
+  - id: rf-webapi-6
+    title: "Обробка файлу CSV"
+    prompt: "Створіть POST роут /upload-csv, що приймає UploadFile. Прочитайте його вміст як байти, перетворіть в строку (utf-8) і поверніть довжину строки."
+    task_kind: "code"
+    starter_code: |
+      from fastapi import FastAPI, File, UploadFile
+
+      app = FastAPI()
+
+      @app.post("/upload-csv")
+      async def upload_csv(file: UploadFile = File(...)):
+          pass
+    solution_criteria: ["Використано await file.read()", "Текст декодовано через .decode('utf-8')", "Повертається довжина строки"]
+    bonus_xp: 35
     cooldown_days: 7
