@@ -66,12 +66,32 @@ export type QuizResult = {
   next_step: string;
 };
 
+export type StepMicroTaskHint = {
+  level: number;
+  type: "concept" | "code" | string;
+  title?: string;
+  content: string;
+};
+
+export type StepMicroTask = {
+  prompt: string;
+  starter_code?: string;
+  hints?: StepMicroTaskHint[];
+  solution_code?: string;
+  solution_explanation?: string;
+  test_code?: string;
+  acceptance_criteria?: string[];
+  skill_category?: string;
+  evaluation_mode?: "auto" | "ai_review";
+};
+
 export type LessonStep = {
   id: string;
   title: string;
   content_markdown: string;
   code_example: string | null;
   step_order: number;
+  micro_task?: StepMicroTask | null;
 };
 
 export type LessonDetail = {

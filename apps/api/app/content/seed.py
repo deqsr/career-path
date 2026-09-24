@@ -95,16 +95,28 @@ async def sync_curriculum(session: AsyncSession) -> None:
             all_lessons.append(lesson)
 
             # --- Lesson Steps ---
+            valid_step_ids = []
             for step_order, step_data in enumerate(steps, start=1):
+                step_id = f"{lesson_data['id']}-step-{step_order}"
+                valid_step_ids.append(step_id)
                 step = LessonStep(
-                    id=f"{lesson_data['id']}-step-{step_order}",
+                    id=step_id,
                     lesson_id=lesson_data["id"],
                     title=step_data["title"],
                     content_markdown=step_data.get("content", ""),
                     code_example=step_data.get("code_example"),
                     step_order=step_order,
+                    micro_task=step_data.get("micro_task"),
                 )
                 await session.merge(step)
+
+            if valid_step_ids:
+                from sqlalchemy import delete
+                await session.execute(
+                    delete(LessonStep)
+                    .where(LessonStep.lesson_id == lesson_data["id"])
+                    .where(LessonStep.id.not_in(valid_step_ids))
+                )
 
         # --- Tasks ---
         for task_data in module_data.get("tasks", []):

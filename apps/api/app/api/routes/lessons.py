@@ -36,6 +36,7 @@ async def get_lesson(
                 "content_markdown": s.content_markdown,
                 "code_example": s.code_example,
                 "step_order": s.step_order,
+                "micro_task": s.micro_task,
             }
             for s in steps
         ],
