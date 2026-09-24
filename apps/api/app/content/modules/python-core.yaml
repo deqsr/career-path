@@ -2950,6 +2950,15 @@ tasks:
   - 'Знайдіть суму зі знижкою: subtotal * (1 - discount_pct / 100).'
   - 'Накладіть податок: discounted_total * (1 + tax_rate) та округліть через round(...,
     2).'
+  prerequisites:
+  - topic: Змінні, типи даних та введення/виведення
+    lesson_id: lesson-python-core-1
+    lesson_title: 'Перші кроки: змінні, типи даних та введення/виведення'
+    required: true
+  - topic: Оголошення функцій та повернення результатів
+    lesson_id: lesson-python-core-7
+    lesson_title: 'Функції: параметри, повернення значень, області видимості та try/except'
+    required: true
 - id: py-task-username-validator
   title: Валідатор логіна та нормалізація email
   brief: Створіть функцію валідації користувацького логіна та нормалізації email-адреси
@@ -2971,6 +2980,15 @@ tasks:
   - Перевірте '@' in clean_mail.
   - Для перевірки допустимих символів логіна можна використати метод .replace('_',
     '').isalnum().
+  prerequisites:
+  - topic: Рядки, зрізи та методи валідації (strip, lower)
+    lesson_id: lesson-python-core-2
+    lesson_title: Рядки, форматування f-strings та текстові операції
+    required: true
+  - topic: Умовні конструкції if/elif/else
+    lesson_id: lesson-python-core-3
+    lesson_title: 'Керування потоком виконання: if/elif/else та логічні вирази'
+    required: true
 - id: py-task-fizzbuzz-filter
   title: 'Аналізатор чисел: Розширений FizzBuzz'
   brief: Реалізуйте функцію аналізу діапазону чисел, яка повертає список результатів
@@ -2987,6 +3005,15 @@ tasks:
   hints:
   - Почніть перевірку з умови ділення і на 3, і на 5 (тобто n % 15 == 0).
   - Використовуйте elif n % 3 == 0, потім elif n % 5 == 0, і нарешті else.
+  prerequisites:
+  - topic: Керування потоком виконання та умови
+    lesson_id: lesson-python-core-3
+    lesson_title: 'Керування потоком виконання: if/elif/else та логічні вирази'
+    required: true
+  - topic: Цикли for та генерація діапазонів range
+    lesson_id: lesson-python-core-4
+    lesson_title: 'Цикли: for, while, break, continue та range'
+    required: true
 - id: py-task-cart-summary
   title: Агрегатор кошика замовлень
   brief: 'Напишіть функцію, яка приймає список словників (товарів) і повертає зведену
@@ -3006,6 +3033,15 @@ tasks:
   - Для кожного товару вартість дорівнює item['price'] * item['qty'].
   - Знайдіть суму всіх вартостей через цикл або sum().
   - Найдорожчий товар можна знайти, порівнюючи item['price'].
+  prerequisites:
+  - topic: Списки (list) та методи додавання/видалення
+    lesson_id: lesson-python-core-5
+    lesson_title: 'Списки (list) та кортежі (tuple): маніпуляція даними'
+    required: true
+  - topic: 'Словники (dict): доступ до ключів та оновлення'
+    lesson_id: lesson-python-core-6
+    lesson_title: 'Словники (dict) та множини (set): структури ключ-значення'
+    required: true
 - id: py-task-catalog-filter
   title: Фільтрація каталогу через List Comprehension
   brief: Реалізуйте фільтрацію товарів за діапазоном цін та наявністю на складі за
@@ -3023,6 +3059,11 @@ tasks:
   hints:
   - 'Синтаксис: [p[''name''] for p in products if ...].'
   - 'Умова: min_price <= p[''price''] <= max_price and (not in_stock_only or p[''in_stock'']).'
+  prerequisites:
+  - topic: Списки та генератори списків (List Comprehensions)
+    lesson_id: lesson-python-core-5
+    lesson_title: 'Списки (list) та кортежі (tuple): маніпуляція даними'
+    required: true
 - id: py-task-unique-visitors
   title: Аналіз логів відвідувачів через set
   brief: 'Обробіть два списки IP-адрес за два дні: знайдіть кількість унікальних користувачів
@@ -3039,6 +3080,11 @@ tasks:
   hints:
   - 'Всі унікальні IP: s1 | s2, довжина len(s1 | s2).'
   - 'Ті, що були в обидва дні: sorted(list(s1 & s2)).'
+  prerequisites:
+  - topic: 'Множини (set): унікалізація та O(1) перевірка входження'
+    lesson_id: lesson-python-core-6
+    lesson_title: 'Словники (dict) та множини (set): структури ключ-значення'
+    required: true
 - id: py-task-safe-converter
   title: Безпечний парсер конфігурацій (try/except)
   brief: Створіть функцію, яка перетворює конфігураційний рядок 'KEY=VALUE' у валідний
@@ -3056,6 +3102,11 @@ tasks:
   hints:
   - Використовуйте clean.startswith('#') для перевірки коментарів.
   - Виклик line.split('=', 1) розділить рядок максимум на 2 частини.
+  prerequisites:
+  - topic: Обробка винятків try/except/else/finally
+    lesson_id: lesson-python-core-7
+    lesson_title: 'Функції: параметри, повернення значень, області видимості та try/except'
+    required: true
 - id: py-task-user-registry
   title: Реєстр користувачів за ID зі словниками
   brief: Створіть сервіс реєстрації та пошуку користувачів. Реалізуйте додавання користувача
@@ -3077,6 +3128,11 @@ tasks:
   hints:
   - Використовуйте 'in' для швидкої перевірки наявності ключа O(1).
   - Метод .get(user_id) поверне None, якщо користувача немає.
+  prerequisites:
+  - topic: Словники та Dict Comprehensions для швидкої індексації
+    lesson_id: lesson-python-core-6
+    lesson_title: 'Словники (dict) та множини (set): структури ключ-значення'
+    required: true
 - id: py-task-http-query-builder
   title: Генератор URL Query String з фільтрів
   brief: Напишіть функцію побудови рядка параметрів URL (?status=active&limit=10)
@@ -3096,6 +3152,11 @@ tasks:
   - Відсортуйте ключі через sorted(params.keys()).
   - Пропустіть ключі з val is None.
   - Зшийте список пар через '&'.join(pairs).
+  prerequisites:
+  - topic: Змінна кількість аргументів *args та **kwargs
+    lesson_id: lesson-python-core-7
+    lesson_title: 'Функції: параметри, повернення значень, області видимості та try/except'
+    required: true
 - id: py-task-retry-executor
   title: Механізм повторних спроб (Retry Loop)
   brief: Створіть функцію execute_with_retry, яка симулює виклик віддаленого сервісу
@@ -3113,6 +3174,15 @@ tasks:
   hints:
   - Слідкуйте за лічильником attempt та обмеженням max_attempts.
   - Повертайте attempt одразу при успішному результаті.
+  prerequisites:
+  - topic: Цикли while та повторення операцій
+    lesson_id: lesson-python-core-4
+    lesson_title: 'Цикли: for, while, break, continue та range'
+    required: true
+  - topic: Обробка винятків та перехоплення збоїв
+    lesson_id: lesson-python-core-7
+    lesson_title: 'Функції: параметри, повернення значень, області видимості та try/except'
+    required: true
 - id: py-task-log-analyzer
   title: Агрегатор статус-кодів HTTP логів
   brief: Напишіть функцію аналізу логів веб-сервера. Функція підраховує кількість
@@ -3135,6 +3205,15 @@ tasks:
   hints:
   - Використовуйте counts[status] = counts.get(status, 0) + 1 для підрахунку.
   - 'Відсоток помилок: (errors / total) * 100.'
+  prerequisites:
+  - topic: Розбиття рядків split та очищення strip
+    lesson_id: lesson-python-core-2
+    lesson_title: Рядки, форматування f-strings та текстові операції
+    required: true
+  - topic: Інженерний дебагінг та читання Traceback
+    lesson_id: lesson-python-core-10
+    lesson_title: Інженерний дебагінг та читання Traceback у продакшні
+    required: true
 - id: task-python-core-12
   title: Декоратор для логування часу виконання
   brief: Напишіть декоратор @execution_time, який заміряє час виконання функції та
@@ -3152,6 +3231,11 @@ tasks:
   - 'Запам''ятайте час до виклику func: start = time.time().'
   - Збережіть результат виклику func(*args, **kwargs) у змінну.
   - Виведіть різницю end - start та поверніть результат.
+  prerequisites:
+  - topic: Декоратори, синтаксис @ та збереження метаданих через functools.wraps
+    lesson_id: lesson-python-core-8
+    lesson_title: Декоратори, замикання (closures) та генератори
+    required: true
 - id: task-python-core-13
   title: Генератор для читання логів
   brief: Створіть генератор yield_log_lines, який отримує на вхід список рядків і
@@ -3167,6 +3251,11 @@ tasks:
   hints:
   - Використовуйте цикл for line in lines.
   - Якщо 'ERROR' in line, тоді yield line.
+  prerequisites:
+  - topic: Генератори, ключове слово yield та ліниві обчислення
+    lesson_id: lesson-python-core-8
+    lesson_title: Декоратори, замикання (closures) та генератори
+    required: true
 - id: task-python-core-14
   title: Ієрархія класів для геометричних фігур
   brief: Створіть абстрактний батьківський клас Shape з абстрактним методом area().
@@ -3184,6 +3273,12 @@ tasks:
   hints:
   - Не забудьте імпортувати ABC та abstractmethod.
   - Rectangle(w, h).area() має повертати w * h.
+  prerequisites:
+  - topic: 'ООП: класи, конструктор __init__ та спадкування'
+    lesson_id: lesson-python-core-9
+    lesson_title: 'Об''єктно-орієнтоване програмування (ООП): класи, спадкування та
+      інкапсуляція'
+    required: true
 - id: task-python-core-15
   title: Датаклас для API відповіді
   brief: Створіть датаклас UserResponse, який міститиме id(int), username(str), email(str)
@@ -3198,6 +3293,12 @@ tasks:
   hints:
   - Анотації типів обов'язкові для полів датакласу.
   - 'Дефолтне значення вказується як is_admin: bool = False.'
+  prerequisites:
+  - topic: Сучасні @dataclass та магічні методи
+    lesson_id: lesson-python-core-9
+    lesson_title: 'Об''єктно-орієнтоване програмування (ООП): класи, спадкування та
+      інкапсуляція'
+    required: true
 - id: task-python-core-16
   title: Власний ітератор для пагінації
   brief: Напишіть клас PaginationIterator, який отримує список елементів та розмір
@@ -3217,6 +3318,11 @@ tasks:
   - Збережіть зріз start_idx = self.current_idx.
   - end_idx = start_idx + self.page_size.
   - Оновіть self.current_idx і поверніть self.items[start_idx:end_idx].
+  prerequisites:
+  - topic: Генератори та модуль itertools
+    lesson_id: lesson-python-core-8
+    lesson_title: Декоратори, замикання (closures) та генератори
+    required: true
 - id: task-python-core-17
   title: Інкапсуляція в класі Wallet
   brief: Створіть клас Wallet із приватним атрибутом __balance. Додайте метод deposit(amount)
@@ -3232,6 +3338,12 @@ tasks:
   hints:
   - '@property def balance(self): return self.__balance.'
   - 'def deposit(self, amount): if amount < 0: raise ValueError(...).'
+  prerequisites:
+  - topic: 'Мислення інтерфейсами: абстрактні класи ABC та протоколи'
+    lesson_id: lesson-python-core-12
+    lesson_title: 'Абстрактне мислення інженера: декомпозиція, чисті пайплайни та
+      Pattern Matching'
+    required: true
 - id: task-python-core-18
   title: Декоратор з аргументами (Retry)
   brief: Напишіть декоратор @retry(retries=3), який буде намагатися викликати функцію
@@ -3249,6 +3361,15 @@ tasks:
   hints:
   - 'Використовуйте for attempt in range(retries): try: ... except Exception as e:
     if attempt == retries - 1: raise e.'
+  prerequisites:
+  - topic: Замикання та багаторівневі декоратори з аргументами
+    lesson_id: lesson-python-core-8
+    lesson_title: Декоратори, замикання (closures) та генератори
+    required: true
+  - topic: Обробка винятків try/except
+    lesson_id: lesson-python-core-7
+    lesson_title: 'Функції: параметри, повернення значень, області видимості та try/except'
+    required: true
 quizzes:
 - id: q-py-types-division
   prompt: Який тип даних та значення поверне операція 10 / 2 у Python 3.14?

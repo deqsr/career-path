@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import DBSession, UserId
-from app.db.models import Lesson, LessonStep, UserActivity
+from app.db.models import LearningTask, Lesson, LessonStep, UserActivity
 
 router = APIRouter(tags=["lessons"])
 
@@ -24,6 +24,36 @@ async def get_lesson(
             )
         ).all()
     )
+
+    # Find tasks recommended after this lesson
+    tasks = list(
+        (
+            await session.scalars(
+                select(LearningTask)
+                .where(LearningTask.node_id == lesson.node_id)
+                .order_by(LearningTask.sequence)
+            )
+        ).all()
+    )
+
+    recommended_tasks = []
+    for t in tasks:
+        prereqs = t.prerequisites if isinstance(t.prerequisites, list) else []
+        has_this_lesson = any(
+            isinstance(p, dict) and p.get("lesson_id") == lesson_id for p in prereqs
+        )
+        if has_this_lesson:
+            recommended_tasks.append(
+                {
+                    "id": t.id,
+                    "title": t.title,
+                    "brief": t.brief,
+                    "estimated_minutes": t.estimated_minutes,
+                    "task_kind": t.task_kind,
+                    "prerequisites": prereqs,
+                }
+            )
+
     return {
         "id": lesson.id,
         "title": lesson.title,
@@ -41,6 +71,7 @@ async def get_lesson(
             for s in steps
         ],
         "node_id": lesson.node_id,
+        "recommended_tasks": recommended_tasks,
     }
 
 

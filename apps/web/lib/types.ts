@@ -94,6 +94,22 @@ export type LessonStep = {
   micro_task?: StepMicroTask | null;
 };
 
+export type TaskPrerequisite = {
+  topic: string;
+  lesson_id: string;
+  lesson_title?: string;
+  required?: boolean;
+};
+
+export type RecommendedPracticeTask = {
+  id: string;
+  title: string;
+  brief: string;
+  estimated_minutes: number;
+  task_kind: string;
+  prerequisites: TaskPrerequisite[];
+};
+
 export type LessonDetail = {
   id: string;
   node_id: string;
@@ -101,6 +117,7 @@ export type LessonDetail = {
   outcome: string;
   content_markdown: string;
   steps: LessonStep[];
+  recommended_tasks?: RecommendedPracticeTask[];
 };
 
 export type TaskDetail = {
@@ -117,6 +134,7 @@ export type TaskDetail = {
   hints_used: number;
   total_hints: number;
   revealed_hints: { hint_level: number; content: string }[];
+  prerequisites?: TaskPrerequisite[];
 };
 
 export type TaskHint = {

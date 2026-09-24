@@ -135,6 +135,7 @@ async def sync_curriculum(session: AsyncSession) -> None:
                 acceptance_criteria=task_data.get("acceptance_criteria", []),
                 starter_code=task_data.get("starter_code"),
                 sequence=task_sequence,
+                prerequisites=task_data.get("prerequisites", []),
             )
             await session.merge(task)
 

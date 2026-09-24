@@ -69,6 +69,7 @@ class LearningTask(Base):
     acceptance_criteria: Mapped[list[str]] = mapped_column(JSON, default=list)
     starter_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     sequence: Mapped[int] = mapped_column(Integer)
+    prerequisites: Mapped[list[dict]] = mapped_column(JSON, default=list)
 
 
 class UserTaskProgress(Base):

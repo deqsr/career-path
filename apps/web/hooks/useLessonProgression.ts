@@ -1,0 +1,421 @@
+"use client";
+
+import * as React from "react";
+import { api } from "@/lib/api";
+import { LessonDetail, LessonStep, StepMicroTask } from "@/lib/types";
+
+export function useLessonProgression(lesson: LessonDetail | null) {
+  const steps = lesson?.steps || [];
+  const lessonId = lesson?.id || "";
+
+  const [currentStep, setCurrentStep] = React.useState(0);
+  const [theoryReadPerStep, setTheoryReadPerStep] = React.useState<Record<number, boolean>>({});
+  const [microTaskPassedPerStep, setMicroTaskPassedPerStep] = React.useState<Record<number, boolean>>({});
+  const [userCodePerStep, setUserCodePerStep] = React.useState<Record<number, string>>({});
+  const [attemptsPerStep, setAttemptsPerStep] = React.useState<Record<number, number>>({});
+  const [revealedHintsPerStep, setRevealedHintsPerStep] = React.useState<Record<number, number[]>>({});
+  const [showHintsPerStep, setShowHintsPerStep] = React.useState<Record<number, boolean>>({});
+  const [showSolutionPerStep, setShowSolutionPerStep] = React.useState<Record<number, boolean>>({});
+  const [aiFeedbackPerStep, setAiFeedbackPerStep] = React.useState<
+    Record<number, { loading: boolean; text: string | null }>
+  >({});
+
+  const [isRunningCode, setIsRunningCode] = React.useState(false);
+  const [codeOutput, setCodeOutput] = React.useState<{
+    stdout: string;
+    stderr: string;
+    status: string;
+    exit_code?: number;
+    isVerification?: boolean;
+    verificationSuccess?: boolean;
+  } | null>(null);
+
+  const [isCompleted, setIsCompleted] = React.useState(false);
+  const [isCompleting, setIsCompleting] = React.useState(false);
+
+  // Storage key
+  const storageKey = `cp_lesson_progression_${lessonId}`;
+
+  // Load from local storage on mount / lesson load
+  React.useEffect(() => {
+    if (!lessonId || steps.length === 0) return;
+
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.theoryRead) setTheoryReadPerStep(parsed.theoryRead);
+        if (parsed.microTaskPassed) setMicroTaskPassedPerStep(parsed.microTaskPassed);
+        if (parsed.userCode) setUserCodePerStep(parsed.userCode);
+        if (parsed.attempts) setAttemptsPerStep(parsed.attempts);
+        if (parsed.isCompleted) setIsCompleted(parsed.isCompleted);
+      }
+    } catch {
+      // ignore parse errors
+    }
+
+    // Initialize starter codes if not in state
+    const initialCodeMap: Record<number, string> = {};
+    steps.forEach((step, idx) => {
+      if (step.micro_task?.starter_code) {
+        initialCodeMap[idx] = step.micro_task.starter_code;
+      } else if (step.code_example) {
+        initialCodeMap[idx] = step.code_example;
+      }
+    });
+
+    setUserCodePerStep((prev) => {
+      const merged = { ...initialCodeMap, ...prev };
+      return merged;
+    });
+  }, [lessonId, steps.length, storageKey]);
+
+  // Persist state to local storage
+  React.useEffect(() => {
+    if (!lessonId) return;
+    try {
+      const payload = {
+        theoryRead: theoryReadPerStep,
+        microTaskPassed: microTaskPassedPerStep,
+        userCode: userCodePerStep,
+        attempts: attemptsPerStep,
+        isCompleted,
+      };
+      localStorage.setItem(storageKey, JSON.stringify(payload));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [
+    lessonId,
+    theoryReadPerStep,
+    microTaskPassedPerStep,
+    userCodePerStep,
+    attemptsPerStep,
+    isCompleted,
+    storageKey,
+  ]);
+
+  // Clear output on step change
+  React.useEffect(() => {
+    setCodeOutput(null);
+  }, [currentStep]);
+
+  // Helper: check if a step is 100% completed
+  const isStepCompleted = React.useCallback(
+    (idx: number): boolean => {
+      const step = steps[idx];
+      if (!step) return false;
+      const isRead = Boolean(theoryReadPerStep[idx]);
+      const hasMicroTask = Boolean(step.micro_task);
+      if (!hasMicroTask) {
+        return isRead;
+      }
+      return isRead && Boolean(microTaskPassedPerStep[idx]);
+    },
+    [steps, theoryReadPerStep, microTaskPassedPerStep]
+  );
+
+  // Helper: check if a step is partially completed (theory read, but microtask pending)
+  const isStepPartiallyCompleted = React.useCallback(
+    (idx: number): boolean => {
+      const step = steps[idx];
+      if (!step || !step.micro_task) return false;
+      const isRead = Boolean(theoryReadPerStep[idx]);
+      const isPassed = Boolean(microTaskPassedPerStep[idx]);
+      return isRead && !isPassed;
+    },
+    [steps, theoryReadPerStep, microTaskPassedPerStep]
+  );
+
+  // Helper: check if step is locked
+  const isStepLocked = React.useCallback(
+    (idx: number): boolean => {
+      if (idx === 0) return false; // First step is always unlocked
+      // Step N is locked if Step N-1 is NOT completed
+      for (let prevIdx = 0; prevIdx < idx; prevIdx++) {
+        if (!isStepCompleted(prevIdx)) {
+          return true;
+        }
+      }
+      return false;
+    },
+    [isStepCompleted]
+  );
+
+  // Calculated arrays of indices
+  const completedSteps = React.useMemo(() => {
+    return steps
+      .map((_, idx) => idx)
+      .filter((idx) => isStepCompleted(idx));
+  }, [steps, isStepCompleted]);
+
+  const partiallyCompletedSteps = React.useMemo(() => {
+    return steps
+      .map((_, idx) => idx)
+      .filter((idx) => isStepPartiallyCompleted(idx));
+  }, [steps, isStepPartiallyCompleted]);
+
+  const activeStep: LessonStep | undefined = steps[currentStep];
+  const activeMicroTask: StepMicroTask | undefined = activeStep?.micro_task || undefined;
+
+  const currentStepCode =
+    userCodePerStep[currentStep] ??
+    activeMicroTask?.starter_code ??
+    activeStep?.code_example ??
+    "";
+
+  // Actions
+  const markTheoryRead = React.useCallback(
+    (idx = currentStep) => {
+      setTheoryReadPerStep((prev) => ({
+        ...prev,
+        [idx]: true,
+      }));
+    },
+    [currentStep]
+  );
+
+  const goToStep = (idx: number) => {
+    if (isStepLocked(idx)) return;
+    setCurrentStep(idx);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const goToNextStep = () => {
+    if (!isStepCompleted(currentStep)) return;
+    if (currentStep < steps.length - 1) {
+      setCurrentStep((prev) => prev + 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const goToPrevStep = () => {
+    if (currentStep > 0) {
+      setCurrentStep((prev) => prev - 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const handleUpdateCode = (code: string) => {
+    setUserCodePerStep((prev) => ({
+      ...prev,
+      [currentStep]: code,
+    }));
+  };
+
+  const handleResetCode = () => {
+    if (!activeMicroTask?.starter_code) return;
+    if (window.confirm("Скинути код кроку до початкового шаблону?")) {
+      setUserCodePerStep((prev) => ({
+        ...prev,
+        [currentStep]: activeMicroTask.starter_code || "",
+      }));
+      setCodeOutput(null);
+    }
+  };
+
+  // Run playground code
+  const handleRunPlayground = async () => {
+    if (!currentStepCode.trim()) return;
+    setIsRunningCode(true);
+    setCodeOutput(null);
+    setAttemptsPerStep((prev) => ({
+      ...prev,
+      [currentStep]: (prev[currentStep] || 0) + 1,
+    }));
+
+    try {
+      const res = await api.runCode(currentStepCode);
+      setCodeOutput({
+        ...res,
+        isVerification: false,
+      });
+    } catch (err: unknown) {
+      const error = err as Error;
+      setCodeOutput({
+        stdout: "",
+        stderr: error.message || "Помилка виконання коду",
+        status: "error",
+        exit_code: 1,
+        isVerification: false,
+      });
+    } finally {
+      setIsRunningCode(false);
+    }
+  };
+
+  // Run verification tests
+  const handleVerifySolution = async () => {
+    if (!currentStepCode.trim()) return;
+    setIsRunningCode(true);
+    setCodeOutput(null);
+
+    setAttemptsPerStep((prev) => ({
+      ...prev,
+      [currentStep]: (prev[currentStep] || 0) + 1,
+    }));
+
+    const codeToExecute = activeMicroTask?.test_code
+      ? `${currentStepCode}\n\n# --- Вбудовані автоматичні тести перевірки ---\n${activeMicroTask.test_code}`
+      : currentStepCode;
+
+    try {
+      const res = await api.runCode(codeToExecute);
+      const isSuccess = res.status === "success" && (!res.exit_code || res.exit_code === 0);
+
+      setCodeOutput({
+        ...res,
+        isVerification: true,
+        verificationSuccess: isSuccess,
+      });
+
+      if (isSuccess) {
+        setMicroTaskPassedPerStep((prev) => ({
+          ...prev,
+          [currentStep]: true,
+        }));
+      }
+    } catch (err: unknown) {
+      const error = err as Error;
+      setCodeOutput({
+        stdout: "",
+        stderr: error.message || "Помилка перевірки розв'язку",
+        status: "error",
+        exit_code: 1,
+        isVerification: true,
+        verificationSuccess: false,
+      });
+    } finally {
+      setIsRunningCode(false);
+    }
+  };
+
+  const toggleHints = () => {
+    setShowHintsPerStep((prev) => ({
+      ...prev,
+      [currentStep]: !prev[currentStep],
+    }));
+    const currentRevealed = revealedHintsPerStep[currentStep] || [];
+    if (currentRevealed.length === 0 && activeMicroTask?.hints && activeMicroTask.hints.length > 0) {
+      setRevealedHintsPerStep((prev) => ({
+        ...prev,
+        [currentStep]: [1],
+      }));
+    }
+  };
+
+  const revealNextHint = () => {
+    if (!activeMicroTask?.hints) return;
+    const currentRevealed = revealedHintsPerStep[currentStep] || [];
+    const nextLevel = currentRevealed.length + 1;
+    if (nextLevel <= activeMicroTask.hints.length) {
+      setRevealedHintsPerStep((prev) => ({
+        ...prev,
+        [currentStep]: [...currentRevealed, nextLevel],
+      }));
+    }
+  };
+
+  const toggleSolution = () => {
+    const attempts = attemptsPerStep[currentStep] || 0;
+    if (attempts < 3) return; // Strict 3 attempts lock
+    setShowSolutionPerStep((prev) => ({
+      ...prev,
+      [currentStep]: !prev[currentStep],
+    }));
+  };
+
+  const requestAiReview = async () => {
+    if (!activeMicroTask) return;
+    setAiFeedbackPerStep((prev) => ({
+      ...prev,
+      [currentStep]: { loading: true, text: null },
+    }));
+
+    const prompt = `Ти — технічний ментор і Senior Python інженер. Оціни розв'язок студента до мікрозадачі.
+Тема кроку: "${activeStep?.title}"
+Категорія навички: "${activeMicroTask.skill_category || "hard_skills"}"
+Умова задачі: "${activeMicroTask.prompt}"
+Критерії прийомки: ${JSON.stringify(activeMicroTask.acceptance_criteria || [])}
+Еталонний зразок:
+\`\`\`python
+${activeMicroTask.solution_code || ""}
+\`\`\`
+
+Код студента:
+\`\`\`python
+${currentStepCode}
+\`\`\`
+
+Дай коротку, підбадьорливу та інженерно точну оцінку (до 3-4 речень):
+1. Чи відповідає код стандарту Python 3.14 (чистота, типізація, стиль PEP 8).
+2. Що зроблено відмінно, а що можна покращити.
+3. Порада для розвитку інженерного мислення.`;
+
+    try {
+      const res = await api.mentor({ message: prompt });
+      setAiFeedbackPerStep((prev) => ({
+        ...prev,
+        [currentStep]: { loading: false, text: res.content },
+      }));
+    } catch {
+      setAiFeedbackPerStep((prev) => ({
+        ...prev,
+        [currentStep]: {
+          loading: false,
+          text: "Не вдалося отримати відповідь від ШІ-наставника. Спробуйте пізніше.",
+        },
+      }));
+    }
+  };
+
+  const completeLesson = async () => {
+    if (!lessonId) return;
+    setIsCompleting(true);
+    try {
+      await api.completeLesson(lessonId);
+      setIsCompleted(true);
+    } catch (err) {
+      console.error("Failed to complete lesson", err);
+    } finally {
+      setIsCompleting(false);
+    }
+  };
+
+  return {
+    currentStep,
+    steps,
+    activeStep,
+    activeMicroTask,
+    currentStepCode,
+    theoryReadPerStep,
+    microTaskPassedPerStep,
+    attemptsPerStep,
+    revealedHintsPerStep,
+    showHintsPerStep,
+    showSolutionPerStep,
+    aiFeedbackPerStep,
+    isRunningCode,
+    codeOutput,
+    isCompleted,
+    isCompleting,
+    completedSteps,
+    partiallyCompletedSteps,
+    isStepCompleted,
+    isStepPartiallyCompleted,
+    isStepLocked,
+    markTheoryRead,
+    goToStep,
+    goToNextStep,
+    goToPrevStep,
+    handleUpdateCode,
+    handleResetCode,
+    handleRunPlayground,
+    handleVerifySolution,
+    toggleHints,
+    revealNextHint,
+    toggleSolution,
+    requestAiReview,
+    completeLesson,
+  };
+}

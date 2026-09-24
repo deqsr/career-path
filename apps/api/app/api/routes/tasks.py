@@ -80,6 +80,7 @@ async def get_task(
         "hints_used": len(revealed_hints),
         "total_hints": len(all_hints),
         "revealed_hints": revealed_hints,
+        "prerequisites": task.prerequisites if isinstance(task.prerequisites, list) else [],
     }
 
 

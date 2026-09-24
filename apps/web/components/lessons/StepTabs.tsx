@@ -1,0 +1,102 @@
+"use client";
+
+import * as React from "react";
+import { CheckCircle2, Lock, AlertCircle } from "lucide-react";
+import { LessonStep } from "@/lib/types";
+
+interface StepTabsProps {
+  steps: LessonStep[];
+  currentStep: number;
+  completedSteps: number[];
+  partiallyCompletedSteps: number[];
+  isStepLocked: (idx: number) => boolean;
+  onSelectStep: (idx: number) => void;
+}
+
+export function StepTabs({
+  steps,
+  currentStep,
+  completedSteps,
+  partiallyCompletedSteps,
+  isStepLocked,
+  onSelectStep,
+}: StepTabsProps) {
+  return (
+    <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
+      {steps.map((step, idx) => {
+        const isCurrent = currentStep === idx;
+        const isCompleted = completedSteps.includes(idx);
+        const isPartial = partiallyCompletedSteps.includes(idx);
+        const locked = isStepLocked(idx);
+
+        let buttonClasses =
+          "px-4 py-2.5 rounded-xl font-medium text-xs sm:text-sm whitespace-nowrap transition-all flex items-center gap-2 ";
+
+        if (isCurrent) {
+          buttonClasses +=
+            "bg-indigo-600 text-white shadow-sm ring-2 ring-indigo-600 ring-offset-2 ";
+        } else if (isCompleted) {
+          buttonClasses +=
+            "bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 ";
+        } else if (isPartial) {
+          buttonClasses +=
+            "bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 ";
+        } else if (locked) {
+          buttonClasses +=
+            "bg-stone-100 text-stone-400 border border-stone-200 cursor-not-allowed opacity-75 ";
+        } else {
+          buttonClasses +=
+            "bg-white text-stone-700 border border-stone-200 hover:bg-stone-50 ";
+        }
+
+        return (
+          <button
+            key={step.id || idx}
+            disabled={locked}
+            onClick={() => onSelectStep(idx)}
+            title={
+              locked
+                ? "Цей крок заблоковано. Спочатку повністю завершіть попередній крок (прочитайте теорію та виконайте мікрозадачу)."
+                : isPartial
+                ? "Теорію прочитано, але мікрозадачу ще не виконано."
+                : isCompleted
+                ? "Крок успішно завершено!"
+                : undefined
+            }
+            className={buttonClasses}
+          >
+            <span className="font-semibold">{idx + 1}.</span>
+            <span className="max-w-[200px] truncate">{step.title}</span>
+
+            {/* Status Icons */}
+            {isCompleted && (
+              <CheckCircle2
+                className={`w-3.5 h-3.5 flex-shrink-0 ${
+                  isCurrent ? "text-white" : "text-emerald-600"
+                }`}
+              />
+            )}
+
+            {!isCompleted && isPartial && (
+              <span
+                className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0 flex items-center gap-1 ${
+                  isCurrent
+                    ? "bg-amber-500 text-white"
+                    : "bg-amber-200 text-amber-900"
+                }`}
+                title="Частково пройдено (потрібно вирішити мікрозадачу)"
+              >
+                <AlertCircle className="w-2.5 h-2.5" />
+                50%
+              </span>
+            )}
+
+            {locked && (
+              <Lock className="w-3.5 h-3.5 text-stone-400 flex-shrink-0 ml-0.5" />
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

@@ -24,6 +24,7 @@ class LessonDetailOut(BaseModel):
     content_markdown: str
     steps: list[LessonStepOut]
     node_id: str | None = None
+    recommended_tasks: list[dict] = []
 
 
 class TaskDetailOut(BaseModel):
@@ -37,6 +38,7 @@ class TaskDetailOut(BaseModel):
     solution_tests: str | None = None
     status: str
     hints_used: int
+    prerequisites: list[dict] = []
 
 
 class TaskHintOut(BaseModel):
