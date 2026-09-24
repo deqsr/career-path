@@ -1,301 +1,888 @@
 id: postgresql
-title: "PostgreSQL: архітектура, індекси та транзакції"
-summary: "Глибоке інженерне занурення у PostgreSQL для Python-бекендерів: внутрішній устрій сторінок (8KB blocks), MVCC (xmin/xmax/vacuum), B-Tree/GIN індекси, рівні ізоляції транзакцій, блокування FOR UPDATE SKIP LOCKED, ліквідація N+1 в SQLAlchemy 2.0 та керування пулом з'єднань."
+title: "PostgreSQL: реляційні бази даних для бекенду"
+summary: "Від основ SQL до асинхронного SQLAlchemy ORM та управління міграціями. Ви дізнаєтесь, як ефективно зберігати, шукати та оптимізувати дані для високонавантажених застосунків."
 sequence: 5
-estimated_hours: 54
+estimated_hours: 45
 prerequisites: ["python-core", "web-api"]
-market_relevance: "Бази даних — це найвужче місце будь-якого бекенду. Розуміння MVCC, планів виконання EXPLAIN ANALYZE, рівнів ізоляції та усунення N+1 є головним маркером зрілості Strong Junior / Middle розробника на технічних інтерв'ю."
+market_relevance: "PostgreSQL — найпопулярніша база даних у сучасному бекенді. Знання SQL, ORM та оптимізації запитів є обов'язковою вимогою для будь-якої Junior/Middle позиції Python-розробника."
 
 lessons:
   - id: lesson-pg-1
-    title: "Внутрішній устрій PostgreSQL: MVCC та зберігання даних"
-    outcome: "Розуміння сторінкової організації пам'яті (8KB pages), як працює MVCC через xmin/xmax, чому виникають dead tuples та яку роль відіграє autovacuum."
+    title: "Реляційна модель та основи SQL"
+    outcome: "Розуміння концепції таблиць, типів даних PostgreSQL та вміння створювати схеми БД."
     sequence: 1
     steps:
-      - title: "Сторінки (8KB Pages) та Heap-файли"
+      - title: "Що таке реляційна база даних"
         content: |
-          PostgreSQL зберігає дані таблиць у так званих **Heap-файлах**, розбитих на блоки фіксованого розміру — **сторінки по 8 KB**.
+          Реляційна база даних (RDBMS) зберігає дані у вигляді таблиць. Кожна таблиця має стовпці (атрибути) та рядки (записи). PostgreSQL — це потужна open-source RDBMS з підтримкою сучасних типів даних (JSON, масиви) та розширень.
           
-          Будова кожної 8KB сторінки:
-          1. **Page Header (24 байти):** метадані сторінки, LSN (Log Sequence Number для WAL).
-          2. **Line Pointers (ItemIds):** масив покажчиків 4 байти кожен, що ростуть зверху вниз.
-          3. **Free Space:** вільне місце між покажчиками та самими рядками.
-          4. **Tuple Data:** самі рядки (tuples), які додаються знизу сторінки вгору.
+          > 💡 **Порада:** Уявляйте базу даних як набір розумних Excel-таблиць, які можуть ефективно і безпечно пов'язуватись одна з одною.
           
-          > 💡 **Чому це важливо для швидкодії:**
-          > Читання з диска завжди відбувається блоками по 8 KB. Якщо ваші рядки занадто «товсті» або таблиця фрагментована, СУБД змушена читати сотні зайвих сторінок у Shared Buffers.
+          Головна перевага реляційних БД — жорстка схема, яка гарантує консистентність даних. Коли ми створюємо таблицю, ми відразу вказуємо, які дані там будуть зберігатись.
         code_example: |
-          -- Перегляд системних стовпчиків ctid (ідентифікатор блоку та зміщення)
-          -- ctid = (номер_блоку, номер_кортежу)
-          SELECT ctid, id, email FROM users LIMIT 5;
-      - title: "MVCC (Multi-Version Concurrency Control): xmin та xmax"
+          -- Це коментар в SQL
+          -- PostgreSQL дозволяє створювати бази даних командою CREATE DATABASE
+          CREATE DATABASE my_cool_app;
+          
+      - title: "Типи даних PostgreSQL"
         content: |
-          PostgreSQL ніколи не перезаписує рядок «на місці» під час `UPDATE` і не видаляє фізично під час `DELETE`. Замість цього використовується **MVCC**.
-          
-          Кожен кортеж містить приховані поля:
-          - `xmin`: номер транзакції (TXID), яка створила рядок.
-          - `xmax`: номер транзакції, яка видалила або оновила рядок (для живих рядків `xmax = 0`).
-          
-          Під час `UPDATE` старий рядок позначається як видалений (`xmax = current_tx`), а новий рядок вставляється зі своїм `xmin`.
-          Старі рядки стають **Dead Tuples (мертвими кортежами)**. Їх очищенням займається фоновий процес **VACUUM / AutoVACUUM**.
+          Кожен стовпець у таблиці має певний тип даних. Правильний вибір типу критичний для продуктивності та економії місця. 
+          Основні типи:
+          - `INTEGER` (4 байти), `BIGINT` (8 байт) — для цілих чисел
+          - `VARCHAR(n)` — рядок змінної довжини (до n символів)
+          - `TEXT` — рядок без обмежень довжини
+          - `BOOLEAN` — true/false
+          - `TIMESTAMP` (або `TIMESTAMPTZ` з часовим поясом) — для дати і часу
+          - `UUID` — універсальний унікальний ідентифікатор (рекомендовано для сучасних систем)
+          - `JSONB` — бінарний JSON для зберігання неструктурованих даних
         code_example: |
-          -- Дослідження прихованих системних колонок MVCC
-          SELECT xmin, xmax, ctid, id, status FROM orders WHERE id = 1;
-      - title: "HOT (Heap-Only Tuples) та чому оновлення індексованих колонок дороге"
+          -- Приклад різних типів даних
+          -- UUID вимагає розширення (часто встановлено за замовчуванням)
+          CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+          SELECT 
+              100 AS int_example,
+              'hello'::VARCHAR(50) AS varchar_example,
+              true::BOOLEAN AS bool_example,
+              NOW() AS timestamp_example,
+              uuid_generate_v4() AS uuid_example;
+
+      - title: "Створення таблиць: CREATE TABLE"
         content: |
-          Коли ви робите `UPDATE`, якщо нова версія рядка вміщується на тій самій сторінці 8KB і **жодна індексована колонка не змінилася**, PostgreSQL використовує **HOT (Heap-Only Tuple)** оптимізацію. Індекси не оновлюються, що зменшує навантаження на диск у рази.
-          Якщо оновити колонку з індексом — СУБД зобов'язана записати новий запис у кожен B-Tree індекс!
+          Команда `CREATE TABLE` створює нову таблицю. При цьому ми визначаємо стовпці, їхні типи та обмеження (constraints).
+          
+          > ⚠️ **Важливо:** Завжди використовуйте `id` як первинний ключ. У сучасних системах часто віддають перевагу `UUID` замість автоінкрементних `INTEGER` (через безпеку та зручність у розподілених системах).
+          
+          Обмеження гарантують, що в БД не потрапить сміття. Найпопулярніші: `NOT NULL` (значення обов'язкове), `UNIQUE` (значення не може повторюватись), `DEFAULT` (значення за замовчуванням).
         code_example: |
-          -- Моніторинг dead tuples та ефективності vacuum
-          SELECT relname, n_live_tup, n_dead_tup, last_autovacuum
-          FROM pg_stat_user_tables
-          ORDER BY n_dead_tup DESC;
+          CREATE TABLE users (
+              id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+              username VARCHAR(50) NOT NULL UNIQUE,
+              email TEXT NOT NULL UNIQUE,
+              is_active BOOLEAN NOT NULL DEFAULT true,
+              created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+
+      - title: "Первинні ключі та унікальність"
+        content: |
+          Первинний ключ (`PRIMARY KEY`) — це стовпець (або набір стовпців), що унікально ідентифікує кожен рядок у таблиці. Під капотом PostgreSQL автоматично створює індекс для первинного ключа.
+          
+          > ⚡ **Нотатка:** `PRIMARY KEY` фактично є комбінацією `UNIQUE` та `NOT NULL`.
+          
+          У продакшені часто доводиться змінювати схему. Для цього використовується команда `ALTER TABLE`, наприклад, щоб додати новий стовпець.
+        code_example: |
+          -- Додаємо нове поле до існуючої таблиці
+          ALTER TABLE users ADD COLUMN last_login TIMESTAMPTZ;
+          
+          -- Видаляємо таблицю (ОБЕРЕЖНО!)
+          -- DROP TABLE users;
 
   - id: lesson-pg-2
-    title: "Індекси та аналіз запитів (EXPLAIN ANALYZE)"
-    outcome: "Майстерне володіння B-Tree, GIN та частковими індексами, читання плану запитів EXPLAIN ANALYZE та запобігання Seq Scan."
+    title: "CRUD з SQL: SELECT, INSERT, UPDATE, DELETE"
+    outcome: "Вміння писати запити для читання, створення, оновлення та видалення даних."
     sequence: 2
     steps:
-      - title: "B-Tree індекси: правило провідної колонки"
+      - title: "Створення записів: INSERT"
         content: |
-          **B-Tree (Balanced Tree)** — стандартний і найефективніший індекс для операцій `=`, `<`, `>`, `<=`, `>=`, `BETWEEN`, `IN`.
-          Глибина B-Tree дерева зазвичай складає всього 3–4 рівні навіть для мільйонів записів, тому пошук займає лише кілька читань сторінок `O(log N)`.
+          CRUD розшифровується як Create, Read, Update, Delete. За Create відповідає команда `INSERT`.
           
-          > ⚠️ **Правило провідної колонки в складених індексах (Composite Index):**
-          > Якщо індекс створено на `(status, created_at)`, запит `WHERE status = 'PAID' AND created_at > now()` використає індекс повністю.
-          > Запит `WHERE status = 'PAID'` використає індекс.
-          > Проте запит `WHERE created_at > now()` **не зможе використати цей індекс ефективно**, оскільки він відсортований за першим полем!
+          Ми вказуємо назву таблиці, перелік стовпців і значення, які хочемо вставити.
+          Корисна фіча PostgreSQL — `RETURNING`. Вона дозволяє повернути дані вставленого рядка (наприклад, згенерований `id` або `created_at`), щоб не робити зайвий `SELECT`.
         code_example: |
-          -- Створення правильного складеного індексу
-          CREATE INDEX idx_orders_status_created ON orders (status, created_at DESC);
-
-          -- Частковий індекс (Partial Index) — зберігає лише активні замовлення, займаючи в 10 разів менше місця!
-          CREATE INDEX idx_orders_active_processing 
-          ON orders (user_id) 
-          WHERE status IN ('PENDING', 'PROCESSING');
-      - title: "Аналіз плану виконання: EXPLAIN ANALYZE та Buffer Hits"
-        content: |
-          `EXPLAIN` показує очікуваний оптимізатором план. `EXPLAIN (ANALYZE, BUFFERS)` **фактично виконує запит** і повертає точний час та статистику Shared Buffers (оперативної пам'яті).
+          -- Вставка одного рядка
+          INSERT INTO users (username, email) 
+          VALUES ('john_doe', 'john@example.com')
+          RETURNING id, created_at;
           
-          Ключові вузли плану:
-          1. **Seq Scan (Sequential Scan):** послідовне вичитування всієї таблиці. Прийнятно для малих таблиць (< 1000 рядків), фатально для мільйонних.
-          2. **Index Scan:** пряме читання B-Tree + звернення до Heap-сторінки за даними рядка.
-          3. **Index Only Scan:** усі запитувані поля є в індексі, звернення до Heap непотрібне!
-          4. **Bitmap Index Scan + Bitmap Heap Scan:** коли під умову підпадає багато рядків, СУБД будує бітову карту сторінок, сортує їх фізично і читає послідовно.
-        code_example: |
-          -- Продакшн-шаблон профілювання запиту
-          EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
-          SELECT id, user_id, amount
-          FROM orders
-          WHERE status = 'PAID' AND user_id = 42;
-      - title: "GIN індекси для JSONB та повнотекстового пошуку"
-        content: |
-          Колонка типу `JSONB` зберігає розпарсений бінарний JSON. Для пошуку всередині JSONB B-Tree не підходить.
-          Використовується **GIN (Generalized Inverted Index)** з оператором перевірки входження `@>`.
-        code_example: |
-          -- Створення GIN індексу на jsonb-колонку
-          CREATE INDEX idx_users_metadata_gin ON users USING gin (metadata jsonb_path_ops);
+          -- Вставка кількох рядків одночасно (Batch Insert)
+          INSERT INTO users (username, email) 
+          VALUES 
+              ('alice', 'alice@example.com'),
+              ('bob', 'bob@example.com');
 
-          -- Швидкий пошук за внутрішніми ключами JSON: O(1) замість перебору
-          SELECT id, email FROM users WHERE metadata @> '{"role": "team_lead", "verified": true}';
+      - title: "Читання та фільтрація: SELECT, WHERE, LIKE"
+        content: |
+          Команда `SELECT` використовується для читання даних. Ви можете вказати конкретні стовпці або `*` (усі стовпці).
+          > ⚠️ **Warning:** У продакшені уникайте `SELECT *`, завжди перераховуйте потрібні стовпці явно. Це економить пам'ять та мережевий трафік.
+          
+          Для фільтрації використовується `WHERE`. Підтримуються оператори `>`, `<`, `=`, `!=`, `AND`, `OR`. Для пошуку по рядках можна використовувати `LIKE` (з урахуванням регістру) або `ILIKE` (без урахування регістру).
+        code_example: |
+          -- Вибірка конкретних полів
+          SELECT id, username, email FROM users;
+          
+          -- Фільтрація
+          SELECT username FROM users 
+          WHERE is_active = true AND created_at > '2023-01-01';
+          
+          -- Пошук за допомогою ILIKE (% означає "будь-які символи")
+          -- Знайде 'alice@example.com' та 'ALICE@EXAMPLE.COM'
+          SELECT id FROM users WHERE email ILIKE '%alice%';
+          
+          -- Пошук у списку значень
+          SELECT username FROM users WHERE username IN ('alice', 'bob');
+
+      - title: "Сортування та пагінація: ORDER BY, LIMIT, OFFSET"
+        content: |
+          За замовчуванням БД не гарантує жодного порядку повернення рядків! Тому, якщо вам потрібен певний порядок, обов'язково використовуйте `ORDER BY`.
+          
+          Для пагінації (сторінкового виводу) класичний підхід — це використання `LIMIT` (скільки записів взяти) та `OFFSET` (скільки записів пропустити). Проте `OFFSET` стає повільним на великих таблицях.
+        code_example: |
+          -- Сортування: за зростанням (ASC) та спаданням (DESC)
+          SELECT username, created_at 
+          FROM users 
+          ORDER BY created_at DESC;
+          
+          -- Пагінація: беремо 10 записів, починаючи з 21-го (3-тя сторінка)
+          SELECT username FROM users 
+          ORDER BY created_at DESC 
+          LIMIT 10 OFFSET 20;
+
+      - title: "Оновлення та видалення: UPDATE, DELETE"
+        content: |
+          Для зміни даних використовується `UPDATE`, для видалення — `DELETE`.
+          > ⚠️ **КРИТИЧНО:** Завжди використовуйте `WHERE` у запитах `UPDATE` та `DELETE`! Якщо ви забудете `WHERE`, зміняться або видаляться УСІ рядки в таблиці.
+          
+          Часто замість фізичного видалення (`DELETE`) використовують логічне видалення (Soft Delete) — додають колонку `deleted_at` і просто роблять `UPDATE`, приховуючи запис від користувачів.
+        code_example: |
+          -- Оновлення
+          UPDATE users 
+          SET is_active = false, last_login = NOW()
+          WHERE username = 'bob'
+          RETURNING id;
+          
+          -- Видалення
+          DELETE FROM users 
+          WHERE email = 'john@example.com';
+
+      - title: "Робота з NULL: IS NULL, COALESCE"
+        content: |
+          `NULL` в SQL означає "відсутність значення" (невідомо). Робота з `NULL` має свої нюанси. 
+          Ви не можете порівнювати з `NULL` використовуючи `=`. Тобто `x = NULL` завжди поверне `NULL` (брехню для WHERE). Треба використовувати `IS NULL` або `IS NOT NULL`.
+          Функція `COALESCE` повертає перше значення зі списку, яке не є `NULL`.
+        code_example: |
+          -- Правильний пошук NULL
+          SELECT username FROM users WHERE last_login IS NULL;
+          
+          -- Використання COALESCE для дефолтного значення
+          -- Якщо last_login є NULL, поверне 'Ніколи'
+          SELECT 
+              username, 
+              COALESCE(last_login::TEXT, 'Ніколи') AS last_login_str
+          FROM users;
 
   - id: lesson-pg-3
-    title: "Транзакції, рівні ізоляції та блокування"
-    outcome: "Глибоке розуміння ACID, аномалій ізоляції (Non-repeatable Read, Phantom Read), використання SELECT FOR UPDATE та розв'язання Deadlocks."
+    title: "Зв'язки між таблицями: JOIN, Foreign Keys"
+    outcome: "Розуміння типів зв'язків (1:N, M:N) та використання JOIN для об'єднання даних з кількох таблиць."
     sequence: 3
     steps:
-      - title: "Рівні ізоляції та аномалії"
+      - title: "Зовнішні ключі (Foreign Keys)"
         content: |
-          Стандарт SQL визначає 4 рівні ізоляції. У PostgreSQL підтримуються три (Read Uncommitted прирівняний до Read Committed):
+          У реляційній БД дані рознесені по різних таблицях для уникнення дублювання (нормалізація). Щоб пов'язати таблиці, використовують Зовнішні Ключі (`FOREIGN KEY`).
+          Це гарантує цілісність даних: ви не зможете додати пост для користувача, якого не існує.
           
-          1. **Read Committed (дефолтний):** кожен запит всередині транзакції бачить новий знімок (snapshot) даних на момент початку *цього запиту*.
-             - Можливі аномалії: **Non-repeatable Read** (повторне читання того самого рядка повертає нові дані) та **Phantom Read**.
-          2. **Repeatable Read:** знімок даних робиться **один раз на початку всієї транзакції**. Усі запити бачать однаковий стан БД.
-             - Захищає від Phantom Read. Якщо транзакція намагається змінити рядок, змінений іншою транзакцією після створення знімка, виникає `could not serialize access due to concurrent update`.
-          3. **Serializable:** гарантує такий результат, ніби всі транзакції виконувалися суворо послідовно (SSI).
+          Також можна налаштувати поведінку при видаленні батьківського запису (наприклад, `ON DELETE CASCADE` видалить всі пости при видаленні користувача).
         code_example: |
-          -- Встановлення рівня ізоляції для сесії або транзакції
-          BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;
-          SELECT balance FROM accounts WHERE id = 1;
-          -- Інша транзакція змінила баланс, але ми до кінця бачимо початкове значення
-          COMMIT;
-      - title: "Песимістичні блокування: SELECT FOR UPDATE SKIP LOCKED"
-        content: |
-          Коли кілька воркерів розбирають чергу завдань або списання коштів з балансу, звичайний `SELECT` призводить до стану гонитви (Race Condition).
+          CREATE TABLE posts (
+              id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+              user_id UUID NOT NULL,
+              title VARCHAR(255) NOT NULL,
+              content TEXT,
+              -- Визначаємо зовнішній ключ
+              CONSTRAINT fk_user 
+                FOREIGN KEY(user_id) 
+                REFERENCES users(id) 
+                ON DELETE CASCADE
+          );
           
-          - `SELECT ... FOR UPDATE`: блокує обрані рядки на ексклюзивний запис. Інші транзакції будуть чекати завершення `COMMIT/ROLLBACK`.
-          - `FOR UPDATE SKIP LOCKED`: **ідеальний патерн для асинхронних черг**. Воркер пропускає вже заблоковані іншими процесами рядки та миттєво бере наступний вільний!
-        code_example: |
-          -- Захоплення наступної вільної задачі без блокування колег
-          BEGIN;
-          SELECT id, payload
-          FROM task_queue
-          WHERE status = 'NEW'
-          ORDER BY priority DESC, id ASC
-          LIMIT 1
-          FOR UPDATE SKIP LOCKED;
+          INSERT INTO posts (user_id, title) 
+          VALUES ('{existing-uuid}', 'Мій перший пост!');
 
-          UPDATE task_queue SET status = 'PROCESSING' WHERE id = 123;
+      - title: "Об'єднання таблиць: INNER JOIN"
+        content: |
+          Коли дані зберігаються в різних таблицях, їх треба об'єднувати при читанні. `INNER JOIN` (або просто `JOIN`) повертає лише ті рядки, для яких є збіги в обох таблицях.
+          
+          Використовуємо `ON` щоб вказати умову об'єднання.
+        code_example: |
+          -- Отримуємо ім'я користувача разом із заголовком його посту
+          SELECT users.username, posts.title
+          FROM users
+          JOIN posts ON users.id = posts.user_id;
+
+      - title: "Ліве об'єднання: LEFT JOIN"
+        content: |
+          `LEFT JOIN` повертає УСІ рядки з лівої (першої) таблиці, навіть якщо немає збігів у правій. Якщо у користувача немає постів, поля посту будуть `NULL`.
+          
+          Це дуже корисно, коли нам потрібні "всі користувачі та їхні пости, якщо вони є", або коли хочемо знайти користувачів, які не мають жодного посту.
+        code_example: |
+          -- Всі користувачі. Якщо немає постів, posts.title буде NULL
+          SELECT users.username, posts.title
+          FROM users
+          LEFT JOIN posts ON users.id = posts.user_id;
+          
+          -- Знаходимо користувачів БЕЗ постів
+          SELECT users.username
+          FROM users
+          LEFT JOIN posts ON users.id = posts.user_id
+          WHERE posts.id IS NULL;
+
+      - title: "Зв'язок багато-до-багатьох (Many-to-Many)"
+        content: |
+          Зв'язок 1:N ми реалізували одним Foreign Key. А як щодо тегів і постів? Пост може мати багато тегів, а тег — багато постів.
+          Для цього створюють "проміжну" (junction) таблицю, яка містить два `FOREIGN KEY`.
+        code_example: |
+          CREATE TABLE tags (
+              id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+              name VARCHAR(50) NOT NULL UNIQUE
+          );
+          
+          -- Проміжна таблиця
+          CREATE TABLE post_tags (
+              post_id UUID REFERENCES posts(id) ON DELETE CASCADE,
+              tag_id UUID REFERENCES tags(id) ON DELETE CASCADE,
+              PRIMARY KEY (post_id, tag_id) -- Складений ключ
+          );
+          
+          -- Як отримати всі теги для конкретного посту?
+          SELECT tags.name
+          FROM tags
+          JOIN post_tags ON tags.id = post_tags.tag_id
+          WHERE post_tags.post_id = '{post-uuid}';
+
+  - id: lesson-pg-4
+    title: "Індекси, EXPLAIN та оптимізація запитів"
+    outcome: "Розуміння внутрішньої роботи БД, використання індексів для прискорення запитів."
+    sequence: 4
+    steps:
+      - title: "Проблема: Sequential Scan"
+        content: |
+          Без індексів PostgreSQL змушений переглядати кожний рядок у таблиці, щоб знайти потрібні дані. Це називається Sequential Scan (послідовне сканування).
+          
+          Якщо в таблиці 1 мільйон користувачів, запит `WHERE username = 'bob'` перевірить всі мільйон рядків, перш ніж знайде потрібний. На це потрібен час і ресурси CPU/диску.
+        code_example: |
+          -- Якщо username не унікальний і не проіндексований:
+          SELECT id FROM users WHERE username = 'bob';
+          -- Спершу швидко, але коли даних багато - запит гальмує застосунок.
+
+      - title: "B-Tree Індекси"
+        content: |
+          Індекс — це структура даних (зазвичай B-дерево), яка зберігає значення певного стовпця у відсортованому вигляді та вказує на конкретні рядки у таблиці. Пошук по дереву працює за логарифмічний час `O(log N)`.
+          
+          > 💡 **Правило:** Індексуйте стовпці, які часто використовуються у `WHERE`, `JOIN` (зовнішні ключі) або `ORDER BY`. Але не індексуйте все підряд — кожен індекс уповільнює `INSERT` та `UPDATE` і займає місце на диску.
+        code_example: |
+          -- Створення базового B-Tree індексу
+          CREATE INDEX idx_users_username ON users(username);
+          
+          -- Індекс для сортування/фільтрації по даті
+          CREATE INDEX idx_users_created_at ON users(created_at DESC);
+
+      - title: "Як перевірити продуктивність: EXPLAIN ANALYZE"
+        content: |
+          Не вгадуйте, чи працює запит швидко. Використовуйте `EXPLAIN ANALYZE`. Ця команда не тільки будує план виконання запиту, але й реально виконує його, показуючи фактичний час та використані методи доступу.
+          
+          Шукайте `Index Scan` (використання індексу). Якщо бачите `Seq Scan` на великій таблиці з фільтром — це кандидат на додавання індексу.
+        code_example: |
+          EXPLAIN ANALYZE 
+          SELECT id FROM users WHERE username = 'bob';
+          
+          /* Типовий вивід:
+          Index Scan using idx_users_username on users ... (actual time=0.015..0.016 rows=1)
+            Index Cond: ((username)::text = 'bob'::text)
+          Execution Time: 0.035 ms
+          */
+
+      - title: "Спеціалізовані індекси та Partial Indexes"
+        content: |
+          PostgreSQL має багато типів індексів. `GIN` (Generalized Inverted Index) ідеально підходить для JSONB, масивів та повнотекстового пошуку.
+          
+          Часткові індекси (Partial Indexes) індексують лише частину таблиці. Наприклад, якщо 90% користувачів `is_active = false`, і ми часто шукаємо активних, варто проіндексувати лише їх. Це економить місце.
+        code_example: |
+          -- Partial Index: індексуємо лише активних користувачів
+          CREATE INDEX idx_users_active_email 
+          ON users(email) 
+          WHERE is_active = true;
+          
+          -- GIN індекс для JSONB поля
+          -- CREATE INDEX idx_users_metadata ON users USING GIN (metadata);
+
+  - id: lesson-pg-5
+    title: "SQLAlchemy ORM: Python зустрічає SQL"
+    outcome: "Вміння описувати схему БД у вигляді Python класів та виконувати CRUD-операції через ORM."
+    sequence: 5
+    steps:
+      - title: "Що таке ORM?"
+        content: |
+          ORM (Object-Relational Mapping) дозволяє взаємодіяти з базою даних, використовуючи об'єкти Python замість сирого SQL.
+          
+          Ми використовуємо **SQLAlchemy 2.0** — найпотужніший ORM для Python. Вона підтримує як синхронний, так і асинхронний режими. Для FastAPI стандартом є використання асинхронного драйвера `asyncpg`.
+          
+          > 💡 **Переваги ORM:** Менше boilerplate-коду, типізація (Type hints), зручний рефакторинг та захист від SQL ін'єкцій з коробки.
+        code_example: |
+          # Встановлення необхідних бібліотек:
+          # pip install sqlalchemy asyncpg
+
+      - title: "Декларативні моделі (Declarative Base)"
+        content: |
+          У SQLAlchemy 2.0 ми створюємо класи моделей, які наслідують `DeclarativeBase`. Стовпці визначаються через анотації типів Python та клас `Mapped`. Функція `mapped_column` дозволяє задати додаткові параметри (primary key, constraints).
+        code_example: |
+          from datetime import datetime
+          from uuid import UUID, uuid4
+          from sqlalchemy import String, text
+          from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+          class Base(DeclarativeBase):
+              pass
+
+          class User(Base):
+              __tablename__ = "users"
+              
+              id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+              username: Mapped[str] = mapped_column(String(50), unique=True)
+              email: Mapped[str] = mapped_column(String(255), unique=True)
+              created_at: Mapped[datetime] = mapped_column(
+                  server_default=text("TIMEZONE('utc', NOW())")
+              )
+
+      - title: "Налаштування з'єднання та Сесія (Session)"
+        content: |
+          Для роботи з БД створюється `Engine` (фабрика з'єднань) та `sessionmaker` (фабрика сесій). У асинхронному контексті це `AsyncEngine` та `AsyncSession`.
+          
+          Сесія накопичує зміни, які ви робите з об'єктами (`add`, `delete`), і відправляє їх у БД тільки після виклику `commit()`.
+        code_example: |
+          from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+
+          # DSN (Data Source Name)
+          DATABASE_URL = "postgresql+asyncpg://user:password@localhost/my_cool_app"
+          
+          engine = create_async_engine(DATABASE_URL, echo=True)
+          async_session_maker = async_sessionmaker(engine, expire_on_commit=False)
+
+          async def get_session() -> AsyncSession:
+              async with async_session_maker() as session:
+                  yield session
+
+      - title: "CRUD через SQLAlchemy ORM"
+        content: |
+          Для читання ми формуємо запит за допомогою `select()` і передаємо його в `session.execute()`. Для створення — додаємо об'єкт у сесію через `session.add()`.
+          
+          Використання `scalars()` дозволяє витягти безпосередньо об'єкти моделей з результатів виконання (відкидаючи додаткову мета-інформацію про рядки).
+        code_example: |
+          from sqlalchemy import select
+
+          async def create_user(session: AsyncSession, username: str, email: str):
+              new_user = User(username=username, email=email)
+              session.add(new_user)
+              await session.commit()
+              await session.refresh(new_user) # Отримуємо id та created_at
+              return new_user
+
+          async def get_user_by_username(session: AsyncSession, username: str):
+              stmt = select(User).where(User.username == username)
+              result = await session.execute(stmt)
+              return result.scalar_one_or_none()
+
+      - title: "Відносини між моделями (Relationships)"
+        content: |
+          У моделях зовнішні ключі налаштовуються через `ForeignKey`, але щоб зручно звертатись до пов'язаних об'єктів (наприклад `user.posts`), використовується `relationship()`.
+          
+          За замовчуванням пов'язані дані підвантажуються ледаче (Lazy Load), що в асинхронному коді призведе до помилки `MissingGreenlet`. Тому для асинхронності обов'язково треба робити Explicit Loading (наприклад, `selectinload`).
+        code_example: |
+          from sqlalchemy import ForeignKey
+          from sqlalchemy.orm import relationship
+
+          class Post(Base):
+              __tablename__ = "posts"
+              
+              id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+              user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+              title: Mapped[str]
+              
+              # relationship дозволяє доступитись до об'єкта User
+              user: Mapped["User"] = relationship(back_populates="posts")
+          
+          # У класі User треба додати:
+          # posts: Mapped[list["Post"]] = relationship(back_populates="user")
+          
+          # Запит з жадібним завантаженням (Eager Loading):
+          # from sqlalchemy.orm import selectinload
+          # stmt = select(User).options(selectinload(User.posts))
+
+  - id: lesson-pg-6
+    title: "Alembic: міграції бази даних"
+    outcome: "Налаштування та використання Alembic для управління змінами схеми БД у часі."
+    sequence: 6
+    steps:
+      - title: "Що таке міграції та навіщо вони"
+        content: |
+          У процесі розробки структура таблиць постійно змінюється: ми додаємо стовпці, створюємо індекси. Вручну писати SQL-скрипти `ALTER TABLE` і запускати їх на всіх серверах небезпечно і призводить до хаосу.
+          
+          Міграції — це контроль версій для бази даних. Alembic читає ваші SQLAlchemy моделі, порівнює їх з поточною базою і автоматично генерує скрипти (міграції) для переходу в новий стан.
+        code_example: |
+          # Встановлення alembic:
+          # pip install alembic
+          
+          # Ініціалізація структури папок для міграцій в асинхронному застосунку:
+          # alembic init -t async alembic
+
+      - title: "Налаштування Alembic (env.py)"
+        content: |
+          Щоб Alembic розумів, які моделі ви маєте, ви повинні імпортувати ваш `Base` у файл `alembic/env.py` та присвоїти `target_metadata = Base.metadata`.
+          
+          Також необхідно прописати `sqlalchemy.url` у `alembic.ini` (або брати його зі змінних оточення в `env.py`). Це дозволить Alembic підключатися до БД для порівняння.
+        code_example: |
+          # В alembic/env.py:
+          from models import Base # Ваш імпорт
+          target_metadata = Base.metadata
+
+          # Перевизначення URL з конфігурації (щоб не хардкодити в alembic.ini):
+          # import os
+          # config.set_main_option("sqlalchemy.url", os.getenv("DATABASE_URL"))
+
+      - title: "Створення та застосування міграцій"
+        content: |
+          Коли ви додали нову модель або стовпець, створіть нову ревізію командою `revision --autogenerate`. Alembic згенерує файл у папці `versions` з двома функціями: `upgrade()` (що робити для застосування) та `downgrade()` (як відкотити).
+          
+          > ⚠️ **КРИТИЧНО:** Завжди читайте згенерований файл перед тим, як робити `upgrade`. Autogenerate не ідеальний, він може не побачити перейменування таблиці (замість цього видалить стару і створить нову, стерши дані!).
+        code_example: |
+          # Генерація файлу міграції (працює з CLI)
+          # alembic revision --autogenerate -m "added post table"
+          
+          # Застосування міграцій до останньої версії (head)
+          # alembic upgrade head
+          
+          # Відкат на одну версію назад
+          # alembic downgrade -1
+
+  - id: lesson-pg-7
+    title: "Транзакції, ACID та продакшн-патерни"
+    outcome: "Розуміння ACID, рівнів ізоляції, пулів з'єднань та управління транзакціями у FastAPI."
+    sequence: 7
+    steps:
+      - title: "Транзакції та властивості ACID"
+        content: |
+          Транзакція — це група SQL запитів, яка виконується як єдине ціле. Якщо хоч один запит впаде, вся транзакція відкочується (`ROLLBACK`). Якщо все ок — застосовується (`COMMIT`).
+          
+          Ця концепція описується абревіатурою **ACID**:
+          - **Atomicity (Атомарність):** Або все, або нічого.
+          - **Consistency (Консистентність):** Дані переходять з одного валідного стану в інший (constraints виконуються).
+          - **Isolation (Ізоляція):** Паралельні транзакції не заважають одна одній.
+          - **Durability (Надійність):** Закомічені дані не зникнуть при рестарті сервера.
+        code_example: |
+          -- Ручне управління в SQL
+          BEGIN; -- Початок транзакції
+          
+          UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+          UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+          
+          COMMIT; -- Або ROLLBACK у разі помилки
+
+      - title: "Рівні ізоляції транзакцій"
+        content: |
+          Бази даних дозволяють гнучко налаштовувати рівень ізоляції. PostgreSQL за замовчуванням використовує `READ COMMITTED` (ви бачите тільки закомічені зміни інших транзакцій).
+          
+          Інші рівні: `REPEATABLE READ` (запобігає фантомним читанням, забезпечує консистентний зріз даних на момент старту) та `SERIALIZABLE` (найсуворіший, симулює послідовне виконання). Вищий рівень ізоляції = нижча продуктивність через блокування (locks).
+        code_example: |
+          -- Встановлення рівня ізоляції
+          BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+          SELECT sum(balance) FROM accounts;
           COMMIT;
+
+      - title: "Connection Pooling (Пули з'єднань)"
+        content: |
+          Створення нового TCP-з'єднання з базою — важка операція. У бекенді прийнято піднімати Пул З'єднань (Connection Pool). На старті аплікація створює, наприклад, 10 з'єднань, і коли приходить запит — просто бере вільне з'єднання з пулу.
+          
+          SQLAlchemy створює `QueuePool` за замовчуванням (через `create_async_engine`).
+          В супер-високонавантажених системах перед PostgreSQL ставлять зовнішній пулер `PgBouncer`.
+        code_example: |
+          engine = create_async_engine(
+              "postgresql+asyncpg://user:pass@host/db",
+              pool_size=20,          # Кількість постійних з'єднань
+              max_overflow=10,       # Додаткові з'єднання при піках
+              pool_timeout=30        # Скільки чекати вільного з'єднання
+          )
+
+      - title: "Транзакції в SQLAlchemy (FastAPI Dependency)"
+        content: |
+          У FastAPI найкращий патерн — інжектити `AsyncSession` в ендпоінти через Dependency Injection. Якщо ендпоінт відпрацює без помилок — зробити `commit()`, якщо виникне exception — `rollback()`.
+          
+          Це виносить управління транзакціями з бізнес-логіки на рівень фреймворку.
+        code_example: |
+          async def get_db_session():
+              async with async_session_maker() as session:
+                  try:
+                      yield session
+                      await session.commit()
+                  except Exception:
+                      await session.rollback()
+                      raise
+          
+          # Використання в FastAPI:
+          # @app.post("/users/")
+          # async def create_user(session: AsyncSession = Depends(get_db_session)):
+          #     pass
 
 tasks:
-  - id: pg-sql-joins
-    title: "Оптимізація аналітичного запиту з CTE та індексами"
-    brief: "Напишіть запит, який розраховує топ-5 клієнтів за сумою підтверджених замовлень (PAID) за поточний рік, уникаючи Seq Scan на мільйонній таблиці."
-    task_kind: code
-    estimated_minutes: 40
+  - id: task-pg-1
+    title: "SQL Схема для Блогу"
+    brief: "Напишіть сирі SQL запити для створення таблиць `users`, `posts` та `comments` з необхідними зовнішніми ключами, обмеженнями NOT NULL та DEFAULT."
+    task_kind: "code"
+    estimated_minutes: 20
     acceptance_criteria:
-      - "Використання JOIN та фільтрації за індексованими полями"
-      - "Агрегація за допомогою GROUP BY з правильним сортуванням"
-      - "Використання конструкції WITH (CTE) для читабельності складного розрахунку"
+      - "Створено 3 таблиці з використанням UUID."
+      - "posts має fk на users (ON DELETE CASCADE)."
+      - "comments має fk на posts та users."
+      - "Усі дати створення мають DEFAULT NOW()."
     starter_code: |
-      -- Напишіть SQL-запит для генерації звіту
-      WITH customer_revenue AS (
-          SELECT 
-              user_id,
-              SUM(amount) AS total_spent
-          FROM orders
-          WHERE status = 'PAID'
-          GROUP BY user_id
-      )
-      SELECT ...
+      -- Ваші CREATE TABLE запити тут
+      CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+      
     hints:
       - level: 1
-        content: "З'єднайте CTE customer_revenue з таблицею users за полем id, щоб отримати ім'я та email клієнта."
-      - level: 2
-        content: "Додайте ORDER BY total_spent DESC та LIMIT 5."
+        content: "Почніть з таблиці users, оскільки вона не має зовнішніх ключів."
 
-  - id: pg-eager-loading
-    title: "Ліквідація N+1 запитів у SQLAlchemy 2.0"
-    brief: "Оптимізуйте вибірку постів та їхніх авторів і коментарів, замінивши N окремих запитів на 2 ефективних за допомогою selectinload."
-    task_kind: code
-    estimated_minutes: 35
-    acceptance_criteria:
-      - "Використання .options(selectinload(...))"
-      - "Кількість запитів до БД суворо обмежена 2 незалежно від кількості записів"
-    starter_code: |
-      from sqlalchemy import select
-      from sqlalchemy.orm import selectinload
-
-      # Допишіть запит для вибірки постів з авторами
-      stmt = select(Post)
-    hints:
-      - level: 1
-        content: "Додайте .options(selectinload(Post.author), selectinload(Post.comments)) до вибірки."
-
-  - id: pg-queue-skip-locked
-    title: "Побудова черги завдань на базі FOR UPDATE SKIP LOCKED"
-    brief: "Напишіть безпечний SQL-запит для одночасної обробки черги задач кількома воркерами без блокування та гонитви станів."
-    task_kind: code
+  - id: task-pg-2
+    title: "Вибірка та JOIN"
+    brief: "Напишіть запит, який виводить ім'я користувача, заголовок поста та кількість коментарів під цим постом. Використовуйте LEFT JOIN та GROUP BY."
+    task_kind: "code"
     estimated_minutes: 30
     acceptance_criteria:
-      - "Використання SELECT ... FOR UPDATE SKIP LOCKED"
-      - "Гарантія того, що один і той самий таск не візьмуть два воркери"
+      - "Використано LEFT JOIN для posts і comments."
+      - "Результат згруповано за користувачем і постом."
+      - "Користувачі без постів також повинні бути у видачі."
     starter_code: |
-      -- Запит на отримання наступного доступного таска
-      SELECT id, payload FROM tasks WHERE status = 'PENDING'
+      -- Напишіть SELECT запит
+      
     hints:
       - level: 1
-        content: "Додайте ORDER BY priority DESC, id ASC LIMIT 1 FOR UPDATE SKIP LOCKED."
+        content: "Вам знадобиться функція COUNT(comments.id) для підрахунку."
+
+  - id: task-pg-3
+    title: "Оптимізація: Створення індексу"
+    brief: "Ви помітили, що пошук постів за певним тегом став повільним. Напишіть SQL для створення індексу на проміжній таблиці."
+    task_kind: "code"
+    estimated_minutes: 15
+    acceptance_criteria:
+      - "Створено B-tree індекс на потрібну колонку(и)."
+    starter_code: |
+      -- Ваш CREATE INDEX запит
+      
+    hints:
+      - level: 1
+        content: "У проміжній таблиці (post_tags) часто шукають за tag_id, щоб знайти всі пости. Проіндексуйте цю колонку."
+
+  - id: task-pg-4
+    title: "SQLAlchemy: Моделі E-commerce"
+    brief: "Опишіть SQLAlchemy моделі для Product та Category (зв'язок 1:N). Використовуйте DeclarativeBase."
+    task_kind: "code"
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Створено класи Product та Category."
+      - "Налаштовано ForeignKey та relationship()."
+      - "Використано Mapped та mapped_column."
+    starter_code: |
+      from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+      from sqlalchemy import String, ForeignKey
+      
+      class Base(DeclarativeBase): pass
+      
+      # Ваші моделі Category та Product
+    hints:
+      - level: 1
+        content: "Category повинен мати `products: Mapped[list['Product']] = relationship(...)`."
+
+  - id: task-pg-5
+    title: "Асинхронний CRUD з ORM"
+    brief: "Реалізуйте асинхронну функцію для створення продукту та функцію для отримання продукту разом з його категорією (eager load)."
+    task_kind: "code"
+    estimated_minutes: 40
+    acceptance_criteria:
+      - "Функція create_product додає запис і робить commit."
+      - "Функція get_product_with_category використовує selectinload."
+    starter_code: |
+      from sqlalchemy.ext.asyncio import AsyncSession
+      from sqlalchemy import select
+      from sqlalchemy.orm import selectinload
+      
+      async def create_product(session: AsyncSession, name: str, price: float, category_id: int):
+          pass
+          
+      async def get_product_with_category(session: AsyncSession, product_id: int):
+          pass
+    hints:
+      - level: 1
+        content: "Для жадібного завантаження використовуйте options(selectinload(Product.category))."
+
+  - id: task-pg-6
+    title: "Alembic міграція вручну"
+    brief: "Уявіть, що ви додали поле 'discount' типу Float. Напишіть функцію upgrade() та downgrade() для alembic, використовуючи op.add_column та op.drop_column."
+    task_kind: "code"
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "upgrade() додає колонку discount."
+      - "downgrade() видаляє її."
+    starter_code: |
+      from alembic import op
+      import sqlalchemy as sa
+      
+      def upgrade() -> None:
+          pass
+          
+      def downgrade() -> None:
+          pass
+    hints:
+      - level: 1
+        content: "op.add_column('products', sa.Column('discount', sa.Float(), nullable=True))"
+
+  - id: task-pg-7
+    title: "Пагінація: Keyset (Cursor) Pagination"
+    brief: "Напишіть ORM запит для отримання наступної сторінки постів, які створені раніше за певну дату (замість використання OFFSET)."
+    task_kind: "code"
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Не використовується OFFSET."
+      - "Фільтрація відбувається за created_at < cursor."
+      - "Сортування за спаданням дати."
+    starter_code: |
+      from datetime import datetime
+      from sqlalchemy import select
+      from sqlalchemy.ext.asyncio import AsyncSession
+      # імпорт моделі Post є неявним
+      
+      async def get_posts_cursor(session: AsyncSession, cursor_date: datetime, limit: int = 10):
+          pass
+    hints:
+      - level: 1
+        content: "where(Post.created_at < cursor_date).order_by(Post.created_at.desc()).limit(limit)"
+
+  - id: task-pg-8
+    title: "Повнотекстовий пошук (FTS)"
+    brief: "Напишіть сирий SQL запит для повнотекстового пошуку по колонці title за допомогою to_tsvector та to_tsquery (українська або англійська)."
+    task_kind: "code"
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Використано @@ оператор."
+      - "Використано to_tsvector та to_tsquery."
+    starter_code: |
+      -- Пошук слова "postgresql" у заголовках постів
+      SELECT id, title FROM posts
+      -- ВАШ КОД
+    hints:
+      - level: 1
+        content: "WHERE to_tsvector('english', title) @@ to_tsquery('english', 'postgresql');"
+
+  - id: task-pg-9
+    title: "Управління транзакціями (Rollback)"
+    brief: "Реалізуйте функцію переказу коштів між двома юзерами. Використовуйте try/except. У разі помилки робіть session.rollback()."
+    task_kind: "code"
+    estimated_minutes: 40
+    acceptance_criteria:
+      - "Баланс обох юзерів оновлюється."
+      - "Якщо на балансі недостатньо коштів, піднімається ValueError і робиться rollback."
+    starter_code: |
+      from sqlalchemy.ext.asyncio import AsyncSession
+      
+      async def transfer_money(session: AsyncSession, from_user_id: int, to_user_id: int, amount: float):
+          # Отримайте from_user та to_user
+          # Перевірте баланс і зробіть зміни. 
+          pass
+    hints:
+      - level: 1
+        content: "Не забудьте викликати await session.commit() в кінці, якщо винятків не було."
+
+  - id: task-pg-10
+    title: "Інтеграція з FastAPI (Dependency)"
+    brief: "Напишіть FastAPI dependency `get_session`, який піднімає сесію, робить yield, і закриває її (з commit або rollback) після завершення запиту."
+    task_kind: "code"
+    estimated_minutes: 25
+    acceptance_criteria:
+      - "Функція використовує yield."
+      - "Є блок try-except для rollback()."
+      - "Є автоматичний commit() при успіху."
+    starter_code: |
+      from fastapi import Depends
+      from sqlalchemy.ext.asyncio import AsyncSession
+      # async_session_maker вже імпортовано
+      
+      async def get_session() -> AsyncSession: # type: ignore
+          pass
+    hints:
+      - level: 1
+        content: "Дивіться на патерн з лекції 7."
 
 quizzes:
-  - id: q-pg-isolation
-    prompt: "Яка аномалія МОЖЛИВА на рівні ізоляції Read Committed у PostgreSQL, але НЕМОЖЛИВА на рівні Repeatable Read?"
-    options:
-      - "Dirty Read (брудне читання)"
-      - "Non-repeatable Read (неповторюване читання)"
-      - "Deadlock"
-      - "Table Corruption"
+  - id: quiz-pg-1
+    prompt: "Який тип даних найкраще підходить для зберігання неструктурованих логів у PostgreSQL?"
+    options: ["VARCHAR", "JSONB", "XML", "TEXT"]
     correct_index: 1
-    explanation: "У Read Committed кожен окремий SELECT бачить зафіксовані зміни інших транзакцій. Тому повторне читання того самого рядка може повернути оновлені дані (Non-repeatable Read). У Repeatable Read знімок фіксується на старті всієї транзакції."
+    explanation: "JSONB ідеально підходить для неструктурованих даних, він підтримує ефективний пошук та індексування ключових полів."
+    difficulty: 1
+
+  - id: quiz-pg-2
+    prompt: "Ви хочете знайти користувачів, чий email закінчується на '@gmail.com'. Який оператор використати?"
+    options: ["WHERE email = '%@gmail.com'", "WHERE email MATCH '@gmail.com'", "WHERE email LIKE '%@gmail.com'", "WHERE email CONTAINS '@gmail.com'"]
+    correct_index: 2
+    explanation: "Оператор LIKE з wildcard '%' шукає відповідності за маскою."
+    difficulty: 1
+
+  - id: quiz-pg-3
+    prompt: "Що станеться, якщо зробити UPDATE без WHERE?"
+    options: ["Помилка синтаксису", "Оновиться перший рядок", "Оновляться ВСІ рядки в таблиці", "Оновиться останній рядок"]
+    correct_index: 2
+    explanation: "Без WHERE база застосує оновлення до кожного рядка таблиці, що часто є критичною помилкою на проді."
+    difficulty: 1
+
+  - id: quiz-pg-4
+    prompt: "Який JOIN поверне записи з обох таблиць ТІЛЬКИ якщо є збіг за умовою?"
+    options: ["LEFT JOIN", "RIGHT JOIN", "INNER JOIN", "CROSS JOIN"]
+    correct_index: 2
+    explanation: "INNER JOIN фільтрує рядки, залишаючи лише ті, що задовольняють умову збігу в обох таблицях."
+    difficulty: 1
+
+  - id: quiz-pg-5
+    prompt: "Яка структура даних найчастіше лежить в основі стандартних індексів у PostgreSQL?"
+    options: ["Hash Table", "B-Tree", "Linked List", "Binary Heap"]
+    correct_index: 1
+    explanation: "B-Tree (Balanced Tree) є стандартною структурою для індексів, вона забезпечує логарифмічний час пошуку."
     difficulty: 2
 
-  - id: q-pg-skip-locked
-    prompt: "Для чого використовується модифікатор SKIP LOCKED у конструкції SELECT ... FOR UPDATE?"
-    options:
-      - "Щоб ігнорувати помилки доступу прав користувача"
-      - "Щоб воркери не чекали на заблоковані іншими транзакціями рядки, а одразу брали вільні (ідеально для черг)"
-      - "Для прискорення читання індексів B-Tree"
-      - "Щоб зняти локи з усієї таблиці"
+  - id: quiz-pg-6
+    prompt: "Який інструмент показує реальний план виконання та тривалість запиту?"
+    options: ["PROFILE QUERY", "EXPLAIN ANALYZE", "SHOW PLAN", "DEBUG SELECT"]
     correct_index: 1
-    explanation: "SKIP LOCKED пропускає рядки, що вже утримуються іншими транзакціями, запобігаючи блокуванню потоків і дозволяючи будувати конкурентні черги задач на чистій БД."
+    explanation: "EXPLAIN ANALYZE виконує запит і повертає детальну статистику: використані індекси, час виконання кожного вузла."
+    difficulty: 2
+
+  - id: quiz-pg-7
+    prompt: "У чому головна відмінність між scalar() та select() у SQLAlchemy?"
+    options: ["scalar() повертає лише перший результат як об'єкт", "scalar() швидший", "select() використовується лише для агрегацій", "Відмінностей немає"]
+    correct_index: 0
+    explanation: "session.execute(select(...)).scalar() або .scalars().all() повертає безпосередньо ORM моделі, відкидаючи зайвий Tuple метаданих."
+    difficulty: 2
+
+  - id: quiz-pg-8
+    prompt: "Яку проблему вирішує alembic?"
+    options: ["Валідація даних у FastAPI", "Генерація REST API з БД", "Керування міграціями схеми БД", "Оптимізація індексів"]
+    correct_index: 2
+    explanation: "Alembic - це система керування міграціями (schema versioning) для SQLAlchemy."
+    difficulty: 1
+
+  - id: quiz-pg-9
+    prompt: "Що означає 'A' у ACID?"
+    options: ["Asynchronous", "Atomicity", "Availability", "Authentication"]
+    correct_index: 1
+    explanation: "Atomicity (Атомарність) означає, що транзакція виконується повністю або не виконується взагалі."
+    difficulty: 1
+
+  - id: quiz-pg-10
+    prompt: "Чому OFFSET пагінація погано працює на великих даних (OFFSET 100000)?"
+    options: ["БД повинна спочатку знайти і пропустити 100000 записів", "OFFSET обмежено до 1000", "Витрачає багато пам'яті клієнта", "Це міф, працює швидко"]
+    correct_index: 0
+    explanation: "Щоб відкинути N записів, БД все одно має їх прочитати і відсортувати, що стає дуже повільним (O(N)). Альтернатива - Keyset pagination."
     difficulty: 2
 
 interview_questions:
-  - id: iq-pg-acid-isolation
-    category: sql
-    grade: "Strong Junior"
-    company_type: "Fintech / Payments"
-    question: "Поясніть рівні ізоляції транзакцій у PostgreSQL та які проблеми паралельного доступу вони вирішують."
-    model_answer: |
-      Транзакція — це послідовність операцій з БД, що володіє властивостями **ACID** (Atomicity, Consistency, Isolation, Durability).
-      
-      Рівні ізоляції визначають, наскільки зміни, зроблені однією транзакцією, видимі для інших одночасних транзакцій:
-      
-      ### 1. Read Committed (дефолтний у PostgreSQL):
-      - Захищає від: **Dirty Read** (читання незафіксованих даних). У PG брудне читання неможливе в принципі через MVCC.
-      - Вразливий до: **Non-repeatable Read** (якщо транзакція А читає рядок, транзакція Б змінює його і робить `COMMIT`, наступне читання в транзакції А поверне нове значення) та **Phantom Read** (поява нових рядків при повторній вибірці).
-      
-      ### 2. Repeatable Read:
-      - Створює Snapshot на початку першого запиту транзакції. Транзакція бачить стан БД, заморожений на цей момент.
-      - Захищає від: Dirty Read, Non-repeatable Read та Phantom Read!
-      - Поведінка при конфлікті: Якщо обидві транзакції одночасно намагаються модифікувати той самий рядок, друга отримає помилку `40001: could not serialize access due to concurrent update`. Застосунок зобов'язаний зробити **retry**.
-
-      ### 3. Serializable (SSI):
-      - Найсуворіший рівень. Запобігає **Write Skew** (перекіс запису). Використовує SIREAD-блокування в оперативній пам'яті для виявлення небезпечних циклів залежностей.
-    key_points:
-      - "У PostgreSQL рівень Read Committed є стандартним і захищає від Dirty Read завдяки MVCC."
-      - "Repeatable Read усуває Non-repeatable та Phantom Reads, фіксуючи знімок на старті."
-      - "При конфліктах у Repeatable Read / Serializable застосунок обов'язково повинен реалізовувати механізм повторних спроб (retry loop)."
-    red_flags:
-      - "Кандидат думає, що Dirty Read можливий у стандартному PostgreSQL (через архітектуру MVCC PostgreSQL ніколи не читає 'брудні' незакомічені сторінки)."
-      - "Не знає різниці між Non-repeatable Read (зміна існуючого рядка) та Phantom Read (вставка нових рядків у діапазон)."
-      - "Пропонує скрізь ставити Serializable 'про всяк випадок', не розуміючи колосального зростання serialization failures та падіння throughput."
-    star_example:
-      situation: "Під час розпродажу «Чорної п'ятниці» баланс складських залишків товару пішов у мінус через стан гонитви при паралельних замовленнях."
-      task: "Гарантувати сувору узгодженість залишків без оверселінгу (продажу відсутнього товару)."
-      action: "Перевів логіку бронювання товару на `SELECT quantity FROM stock WHERE product_id = :id FOR UPDATE`, що блокує рядок конкретного товару на час списання. Також додав DB CHECK constraint `CHECK (quantity >= 0)` як останню лінію оборони на рівні схеми."
-      result: "Повністю ліквідували помилки оверселінгу, зберегли 100% точність складу при піку в 1500 rps."
-
-  - id: iq-pg-n-plus-one
-    category: sql
+  - id: iq-pg-1
+    category: "SQL Fundamentals"
+    question: "Розкажіть про відмінності між INNER JOIN та LEFT JOIN. В яких випадках який обрати?"
+    model_answer: "INNER JOIN залишає лише ті рядки, які мають збіг в обох таблицях. LEFT JOIN бере всі рядки з лівої (головної) таблиці, і приєднує до них дані з правої. Якщо збігу немає, поля з правої таблиці будуть NULL. LEFT JOIN часто використовується для агрегацій, де потрібно показати всі сутності, незалежно від наявності зв'язаних даних (наприклад, всі користувачі та кількість їхніх постів, включаючи тих, у кого 0 постів)."
+    difficulty: 1
     grade: "Junior"
-    company_type: "Product SaaS"
-    question: "Що таке проблема N+1 у SQL/ORM і як її ефективно вирішити в SQLAlchemy 2.0?"
-    model_answer: |
-      **Проблема N+1** — найпоширеніший антипатерн продуктивності при використанні ORM (SQLAlchemy, Django ORM).
+    company_type: "Product"
+    key_points: ["INNER JOIN фільтрує неповні пари", "LEFT JOIN зберігає всю ліву таблицю", "NULL для порожніх зв'язків"]
+    red_flags: ["Не розуміє концепції NULL у LEFT JOIN", "Плутає ліву і праву таблиці"]
+    star_example: "В одному з пет-проєктів мені треба було вивести список всіх авторів блогу. Коли я використав INNER JOIN, автори без статей просто зникли зі списку. Я замінив його на LEFT JOIN і використав COALESCE для відображення '0 статей', що вирішило проблему."
+
+  - id: iq-pg-2
+    category: "Performance"
+    question: "Що таке індекси? Як вони працюють та коли їх НЕ треба використовувати?"
+    model_answer: "Індекс — це структура даних (зазвичай B-tree), яка прискорює пошук, дублюючи значення впорядкованим чином. Це як зміст у книзі. Вони потрібні для колонок, по яких іде фільтрація (WHERE), сортування або JOIN. Не варто додавати індекси на колонки, що часто оновлюються, на таблиці з дуже малим обсягом даних, або на колонки з низькою кардинальністю (наприклад, boolean поля type/gender, де індекс не відфільтрує достатню кількість даних). Кожен індекс сповільнює INSERT/UPDATE і займає місце."
+    difficulty: 2
+    grade: "Junior"
+    company_type: "Outsource"
+    key_points: ["B-Tree логарифмічний пошук", "Сповільнює запис (overhead)", "Використовувати для WHERE/JOIN"]
+    red_flags: ["Вважає, що індекси прискорюють все", "Індексує кожну колонку 'про всяк випадок'"]
+    star_example: "На проєкті пошук по email користувача займав 2 секунди через Seq Scan. Після аналізу EXPLAIN ANALYZE я додав UNIQUE індекс на email, і час зменшився до мілісекунд. Водночас я не індексував колонку 'is_active', оскільки 95% юзерів були активними."
+
+  - id: iq-pg-3
+    category: "ORM"
+    question: "Що таке N+1 проблема в контексті ORM і як її вирішити у SQLAlchemy?"
+    model_answer: "Проблема N+1 виникає, коли ви робите 1 запит для отримання N об'єктів (наприклад, 10 постів), а потім для КОЖНОГО об'єкта ORM робить додатковий запит, щоб підтягнути пов'язані дані (наприклад, автора посту). У результаті замість 1 запиту маємо 11 (1 + 10). У SQLAlchemy це вирішується за допомогою Eager Loading: використання методів selectinload() або joinedload() при формуванні основного запиту. Вони підтягують пов'язані дані відразу одним (або двома) великими запитами."
+    difficulty: 2
+    grade: "Junior"
+    company_type: "Product"
+    key_points: ["Забагато дрібних запитів до БД", "Використання Eager Loading", "selectinload / joinedload"]
+    red_flags: ["Не знає, що ORM робить запити під капотом", "Ігнорує логи SQLAlchemy"]
+    star_example: "Я увімкнув 'echo=True' в SQLAlchemy і побачив, що при рендері списку зі 100 товарів база отримує 101 запит для підтягування категорій. Замінив на `options(selectinload(Product.category))` і зменшив кількість запитів до 2, значно прискоривши API."
+
+  - id: iq-pg-4
+    category: "Transactions"
+    question: "Що таке ACID? Розкажіть коротко про кожну властивість."
+    model_answer: "ACID — це гарантії надійності транзакцій. Atomicity (Атомарність): транзакція виконується або вся, або нічого (якщо впала - rollback). Consistency (Консистентність): після транзакції дані валідні, constraints не порушені. Isolation (Ізольованість): паралельні транзакції не бачать проміжних станів одна одної (регулюється рівнями ізоляції). Durability (Надійність): якщо був commit, дані записані на диск і переживуть збій живлення."
+    difficulty: 2
+    grade: "Junior"
+    company_type: "BigTech"
+    key_points: ["Атомарність", "Консистентність", "Ізольованість", "Надійність (Durability)"]
+    red_flags: ["Плутає ACID з принципами SOLID", "Не може навести приклад атомарності (напр. переказ грошей)"]
+    star_example: "При реалізації оплати в інтернет-магазині я використовував транзакцію для списання коштів та створення замовлення. Це забезпечило Атомарність: якщо API платіжного шлюзу відпадало, база робила rollback, і ми не створювали замовлення без оплати."
+
+  - id: iq-pg-5
+    category: "Migrations"
+    question: "Як ви організовуєте процес міграцій БД у команді при одночасній розробці?"
+    model_answer: "Міграції повинні бути частиною версіонування (git) і застосовуватися на CI/CD або при старті контейнера. Якщо два розробники створили міграції локально одночасно, Alembic видасть помилку розгалуження (multiple heads). Це вирішується командою `alembic merge heads` або перестворенням міграції, щоб вона посилалась на правильного батька. Важливо не правити файли міграцій після їхнього злиття в master-гілку, а створювати нові."
+    difficulty: 2
+    grade: "Middle"
+    company_type: "Product"
+    key_points: ["Alembic heads", "Merge / перегенерування", "Незмінність міграцій в master"]
+    red_flags: ["Правити старі міграції після релізу", "Не знає про конфлікти міграцій"]
+    star_example: "У нас була ситуація, коли два PR додали міграції. При злитті в develop CI впав через 'Multiple head revisions'. Я зробив rebase своєї гілки, видалив свою стару міграцію і згенерував її наново поверх міграції колеги."
+
+reinforcement_tasks:
+  - id: rf-pg-1
+    title: "Написання сирих SQL запитів"
+    prompt: "Створіть таблицю `analytics_events` (uuid, event_name, user_id nullable, created_at). Напишіть INSERT запит та запит на вибірку топ-3 подій за частотою (GROUP BY, ORDER BY, LIMIT)."
+    task_kind: "code"
+    starter_code: |
+      -- 1. Створення таблиці
       
-      Вона виникає, коли ви робите **1 запит** для отримання списку з N батьківських записів, а потім у циклі звертаєтесь до зв'язаного поля (relationship), що генерує **ще N окремих SQL-запитів** до бази даних.
+      -- 2. Вставка даних
       
-      ```python
-      # АНТИПАТЕРН (1 + 100 = 101 запит до бази даних!):
-      users = await session.scalars(select(User).limit(100))
-      for user in users:
-          print(user.profile.bio) # Щоразу летить: SELECT * FROM profiles WHERE user_id = ...
-      ```
+      -- 3. Запит топ-3 подій
+    solution_criteria: ["CREATE TABLE з правильними типами", "Використання COUNT() та GROUP BY event_name", "ORDER BY COUNT DESC LIMIT 3"]
+    bonus_xp: 30
+    cooldown_days: 3
+
+  - id: rf-pg-2
+    title: "SQLAlchemy Model Setup"
+    prompt: "Опишіть моделі для бібліотеки: `Book` та `Author` (зв'язок 1:N). Додайте `relationship` з обох сторін."
+    task_kind: "code"
+    starter_code: |
+      from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+      from sqlalchemy import String, ForeignKey
       
-      ### Рішення в SQLAlchemy 2.0 (Eager Loading):
+      class Base(DeclarativeBase): pass
       
-      1. **`joinedload(User.profile)`**:
-         Робить один SQL `LEFT OUTER JOIN`. Ідеально підходить для зв'язків **One-to-One** та **Many-to-One**.
-         ```python
-         stmt = select(User).options(joinedload(User.profile))
-         ```
-      
-      2. **`selectinload(User.orders)`**:
-         Робить рівно **2 запити**:
-         - 1-й: `SELECT * FROM users LIMIT 100;`
-         - 2-й: `SELECT * FROM orders WHERE user_id IN (1, 2, 3, ...);`
-         Це найкращий і найефективніший вибір для зв'язків **One-to-Many** та **Many-to-Many**, оскільки `JOIN` на великі колекції роздуває обсяг переданих даних (дублювання батьківських рядків).
-    key_points:
-      - "N+1 виникає через ліниве завантаження (lazy loading) зв'язаних сутностей у циклі."
-      - "joinedload виконує SQL JOIN (підходить для 1-to-1 / Many-to-1)."
-      - "selectinload виконує другий запит з оператором WHERE id IN (...) (найкращий вибір для 1-to-Many / Many-to-Many)."
-    red_flags:
-      - "Кандидат радить відключити ORM і скрізь писати тільки сирий SQL замість правильного налаштування жадібного завантаження (options)."
-      - "Плутає joinedload та selectinload, використовуючи joinedload для великих зв'язків One-to-Many, що призводить до гігантських декартових добутків у пам'яті."
-    star_example:
-      situation: "Ендпоінт `/api/v1/users/feed` відповідав за 1.8 секунди при навантаженні всього 50 RPS, вичерпуючи пул з'єднань PostgreSQL."
-      task: "Оптимізувати час відповіді ендпоінта до менш ніж 100ms."
-      action: "Увімкнув логування SQL у розробці (`echo=True`) та побачив 200+ дрібних запитів до коментарів і лайків на кожен HTTP-запит. Додав `options(selectinload(Post.comments), selectinload(Post.author))` у запит SQLAlchemy."
-      result: "Кількість запитів до БД скоротилася з 201 до 3. Час відповіді знизився з 1800ms до 42ms (у 40 разів швидше), навантаження на CPU сервера БД впало на 70%."
+      # Ваші моделі
+    solution_criteria: ["ForeignKey('authors.id') в Book", "books = relationship(...) в Author", "author = relationship(...) в Book"]
+    bonus_xp: 30
+    cooldown_days: 5
+
+  - id: rf-pg-3
+    title: "Аналіз плану запиту"
+    prompt: "Подивіться на план EXPLAIN ANALYZE і скажіть, чому запит повільний, і який індекс треба створити: \n`Seq Scan on orders (actual time=0.041..120.500 rows=1)\nFilter: (status = 'PENDING' AND total > 1000)`"
+    task_kind: "text"
+    starter_code: |
+      Причина: ...
+      SQL для вирішення: CREATE INDEX ...
+    solution_criteria: ["Seq scan вказує на відсутність індексу", "Складений (composite) індекс на (status, total)"]
+    bonus_xp: 20
+    cooldown_days: 7
+
+  - id: rf-pg-4
+    title: "Асинхронний Transaction Management"
+    prompt: "Напишіть шматок коду на Python (async/await) з SQLAlchemy `AsyncSession`, який в межах однієї транзакції змінює статус замовлення на 'PAID' та створює запис у таблиці `Receipt`. Якщо створення чека падає, статус замовлення не повинен змінитися."
+    task_kind: "code"
+    starter_code: |
+      async def process_payment(session, order_id):
+          pass
+    solution_criteria: ["Використання try/except", "session.rollback() в блоці except", "session.commit() при успіху"]
+    bonus_xp: 40
+    cooldown_days: 7
