@@ -1,280 +1,967 @@
 id: problem-solving
-title: "Алгоритмічне мислення та структури даних у бекенді"
-summary: "Практична асимптотика Big-O у CPython: внутрішній устрій динамічних списків, розв'язання колізій у компактних хеш-таблицях (SipHash), реалізація LRU Cache, бінарний пошук та алгоритм ковзного вікна (Sliding Window) для бекенд-сервісів."
+title: "Алгоритмічне мислення та розв'язання задач"
+summary: "Детальний розбір алгоритмів, структур даних та їх застосування у бекенд-розробці. Від розуміння Big O нотації до практичних патернів написання продуктового коду."
 sequence: 3
-estimated_hours: 36
+estimated_hours: 35
 prerequisites: ["python-core"]
-market_relevance: "На технічних співбесідах у топові продуктові компанії та банки live-coding секція перевіряє не олімпіадні трюки, а вміння обрати правильну структуру даних (dict vs list vs deque), уникнути деградації до O(n^2) та захистити бекенд від вичерпання пам'яті."
+market_relevance: "Розуміння алгоритмів та структур даних — це фундамент для написання ефективного коду, проходження технічних співбесід та вирішення складних оптимізаційних задач у високонавантажених бекенд-системах. Без цих знань неможливо стати Senior розробником."
 
 lessons:
   - id: lesson-algo-1
-    title: "Big-O у CPython: динамічні списки та deque"
-    outcome: "Розуміння амортизованої складності O(1) перерозподілу пам'яті в list, чому list.insert(0) вбиває продуктивність і коли необхідний collections.deque."
+    title: "Складність алгоритмів: Big O нотація"
+    outcome: "Розуміння того, як оцінювати ефективність алгоритму за часом та пам'яттю, що критично важливо для оптимізації швидкодії API."
     sequence: 1
     steps:
-      - title: "Амортизована складність та зростання масиву в CPython"
+      - title: "Що таке складність алгоритму"
         content: |
-          Список (`list`) у CPython — це **динамічний масив покажчиків** на об'єкти `PyObject*`.
-          Коли список заповнюється, CPython не виділяє пам'ять по одному елементу. Він алокує пам'ять із запасом за формулою:
-          `new_allocated = (size_t)newsize + (newsize >> 3) + (newsize < 9 ? 3 : 6);`
-          
-          Завдяки цьому операція `list.append()` виконується за **амортизований час O(1)** (переважна більшість вставок займає O(1), і лише зрідка відбувається реалокація O(n)).
-          
-          > ⚠️ **Катастрофа list.insert(0, item):**
-          > Вставка або видалення на початку списку (`list.pop(0)`) має строгу складність **O(n)**, оскільки CPython змушений зсунути в пам'яті покажчики всіх наступних N елементів!
+          Big O нотація — це математична концепція, що використовується в програмуванні для опису того, як змінюється час виконання або обсяг пам'яті, що вимагається алгоритмом, в залежності від розміру вхідних даних (n).
+
+          > 💡 **Важливо**: Big O описує найгірший випадок роботи алгоритму. Ми завжди готуємося до того, що нам не пощастить, і дані будуть розташовані найменш зручно.
+
+          У бекенд-розробці ми постійно маємо справу з масивами даних (користувачі, замовлення, логи). Розуміння того, як швидко наш код обробить 1 мільйон записів порівняно з 1 тисячею, дозволяє уникати ситуацій, коли сервер "падає" від навантаження (Timeout).
         code_example: |
-          import sys
+          # Приклад: Оцінка часу роботи для різних розмірів списку
           import time
-
-          lst = []
-          print("Динаміка зростання пам'яті списку:")
-          for i in range(15):
-              lst.append(i)
-              print(f"Елементів: {len(lst):2d} | Виділено пам'яті в байтах: {sys.getsizeof(lst)}")
-      - title: "collections.deque: двобічна черга O(1)"
+          
+          def measure_time(func, data):
+              start = time.time()
+              func(data)
+              return time.time() - start
+          
+          print("Вимірюємо час...")
+      - title: "О(1) — Константна складність"
         content: |
-          Для черг (FIFO) або стеків із частими вставками/видаленнями з обох кінців стандартний `list` не підходить.
-          `collections.deque` побудований як **двозв'язний список блоків фіксованого розміру (по 64 елементи)**.
-          Операції `append()`, `appendleft()`, `pop()`, `popleft()` мають гарантовану швидкість **строго O(1)** без зсуву елементів!
-        code_example: |
-          from collections import deque
+          О(1) означає, що час виконання алгоритму не залежить від розміру вхідних даних. Скільки б елементів не було (10 чи 1 000 000), час буде однаковим.
 
-          queue = deque(maxlen=100) # Ідеально для буфера останніх 100 подій
-          queue.append("task-1")
-          queue.append("task-2")
-          first = queue.popleft() # O(1) миттєве вилучення
-          print(f"Оброблено: {first} | Залишилось: {list(queue)}")
+          Це найшвидша можлива оцінка складності.
+
+          У Python це доступ до елемента списку за індексом, доступ до значення словника за ключем, або перевірка наявності елемента в множині (set).
+          
+          > ⚠️ **Увага**: O(1) не означає "миттєво". Це лише означає "час не зростає". Алгоритм O(1) може виконуватися 1 годину для будь-якого розміру даних.
+        code_example: |
+          def is_first_element_zero(numbers):
+              # O(1) - ми завжди перевіряємо тільки перший елемент,
+              # незалежно від того, чи в списку 10 елементів, чи 1 мільйон
+              if not numbers:
+                  return False
+              return numbers[0] == 0
+
+          # Доступ до словника - теж O(1)
+          user_cache = {"id_1": "John", "id_2": "Jane"}
+          # Пошук за ключем завжди працює за однаковий час
+          user = user_cache.get("id_1")
+      - title: "О(n) — Лінійна складність"
+        content: |
+          О(n) означає, що час виконання зростає пропорційно кількості елементів (n). Якщо даних у 10 разів більше, код працюватиме у 10 разів довше.
+
+          Більшість стандартних циклів `for`, які проходять по всьому списку, мають складність O(n).
+
+          > ⚡ **Застосування**: Перевірка кожного рядка в лог-файлі, пошук найменшого значення в невідсортованому списку, фільтрація даних.
+        code_example: |
+          def find_user_by_name(users_list, target_name):
+              # O(n) - у гіршому випадку ми перевіримо кожного користувача
+              for user in users_list:
+                  if user["name"] == target_name:
+                      return user
+              return None
+
+          # Вбудовані функції часто мають O(n) під капотом
+          numbers = [1, 5, 2, 8, 3]
+          # max() проходить по кожному елементу - O(n)
+          highest_number = max(numbers) 
+      - title: "О(n²) — Квадратична складність"
+        content: |
+          О(n²) означає, що час виконання зростає в квадраті від кількості елементів. Для 10 елементів це 100 операцій, для 1000 — 1 мільйон.
+
+          Такі алгоритми дуже повільні на великих обсягах даних і часто стають причиною "падіння" (bottle-neck) бекенду. Їхньою характерною ознакою є вкладені цикли.
+
+          > ⚠️ **Попередження**: Завжди намагайтеся уникати O(n²) у коді, який працює з даними з бази чи зовнішніх API, або принаймні переконайтеся, що `n` завжди буде малим.
+        code_example: |
+          def find_duplicates(items):
+              # O(n^2) - для кожного елемента ми перевіряємо всі інші
+              duplicates = []
+              for i in range(len(items)):
+                  for j in range(len(items)):
+                      if i != j and items[i] == items[j]:
+                          if items[i] not in duplicates:
+                              duplicates.append(items[i])
+              return duplicates
+
+          print(find_duplicates([1, 2, 3, 2, 1])) # Виведе [1, 2]
+      - title: "Просторова складність (Space Complexity)"
+        content: |
+          Big O використовується не лише для часу (Time Complexity), а й для пам'яті (Space Complexity). Вона описує, скільки ДОДАТКОВОЇ оперативної пам'яті (RAM) потребує алгоритм.
+
+          Якщо ви копіюєте весь список, алгоритм матиме просторову складність O(n). Якщо створюєте таблицю n на n — O(n²).
+          
+          У бекенді пам'ять може швидко закінчитися (OOM - Out of Memory Error), якщо ми завантажимо 1 мільйон записів з бази даних у список `O(n)`, замість того, щоб обробляти їх по одному (як генератор `O(1)`).
+        code_example: |
+          def get_squared_numbers_bad(numbers):
+              # Просторова складність O(n) - створюємо новий список
+              # Якщо numbers має розмір 10 ГБ, нам треба ще 10 ГБ RAM
+              result = []
+              for n in numbers:
+                  result.append(n * n)
+              return result
+
+          def get_squared_numbers_good(numbers):
+              # Просторова складність O(1) - генеруємо значення по одному
+              # Пам'ять майже не витрачається
+              for n in numbers:
+                  yield n * n
 
   - id: lesson-algo-2
-    title: "Хеш-таблиці CPython: колізії та SipHash"
-    outcome: "Глибоке розуміння вирішення колізій через Open Addressing з псевдовипадковим збуренням (perturbation) та захист від Hash DoS атак."
+    title: "Лінійний та бінарний пошук"
+    outcome: "Вміння знаходити елементи в масивах ефективно, розуміючи переваги попереднього сортування."
     sequence: 2
     steps:
-      - title: "Відкрита адресація та розв'язання колізій"
+      - title: "Лінійний пошук"
         content: |
-          На відміну від Java HashMap (де використовується метод ланцюжків/Linked List), CPython використовує **відкриту адресацію (Open Addressing)**.
-          У разі колізії (коли два різних ключі мають однаковий початковий індекс слота), Python обчислює наступний індекс за формулою:
-          `i = ((5 * i) + 1 + perturb) & mask`
-          
-          Змінна `perturb` ініціалізується повним значенням хешу та зсувається побітово (`perturb >>= 5`) на кожній ітерації. Це гарантує швидкий обхід усіх слотів без утворення довгих кластерів.
+          Лінійний пошук — це найпростіший метод знайти елемент: ми просто переглядаємо всі елементи один за одним, поки не знайдемо шуканий. Його складність O(n).
+
+          Він працює на БУДЬ-ЯКИХ даних (відсортованих і ні), але повільний.
+          Оператор `in` для списків у Python (`if item in my_list`) реалізує саме лінійний пошук під капотом.
         code_example: |
-          # Демонстрація hash() для різних типів
-          key1 = "order_status"
-          key2 = "payment_status"
-          print(f"Хеш key1: {hash(key1)}")
-          print(f"Хеш key2: {hash(key2)}")
-      - title: "SipHash та захист від атак відмови в обслуговуванні (Hash DoS)"
+          def linear_search(data_list, target):
+              """Повертає індекс елемента або -1, якщо не знайдено"""
+              for index, value in enumerate(data_list):
+                  if value == target:
+                      return index
+              return -1
+              
+          user_ids = [42, 12, 88, 5, 91]
+          print(linear_search(user_ids, 88))  # Виведе 2
+      - title: "Бінарний пошук: як шукати в словнику"
         content: |
-          Якщо зловмисник може згенерувати тисячі ключів, які дають однаковий хеш, вставка у словник деградує з $O(1)$ до $O(n)$, що призводить до 100% завантаження CPU сервера на парсингу звичайного JSON.
+          Бінарний пошук працює як пошук слова в паперовому словнику: ми відкриваємо його посередині, порівнюємо, і відкидаємо ту половину, де слова точно немає.
+
+          Складність — **O(log n)** (логарифмічна). Для 1 мільйона елементів потрібно щонайбільше 20 кроків!
           
-          У CPython вбудовано криптографічно стійкий алгоритм **SipHash-2-4**. Під час кожного старту інтерпретатора генерується випадкове зерно (seed), тому значення `hash("admin")` є унікальним для кожного запуску процесу.
+          > ⚠️ **Критично**: Бінарний пошук працює ТІЛЬКИ на **відсортованих** даних.
         code_example: |
-          import os
-          print(f"Змінна середовища PYTHONHASHSEED: {os.environ.get('PYTHONHASHSEED', 'Randomized')}")
+          def binary_search(sorted_data, target):
+              left = 0
+              right = len(sorted_data) - 1
+              
+              while left <= right:
+                  mid = (left + right) // 2  # Знаходимо середину
+                  
+                  if sorted_data[mid] == target:
+                      return mid  # Знайшли
+                  elif sorted_data[mid] < target:
+                      left = mid + 1  # Шукаємо у правій половині
+                  else:
+                      right = mid - 1  # Шукаємо у лівій половині
+                      
+              return -1
+              
+          prices = [10, 25, 45, 60, 99, 120, 150]
+          print(binary_search(prices, 99))  # Виведе 4
+      - title: "Модуль bisect: бінарний пошук з коробки"
+        content: |
+          У Python вже реалізовано ефективний бінарний пошук (на C) у стандартному модулі `bisect`.
+          Він дозволяє не лише перевіряти наявність, а й знаходити позицію для вставки нового елемента так, щоб зберегти сортування (часто потрібно у бекенді для підтримки відсортованих рейтингів чи таймстампів).
+        code_example: |
+          import bisect
+
+          # Відсортовані логи транзакцій (таймстампи)
+          transaction_times = [1620000000, 1620003600, 1620007200, 1620010800]
+          
+          # Шукаємо, куди б потрапила подія о 1620005000
+          # bisect_left повертає індекс, куди вставити елемент
+          pos = bisect.bisect_left(transaction_times, 1620005000)
+          
+          print(f"Подія потрапить на індекс {pos}") # 2
+          
+          # Вставка зі збереженням сортування (ефективно!)
+          bisect.insort(transaction_times, 1620005000)
+          print(transaction_times)
 
   - id: lesson-algo-3
-    title: "Бекенд-патерни: LRU Cache та Sliding Window"
-    outcome: "Реалізація кешу з витісненням за давністю використання (LRU) та алгоритму ковзного вікна для контролю частоти запитів (Rate Limiting)."
+    title: "Сортування: від бульбашки до вбудованого sorted()"
+    outcome: "Розуміння алгоритмів сортування, роботи Timsort у Python та вміння налаштовувати ключі сортування для складних об'єктів."
     sequence: 3
     steps:
-      - title: "Реалізація LRU Cache на базі OrderedDict"
+      - title: "Концепції сортування: Сортування бульбашкою"
         content: |
-          **LRU (Least Recently Used)** — найпопулярніший алгоритм витіснення з кешу. Коли кеш досягає ліміту `capacity`, видаляється той елемент, до якого найдовше не було звернень.
-          Поєднання хеш-таблиці та двозв'язного списку дає $O(1)$ на `get()` та $O(1)$ на `put()`. У стандартній бібліотеці Python це реалізує `collections.OrderedDict`.
+          Сортування бульбашкою (Bubble sort) — найпростіший, але дуже повільний алгоритм. Ми проходимо масивом і міняємо місцями сусідні елементи, якщо вони стоять у неправильному порядку. Великі елементи "спливають" наприкінці, як бульбашки.
+          Складність: **O(n²)**.
+
+          У продакшн коді ви ніколи не будете писати Bubble sort (окрім співбесід). Ми вивчаємо його для розуміння базових принципів переміщення даних.
         code_example: |
-          from collections import OrderedDict
+          def bubble_sort(arr):
+              n = len(arr)
+              for i in range(n):
+                  # Оптимізація: якщо не було обмінів - список відсортовано
+                  swapped = False
+                  for j in range(0, n - i - 1):
+                      if arr[j] > arr[j + 1]:
+                          # Обмін елементів (swap)
+                          arr[j], arr[j + 1] = arr[j + 1], arr[j]
+                          swapped = True
+                  if not swapped:
+                      break
+              return arr
 
-          class LRUCache:
-              def __init__(self, capacity: int) -> None:
-                  self.capacity = capacity
-                  self.cache: OrderedDict[str, str] = OrderedDict()
-
-              def get(self, key: str) -> str | None:
-                  if key not in self.cache:
-                      return None
-                  self.cache.move_to_end(key) # Позначаємо як нещодавно використаний
-                  return self.cache[key]
-
-              def put(self, key: str, value: str) -> None:
-                  if key in self.cache:
-                      self.cache.move_to_end(key)
-                  self.cache[key] = value
-                  if len(self.cache) > self.capacity:
-                      self.cache.popitem(last=False) # Видаляємо найстаріший елемент O(1)
-
-          lru = LRUCache(2)
-          lru.put("u1", "Alex")
-          lru.put("u2", "John")
-          lru.get("u1") # u1 тепер свіжий
-          lru.put("u3", "Mary") # u2 витісняється!
-          print("Чи є u2 в кеші:", lru.get("u2")) # None
-      - title: "Ковзне вікно (Sliding Window) для Rate Limiting"
+          print(bubble_sort([64, 34, 25, 12, 22, 11, 90]))
+      - title: "Сортування в Python: Timsort та .sort() vs sorted()"
         content: |
-          Для обмеження частоти запитів (наприклад, не більше 5 запитів за 60 секунд на користувача) використовується алгоритм ковзного вікна.
-          Ми зберігаємо часові мітки (timestamps) викликів у `collections.deque` та відкидаємо застарілі значення.
+          Під капотом Python використовує алгоритм **Timsort** (гібрид Merge sort та Insertion sort), спеціально створений для ефективної роботи з реальними даними (де частини вже можуть бути відсортовані).
+          Складність: O(n log n) у гіршому випадку, O(n) у найкращому.
+
+          Python надає два способи сортування:
+          1. `list.sort()` — сортує список "на місці" (in-place). Змінює оригінал. Пам'ять O(1).
+          2. `sorted(iterable)` — повертає новий відсортований список. Не змінює оригінал, працює з будь-якими ітерабельними об'єктами. Пам'ять O(n).
+        code_example: |
+          logs = ["ERROR", "INFO", "WARNING", "DEBUG"]
+
+          # sorted() не змінює logs
+          sorted_logs = sorted(logs)
+          print("Новий:", sorted_logs)
+          print("Оригінал:", logs)
+
+          # .sort() змінює список logs і повертає None
+          logs.sort(reverse=True) # Сортування в зворотному порядку
+          print("Змінений оригінал:", logs)
+      - title: "Параметр key: сортування складних об'єктів"
+        content: |
+          У реальному бекенді ми сортуємо не просто числа, а словники, об'єкти БД чи класи (наприклад, користувачів за віком або товари за ціною).
+          Для цього використовується параметр `key`, який приймає функцію, що повертає значення, за яким треба сортувати.
+          Часто для цього зручно використовувати `lambda` функції або `operator.itemgetter`.
+        code_example: |
+          users = [
+              {"name": "Alice", "age": 25, "score": 88},
+              {"name": "Bob", "age": 30, "score": 75},
+              {"name": "Charlie", "age": 22, "score": 95}
+          ]
+
+          # Сортуємо за віком (за зростанням)
+          users_by_age = sorted(users, key=lambda u: u["age"])
+          
+          # Сортуємо за оцінкою (за спаданням)
+          users_by_score = sorted(users, key=lambda u: u["score"], reverse=True)
+          
+          # Сортування за двома критеріями: спочатку довжина імені, потім вік
+          users_complex = sorted(users, key=lambda u: (len(u["name"]), u["age"]))
+          print(users_complex)
+
+  - id: lesson-algo-4
+    title: "Хеш-таблиці та множини: dict і set під капотом"
+    outcome: "Розуміння магії швидкості словників та множин (O(1)), їх обмежень та застосування для кешування та оптимізації."
+    sequence: 4
+    steps:
+      - title: "Як працюють хеш-таблиці"
+        content: |
+          `dict` та `set` у Python засновані на хеш-таблицях. Коли ви зберігаєте значення за ключем, Python спочатку обчислює "хеш" ключа (через функцію `hash()`). 
+          Цей хеш використовується як індекс у прихованому масиві для зберігання значення.
+          
+          Саме тому пошук, додавання та видалення у словниках і множинах працює за час **O(1)**.
+          > ⚡ **Вимога**: Ключі словників та елементи множин повинні бути незмінними (immutable) — числа, рядки, кортежі (tuple). Ви не можете використати список як ключ.
+        code_example: |
+          print(hash("hello"))  # Якесь велике число, наприклад -592931...
+          print(hash(42))       # 42 (хеш маленького числа - саме число)
+          
+          # Цей код викличе TypeError: unhashable type: 'list'
+          # invalid_dict = {[1, 2]: "value"} 
+
+          # Але можна використовувати tuple
+          valid_dict = {(1, 2): "value"}
+      - title: "Потужність set (множин)"
+        content: |
+          Множини (`set`) ідеально підходять для перевірки унікальності (дедуплікації) та математичних операцій над групами елементів. Вони не зберігають порядок (до Python 3.7).
+
+          У бекенді їх постійно використовують, щоб порівнювати ролі користувачів, видаляти дублікати або знаходити спільні теги.
+        code_example: |
+          user_tags = {"python", "backend", "api"}
+          job_tags = {"backend", "sql", "aws"}
+
+          # Перетин (що спільного) - &
+          matching_tags = user_tags & job_tags  # {"backend"}
+
+          # Об'єднання (все разом без дублів) - |
+          all_tags = user_tags | job_tags
+
+          # Різниця (що є в user_tags, але немає в job_tags) - -
+          missing_for_job = user_tags - job_tags
+
+          # Дедуплікація списку: O(n) замість O(n^2)
+          raw_emails = ["a@a.com", "b@b.com", "a@a.com"]
+          unique_emails = list(set(raw_emails))
+      - title: "collections.Counter та defaultdict"
+        content: |
+          Модуль `collections` надає спеціальні словники для типових бекенд-задач.
+          - `Counter` — спеціальний словник для підрахунку частоти об'єктів.
+          - `defaultdict` — словник, який автоматично створює значення за замовчуванням (наприклад, пустий список або нуль), якщо ключа ще немає. Це позбавляє необхідності писати перевірки `if key in dict`.
+        code_example: |
+          from collections import Counter, defaultdict
+
+          # 1. Підрахунок слів чи логів
+          logs = ["error", "info", "error", "warning", "info", "error"]
+          log_counts = Counter(logs)
+          print(log_counts["error"])  # 3
+          print(log_counts.most_common(1))  # [('error', 3)]
+
+          # 2. Групування даних з defaultdict
+          users = [("admin", "Alice"), ("user", "Bob"), ("admin", "Charlie")]
+          
+          grouped_users = defaultdict(list)
+          for role, name in users:
+              grouped_users[role].append(name)
+              
+          print(dict(grouped_users)) 
+          # {'admin': ['Alice', 'Charlie'], 'user': ['Bob']}
+
+  - id: lesson-algo-5
+    title: "Стеки, черги та двосторонні черги"
+    outcome: "Застосування структур LIFO та FIFO за допомогою deque, створення черг задач та розуміння обходу графів (базово)."
+    sequence: 5
+    steps:
+      - title: "Стек (LIFO)"
+        content: |
+          Стек — це структура даних, що працює за принципом **LIFO** (Last In, First Out — Останній прийшов, перший пішов).
+          Уявіть стопку тарілок: ви можете покласти тарілку тільки зверху, і взяти теж тільки верхню.
+
+          У Python звичайний список `list` ідеально працює як стек за допомогою методів `.append()` (додати нагору) та `.pop()` (зняти згори). Обидві операції — O(1).
+          Застосування: системи "Скасувати/Повернути" (Undo/Redo), навігація браузера (кнопка "Назад"), валідація вкладеності HTML/дужок.
+        code_example: |
+          class HistoryStack:
+              def __init__(self):
+                  self.stack = []
+                  
+              def visit_page(self, url):
+                  self.stack.append(url)
+                  print(f"Відвідали {url}")
+                  
+              def go_back(self):
+                  if not self.stack:
+                      return "Немає історії"
+                  url = self.stack.pop()
+                  return f"Повернулися назад, залишили {url}"
+                  
+          history = HistoryStack()
+          history.visit_page("google.com")
+          history.visit_page("github.com")
+          print(history.go_back())  # github.com
+      - title: "Черга (FIFO) та collections.deque"
+        content: |
+          Черга — це структура **FIFO** (First In, First Out — Перший прийшов, перший пішов). 
+          Як черга в супермаркеті: хто перший став, того першого обслужать.
+
+          > ⚠️ **Важливо**: Використовувати звичайний список `.pop(0)` або `.insert(0, ...)` для черги — це погана ідея (складність O(n), бо всі інші елементи зсуваються). 
+          Для черг завжди використовуйте `collections.deque` (Double Ended Queue) — вона забезпечує O(1) для додавання та видалення з ОБОХ кінців.
         code_example: |
           from collections import deque
+
+          # Черга обробки email-повідомлень (FIFO)
+          email_queue = deque()
+          
+          # Додаємо задачі в кінець черги (O(1))
+          email_queue.append("user1@test.com")
+          email_queue.append("user2@test.com")
+          
+          # Беремо задачі з початку черги (O(1))
+          while email_queue:
+              email = email_queue.popleft()
+              print(f"Відправлення листа на {email}...")
+
+  - id: lesson-algo-6
+    title: "Рекурсія та мемоізація"
+    outcome: "Розуміння рекурсивного мислення, стеку викликів, обходу дерев та використання @lru_cache для динамічного програмування."
+    sequence: 6
+    steps:
+      - title: "Як мислити рекурсивно"
+        content: |
+          Рекурсія — це коли функція викликає саму себе. Вона потрібна для задач, які можна розбити на такі самі, але менші підзадачі.
+          
+          Будь-яка рекурсія має мати дві частини:
+          1. **Базовий випадок (Base case)** — умова, коли рекурсія зупиняється (інакше буде нескінченний цикл).
+          2. **Рекурсивний випадок** — крок, де задача зменшується і викликає саму себе.
+          
+          > ⚠️ **Увага**: У Python є ліміт глибини рекурсії (зазвичай 1000). Якщо функція викличе себе більше разів, виникне `RecursionError` (Stack overflow).
+        code_example: |
+          def factorial(n):
+              # Базовий випадок: факторіал 1 або 0 дорівнює 1
+              if n <= 1:
+                  return 1
+              # Рекурсивний випадок: n * (n-1)!
+              return n * factorial(n - 1)
+
+          print(factorial(5)) # 5 * 4 * 3 * 2 * 1 = 120
+      - title: "Практичне застосування рекурсії: Дерева та файлові системи"
+        content: |
+          Рекурсія ідеально підходить для обходу структур у вигляді "дерева" — ієрархій, де кількість рівнів вкладеності наперед невідома (меню на сайті, дерево коментарів, файлова система).
+        code_example: |
+          # Представлення дерева категорій
+          categories = {
+              "Electronics": {
+                  "Laptops": {"Apple": {}, "Dell": {}},
+                  "Phones": {"Android": {}, "iOS": {}}
+              },
+              "Books": {"Fiction": {}, "Science": {}}
+          }
+
+          def print_categories(node, depth=0):
+              # Базовий випадок: порожній словник (неявний, бо цикл не запуститься)
+              for name, subcategories in node.items():
+                  # Друкуємо поточну категорію з відступами
+                  print("  " * depth + "- " + name)
+                  # Рекурсивно йдемо вглиб
+                  print_categories(subcategories, depth + 1)
+
+          print_categories(categories)
+      - title: "Мемоізація з functools.lru_cache"
+        content: |
+          Іноді рекурсія виконує одні й ті самі обчислення багато разів (наприклад, у числах Фібоначчі).
+          **Мемоізація** (Caching) дозволяє зберігати результати функції в пам'яті (у хеш-таблиці), щоб при повторному виклику з тими ж аргументами миттєво повернути готовий результат (O(1)).
+          
+          У Python це реалізовано декораторами `@lru_cache` (чистий кеш певного розміру, витісняє найстаріші) та `@cache` (безлімітний кеш) з модуля `functools`.
+        code_example: |
+          from functools import lru_cache
           import time
 
-          class SlidingWindowRateLimiter:
-              def __init__(self, max_requests: int, window_seconds: float) -> None:
-                  self.max_requests = max_requests
-                  self.window = window_seconds
-                  self.timestamps: deque[float] = deque()
+          @lru_cache(maxsize=128)
+          def slow_database_query(user_id):
+              print(f"Fetching from DB for user {user_id}...")
+              time.sleep(1)  # Симуляція повільного запиту
+              return f"Data for {user_id}"
 
-              def allow_request(self) -> bool:
-                  now = time.time()
-                  # Видаляємо всі мітки, старші за поточне вікно
-                  while self.timestamps and now - self.timestamps[0] > self.window:
-                      self.timestamps.popleft()
-                  if len(self.timestamps) < self.max_requests:
-                      self.timestamps.append(now)
-                      return True
-                  return False
+          print(slow_database_query(42))  # Чекає 1 сек
+          print(slow_database_query(42))  # Миттєво! Бере з кешу
+          print(slow_database_query(99))  # Чекає 1 сек
 
-          limiter = SlidingWindowRateLimiter(2, 60.0)
-          print("Запит 1:", limiter.allow_request()) # True
-          print("Запит 2:", limiter.allow_request()) # True
-          print("Запит 3 (ліміт вичерпано):", limiter.allow_request()) # False
+  - id: lesson-algo-7
+    title: "Жадібні алгоритми та практичні патерни"
+    outcome: "Знайомство з патернами 'Жадібний алгоритм', 'Два вказівники' та 'Ковзне вікно' для вирішення бекенд-задач."
+    sequence: 7
+    steps:
+      - title: "Жадібні алгоритми (Greedy Algorithms)"
+        content: |
+          Жадібний алгоритм завжди приймає найкраще можливе рішення на поточному кроці (локальний оптимум), сподіваючись, що це призведе до глобально оптимального рішення.
+          Він працює швидко (O(n) або O(n log n)), але не завжди гарантує найкращий фінальний результат.
+
+          > Класичний приклад: видача решти монетами. Алгоритм бере найбільшу доступну монету, потім наступну.
+        code_example: |
+          def get_change(amount, coins):
+              """Видає решту мінімальною кількістю монет (жадібно)"""
+              # Сортуємо від найбільших до найменших монет
+              coins.sort(reverse=True)
+              result = []
+              
+              for coin in coins:
+                  while amount >= coin:
+                      amount -= coin
+                      result.append(coin)
+                      
+              if amount > 0:
+                  return "Неможливо видати точну суму"
+              return result
+              
+          # Хочемо 47 центів, маємо монети 25, 10, 5, 1
+          print(get_change(47, [25, 10, 5, 1])) # [25, 10, 10, 1, 1]
+      - title: "Патерн 'Два вказівники' (Two Pointers)"
+        content: |
+          Цей патерн використовується для ітерації через лінійні структури (списки, рядки) з двома індексами (наприклад, один на початку, один в кінці), що рухаються назустріч один одному.
+          Це допомагає знизити складність з O(n²) до O(n). Часто вимагає попередньо відсортованого списку.
+        code_example: |
+          def is_palindrome(text):
+              # Перевірка на паліндром двома вказівниками
+              left = 0
+              right = len(text) - 1
+              
+              while left < right:
+                  if text[left] != text[right]:
+                      return False
+                  left += 1
+                  right -= 1
+              return True
+              
+          print(is_palindrome("racecar")) # True
+      - title: "Патерн 'Ковзне вікно' (Sliding Window)"
+        content: |
+          Використовується, коли потрібно знайти певну властивість або метрику безперервного "підмасиву" (ділянки даних).
+          Замість того, щоб щоразу перераховувати все у вікні (що було б O(n*k)), ми оновлюємо вікно, "віднімаючи" елемент, що вийшов, і "додаючи" елемент, що зайшов. Це дає O(n).
+
+          Дуже популярно для задач лімітування запитів (Rate Limiting) в API.
+        code_example: |
+          def max_subarray_sum(arr, k):
+              """Знаходить максимальну суму підмасиву довжини k"""
+              if len(arr) < k: return 0
+              
+              # Рахуємо суму першого вікна
+              window_sum = sum(arr[:k])
+              max_sum = window_sum
+              
+              # Зсуваємо вікно
+              for i in range(len(arr) - k):
+                  # Додаємо наступний елемент, віднімаємо перший елемент старого вікна
+                  window_sum = window_sum - arr[i] + arr[i + k]
+                  max_sum = max(max_sum, window_sum)
+                  
+              return max_sum
+              
+          print(max_subarray_sum([1, 4, 2, 10, 2, 3, 1, 0, 20], 4)) # 24 (10+2+3+1 не підходить, підійде інше?)
 
 tasks:
-  - id: algo-two-sum
-    title: "Оптимальний пошук пари значень (Two Sum) за O(n)"
-    brief: "Знайдіть індекси двох чисел у списку, які в сумі дають задане цільове значення target, використовуючи хеш-таблицю для досягнення лінійної складності O(n)."
-    task_kind: code
-    estimated_minutes: 30
+  - id: task-algo-1
+    title: "Оцінка Big O"
+    brief: "Визначте часову складність поданого коду. У коді є функція. Вам потрібно додати коментар у функцію (наприклад, `# O(n)`) з правильною оцінкою Big O."
+    task_kind: "code"
+    estimated_minutes: 10
     acceptance_criteria:
-      - "Часова складність строго O(n)"
-      - "Повертає список із двох індексів"
+      - "Функція contains_duplicate повинна містити коментар з правильною оцінкою Big O (O(n^2), O(n), або O(1))."
     starter_code: |
-      def two_sum(nums: list[int], target: int) -> list[int]:
-          seen: dict[int, int] = {}
-          for idx, num in enumerate(nums):
-              complement = target - num
-              if complement in seen:
-                  return [seen[complement], idx]
-              seen[num] = idx
+      def contains_duplicate(numbers):
+          # Напишіть Big O ось тут як коментар.
+          seen = set()
+          for num in numbers:
+              if num in seen:
+                  return True
+              seen.add(num)
+          return False
+    hints:
+      - level: 1
+        content: "Функція проходить циклом по масиву. Зважайте, яка алгоритмічна складність додавання у множину (set)."
+      - level: 2
+        content: "Доступ до set() має складність O(1). Цикл for — O(n). Разом: O(n)."
+
+  - id: task-algo-2
+    title: "Власна реалізація бінарного пошуку"
+    brief: "Реалізуйте бінарний пошук, який повертає індекс цільового елемента, якщо він є у відсортованому списку, інакше -1."
+    task_kind: "code"
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Функція має працювати за O(log n) без використання in та .index()."
+      - "Має правильно знаходити елементи на краях та всередині."
+      - "Повертає -1 для відсутніх елементів."
+    starter_code: |
+      def find_target(arr, target):
+          pass # Твій код тут
+    hints:
+      - level: 1
+        content: "Створіть дві змінні: left = 0, right = len(arr) - 1."
+      - level: 2
+        content: "Використовуйте цикл while left <= right і знаходьте mid = (left + right) // 2."
+
+  - id: task-algo-3
+    title: "Сортування за декількома ключами"
+    brief: "Відсортуйте список продуктів: спочатку за ціною (за зростанням), а при рівній ціні - за рейтингом (за спаданням)."
+    task_kind: "code"
+    estimated_minutes: 15
+    acceptance_criteria:
+      - "Список відсортовано коректно."
+      - "Використано параметр key у sorted()."
+    starter_code: |
+      products = [
+          {"name": "Laptop", "price": 1000, "rating": 4.5},
+          {"name": "Mouse", "price": 25, "rating": 4.8},
+          {"name": "Keyboard", "price": 25, "rating": 4.9},
+      ]
+
+      def sort_products(prods):
+          # Твій код тут
           return []
     hints:
       - level: 1
-        content: "Зберігайте у словнику число як ключ та його індекс як значення."
+        content: "Параметр key може повертати tuple з двох елементів."
+      - level: 2
+        content: "Для сортування за спаданням числового значення у tuple, можна використати унарний мінус (наприклад, -rating)."
 
-  - id: algo-balanced-brackets
-    title: "Перевірка вкладеності дужок за допомогою стека"
-    brief: "Реалізуйте валідатор синтаксису дужок '()[]{}' з використанням стека за час O(n) та просторову складність O(n)."
-    task_kind: code
-    estimated_minutes: 30
+  - id: task-algo-4
+    title: "Аналіз логів"
+    brief: "Дано список рядків логів з рівнями ERROR, INFO, WARNING. За допомогою collections.Counter знайдіть найбільш частий лог та поверніть його рівень."
+    task_kind: "code"
+    estimated_minutes: 15
     acceptance_criteria:
-      - "Обробка всіх типів дужок: (), [], {}"
-      - "Коректна робота для порожнього рядка (True)"
+      - "Використано collections.Counter."
+      - "Повертається правильний рядок."
     starter_code: |
-      def is_valid_brackets(s: str) -> bool:
-          stack = []
-          mapping = {')': '(', '}': '{', ']': '['}
-          for char in s:
-              if char in mapping.values():
-                  stack.append(char)
-              elif char in mapping:
-                  if not stack or stack.pop() != mapping[char]:
-                      return False
-          return len(stack) == 0
+      from collections import Counter
+
+      logs = ["ERROR", "INFO", "ERROR", "WARNING", "INFO", "ERROR"]
+
+      def most_frequent_log(log_list):
+          # Твій код тут
+          pass
     hints:
       - level: 1
-        content: "Якщо зустрічається відкриваюча дужка — додайте її в стек; закриваюча — дістаньте зі стека та перевірте відповідність."
+        content: "Метод most_common(1) у Counter повертає список з одним кортежем: [(елемент, кількість)]."
+
+  - id: task-algo-5
+    title: "Валідатор дужок"
+    brief: "Використовуючи стек (list), перевірте, чи збалансовані дужки у рядку `()[]{}`. Поверніть True або False."
+    task_kind: "code"
+    estimated_minutes: 25
+    acceptance_criteria:
+      - "Рядок `{[]}` збалансований, `{[}]` — ні."
+      - "Реалізовано з використанням стеку (append/pop)."
+    starter_code: |
+      def is_balanced(s):
+          pass # Твій код тут
+    hints:
+      - level: 1
+        content: "Створіть словник мапінгу: brackets = {')': '(', ']': '[', '}': '{'}."
+      - level: 2
+        content: "Якщо дужка відкриваюча - кладіть у стек. Якщо закриваюча - перевіряйте, чи збігається вона з верхньою на стеку."
+
+  - id: task-algo-6
+    title: "LRU Кеш"
+    brief: "Реалізуйте структуру LRU (Least Recently Used) Cache на базі OrderedDict."
+    task_kind: "code"
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "Має методи get(key) та put(key, value)."
+      - "При перевищенні capacity видаляється найдавніший ключ."
+    starter_code: |
+      from collections import OrderedDict
+
+      class LRUCache:
+          def __init__(self, capacity: int):
+              self.cache = OrderedDict()
+              self.capacity = capacity
+
+          def get(self, key: int) -> int:
+              # Твій код тут
+              pass
+
+          def put(self, key: int, value: int) -> None:
+              # Твій код тут
+              pass
+    hints:
+      - level: 1
+        content: "В OrderedDict можна видаляти перший елемент через popitem(last=False)."
+      - level: 2
+        content: "Кожного разу, коли ми отримуємо або оновлюємо елемент, потрібно перемістити його в кінець через move_to_end(key)."
+
+  - id: task-algo-7
+    title: "Рекурсивний підрахунок об'єктів"
+    brief: "Дано глибоко вкладений словник (симуляція файлової системи). Рекурсивно підрахуйте загальну кількість всіх значень-рядків ('файлів')."
+    task_kind: "code"
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Рекурсивно обробляє будь-яку вкладеність dict."
+      - "Ігнорує ключі, рахує лише значення-рядки."
+    starter_code: |
+      fs = {
+          "src": {
+              "main.py": "file",
+              "utils": {"helpers.py": "file", "math.py": "file"}
+          },
+          "README.md": "file"
+      }
+
+      def count_files(directory):
+          count = 0
+          # Твій код тут
+          return count
+    hints:
+      - level: 1
+        content: "Пройдіться по значеннях словника. Якщо значення є словником (isinstance(val, dict)), викличте функцію рекурсивно і додайте результат до count."
+      - level: 2
+        content: "Якщо значення рядок (isinstance(val, str)) — збільшуйте count на 1."
+
+  - id: task-algo-8
+    title: "Пошук пари сум"
+    brief: "Дано ВІДСОРТОВАНИЙ масив цілих чисел та цільову суму (target). Знайдіть індекси двох чисел, сума яких дорівнює target, використовуючи два вказівники."
+    task_kind: "code"
+    estimated_minutes: 20
+    acceptance_criteria:
+      - "Алгоритм працює за O(n)."
+      - "Повертає список з двома індексами або порожній список, якщо пари немає."
+    starter_code: |
+      def two_sum_sorted(numbers, target):
+          # Твій код тут
+          pass
+    hints:
+      - level: 1
+        content: "Встановіть left = 0, right = len(numbers) - 1."
+      - level: 2
+        content: "Якщо numbers[left] + numbers[right] > target, то зменшуйте right. Якщо менше - збільшуйте left."
+
+  - id: task-algo-9
+    title: "Максимальний підмасив"
+    brief: "Знайдіть максимальну суму безперервного підмасиву довжиною k."
+    task_kind: "code"
+    estimated_minutes: 25
+    acceptance_criteria:
+      - "Складність алгоритму має бути O(n), використано 'ковзне вікно'."
+      - "Правильно опрацьовує масиви, менші за k (повертає 0)."
+    starter_code: |
+      def max_sum_k(arr, k):
+          # Твій код тут
+          pass
+    hints:
+      - level: 1
+        content: "Спочатку підрахуйте суму перших k елементів."
+      - level: 2
+        content: "Йдіть циклом далі, додаючи новий елемент і віднімаючи (i-k)-тий елемент."
+
+  - id: task-algo-10
+    title: "Простий Rate Limiter"
+    brief: "Реалізуйте логіку, яка перевіряє, чи не перевищив користувач ліміт 3 запити за останні 10 секунд. Використовуйте deque."
+    task_kind: "code"
+    estimated_minutes: 30
+    acceptance_criteria:
+      - "is_allowed(timestamp) повертає True/False."
+      - "Використовується deque для збереження міток часу."
+    starter_code: |
+      from collections import deque
+
+      class RateLimiter:
+          def __init__(self):
+              self.requests = deque()
+              self.limit = 3
+              self.window = 10
+              
+          def is_allowed(self, timestamp: int) -> bool:
+              # Твій код тут
+              pass
+    hints:
+      - level: 1
+        content: "Видаліть (popleft) усі мітки часу з deque, які менші ніж (timestamp - window)."
+      - level: 2
+        content: "Якщо після очищення довжина deque < limit, додайте timestamp і поверніть True, інакше - False."
 
 quizzes:
-  - id: q-algo-deque-popleft
-    prompt: "Чому для створення черги в Python слід обирати collections.deque замість стандартного списку list?"
+  - id: quiz-algo-1
+    prompt: "Яка часова складність (Big O) доступу до елемента списку в Python за індексом, наприклад my_list[5]?"
     options:
-      - "list.pop(0) виконується за O(n) через зсув елементів у пам'яті, тоді як deque.popleft() виконується за строгий O(1)"
-      - "list не дозволяє додавати рядки"
-      - "deque автоматично сортує всі елементи"
-      - "deque споживає в 10 разів менше пам'яті"
+      - "O(1)"
+      - "O(n)"
+      - "O(log n)"
+      - "O(n²)"
     correct_index: 0
-    explanation: "deque реалізований як двозв'язний список блоків покажчиків, що дозволяє виконувати операції з обох кінців за гарантований O(1)."
+    explanation: "Доступ за індексом у списку виконується миттєво (математичне обчислення адреси в пам'яті), тому складність константна - O(1)."
     difficulty: 1
 
-  - id: q-algo-dict-worst
-    prompt: "За якої умови пошук у словнику Python може деградувати від O(1) до O(n) у найгіршому випадку?"
+  - id: quiz-algo-2
+    prompt: "Чому бінарний пошук швидший за лінійний?"
     options:
-      - "Якщо словник містить лише числа"
-      - "У разі критичної кількості колізій хешів (коли різні ключі мають однаковий хеш)"
-      - "Якщо розмір словника перевищує 1000 елементів"
-      - "Словник у Python ніколи не деградує"
+      - "Бо він написаний на мові C під капотом Python."
+      - "Він відкидає половину даних на кожному кроці, замість перевірки кожного."
+      - "Він використовує хеш-таблицю."
+      - "Він використовує рекурсію."
     correct_index: 1
-    explanation: "Коли різні ключі генерують однаковий хеш, відкрита адресація змушена виконувати лінійний перебір колізійних слотів, сповільнюючи доступ до O(n)."
+    explanation: "Головна сила бінарного пошуку — на кожній ітерації він зменшує зону пошуку вдвічі, що забезпечує логарифмічну складність O(log n)."
+    difficulty: 1
+
+  - id: quiz-algo-3
+    prompt: "Ви намагаєтесь знайти слово у невідсортованому списку з 1 мільйона слів. Який алгоритм ви використаєте?"
+    options:
+      - "Бінарний пошук."
+      - "Сортування бульбашкою."
+      - "Лінійний пошук."
+      - "Bisect."
+    correct_index: 2
+    explanation: "Оскільки список не відсортовано, бінарний пошук чи bisect не спрацюють. Нам доведеться перевіряти кожне слово підряд (лінійний пошук, O(n))."
+    difficulty: 2
+
+  - id: quiz-algo-4
+    prompt: "У чому головна відмінність між list.sort() та sorted()?"
+    options:
+      - "list.sort() швидший за sorted()."
+      - "list.sort() сортує 'на місці', змінюючи оригінал, а sorted() повертає новий список."
+      - "sorted() працює тільки з числами."
+      - "Вони використовують різні алгоритми."
+    correct_index: 1
+    explanation: "Обидва використовують Timsort, але .sort() не виділяє нову пам'ять і повертає None, в той час як sorted() повертає новий масив."
+    difficulty: 1
+
+  - id: quiz-algo-5
+    prompt: "Який базовий тип даних у Python використовує хеш-таблицю, забезпечуючи O(1) для пошуку?"
+    options:
+      - "List"
+      - "Dict та Set"
+      - "Tuple"
+      - "Deque"
+    correct_index: 1
+    explanation: "І словники (dict), і множини (set) в Python базуються на хеш-таблицях."
+    difficulty: 1
+
+  - id: quiz-algo-6
+    prompt: "Чому не можна використати список як ключ у словнику?"
+    options:
+      - "Списки займають багато пам'яті."
+      - "Списки змінювані (mutable), тому їхній хеш може змінитися, що зруйнує логіку хеш-таблиці."
+      - "Це викликає Stack Overflow."
+      - "Можна, якщо список містить тільки числа."
+    correct_index: 1
+    explanation: "Ключі хеш-таблиці мають бути незмінними (hashable). Якщо об'єкт зміниться, його хеш стане іншим, і ми більше не зможемо його знайти."
+    difficulty: 2
+
+  - id: quiz-algo-7
+    prompt: "Яку структуру даних слід обрати для реалізації черги (FIFO) у Python для оптимальної швидкодії?"
+    options:
+      - "Звичайний list"
+      - "Set"
+      - "collections.deque"
+      - "tuple"
+    correct_index: 2
+    explanation: "collections.deque оптимізовано для додавання та видалення з обох кінців за O(1), тоді як видалення з початку списку (list.pop(0)) займає O(n)."
+    difficulty: 2
+
+  - id: quiz-algo-8
+    prompt: "Що станеться, якщо у рекурсивної функції відсутній 'базовий випадок' (Base case)?"
+    options:
+      - "Функція виконається успішно, але поверне None."
+      - "Функція виконається 1 раз."
+      - "Буде нескінченний цикл, який завершиться помилкою RecursionError."
+      - "Пайтон оптимізує це у звичайний цикл for."
+    correct_index: 2
+    explanation: "Без базового випадку рекурсія буде викликати себе, доки не переповнить стек викликів (Stack Overflow / RecursionError)."
+    difficulty: 1
+
+  - id: quiz-algo-9
+    prompt: "Який декоратор стандартної бібліотеки варто використати, щоб запам'ятати результати виконання функції (мемоізація)?"
+    options:
+      - "@classmethod"
+      - "@staticmethod"
+      - "@property"
+      - "@functools.lru_cache"
+    correct_index: 3
+    explanation: "functools.lru_cache (та @cache) автоматично кешують результати функції за її аргументами."
+    difficulty: 1
+
+  - id: quiz-algo-10
+    prompt: "У якому випадку алгоритм 'Ковзне вікно' є найбільш ефективним?"
+    options:
+      - "Для сортування масиву."
+      - "Для обходу дерева каталогів."
+      - "Для пошуку суми чи метрики безперервного підмасиву певної довжини."
+      - "Для пошуку елемента у словнику."
+    correct_index: 2
+    explanation: "Ковзне вікно ідеальне, коли ми шукаємо щось на безперервному відрізку лінійних даних і хочемо робити це за O(n) замість O(n²)."
     difficulty: 2
 
 interview_questions:
-  - id: iq-algo-dict-internals
-    category: algos
-    grade: "Strong Junior"
-    company_type: "Product SaaS"
-    question: "Як влаштований dict у CPython? Чому починаючи з Python 3.6 словники зберігають порядок вставки і стали займати менше пам'яті?"
-    model_answer: |
-      До Python 3.6 словник складався з одного великого розрідженого масиву записів `entries`, де кожен слот містив `[hash, key, value]` і займав 24 байти. Оскільки коефіцієнт заповнення не міг перевищувати 2/3, більшість слотів залишалися порожніми, витрачаючи багато оперативної пам'яті даремно.
-      
-      ### Компактні словники (Compact Dict у Python 3.6+):
-      Архітектуру було розділено на дві структури:
-      1. **Розріджений масив індексів (`indices`):** масив маленьких цілих чисел (int8, int16, int32 залежно від розміру таблиці).
-      2. **Щільний масив записів (`entries`):** де елементи `[hash, key, value]` зберігаються послідовно один за одним у порядку їх фактичного додавання!
-      
-      ```
-      indices = [None, 1, 0, None, 2]
-      entries = [
-          [hash("a"), "a", 10], # index 0
-          [hash("b"), "b", 20], # index 1
-          [hash("c"), "c", 30], # index 2
-      ]
-      ```
-      
-      ### Переваги нової архітектури:
-      - **Збереження порядку вставки (Insertion Order):** елементи в масиві `entries` лежать строго в тому порядку, як їх додав розробник.
-      - **Економія пам'яті:** розмір словників скоротився на 25–40%, оскільки порожні комірки тепер зберігають лише 1 байт індексу замість 24 байт повного запису.
-    key_points:
-      - "Розділення на розріджений масив indices та щільний масив entries."
-      - "Порядок вставки зберігається автоматично через послідовний запис у entries."
-      - "Економія пам'яті від 25% до 40%."
-    red_flags:
-      - "Кандидат каже, що словник використовує зв'язані списки як у Java HashMap."
-      - "Не знає, що словники в Python 3.7+ гарантовано зберігають порядок вставки."
-      - "Не розуміє вимогу до ключів бути hashable."
-    star_example:
-      situation: "Мікросервіс збирав метрики в реальному часі, зберігаючи стан у dict. При 500 000 унікальних пристроїв пам'ять контейнера вичерпувалася."
-      task: "Оптимізувати споживання оперативної пам'яті без заміни архітектури сховища."
-      action: "Проаналізував ключі: це були конкатеновані довгі рядки. Замінив ключі на компактні хешовані цілі числа та оптимізував внутрішні DTO через `__slots__`."
-      result: "Споживання RAM скоротилося з 680 MB до 190 MB, усунено аварійні перезавантаження OOMKilled."
-
-  - id: iq-algo-lru-cache
-    category: algos
+  - id: iq-algo-1
+    category: "Алгоритми"
+    question: "Розкажіть про різницю між O(1) та O(n). У яких випадках слід уникати O(n)?"
+    model_answer: "O(1) означає, що час виконання константний і не залежить від обсягу даних (наприклад, доступ до хеш-таблиці). O(n) лінійний — час зростає разом з даними (перебір списку). У бекенді слід уникати O(n), коли ми часто шукаємо елементи в дуже великих колекціях (наприклад, перевірка унікальності ID). Краще конвертувати дані у set (O(1))."
+    difficulty: 1
     grade: "Junior"
-    company_type: "Fintech / Core Banking"
-    question: "Як би ви спроєктували LRU Cache з часовою складністю O(1) для операцій get та put?"
-    model_answer: |
-      Для реалізації **LRU (Least Recently Used) Cache** зі швидкістю **O(1)** для обох операцій потрібна комбінація двох структур даних:
-      
-      1. **Хеш-таблиця (HashMap / Dict):**
-         Забезпечує доступ до значення за ключем за **O(1)**.
-      2. **Двозв'язний список (Doubly Linked List):**
-         Зберігає порядок використання елементів:
-         - **Head (Голова):** найсвіжіші елементи (Most Recently Used).
-         - **Tail (Хвіст):** найстаріші елементи, до яких давно не зверталися (Least Recently Used).
-         Переміщення вузла в початок або видалення з кінця двозв'язного списку займає **строго O(1)** (потрібно лише переписати покажчики `prev` та `next`).
-
-      ### Чому не підходить звичайний список (Array)?
-      У звичайному списку видалення або переміщення елемента вимагає зсуву сусідів, що займає $O(n)$.
-      
-      ### Реалізація в Python:
-      У стандартній бібліотеці ця комбінація вже реалізована в класі **`collections.OrderedDict`** (метод `move_to_end()` та `popitem(last=False)`), або через декоратор **`@functools.lru_cache(maxsize=128)`**.
+    company_type: "Продуктова компанія"
     key_points:
-      - "Комбінація Hash Table (O(1) доступ) + Doubly Linked List (O(1) переміщення/видалення)."
-      - "Вбудований аналог у Python: collections.OrderedDict або @functools.lru_cache."
-      - "Звичайний список не підходить через O(n) зсув елементів при видаленні."
+      - "Визначення O(1) та O(n)."
+      - "Приклад використання set/dict для досягнення O(1)."
+      - "Згадування великих обсягів даних."
     red_flags:
-      - "Кандидат пропонує сортувати список при кожному запиті get/put."
-      - "Не розуміє, чому двозв'язний список швидший за однозв'язний для видалення вузла (потрібен покажчик на попередній елемент prev)."
-    star_example:
-      situation: "Ендпоінт розрахунку курсу валют постійно робив важкі звернення до зовнішнього API платіжної системи, вичерпуючи тарифний ліміт запитів."
-      task: "Створити кеш котирувань у пам'яті на 500 найбільш популярних валютних пар із витісненням за LRU."
-      action: "Реалізував LRUCache на базі `collections.OrderedDict` з TTL валідацією записів. При кожному `get` свіжі пари піднімалися вгору, а рідкісні автоматично витіснялися з пам'яті."
-      result: "Кількість викликів до зовнішнього API впала на 92%, час відповіді ендпоінта знизився з 250ms до 1.5ms."
+      - "Не розуміє, що O(n) це цикл."
+      - "Вважає, що O(1) значить 'працює за 1 мілісекунду'."
+    star_example: |
+      Situation: У нас був ендпоінт, що перевіряв права користувача в масиві з 10 000 дозволів. Працював повільно.
+      Task: Оптимізувати швидкість.
+      Action: Я переробив список permissions на set. Складність пошуку впала з O(n) до O(1).
+      Result: Час відповіді API зменшився з 200мс до 10мс.
+
+  - id: iq-algo-2
+    category: "Структури даних"
+    question: "Чому ви б обрали deque замість list для реалізації черги (queue) в Python?"
+    model_answer: "Список в Python — це динамічний масив. Якщо ми видаляємо перший елемент через pop(0) або вставляємо на початок insert(0, x), Python має зсунути всі інші елементи в пам'яті. Це дає складність O(n). deque (двостороння черга) реалізована як двобічно зв'язний список, де додавання і видалення з обох кінців відбувається за O(1)."
+    difficulty: 2
+    grade: "Junior"
+    company_type: "Аутсорс/Галера"
+    key_points:
+      - "Складність pop(0) для списку це O(n)."
+      - "Складність popleft() для deque це O(1)."
+      - "Зсув елементів в пам'яті."
+    red_flags:
+      - "Плутає чергу і стек."
+      - "Не знає про зсув елементів у масиві."
+    star_example: |
+      Situation: Ми писали воркер для розсилки повідомлень. Спочатку використали list як чергу.
+      Task: Система почала 'задихатися' при 100 000 повідомленнях.
+      Action: Я побачив, що `messages.pop(0)` створює bottle-neck, і замінив структуру на `collections.deque`.
+      Result: Затримки зникли, споживання CPU впало, оскільки переміщення даних більше не відбувалося.
+
+  - id: iq-algo-3
+    category: "Python Internals"
+    question: "Що таке хеш-колізія і як Python (dict) її вирішує?"
+    model_answer: "Хеш-колізія виникає, коли два різні ключі мають однаковий хеш, і вказують на той самий слот у пам'яті. У Python словники використовують метод 'відкритої адресації' (Open Addressing) з пробінгом. Якщо комірка зайнята, Python використовує спеціальну математичну формулу для обчислення наступної вільної комірки (probing sequence) і кладе елемент туди."
+    difficulty: 3
+    grade: "Middle"
+    company_type: "High-load"
+    key_points:
+      - "Визначення колізії (однаковий хеш для різних ключів)."
+      - "Python використовує Open Addressing."
+    red_flags:
+      - "Не знає, що таке хеш."
+      - "Каже, що колізії неможливі."
+    star_example: |
+      Situation: На співбесіді мене запитали про внутрішню роботу dict.
+      Action: Я пояснив, що колізії це нормально, оскільки множина можливих об'єктів нескінченна, а кількість хешів обмежена. Розповів про open addressing.
+      Result: Інтерв'юер був задоволений розумінням того, що відбувається "під капотом", а не просто синтаксисом.
+
+  - id: iq-algo-4
+    category: "Алгоритми"
+    question: "Розкажіть про патерн Sliding Window. Яку проблему він вирішує?"
+    model_answer: "Ковзне вікно використовується для знаходження підмасиву, що відповідає певним умовам (наприклад, максимальна сума або ліміт запитів). Замість того, щоб у вкладеному циклі перераховувати всі елементи вікна з нуля (O(n*k)), ми зберігаємо суму, віднімаємо елемент, що вийшов з вікна, і додаємо новий. Це дає лінійний час O(n)."
+    difficulty: 2
+    grade: "Junior+"
+    company_type: "Усі типи"
+    key_points:
+      - "Застосування до безперервних підмасивів."
+      - "Оптимізація часу з O(n*k) до O(n)."
+      - "Приклад (сума, rate limiting)."
+    red_flags:
+      - "Плутає з Two Pointers."
+    star_example: |
+      Situation: Треба було написати лімітер, що пропускає 100 запитів за хвилину.
+      Task: Уникати збереження мільйонів логів у базі.
+      Action: Використав ковзне вікно в Redis. Зберігав лише timestamps, викидав ті, що старіші за хвилину.
+      Result: Rate limiter працював миттєво з мінімальним використанням пам'яті.
+
+reinforcement_tasks:
+  - id: rf-algo-1
+    title: "Дедуплікатор із збереженням порядку"
+    prompt: "Напишіть функцію, яка приймає список і повертає новий список тільки з унікальними елементами, ЗБЕРІГАЮЧИ їх початковий порядок."
+    task_kind: "code"
+    starter_code: |
+      def remove_duplicates(items):
+          pass
+    solution_criteria:
+      - "Не можна використовувати list(set()), бо set не гарантує порядок."
+      - "Очікувана складність: O(n). Використовуйте додатковий set() як 'seen'."
+    bonus_xp: 30
+    cooldown_days: 7
+
+  - id: rf-algo-2
+    title: "Паліндром (Два вказівники)"
+    prompt: "Напишіть функцію, що перевіряє, чи є рядок паліндромом, використовуючи два вказівники. Пропускайте пробіли та регістр."
+    task_kind: "code"
+    starter_code: |
+      def is_palindrome_smart(s):
+          pass
+    solution_criteria:
+      - "Складність O(n)."
+      - "Пам'ять O(1) (без створення нових рядків чи списків)."
+    bonus_xp: 30
+    cooldown_days: 7
+
+  - id: rf-algo-3
+    title: "Фібоначчі з мемоізацією"
+    prompt: "Реалізуйте рекурсивний пошук n-го числа Фібоначчі. Використайте @lru_cache для оптимізації."
+    task_kind: "code"
+    starter_code: |
+      from functools import lru_cache
+      
+      def fib(n):
+          pass
+    solution_criteria:
+      - "Наявний декоратор lru_cache або cache."
+      - "Є базовий випадок (n <= 1)."
+      - "Не падає по Time Limit для n=50."
+    bonus_xp: 30
+    cooldown_days: 7
+
+  - id: rf-algo-4
+    title: "Перетин списків"
+    prompt: "Дано два великі невідсортовані списки ідентифікаторів. Знайдіть їх перетин (спільні елементи) зі складністю O(n)."
+    task_kind: "code"
+    starter_code: |
+      def intersection(list1, list2):
+          pass
+    solution_criteria:
+      - "Використано set() (оператор &)."
+      - "Складність перевірки O(n), а не O(n^2)."
+    bonus_xp: 30
+    cooldown_days: 7

@@ -78,9 +78,9 @@ def test_every_module_has_lessons_steps_and_tasks() -> None:
         interviews = m.get("interview_questions", [])
         total_interviews += len(interviews)
 
-    assert total_lessons >= 30
-    assert total_steps >= 60
-    assert total_tasks >= 34
-    assert total_quizzes >= 30
-    assert total_interviews >= 20
+    assert total_lessons >= 63, f"Expected >=63 lessons, got {total_lessons}"
+    assert total_steps >= 230, f"Expected >=230 steps, got {total_steps}"
+    assert total_tasks >= 90, f"Expected >=90 tasks, got {total_tasks}"
+    assert total_quizzes >= 89, f"Expected >=89 quizzes, got {total_quizzes}"
+    assert total_interviews >= 40, f"Expected >=40 interviews, got {total_interviews}"
 
