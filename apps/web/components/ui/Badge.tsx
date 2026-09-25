@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "./Button";
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: "success" | "warning" | "info" | "neutral" | "danger";
+  variant?: "success" | "warning" | "info" | "neutral" | "danger" | "purple";
 }
 
 export const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
@@ -18,6 +18,7 @@ export const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
             "bg-indigo-100 text-indigo-800": variant === "info",
             "bg-stone-100 text-stone-800": variant === "neutral",
             "bg-rose-100 text-rose-800": variant === "danger",
+            "bg-purple-100 text-purple-800 border border-purple-200/60": variant === "purple",
           },
           className
         )}

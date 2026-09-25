@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { LessonDetail } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
@@ -20,6 +20,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 export default function LessonPage() {
   const params = useParams();
+  const router = useRouter();
   const id = params.id as string;
 
   const [lesson, setLesson] = React.useState<LessonDetail | null>(null);
@@ -38,6 +39,36 @@ export default function LessonPage() {
 
   const progression = useLessonProgression(lesson);
 
+  // --- All hooks MUST be called before any early return ---
+  const steps = lesson?.steps || [];
+  const totalSteps = steps.length;
+  const currentStep = progression.currentStep;
+  const activeStep = progression.activeStep;
+  const activeMicroTask = progression.activeMicroTask;
+
+  const progressPercent =
+    totalSteps > 0
+      ? Math.round((progression.completedSteps.length / totalSteps) * 100)
+      : 0;
+
+  const isCurrentStepCompleted = progression.isStepCompleted(currentStep);
+  const isTheoryRead = Boolean(progression.theoryReadPerStep[currentStep]);
+  const isMicroTaskPassed = Boolean(progression.microTaskPassedPerStep[currentStep]);
+
+  const handleMarkTheoryRead = React.useCallback(() => {
+    progression.markTheoryRead(currentStep);
+  }, [progression.markTheoryRead, currentStep]);
+
+  const handleCompleteLesson = React.useCallback(async () => {
+    await progression.completeLesson();
+    if (lesson?.recommended_tasks && lesson.recommended_tasks.length > 0) {
+      router.push(`/tasks/${lesson.recommended_tasks[0].id}`);
+    } else if (lesson?.node_id) {
+      router.push(`/modules/${lesson.node_id}`);
+    }
+  }, [progression, lesson, router]);
+
+  // --- Early returns AFTER all hooks ---
   if (isLoading) {
     return (
       <div className="space-y-6 animate-pulse p-6 max-w-4xl mx-auto">
@@ -58,25 +89,6 @@ export default function LessonPage() {
       </div>
     );
   }
-
-  const steps = lesson.steps || [];
-  const totalSteps = steps.length;
-  const currentStep = progression.currentStep;
-  const activeStep = progression.activeStep;
-  const activeMicroTask = progression.activeMicroTask;
-
-  const progressPercent =
-    totalSteps > 0
-      ? Math.round((progression.completedSteps.length / totalSteps) * 100)
-      : 0;
-
-  const isCurrentStepCompleted = progression.isStepCompleted(currentStep);
-  const isTheoryRead = Boolean(progression.theoryReadPerStep[currentStep]);
-  const isMicroTaskPassed = Boolean(progression.microTaskPassedPerStep[currentStep]);
-
-  const handleMarkTheoryRead = React.useCallback(() => {
-    progression.markTheoryRead(currentStep);
-  }, [progression.markTheoryRead, currentStep]);
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -164,6 +176,9 @@ export default function LessonPage() {
           {activeMicroTask && (
             <MicroTaskEditor
               microTask={activeMicroTask}
+              stepTitle={activeStep.title}
+              theoryContext={activeStep.content_markdown}
+              nodeId={lesson.node_id}
               userCode={progression.currentStepCode}
               onChangeCode={progression.handleUpdateCode}
               onRunPlayground={progression.handleRunPlayground}
@@ -200,7 +215,7 @@ export default function LessonPage() {
             isLessonCompleted={progression.isCompleted}
             onPrev={progression.goToPrevStep}
             onNext={progression.goToNextStep}
-            onCompleteLesson={progression.completeLesson}
+            onCompleteLesson={handleCompleteLesson}
             isCompleting={progression.isCompleting}
           />
         </div>
@@ -212,6 +227,7 @@ export default function LessonPage() {
           tasks={lesson.recommended_tasks}
           isLessonCompleted={progression.isCompleted}
           lessonTitle={lesson.title}
+          lessonId={lesson.id}
         />
       )}
 

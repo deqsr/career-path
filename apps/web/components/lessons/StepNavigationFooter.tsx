@@ -101,6 +101,28 @@ function StepNavigationFooterComponent({
         )}
       </div>
 
+      {/* Actionable Warning/Instruction Banner when blocked */}
+      {!isCurrentStepCompleted && (
+        <div className="flex items-center gap-2.5 p-3 bg-amber-50/80 border border-amber-200/90 rounded-xl text-xs text-amber-900 leading-relaxed">
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>
+            {!isTheoryRead && hasMicroTask && !isMicroTaskPassed ? (
+              <>
+                Щоб перейти далі: підтвердіть опрацювання теорії та запустіть перевірку мікрозадачі.
+              </>
+            ) : !isTheoryRead ? (
+              <>
+                Щоб перейти далі: ознайомтеся з теоретичним матеріалом вище та натисніть «Підтвердити ознайомлення з теорією».
+              </>
+            ) : (
+              <>
+                Щоб перейти далі: напишіть код розв&apos;язку в редакторі мікрозадачі та натисніть зелену кнопку «Перевірити розв&apos;язок».
+              </>
+            )}
+          </span>
+        </div>
+      )}
+
       {/* Navigation Buttons */}
       <div className="flex items-center justify-between gap-3 pt-1">
         <Button
@@ -118,9 +140,9 @@ function StepNavigationFooterComponent({
             variant="primary"
             onClick={onCompleteLesson}
             disabled={!isCurrentStepCompleted || isCompleting}
-            className={`font-bold shadow-xs ${
+            className={`font-bold shadow-xs transition-all ${
               isCurrentStepCompleted
-                ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                ? "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
                 : "bg-stone-200 text-stone-400 cursor-not-allowed"
             }`}
           >
@@ -141,19 +163,28 @@ function StepNavigationFooterComponent({
         ) : (
           <Button
             variant="primary"
-            onClick={onNext}
-            disabled={!isCurrentStepCompleted}
+            onClick={() => {
+              if (isCurrentStepCompleted) {
+                onNext();
+              } else {
+                if (!isTheoryRead) {
+                  document.getElementById("theory-viewer-block")?.scrollIntoView({ behavior: "smooth" });
+                } else if (hasMicroTask && !isMicroTaskPassed) {
+                  document.getElementById("micro-task-editor")?.scrollIntoView({ behavior: "smooth" });
+                }
+              }
+            }}
             title={blockReason || undefined}
-            className={`font-semibold shadow-xs ${
+            className={`font-semibold shadow-xs transition-all ${
               isCurrentStepCompleted
-                ? "bg-indigo-600 hover:bg-indigo-700 text-white"
-                : "bg-stone-200 text-stone-400 cursor-not-allowed"
+                ? "bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
+                : "bg-amber-100/90 text-amber-900 hover:bg-amber-200 border border-amber-300 cursor-pointer"
             }`}
           >
             {!isCurrentStepCompleted ? (
               <>
-                <Lock className="w-3.5 h-3.5 mr-1.5" />
-                Наступний крок (заблоковано)
+                <Lock className="w-3.5 h-3.5 mr-1.5 text-amber-600" />
+                {hasMicroTask && !isMicroTaskPassed ? "Розв'яжіть мікрозадачу" : "Ознайомтеся з теорією"}
               </>
             ) : (
               <>
