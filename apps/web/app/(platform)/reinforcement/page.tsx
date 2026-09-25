@@ -19,10 +19,13 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+
 export default function ReinforcementPage() {
   const [tasks, setTasks] = React.useState<ReinforcementTask[]>([]);
   const [xpProfile, setXpProfile] = React.useState<XPProfile | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
   // Active task answering state
   const [activeTaskId, setActiveTaskId] = React.useState<string | null>(null);
@@ -89,7 +92,7 @@ export default function ReinforcementPage() {
       const updatedTasks = await api.reinforcementTasks().catch(() => []);
       setTasks(updatedTasks);
     } catch (err: any) {
-      alert(err.message || "Помилка при збереженні розв'язку");
+      setErrorMessage(err.message || "Помилка при збереженні розв'язку. Спробуйте пізніше.");
     } finally {
       setIsSubmitting(false);
     }
@@ -304,6 +307,19 @@ export default function ReinforcementPage() {
           )}
         </div>
       </div>
+
+      {/* System Message Alert Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(errorMessage)}
+        onClose={() => setErrorMessage(null)}
+        onConfirm={() => setErrorMessage(null)}
+        title="Повідомлення"
+        description={errorMessage || ""}
+        confirmText="Зрозуміло"
+        cancelText=""
+        variant="info"
+        iconType="warning"
+      />
     </div>
   );
 }

@@ -1,9 +1,8 @@
 "use client";
 
 import * as React from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import { BookOpen, Check, Copy, CheckCircle2 } from "lucide-react";
+import { MarkdownView } from "@/components/ui/MarkdownView";
+import { BookOpen, Check, Copy, CheckCircle2, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 interface TheoryViewerProps {
@@ -79,35 +78,47 @@ function TheoryViewerComponent({
       </h2>
 
       {/* Markdown Body */}
-      <div className="prose prose-stone max-w-none text-stone-700 leading-relaxed text-sm sm:text-base prose-headings:text-stone-900 prose-headings:font-bold prose-code:text-indigo-600 prose-code:bg-indigo-50/60 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:before:content-none prose-code:after:content-none prose-pre:bg-stone-900 prose-pre:text-stone-100 prose-pre:rounded-xl">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
-      </div>
+      <MarkdownView content={content} />
 
       {/* Code Example if separate */}
       {codeExample && (
         <div className="space-y-2 pt-2">
-          <div className="flex items-center justify-between text-xs font-medium text-stone-500">
-            <span>Зразок коду для вивчення</span>
-            <button
-              onClick={() => handleCopyCode(codeExample)}
-              className="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-700 transition-colors"
-            >
-              {copiedCode ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="text-emerald-600">Скопійовано!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Копіювати код</span>
-                </>
-              )}
-            </button>
+          <div className="rounded-xl border border-stone-800 bg-stone-950 overflow-hidden shadow-md">
+            <div className="px-4 py-2 bg-stone-900 border-b border-stone-800 flex items-center justify-between text-xs text-stone-400">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+                <div className="flex items-center gap-1.5 ml-1.5">
+                  <Terminal className="w-3.5 h-3.5 text-stone-400" />
+                  <span className="font-mono text-[11px] text-stone-300 font-semibold uppercase tracking-wider">
+                    Зразок коду для вивчення
+                  </span>
+                </div>
+              </div>
+              <button
+                onClick={() => handleCopyCode(codeExample)}
+                type="button"
+                className="inline-flex items-center gap-1.5 text-xs text-stone-400 hover:text-stone-200 transition-colors px-2 py-0.5 rounded hover:bg-stone-800"
+                title="Скопіювати код"
+              >
+                {copiedCode ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="text-emerald-400 font-medium">Скопійовано!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Копіювати код</span>
+                  </>
+                )}
+              </button>
+            </div>
+            <pre className="p-4 bg-stone-950 text-stone-100 font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed">
+              <code>{codeExample.trim()}</code>
+            </pre>
           </div>
-          <pre className="p-4 bg-stone-900 text-stone-100 rounded-xl text-xs sm:text-sm font-mono overflow-x-auto leading-relaxed border border-stone-800">
-            <code>{codeExample.trim()}</code>
-          </pre>
         </div>
       )}
 

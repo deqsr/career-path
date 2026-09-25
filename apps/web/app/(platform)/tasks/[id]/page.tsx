@@ -3,8 +3,6 @@
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { api } from "@/lib/api";
 import { TaskDetail, TaskStatus } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
@@ -26,14 +24,14 @@ import {
   Code2,
 } from "lucide-react";
 import { TaskPrerequisitesCard } from "@/components/tasks/TaskPrerequisitesCard";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { MarkdownView } from "@/components/ui/MarkdownView";
 
 const TaskBrief = React.memo(function TaskBrief({ title, brief }: { title: string; brief: string }) {
   return (
     <div>
       <h1 className="text-xl font-bold text-stone-900 mb-2">{title}</h1>
-      <div className="prose prose-stone text-sm text-stone-700 leading-relaxed">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{brief}</ReactMarkdown>
-      </div>
+      <MarkdownView content={brief} />
     </div>
   );
 });
@@ -60,7 +58,7 @@ const TaskHintsList = React.memo(function TaskHintsList({
           <span className="font-bold text-amber-900 block mb-1">
             Підказка {hint.hint_level}:
           </span>
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{hint.content}</ReactMarkdown>
+          <MarkdownView content={hint.content} />
         </div>
       ))}
     </div>
@@ -96,6 +94,7 @@ export default function TaskPage() {
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [rating, setRating] = React.useState<number>(4);
   const [isSubmittingRating, setIsSubmittingRating] = React.useState(false);
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = React.useState(false);
 
   const fetchTask = React.useCallback(() => {
     setIsLoading(true);
@@ -153,11 +152,14 @@ export default function TaskPage() {
   };
 
   const handleResetCode = () => {
+    setIsResetConfirmOpen(true);
+  };
+
+  const confirmResetCode = () => {
     if (!task) return;
-    if (confirm("Скинути код до початкового шаблону?")) {
-      setCode(task.starter_code || "");
-      setOutput(null);
-    }
+    setCode(task.starter_code || "");
+    setOutput(null);
+    setIsResetConfirmOpen(false);
   };
 
   const handleToggleCriteria = (idx: number) => {
@@ -457,6 +459,19 @@ export default function TaskPage() {
           </div>
         </div>
       </Modal>
+
+      {/* Reset Code Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={isResetConfirmOpen}
+        onClose={() => setIsResetConfirmOpen(false)}
+        onConfirm={confirmResetCode}
+        title="Скинути код завдання?"
+        description="Ваш поточний написаний код буде замінено на стартовий шаблон завдання."
+        confirmText="Скинути код"
+        cancelText="Скасувати"
+        variant="warning"
+        iconType="reset"
+      />
     </div>
   );
 }

@@ -209,15 +209,25 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     [currentStep]
   );
 
+  const [isResetModalOpen, setIsResetModalOpen] = React.useState(false);
+
   const handleResetCode = React.useCallback(() => {
-    if (!activeMicroTask?.starter_code) return;
-    if (window.confirm("Скинути код кроку до початкового шаблону?")) {
+    setIsResetModalOpen(true);
+  }, []);
+
+  const closeResetModal = React.useCallback(() => {
+    setIsResetModalOpen(false);
+  }, []);
+
+  const confirmResetCode = React.useCallback(() => {
+    if (activeMicroTask?.starter_code) {
       setUserCodePerStep((prev) => ({
         ...prev,
         [currentStep]: activeMicroTask.starter_code || "",
       }));
       setCodeOutput(null);
     }
+    setIsResetModalOpen(false);
   }, [activeMicroTask?.starter_code, currentStep]);
 
   // Run playground code
@@ -416,6 +426,9 @@ ${currentStepCode}
     goToPrevStep,
     handleUpdateCode,
     handleResetCode,
+    isResetModalOpen,
+    closeResetModal,
+    confirmResetCode,
     handleRunPlayground,
     handleVerifySolution,
     toggleHints,

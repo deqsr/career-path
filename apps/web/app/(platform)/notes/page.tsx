@@ -1,14 +1,14 @@
 "use client";
 
 import * as React from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { api } from "@/lib/api";
 import { NoteDetail, NoteQuizQuestion } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { MarkdownView } from "@/components/ui/MarkdownView";
 import {
   Search,
   Plus,
@@ -105,6 +105,11 @@ export default function NotesPage() {
   const [quizSelectedOption, setQuizSelectedOption] = React.useState<number | null>(null);
   const [quizScore, setQuizScore] = React.useState(0);
   const [quizCompleted, setQuizCompleted] = React.useState(false);
+
+  // Custom Dialog States
+  const [deleteTargetId, setDeleteTargetId] = React.useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = React.useState(false);
+  const [alertInfo, setAlertInfo] = React.useState<{ title: string; message: string } | null>(null);
 
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const autoSaveTimerRef = React.useRef<NodeJS.Timeout | null>(null);
@@ -232,11 +237,16 @@ export default function NotesPage() {
     }
   };
 
-  const handleDelete = async (idToDelete: string) => {
-    if (!confirm("Видалити цю інженерну нотатку?")) return;
+  const handleDelete = (idToDelete: string) => {
+    setDeleteTargetId(idToDelete);
+  };
+
+  const confirmDeleteAction = async () => {
+    if (!deleteTargetId) return;
+    setIsDeleting(true);
     try {
-      await api.deleteNote(idToDelete);
-      const remaining = notes.filter((n) => n.id !== idToDelete);
+      await api.deleteNote(deleteTargetId);
+      const remaining = notes.filter((n) => n.id !== deleteTargetId);
       setNotes(remaining);
       if (remaining.length > 0) {
         setSelectedNoteId(remaining[0].id);
@@ -246,8 +256,15 @@ export default function NotesPage() {
         setTitle("");
         setContentMarkdown("");
       }
-    } catch (err) {
-      console.error(err);
+      setDeleteTargetId(null);
+    } catch (err: unknown) {
+      const error = err as Error;
+      setAlertInfo({
+        title: "Помилка видалення",
+        message: error.message || "Не вдалося видалити нотатку. Спробуйте ще раз.",
+      });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -306,7 +323,10 @@ export default function NotesPage() {
       setQuizQuestions(res.questions || []);
       setQuizRationale(res.active_recall_rationale || "");
     } catch (err: any) {
-      alert(err.message || "Помилка формування квізу");
+      setAlertInfo({
+        title: "Помилка формування квізу",
+        message: err.message || "Не вдалося сформувати активний recall-тест за нотатками.",
+      });
       setIsQuizOpen(false);
     } finally {
       setIsLoadingQuiz(false);
@@ -777,10 +797,10 @@ export default function NotesPage() {
                 )}
 
                 {viewMode === "preview" && (
-                  <div className="prose prose-stone max-w-none text-stone-800 min-h-[420px] p-4 bg-stone-50/30 rounded-xl border border-stone-100 leading-relaxed text-sm">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                      {contentMarkdown || "_Нотатка порожня. Почніть писати текст у вкладці Редактор..._"}
-                    </ReactMarkdown>
+                  <div className="min-h-[420px] p-4 bg-stone-50/30 rounded-xl border border-stone-100 leading-relaxed text-sm">
+                    <MarkdownView
+                      content={contentMarkdown || "_Нотатка порожня. Почніть писати текст у вкладці Редактор..._"}
+                    />
                   </div>
                 )}
 
@@ -794,10 +814,10 @@ export default function NotesPage() {
                       placeholder="Markdown текст..."
                       className="w-full font-mono text-xs text-stone-900 bg-stone-50/50 p-3.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 leading-relaxed resize-none h-[440px]"
                     />
-                    <div className="prose prose-stone max-w-none text-stone-800 p-3.5 bg-stone-50/30 rounded-xl border border-stone-200/80 leading-relaxed text-xs overflow-y-auto h-[440px]">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {contentMarkdown || "_Попередній перегляд з'явиться тут..._"}
-                      </ReactMarkdown>
+                    <div className="p-3.5 bg-stone-50/30 rounded-xl border border-stone-200/80 leading-relaxed text-xs overflow-y-auto h-[440px]">
+                      <MarkdownView
+                        content={contentMarkdown || "_Попередній перегляд з'явиться тут..._"}
+                      />
                     </div>
                   </div>
                 )}
@@ -954,6 +974,33 @@ export default function NotesPage() {
           )}
         </div>
       </Modal>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deleteTargetId)}
+        onClose={() => setDeleteTargetId(null)}
+        onConfirm={confirmDeleteAction}
+        title="Видалити інженерну нотатку?"
+        description="Цю дію неможливо скасувати. Нотатка буде безповоротно видалена з вашої персональної бази знань."
+        confirmText="Видалити нотатку"
+        cancelText="Скасувати"
+        variant="danger"
+        iconType="trash"
+        isLoading={isDeleting}
+      />
+
+      {/* Alert Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(alertInfo)}
+        onClose={() => setAlertInfo(null)}
+        onConfirm={() => setAlertInfo(null)}
+        title={alertInfo?.title || "Повідомлення"}
+        description={alertInfo?.message || ""}
+        confirmText="Зрозуміло"
+        cancelText=""
+        variant="info"
+        iconType="warning"
+      />
     </div>
   );
 }
