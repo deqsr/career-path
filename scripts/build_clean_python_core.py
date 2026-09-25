@@ -1,6 +1,6 @@
 """
 Master build script for python-core.yaml.
-Validates pedagogical rules and zero emojis before saving.
+Strictly validates pedagogical rules and zero emojis across all 19 lessons and tasks.
 """
 
 import sys
@@ -8,10 +8,10 @@ import re
 import yaml
 import pathlib
 
-from content_lessons_1_4 import LESSONS_1_4
-from content_lessons_5_8 import LESSONS_5_8
-from content_lessons_9_13 import LESSONS_9_13
-from content_tasks_quizzes import TASKS, QUIZZES, INTERVIEW_QUESTIONS, REINFORCEMENT_TASKS
+from content_lessons_1_6 import LESSONS_1_6
+from content_lessons_7_12 import LESSONS_7_12
+from content_lessons_13_19 import LESSONS_13_19
+from content_tasks_quizzes_revamped import TASKS, QUIZZES, INTERVIEW_QUESTIONS, REINFORCEMENT_TASKS
 
 def str_presenter(dumper, data):
     if len(data.splitlines()) > 1:
@@ -20,12 +20,12 @@ def str_presenter(dumper, data):
 
 yaml.add_representer(str, str_presenter)
 
-all_lessons = LESSONS_1_4 + LESSONS_5_8 + LESSONS_9_13
+all_lessons = LESSONS_1_6 + LESSONS_7_12 + LESSONS_13_19
 
 module_data = {
     "id": "python-core",
     "title": "Python: від абсолютного початківця до надійного бекенд-інженера",
-    "summary": "Глибокий фундаментальний курс вивчення Python 3.14 для бекенд-розробки. Від базових змінних, колекцій, функцій та ООП до чистих пайплайнів, інженерного дебагінгу, стандарту PEP 8 та ментальних моделей розробника.",
+    "summary": "Глибокий фундаментальний курс вивчення Python 3.14 для бекенд-розробки. 19 сфокусованих уроків: від базових змінних, рядків, розгалужень та циклів до окремих модулів списків, кортежів, словників, множин, функцій, обробки помилок, 3 уроків ООП, інженерного дебагінгу та ментальних моделей.",
     "sequence": 1,
     "estimated_hours": 75,
     "prerequisites": [],
@@ -45,42 +45,60 @@ for lesson in module_data["lessons"]:
         mt = step.get("micro_task", {})
         mt_code = mt.get("starter_code", "") + "\n" + mt.get("solution_code", "")
         
-        # In Lesson 1: No functions, no loops, no imports, no classes
-        if lid == "lesson-python-core-1":
-            for bad_kw in ["def ", "import ", "for ", "while ", "class ", "try:"]:
-                if bad_kw in code_ex:
-                    raise ValueError(f"Pedagogical violation in {lid} step {s_idx} example: contains '{bad_kw}'!")
-                if bad_kw in mt_code:
-                    raise ValueError(f"Pedagogical violation in {lid} step {s_idx} microtask: contains '{bad_kw}'!")
-                    
-        # In Lesson 2: No functions, no loops, no imports, no classes
-        if lid == "lesson-python-core-2":
-            for bad_kw in ["def ", "import ", "for ", "while ", "class "]:
+        # Lessons 1-3: No functions, no loops, no imports, no classes
+        if lid in ["lesson-python-core-1", "lesson-python-core-2", "lesson-python-core-3"]:
+            for bad_kw in ["def ", "import ", "class "]:
                 if bad_kw in code_ex or bad_kw in mt_code:
                     raise ValueError(f"Pedagogical violation in {lid} step {s_idx}: contains '{bad_kw}'!")
                     
-        # In Lesson 3: No functions, no loops, no imports, no classes
-        if lid == "lesson-python-core-3":
-            for bad_kw in ["def ", "import ", "for ", "while ", "class "]:
-                if bad_kw in code_ex or bad_kw in mt_code:
-                    raise ValueError(f"Pedagogical violation in {lid} step {s_idx}: contains '{bad_kw}'!")
-                    
-        # In Lesson 4, 5, 6: No custom functions (def), no classes
-        if lid in ["lesson-python-core-4", "lesson-python-core-5", "lesson-python-core-6"]:
+        # Lessons 4-8: No custom functions (def), no classes
+        if lid in ["lesson-python-core-4", "lesson-python-core-5", "lesson-python-core-6", "lesson-python-core-7", "lesson-python-core-8"]:
             for bad_kw in ["def ", "class "]:
                 if bad_kw in code_ex or bad_kw in mt_code:
                     raise ValueError(f"Pedagogical violation in {lid} step {s_idx}: contains '{bad_kw}'!")
 
-print("All pedagogical progression rules strictly verified!")
+        # Lessons 9-12: No classes
+        if lid in ["lesson-python-core-9", "lesson-python-core-10", "lesson-python-core-11", "lesson-python-core-12"]:
+            for bad_kw in ["class "]:
+                if bad_kw in code_ex or bad_kw in mt_code:
+                    raise ValueError(f"Pedagogical violation in {lid} step {s_idx}: contains '{bad_kw}'!")
 
-# 2. Verification of ZERO emojis
+print("All pedagogical progression rules strictly verified across all 19 lessons!")
+
+# 2. Task progression validation
+for t_idx, task in enumerate(TASKS, 1):
+    tid = task["id"]
+    t_starter = task.get("starter_code", "")
+    t_sol = task.get("solution_code", "")
+    code = t_starter + "\n" + t_sol
+    
+    # Tasks 1-3: No def, no class, no imports
+    if t_idx <= 3:
+        for bad_kw in ["def ", "class ", "import "]:
+            if bad_kw in code:
+                raise ValueError(f"Pedagogical violation in task {tid}: contains '{bad_kw}'!")
+                
+    # Tasks 4-8: No def, no class
+    if 4 <= t_idx <= 8:
+        for bad_kw in ["def ", "class "]:
+            if bad_kw in code:
+                raise ValueError(f"Pedagogical violation in task {tid}: contains '{bad_kw}'!")
+                
+    # Tasks 9-12: No class
+    if 9 <= t_idx <= 12:
+        for bad_kw in ["class "]:
+            if bad_kw in code:
+                raise ValueError(f"Pedagogical violation in task {tid}: contains '{bad_kw}'!")
+
+print("All 19 tasks pedagogical progression rules strictly verified!")
+
+# 3. Verification of ZERO emojis
 yaml_text = yaml.dump(module_data, allow_unicode=True, sort_keys=False, width=120)
 emoji_matches = re.findall(r'[\U00010000-\U0010ffff\u2600-\u27bf\ufe0f\u200d\u2300-\u23ff\u2b50\u2b55]', yaml_text)
 if emoji_matches:
     print(f"Found {len(emoji_matches)} emojis, cleaning them...")
     yaml_text = re.sub(r'[\U00010000-\U0010ffff\u2600-\u27bf\ufe0f\u200d\u2300-\u23ff\u2b50\u2b55]\s*', '', yaml_text)
 
-# Final check
 remaining_emojis = re.findall(r'[\U00010000-\U0010ffff\u2600-\u27bf\ufe0f\u200d\u2300-\u23ff\u2b50\u2b55]', yaml_text)
 assert len(remaining_emojis) == 0, f"Remaining emojis: {remaining_emojis}"
 

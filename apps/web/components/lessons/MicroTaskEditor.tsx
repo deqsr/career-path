@@ -128,7 +128,7 @@ export function MicroTaskEditor({
         <div className="text-xs font-semibold text-indigo-900 uppercase tracking-wide">
           Умова завдання:
         </div>
-        <div className="text-sm sm:text-base text-stone-900 font-medium leading-relaxed">
+        <div className="text-sm sm:text-base text-stone-900 font-medium leading-relaxed whitespace-pre-line">
           {microTask.prompt}
         </div>
 
