@@ -22,10 +22,17 @@ import {
   Terminal,
   Clock,
   Code2,
+  Lock,
+  Unlock,
+  Copy,
+  Check,
 } from "lucide-react";
 import { TaskPrerequisitesCard } from "@/components/tasks/TaskPrerequisitesCard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MarkdownView } from "@/components/ui/MarkdownView";
+import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
+import { Brain } from "lucide-react";
+import { AskAiDrawer } from "@/components/ai/AskAiDrawer";
 
 const TaskBrief = React.memo(function TaskBrief({ title, brief }: { title: string; brief: string }) {
   return (
@@ -95,6 +102,19 @@ export default function TaskPage() {
   const [rating, setRating] = React.useState<number>(4);
   const [isSubmittingRating, setIsSubmittingRating] = React.useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = React.useState(false);
+  const [isAiDrawerOpen, setIsAiDrawerOpen] = React.useState(false);
+  const [failedAttempts, setFailedAttempts] = React.useState(0);
+  const [showSolution, setShowSolution] = React.useState(false);
+  const [isCopiedSolution, setIsCopiedSolution] = React.useState(false);
+
+  React.useEffect(() => {
+    try {
+      const saved = localStorage.getItem(`cp_task_failed_${id}`);
+      if (saved) setFailedAttempts(Number(saved) || 0);
+    } catch {
+      // ignore localStorage errors
+    }
+  }, [id]);
 
   const fetchTask = React.useCallback(() => {
     setIsLoading(true);
@@ -121,6 +141,19 @@ export default function TaskPage() {
     try {
       const res = await api.runCode(code);
       setOutput(res);
+      const isFailed =
+        res.status !== "success" ||
+        (res.exit_code !== undefined && res.exit_code !== 0) ||
+        Boolean(res.stderr && res.stderr.trim());
+      if (isFailed) {
+        setFailedAttempts((prev) => {
+          const next = prev + 1;
+          try {
+            localStorage.setItem(`cp_task_failed_${id}`, String(next));
+          } catch {}
+          return next;
+        });
+      }
     } catch (err: unknown) {
       const error = err as Error;
       setOutput({
@@ -128,6 +161,13 @@ export default function TaskPage() {
         stderr: error.message || "Помилка виклику середовища виконання.",
         status: "error",
         exit_code: 1,
+      });
+      setFailedAttempts((prev) => {
+        const next = prev + 1;
+        try {
+          localStorage.setItem(`cp_task_failed_${id}`, String(next));
+        } catch {}
+        return next;
       });
     } finally {
       setIsRunning(false);
@@ -204,6 +244,7 @@ export default function TaskPage() {
   }
 
   const isCompleted = task.status === "completed";
+  const isSolutionUnlocked = isCompleted || failedAttempts >= 3 || (totalHints > 0 && hintsUsed >= totalHints);
 
   return (
     <div className="space-y-6">
@@ -220,23 +261,22 @@ export default function TaskPage() {
           <Badge variant={isCompleted ? "success" : task.status === "in_progress" ? "warning" : "neutral"}>
             {isCompleted ? "Виконано" : task.status === "in_progress" ? "В процесі" : "Не розпочато"}
           </Badge>
-          <span className="text-xs font-medium text-stone-500 bg-stone-100 px-2 py-0.5 rounded">
-            {task.task_kind}
-          </span>
+          <TaskKindBadge kind={task.task_kind} />
           <span className="flex items-center text-xs text-stone-500">
             <Clock className="w-3.5 h-3.5 mr-1" /> ~{task.estimated_minutes} хв
           </span>
         </div>
 
         <div className="flex items-center gap-3">
-          <Link
-            href={`/mentor?prompt=${encodeURIComponent(`Допоможи мені розібратися із завданням: "${task.title}". Опис: ${task.brief}`)}`}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsAiDrawerOpen(true)}
+            className="text-indigo-600 hover:bg-indigo-50 border border-indigo-200/80 shadow-2xs"
           >
-            <Button variant="ghost" size="sm" className="text-indigo-600 hover:bg-indigo-50">
-              <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
-              Підказка від ІІ-наставника
-            </Button>
-          </Link>
+            <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
+            Спитати ШІ
+          </Button>
           <Button
             onClick={() => setIsModalOpen(true)}
             variant={isCompleted ? "secondary" : "primary"}
@@ -316,20 +356,165 @@ export default function TaskPage() {
 
               <TaskHintsList hints={hints} />
             </div>
+
+            {/* Gated Canonical Solution Section */}
+            {task.solution_code && (
+              <div className="pt-4 border-t border-stone-100">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
+                    {isSolutionUnlocked ? (
+                      <Unlock className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <Lock className="w-4 h-4 text-stone-400" />
+                    )}
+                    Еталонний розв&apos;язок
+                  </h3>
+                  {isSolutionUnlocked ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowSolution((prev) => !prev)}
+                      className="text-xs text-indigo-700 hover:bg-indigo-50 h-7 px-2"
+                    >
+                      {showSolution ? "Сховати" : "Переглянути"}
+                    </Button>
+                  ) : (
+                    <span className="text-[11px] text-stone-400 font-mono">
+                      Спроби: {failedAttempts}/3
+                    </span>
+                  )}
+                </div>
+
+                {!isSolutionUnlocked && (
+                  <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 text-xs text-stone-500 leading-relaxed">
+                    <p className="flex items-center gap-1.5 text-stone-600 font-medium mb-1">
+                      <Lock className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                      Розв&apos;язок заблоковано
+                    </p>
+                    Спробуйте розв&apos;язати задачу самостійно. Еталонний код стане доступним після{" "}
+                    <strong>3 невдалих запусків коду</strong> ({failedAttempts}/3) або після вичерпання всіх підказок.
+                  </div>
+                )}
+
+                {isSolutionUnlocked && showSolution && (
+                  <div className="space-y-3 mt-3 animate-in fade-in duration-200">
+                    <div className="p-3.5 bg-indigo-50/60 rounded-xl border border-indigo-200 text-xs text-indigo-950 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-indigo-900 flex items-center gap-1.5">
+                          <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
+                          Зразок інженерного рішення
+                        </span>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            if (task.solution_code) {
+                              setCode(task.solution_code);
+                              setIsCopiedSolution(true);
+                              setTimeout(() => setIsCopiedSolution(false), 2000);
+                            }
+                          }}
+                          className="h-6 px-2 text-[11px] bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50 shadow-2xs"
+                        >
+                          {isCopiedSolution ? (
+                            <>
+                              <Check className="w-3 h-3 mr-1 text-emerald-600" />
+                              Вставлено в редактор
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3 mr-1" />
+                              Вставити в редактор
+                            </>
+                          )}
+                        </Button>
+                      </div>
+
+                      <div className="relative rounded-lg overflow-hidden bg-[#1e1e1e] border border-stone-800 text-stone-200 font-mono text-[11px] p-3 leading-relaxed max-h-60 overflow-y-auto">
+                        <pre className="whitespace-pre-wrap">{task.solution_code}</pre>
+                      </div>
+
+                      {task.solution_explanation && (
+                        <div className="pt-2 border-t border-indigo-200/60 text-xs text-stone-700">
+                          <span className="font-semibold text-indigo-950 block mb-1">
+                            Чому це працює саме так:
+                          </span>
+                          <MarkdownView content={task.solution_explanation} />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </Card>
         </div>
 
         {/* Right Column: Code Editor & Console */}
         <div className="lg:col-span-7 space-y-4">
+          {/* Quick Theory & Syntax Guidelines Panel (Above Editor) */}
+          {task.prerequisites && task.prerequisites.length > 0 && (
+            <div className="bg-gradient-to-r from-indigo-50/90 via-white to-sky-50/80 border border-indigo-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-950">
+                    💡 Що потрібно знати для вирішення цієї задачі:
+                  </h3>
+                </div>
+                <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-100/70 px-2.5 py-0.5 rounded-full border border-indigo-200/70">
+                  Шпаргалка до коду
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5">
+                {task.prerequisites.map((p, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-white/95 p-3 rounded-xl border border-indigo-100/80 shadow-2xs flex flex-col sm:flex-row sm:items-start gap-2.5 text-xs"
+                  >
+                    <div className="flex items-center gap-1.5 font-bold text-indigo-950 shrink-0 sm:min-w-[150px] sm:max-w-[220px]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0" />
+                      <span className="break-words">{p.topic}:</span>
+                    </div>
+                    <div className="text-stone-700 leading-relaxed font-normal">
+                      {p.what_to_know || "Базові конструкції та правила, описані в теоретичному уроці."}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <Card className="bg-[#1e1e1e] border-stone-800 overflow-hidden shadow-lg">
             {/* Editor Toolbar */}
             <div className="flex items-center justify-between px-4 py-2.5 bg-[#252526] border-b border-stone-800 text-xs">
               <div className="flex items-center gap-2 text-stone-300">
-                <Code2 className="w-4 h-4 text-emerald-400" />
-                <span className="font-mono font-medium">solution.py</span>
-                <span className="text-stone-500">Python 3.12</span>
+                {task.task_kind === "cognitive" || task.task_kind === "abstract_thinking" ? (
+                  <>
+                    <Brain className="w-4 h-4 text-purple-400" />
+                    <span className="font-mono font-medium text-purple-200">cognitive_canvas.py</span>
+                    <span className="text-[10px] font-semibold text-purple-300 bg-purple-950/80 border border-purple-800/60 px-2 py-0.5 rounded">
+                      Когнітивна лабораторія
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Code2 className="w-4 h-4 text-emerald-400" />
+                    <span className="font-mono font-medium">solution.py</span>
+                    <span className="text-stone-500">Python 3.14</span>
+                  </>
+                )}
               </div>
               <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsAiDrawerOpen(true)}
+                  className="text-amber-400 hover:text-amber-300 hover:bg-amber-950/40 border border-amber-500/30 h-7 px-2.5 text-xs font-medium"
+                >
+                  <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-400" /> Спитати ШІ
+                </Button>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -471,6 +656,32 @@ export default function TaskPage() {
         cancelText="Скасувати"
         variant="warning"
         iconType="reset"
+      />
+
+      {/* Inline AI Mentor Drawer */}
+      <AskAiDrawer
+        isOpen={isAiDrawerOpen}
+        onClose={() => setIsAiDrawerOpen(false)}
+        context={{
+          taskTitle: task.title,
+          taskPrompt:
+            task.brief +
+            (task.acceptance_criteria && task.acceptance_criteria.length > 0
+              ? "\n\nКритерії прийомки:\n- " + task.acceptance_criteria.join("\n- ")
+              : ""),
+          stepTitle: task.node_id ? `Модуль: ${task.node_id}` : undefined,
+          theoryContext:
+            task.prerequisites && task.prerequisites.length > 0
+              ? task.prerequisites.map((p) => `${p.topic}: ${p.what_to_know}`).join("\n")
+              : undefined,
+          currentCode: code,
+          codeOutput: output
+            ? output.stderr
+              ? `Помилка виконання (stderr):\n${output.stderr}`
+              : `Результат виконання (stdout):\n${output.stdout}`
+            : undefined,
+          nodeId: task.node_id,
+        }}
       />
     </div>
   );
