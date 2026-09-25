@@ -18,9 +18,13 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { StepMicroTask } from "@/lib/types";
 import { HintsDrawer } from "./HintsDrawer";
+import { AskAiDrawer } from "@/components/ai/AskAiDrawer";
 
 interface MicroTaskEditorProps {
   microTask: StepMicroTask;
+  stepTitle?: string;
+  theoryContext?: string;
+  nodeId?: string;
   userCode: string;
   onChangeCode: (val: string) => void;
   onRunPlayground: () => void;
@@ -49,6 +53,9 @@ interface MicroTaskEditorProps {
 
 export function MicroTaskEditor({
   microTask,
+  stepTitle,
+  theoryContext,
+  nodeId,
   userCode,
   onChangeCode,
   onRunPlayground,
@@ -68,6 +75,7 @@ export function MicroTaskEditor({
   isPassed,
 }: MicroTaskEditorProps) {
   const [copiedCode, setCopiedCode] = React.useState(false);
+  const [isAskAiOpen, setIsAskAiOpen] = React.useState(false);
 
   const getSkillBadge = (skill?: string) => {
     switch (skill) {
@@ -92,7 +100,7 @@ export function MicroTaskEditor({
   };
 
   return (
-    <div className="bg-white p-6 sm:p-8 rounded-2xl border-2 border-indigo-100 shadow-sm space-y-6">
+    <div id="micro-task-editor" className="bg-white p-6 sm:p-8 rounded-2xl border-2 border-indigo-100 shadow-sm space-y-6">
       {/* Task Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-100">
         <div className="flex items-center gap-2">
@@ -237,15 +245,27 @@ export function MicroTaskEditor({
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Ask AI Contextual Mentor Button */}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setIsAskAiOpen(true)}
+            className="text-indigo-700 bg-indigo-50 border-indigo-200/90 hover:bg-indigo-100 font-semibold"
+            title="Поставити конкретне запитання ШІ-наставнику з повним контекстом задачі та вашого коду"
+          >
+            <Sparkles className="w-3.5 h-3.5 mr-1.5 text-amber-500" />
+            Спитати ШІ
+          </Button>
+
           {/* AI Mentor Review Button */}
           <Button
             variant="ghost"
             size="sm"
             onClick={onRequestAiReview}
             disabled={aiReviewState.loading || !userCode.trim()}
-            className="text-indigo-600 hover:bg-indigo-50"
+            className="text-stone-600 hover:bg-stone-100"
           >
-            <Sparkles className="w-3.5 h-3.5 mr-1.5 text-amber-500" />
+            <Sparkles className="w-3.5 h-3.5 mr-1.5 text-stone-400" />
             {aiReviewState.loading ? "ШІ думає..." : "Оцінити через ШІ"}
           </Button>
 
@@ -382,6 +402,21 @@ export function MicroTaskEditor({
           </div>
         </div>
       )}
+
+      {/* Ask AI Contextual Slide-over Drawer */}
+      <AskAiDrawer
+        isOpen={isAskAiOpen}
+        onClose={() => setIsAskAiOpen(false)}
+        context={{
+          taskTitle: "Мікрозадача до кроку",
+          taskPrompt: microTask.prompt,
+          stepTitle,
+          theoryContext,
+          currentCode: userCode,
+          codeOutput: codeOutput ? `${codeOutput.status}: ${codeOutput.stderr || codeOutput.stdout}` : undefined,
+          nodeId,
+        }}
+      />
     </div>
   );
 }

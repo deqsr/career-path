@@ -15,18 +15,36 @@ function getAccessToken() {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = getAccessToken();
-  const response = await fetch(`${apiUrl}/api/v1${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...init?.headers,
-    },
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${apiUrl}/api/v1${path}`, {
+      ...init,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...init?.headers,
+      },
+      cache: "no-store",
+    });
+  } catch (err: unknown) {
+    const error = err as Error;
+    throw new Error(error.message || "Сервер тимчасово недоступний.");
+  }
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { detail?: string } | null;
-    throw new Error(body?.detail ?? "Не вдалося отримати дані.");
+    const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
+    let detailMsg = "Не вдалося отримати дані.";
+    if (body?.detail) {
+      if (typeof body.detail === "string") {
+        detailMsg = body.detail;
+      } else if (Array.isArray(body.detail)) {
+        detailMsg = body.detail
+          .map((e: { msg?: string; loc?: string[] }) => e.msg || JSON.stringify(e))
+          .join(", ");
+      } else {
+        detailMsg = JSON.stringify(body.detail);
+      }
+    }
+    throw new Error(detailMsg);
   }
   return response.json() as Promise<T>;
 }

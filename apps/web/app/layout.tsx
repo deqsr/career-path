@@ -9,69 +9,44 @@ export const metadata: Metadata = {
   description: "Україномовна платформа переходу до першої роботи Python Backend розробником",
 };
 
+/**
+ * Inline script that runs synchronously in <head> BEFORE React hydrates.
+ * - Overrides Element.prototype.setAttribute to block `bis_*` attributes
+ *   injected by browser extensions (Bitdefender, etc.)
+ * - Overrides console.error to suppress hydration-mismatch noise
+ *
+ * The <script> element itself gets `suppressHydrationWarning` because
+ * the extension also mutates <script> tags (adds `src` attribute).
+ */
+const EXTENSION_GUARD_SCRIPT = `(function(){
+  var oSet=Element.prototype.setAttribute;
+  Element.prototype.setAttribute=function(n,v){
+    if(typeof n==='string'&&(n==='bis_skin_checked'||n==='bis_register'||n.indexOf('bis_')===0))return;
+    return oSet.apply(this,arguments)
+  };
+  var oErr=console.error;
+  console.error=function(){
+    var a=arguments,s='';
+    for(var i=0;i<a.length;i++){s+=(typeof a[i]==='string'?a[i]:(a[i]&&a[i].message)||'')+' '}
+    if(s.indexOf('bis_skin_checked')>-1||s.indexOf('bis_register')>-1||(s.indexOf('hydrat')>-1&&s.indexOf("didn\\'t match")>-1))return;
+    return oErr.apply(console,arguments)
+  };
+  if(typeof MutationObserver!=='undefined'&&document.documentElement){
+    new MutationObserver(function(ms){
+      for(var i=0;i<ms.length;i++){var m=ms[i];if(m.attributeName&&m.attributeName.indexOf('bis_')===0)m.target.removeAttribute(m.attributeName)}
+    }).observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:['bis_skin_checked','bis_register']})
+  }
+})()`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="uk" className={inter.variable} suppressHydrationWarning>
       <head>
+        {/* suppressHydrationWarning on <script> prevents mismatch when
+            extension injects `src` attribute onto this element */}
         <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  // 1. Prevent browser extensions from adding bis_ attributes
-                  const origSetAttr = Element.prototype.setAttribute;
-                  Element.prototype.setAttribute = function(name, value) {
-                    if (typeof name === 'string' && (name === 'bis_skin_checked' || name.startsWith('bis_'))) {
-                      return;
-                    }
-                    return origSetAttr.apply(this, arguments);
-                  };
-
-                  // 2. Strip any extension attributes that managed to slip in
-                  const clean = () => {
-                    if (typeof document === 'undefined') return;
-                    const els = document.querySelectorAll('[bis_skin_checked], [bis_register]');
-                    for (let i = 0; i < els.length; i++) {
-                      els[i].removeAttribute('bis_skin_checked');
-                      els[i].removeAttribute('bis_register');
-                    }
-                  };
-                  clean();
-
-                  // 3. MutationObserver to immediately remove bis_ attributes on DOM mutations
-                  if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
-                    const observer = new MutationObserver(function(mutations) {
-                      for (let i = 0; i < mutations.length; i++) {
-                        const m = mutations[i];
-                        if (m.type === 'attributes' && m.attributeName && (m.attributeName === 'bis_skin_checked' || m.attributeName.startsWith('bis_'))) {
-                          m.target.removeAttribute(m.attributeName);
-                        }
-                      }
-                    });
-                    if (document.documentElement) {
-                      observer.observe(document.documentElement, {
-                        attributes: true,
-                        subtree: true,
-                        attributeFilter: ['bis_skin_checked', 'bis_register']
-                      });
-                    }
-                  }
-
-                  // 4. Suppress extension-induced hydration noise in console.error during development
-                  const origConsoleError = console.error;
-                  console.error = function(...args) {
-                    const str = args.map(a => (typeof a === 'string' ? a : (a && a.message) || '')).join(' ');
-                    if (str.includes('bis_skin_checked') || str.includes('bis_register')) {
-                      return;
-                    }
-                    return origConsoleError.apply(console, args);
-                  };
-                } catch (e) {
-                  // ignore
-                }
-              })();
-            `,
-          }}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: EXTENSION_GUARD_SCRIPT }}
         />
       </head>
       <body suppressHydrationWarning>{children}</body>

@@ -10,6 +10,7 @@ from app.db.models import (
     QuizAttempt,
     QuizQuestion,
     RoadmapNode,
+    UserLessonProgress,
     UserTaskProgress,
 )
 
@@ -131,7 +132,20 @@ async def get_module(
     )
     progress_map = {p.task_id: p.status for p in progress_rows}
 
-    # Lessons with steps
+    # Query lesson completion progress
+    lesson_progress_rows = list(
+        (
+            await session.scalars(
+                select(UserLessonProgress).where(
+                    UserLessonProgress.user_id == user_id,
+                    UserLessonProgress.lesson_id.in_([l.id for l in lessons]),
+                )
+            )
+        ).all()
+    )
+    completed_lessons = {p.lesson_id for p in lesson_progress_rows if p.is_completed}
+
+    # Lessons with steps and completion status
     lessons_out = []
     for lesson in lessons:
         steps_count = (
@@ -147,6 +161,7 @@ async def get_module(
                 "outcome": lesson.outcome,
                 "sequence": lesson.sequence,
                 "steps_count": steps_count,
+                "is_completed": lesson.id in completed_lessons,
             }
         )
 

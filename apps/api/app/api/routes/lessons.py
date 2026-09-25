@@ -1,9 +1,12 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import DBSession, UserId
-from app.db.models import LearningTask, Lesson, LessonStep, UserActivity
+from app.db.models import LearningTask, Lesson, LessonStep, UserActivity, UserLessonProgress
+from app.services.xp import award_xp
 
 router = APIRouter(tags=["lessons"])
 
@@ -25,6 +28,15 @@ async def get_lesson(
         ).all()
     )
 
+    # Check user completion status
+    lesson_progress = await session.scalar(
+        select(UserLessonProgress).where(
+            UserLessonProgress.user_id == user_id,
+            UserLessonProgress.lesson_id == lesson_id,
+        )
+    )
+    is_completed = bool(lesson_progress and lesson_progress.is_completed)
+
     # Find tasks recommended after this lesson
     tasks = list(
         (
@@ -36,23 +48,34 @@ async def get_lesson(
         ).all()
     )
 
-    recommended_tasks = []
+    unlocked_tasks = []
+    related_tasks = []
     for t in tasks:
         prereqs = t.prerequisites if isinstance(t.prerequisites, list) else []
+        target = getattr(t, "target_lesson_id", None)
+        if not target and prereqs:
+            target = prereqs[-1].get("lesson_id")
+
         has_this_lesson = any(
             isinstance(p, dict) and p.get("lesson_id") == lesson_id for p in prereqs
         )
-        if has_this_lesson:
-            recommended_tasks.append(
-                {
-                    "id": t.id,
-                    "title": t.title,
-                    "brief": t.brief,
-                    "estimated_minutes": t.estimated_minutes,
-                    "task_kind": t.task_kind,
-                    "prerequisites": prereqs,
-                }
-            )
+
+        task_dict = {
+            "id": t.id,
+            "title": t.title,
+            "brief": t.brief,
+            "estimated_minutes": t.estimated_minutes,
+            "task_kind": t.task_kind,
+            "prerequisites": prereqs,
+        }
+
+        if target == lesson_id:
+            unlocked_tasks.append(task_dict)
+        elif has_this_lesson:
+            related_tasks.append(task_dict)
+
+    # Prioritize tasks that are directly unlocked by completing this lesson
+    recommended_tasks = unlocked_tasks if unlocked_tasks else related_tasks
 
     return {
         "id": lesson.id,
@@ -72,6 +95,7 @@ async def get_lesson(
         ],
         "node_id": lesson.node_id,
         "recommended_tasks": recommended_tasks,
+        "is_completed": is_completed,
     }
 
 
@@ -82,7 +106,43 @@ async def complete_lesson(
     lesson = await session.get(Lesson, lesson_id)
     if not lesson:
         raise HTTPException(status_code=404, detail="Урок не знайдено")
-    activity = UserActivity(user_id=user_id, activity_type="lesson_view", reference_id=lesson_id)
+
+    progress = await session.scalar(
+        select(UserLessonProgress).where(
+            UserLessonProgress.user_id == user_id,
+            UserLessonProgress.lesson_id == lesson_id,
+        )
+    )
+    if not progress:
+        progress = UserLessonProgress(
+            user_id=user_id,
+            lesson_id=lesson_id,
+            is_completed=True,
+            completed_at=datetime.now(UTC),
+        )
+        session.add(progress)
+    else:
+        progress.is_completed = True
+        progress.completed_at = datetime.now(UTC)
+
+    # Log activity
+    activity = UserActivity(
+        user_id=user_id,
+        activity_type="lesson_completion",
+        reference_id=lesson_id,
+    )
     session.add(activity)
+
+    # Award +25 XP
+    await award_xp(
+        session=session,
+        user_id=user_id,
+        amount=25,
+        reason=f"Опрацьовано теоретичний урок: {lesson.title}",
+        source_type="lesson",
+        source_id=lesson_id,
+    )
+
     await session.commit()
-    return {"status": "ok"}
+    return {"status": "ok", "is_completed": True}
+

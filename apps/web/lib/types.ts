@@ -18,6 +18,8 @@ export type Lesson = {
   outcome: string;
   content_markdown: string;
   sequence?: number;
+  steps_count?: number;
+  is_completed?: boolean;
 };
 
 export type RoadmapNode = {
@@ -98,6 +100,7 @@ export type TaskPrerequisite = {
   topic: string;
   lesson_id: string;
   lesson_title?: string;
+  what_to_know?: string;
   required?: boolean;
 };
 
@@ -118,6 +121,7 @@ export type LessonDetail = {
   content_markdown: string;
   steps: LessonStep[];
   recommended_tasks?: RecommendedPracticeTask[];
+  is_completed?: boolean;
 };
 
 export type TaskDetail = {
@@ -135,6 +139,8 @@ export type TaskDetail = {
   total_hints: number;
   revealed_hints: { hint_level: number; content: string }[];
   prerequisites?: TaskPrerequisite[];
+  solution_code?: string | null;
+  solution_explanation?: string | null;
 };
 
 export type TaskHint = {
