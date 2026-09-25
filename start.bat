@@ -12,9 +12,9 @@ set "PARENT=%~dp0..\"
 :: 1. Backend API (FastAPI) on port 8000
 echo [1/3] Starting Backend API on port 8000...
 if exist "%ROOT%apps\api\.venv\Scripts\python.exe" (
-    start "Career-Path-API" /d "%ROOT%apps\api" cmd /k ".venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
+    start "Career-Path-API" /d "%ROOT%apps\api" cmd /k ".venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --reload-include *.yaml --reload-include *.yml"
 ) else (
-    start "Career-Path-API" /d "%ROOT%apps\api" cmd /k "uv run python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
+    start "Career-Path-API" /d "%ROOT%apps\api" cmd /k "uv run python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --reload-include *.yaml --reload-include *.yml"
 )
 
 :: 2. Frontend Web (Next.js) on port 3000
