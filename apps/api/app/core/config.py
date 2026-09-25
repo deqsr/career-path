@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     sandbox_url: str = "http://localhost:8001"
     sandbox_shared_token: str = "local-development-sandbox-token"
     embedding_model: str = "intfloat/multilingual-e5-small"
-    ai_allow_private_endpoints: bool = False
+    ai_allow_private_endpoints: bool = True
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
