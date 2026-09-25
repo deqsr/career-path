@@ -1,32 +1,43 @@
 @echo off
-chcp 65001 > nul
-title Career Path — Запуск платформи
+title Career Path
 
 echo ========================================================
-echo       🚀 Запуск екосистеми Career Path (Python 3.14)
-echo ========================================================
-echo.
-
-set "ROOT_DIR=%~dp0"
-
-echo [1/3] Запуск Backend API (FastAPI) на порту 8000...
-start "Career Path API" cmd /k "cd /d %ROOT_DIR%apps\api && uv run python -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
-
-echo [2/3] Запуск Frontend Web (Next.js) на порту 3000...
-start "Career Path Web" cmd /k "cd /d %ROOT_DIR%apps\web && npm run start -- -p 3000"
-
-echo [3/3] Очікування старту сервісів (4 секунди)...
-timeout /t 4 /nobreak > nul
-
-echo.
-echo ========================================================
-echo    🟢 Сервіси успішно активовано!
-echo    - Веб-платформа: http://localhost:3000
-echo    - API документація: http://localhost:8000/docs
-echo    - ШІ Шлюз (OmniRoute): http://localhost:20128/v1
+echo       Starting Career Path Ecosystem
 echo ========================================================
 echo.
-echo Відкриваємо браузер...
+
+set "ROOT=%~dp0"
+set "PARENT=%~dp0..\"
+
+:: 1. Backend API (FastAPI) on port 8000
+echo [1/3] Starting Backend API on port 8000...
+if exist "%ROOT%apps\api\.venv\Scripts\python.exe" (
+    start "Career-Path-API" /d "%ROOT%apps\api" cmd /k ".venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
+) else (
+    start "Career-Path-API" /d "%ROOT%apps\api" cmd /k "uv run python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
+)
+
+:: 2. Frontend Web (Next.js) on port 3000
+echo [2/3] Starting Frontend Web on port 3000...
+start "Career-Path-Web" /d "%ROOT%apps\web" cmd /k "npm run dev -- -p 3000"
+
+:: 3. AI Gateway (OmniRoute) on port 20128
+echo [3/3] Starting OmniRoute AI Gateway on port 20128...
+if exist "%PARENT%scripts\dev\start-runner.mjs" (
+    start "Career-Path-OmniRoute" /d "%PARENT%" cmd /k "node --import tsx/esm scripts/dev/start-runner.mjs"
+)
+
+echo.
+echo Waiting 4 seconds for services to initialize...
+ping 127.0.0.1 -n 5 > nul
+
+echo.
+echo ========================================================
+echo    Services successfully activated!
+echo    - Web: http://localhost:3000
+echo    - API Docs: http://127.0.0.1:8000/docs
+echo    - AI Gateway: http://localhost:20128/v1
+echo ========================================================
+echo.
+echo Opening browser...
 start http://localhost:3000
-
-pause

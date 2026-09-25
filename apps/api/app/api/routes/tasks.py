@@ -81,6 +81,8 @@ async def get_task(
         "total_hints": len(all_hints),
         "revealed_hints": revealed_hints,
         "prerequisites": task.prerequisites if isinstance(task.prerequisites, list) else [],
+        "solution_code": task.solution_code,
+        "solution_explanation": task.solution_explanation,
     }
 
 
@@ -127,14 +129,20 @@ async def set_task_progress(
             )
         )
         if card is None:
-            card = ReviewCard(user_id=user_id, source_id=task_id)
+            card = ReviewCard(
+                user_id=user_id,
+                source_id=task_id,
+                ease_factor=2.5,
+                interval_days=0,
+                repetitions=0,
+            )
             session.add(card)
 
         schedule = schedule_review(
             payload.self_rating if payload.self_rating is not None else 4,
-            card.ease_factor,
-            card.interval_days,
-            card.repetitions,
+            card.ease_factor if card.ease_factor is not None else 2.5,
+            card.interval_days if card.interval_days is not None else 0,
+            card.repetitions if card.repetitions is not None else 0,
         )
         card.ease_factor = schedule.ease_factor
         card.interval_days = schedule.interval_days
