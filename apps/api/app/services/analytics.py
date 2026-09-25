@@ -47,17 +47,28 @@ async def calculate_readiness(user_id: str, session: AsyncSession) -> dict:
         quiz_percent = 0
 
     # 3. SM-2 Spaced repetition retention
+    # User must actually conduct spaced review sessions to earn retention score.
+    # Cards newly created on task completion are merely scheduled (repetitions=1, 0 reviews completed).
+    actual_reviews_count = (
+        await session.scalar(
+            select(func.count(UserActivity.id)).where(
+                UserActivity.user_id == user_id,
+                UserActivity.activity_type == "review_session",
+            )
+        )
+        or 0
+    )
     total_cards = (
         await session.scalar(select(func.count(ReviewCard.id)).where(ReviewCard.user_id == user_id))
         or 0
     )
-    if total_cards > 0:
+    if actual_reviews_count > 0 and total_cards > 0:
         retained_cards = (
             await session.scalar(
                 select(func.count(ReviewCard.id)).where(
                     ReviewCard.user_id == user_id,
                     ReviewCard.ease_factor >= 2.0,
-                    ReviewCard.repetitions > 0,
+                    ReviewCard.repetitions >= 2,
                 )
             )
             or 0

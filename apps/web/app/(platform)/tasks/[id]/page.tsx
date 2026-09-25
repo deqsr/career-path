@@ -564,7 +564,7 @@ export default function TaskPage() {
                 )}
               </div>
 
-              {output ? (
+            {output ? (
                 <div className="space-y-1.5 max-h-48 overflow-y-auto">
                   {output.stdout && (
                     <pre className="text-emerald-300 whitespace-pre-wrap">{output.stdout}</pre>
@@ -580,6 +580,37 @@ export default function TaskPage() {
                 <p className="text-stone-500 italic">
                   Натисніть «Запустити код», щоб скомпілювати та перевірити роботу програми.
                 </p>
+              )}
+
+              {/* Success feedback banner */}
+              {output && !isCompleted && output.exit_code === 0 && output.status === "success" && !output.stderr?.trim() && (
+                <div className="mt-3 p-3 bg-emerald-900/50 border border-emerald-600/50 rounded-xl text-xs text-emerald-200 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>
+                      <strong className="text-emerald-100">Код виконано успішно!</strong>{" "}
+                      Перевірте вивід та натисніть «Завершити завдання», щоб зафіксувати результат.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(true)}
+                    className="shrink-0 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  >
+                    Завершити ✓
+                  </button>
+                </div>
+              )}
+              {/* Failed attempt feedback */}
+              {output && !isCompleted && output.exit_code !== 0 && failedAttempts > 0 && (
+                <div className="mt-3 p-2.5 bg-rose-900/40 border border-rose-600/40 rounded-xl text-xs text-rose-200 flex items-center gap-2">
+                  <span className="text-rose-400 font-mono text-[11px]">×{failedAttempts}</span>
+                  <span>
+                    {failedAttempts < 3
+                      ? `Невдалий запуск (${failedAttempts}/3). Після 3 спроб відкриється еталонне рішення.`
+                      : "Еталонний розв'язок тепер доступний у панелі зліва ↙"}
+                  </span>
+                </div>
               )}
             </div>
           </Card>

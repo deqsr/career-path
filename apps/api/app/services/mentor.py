@@ -162,7 +162,7 @@ async def ask_mentor(
 
     try:
         async with httpx.AsyncClient(
-            timeout=httpx.Timeout(15.0, connect=3.0), follow_redirects=False
+            timeout=httpx.Timeout(45.0, connect=5.0), follow_redirects=True
         ) as client:
             for model in models:
                 try:

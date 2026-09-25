@@ -30,8 +30,15 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     verificationSuccess?: boolean;
   } | null>(null);
 
-  const [isCompleted, setIsCompleted] = React.useState(false);
+  const [isCompleted, setIsCompleted] = React.useState(lesson?.is_completed ?? false);
   const [isCompleting, setIsCompleting] = React.useState(false);
+
+  // Sync isCompleted from server-side lesson data whenever it arrives
+  React.useEffect(() => {
+    if (lesson?.is_completed) {
+      setIsCompleted(true);
+    }
+  }, [lesson?.is_completed]);
 
   // Storage key
   const storageKey = `cp_lesson_progression_${lessonId}`;
