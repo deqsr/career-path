@@ -8,6 +8,7 @@ and interview questions.
 from pathlib import Path
 
 import yaml
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
@@ -18,8 +19,11 @@ from app.db.models import (
     LessonStep,
     QuizQuestion,
     ReinforcementTask,
+    ReviewCard,
     RoadmapNode,
     TaskHint,
+    UserLessonProgress,
+    UserTaskProgress,
 )
 
 MODULES_DIR = Path(__file__).parent / "modules"
@@ -111,14 +115,53 @@ async def sync_curriculum(session: AsyncSession) -> None:
                 await session.merge(step)
 
             if valid_step_ids:
-                from sqlalchemy import delete
                 await session.execute(
                     delete(LessonStep)
                     .where(LessonStep.lesson_id == lesson_data["id"])
                     .where(LessonStep.id.not_in(valid_step_ids))
                 )
 
+        # Clean up orphaned lessons for this module
+        valid_lesson_ids = [l["id"] for l in module_data.get("lessons", [])]
+        if valid_lesson_ids:
+            orphaned_lesson_ids = list((await session.scalars(
+                select(Lesson.id)
+                .where(Lesson.node_id == module_data["id"])
+                .where(Lesson.id.not_in(valid_lesson_ids))
+            )).all())
+            if orphaned_lesson_ids:
+                await session.execute(
+                    delete(LessonStep).where(LessonStep.lesson_id.in_(orphaned_lesson_ids))
+                )
+                await session.execute(
+                    delete(UserLessonProgress).where(UserLessonProgress.lesson_id.in_(orphaned_lesson_ids))
+                )
+                await session.execute(
+                    delete(Lesson).where(Lesson.id.in_(orphaned_lesson_ids))
+                )
+
         # --- Tasks ---
+        valid_task_ids = [t["id"] for t in module_data.get("tasks", [])]
+        if valid_task_ids:
+            orphaned_task_ids = list((await session.scalars(
+                select(LearningTask.id)
+                .where(LearningTask.node_id == module_data["id"])
+                .where(LearningTask.id.not_in(valid_task_ids))
+            )).all())
+            if orphaned_task_ids:
+                await session.execute(
+                    delete(TaskHint).where(TaskHint.task_id.in_(orphaned_task_ids))
+                )
+                await session.execute(
+                    delete(UserTaskProgress).where(UserTaskProgress.task_id.in_(orphaned_task_ids))
+                )
+                await session.execute(
+                    delete(ReviewCard).where(ReviewCard.source_id.in_(orphaned_task_ids))
+                )
+                await session.execute(
+                    delete(LearningTask).where(LearningTask.id.in_(orphaned_task_ids))
+                )
+
         for task_data in module_data.get("tasks", []):
             task_sequence += 1
             task = LearningTask(
@@ -159,6 +202,18 @@ async def sync_curriculum(session: AsyncSession) -> None:
                 await session.merge(hint)
 
         # --- Quizzes ---
+        valid_quiz_ids = [q["id"] for q in module_data.get("quizzes", [])]
+        if valid_quiz_ids:
+            orphaned_quiz_ids = list((await session.scalars(
+                select(QuizQuestion.id)
+                .where(QuizQuestion.node_id == module_data["id"])
+                .where(QuizQuestion.id.not_in(valid_quiz_ids))
+            )).all())
+            if orphaned_quiz_ids:
+                await session.execute(
+                    delete(QuizQuestion).where(QuizQuestion.id.in_(orphaned_quiz_ids))
+                )
+
         for quiz_data in module_data.get("quizzes", []):
             question = QuizQuestion(
                 id=quiz_data["id"],
@@ -172,6 +227,18 @@ async def sync_curriculum(session: AsyncSession) -> None:
             await session.merge(question)
 
         # --- Interview Questions ---
+        valid_iq_ids = [iq["id"] for iq in module_data.get("interview_questions", [])]
+        if valid_iq_ids:
+            orphaned_iq_ids = list((await session.scalars(
+                select(InterviewQuestion.id)
+                .where(InterviewQuestion.node_id == module_data["id"])
+                .where(InterviewQuestion.id.not_in(valid_iq_ids))
+            )).all())
+            if orphaned_iq_ids:
+                await session.execute(
+                    delete(InterviewQuestion).where(InterviewQuestion.id.in_(orphaned_iq_ids))
+                )
+
         for iq_data in module_data.get("interview_questions", []):
             iq = InterviewQuestion(
                 id=iq_data["id"],
@@ -190,6 +257,18 @@ async def sync_curriculum(session: AsyncSession) -> None:
             await session.merge(iq)
 
         # --- Reinforcement Tasks ---
+        valid_rf_ids = [rf["id"] for rf in module_data.get("reinforcement_tasks", [])]
+        if valid_rf_ids:
+            orphaned_rf_ids = list((await session.scalars(
+                select(ReinforcementTask.id)
+                .where(ReinforcementTask.node_id == module_data["id"])
+                .where(ReinforcementTask.id.not_in(valid_rf_ids))
+            )).all())
+            if orphaned_rf_ids:
+                await session.execute(
+                    delete(ReinforcementTask).where(ReinforcementTask.id.in_(orphaned_rf_ids))
+                )
+
         for rf_data in module_data.get("reinforcement_tasks", []):
             rf_task = ReinforcementTask(
                 id=rf_data["id"],

@@ -39,7 +39,7 @@ async def test_all():
         lessons_res = await client.get("/lessons/lesson-python-core-1", headers=headers)
         assert lessons_res.status_code == 200, f"Get lesson failed: {lessons_res.text}"
         lesson_data = lessons_res.json()
-        assert lesson_data["title"] == "Перші кроки: синтаксис, змінні та базова математика"
+        assert lesson_data["title"] == "Вступ до Python: змінні, базові типи та арифметичні операції"
         assert len(lesson_data["steps"]) == 4
         print(f"[PASS] 3. Lesson 1 content and 4 progressive steps loaded")
         
