@@ -16,6 +16,7 @@ import { TheoryViewer } from "@/components/lessons/TheoryViewer";
 import { MicroTaskEditor } from "@/components/lessons/MicroTaskEditor";
 import { StepNavigationFooter } from "@/components/lessons/StepNavigationFooter";
 import { PracticeBridgeCard } from "@/components/lessons/PracticeBridgeCard";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 export default function LessonPage() {
   const params = useParams();
@@ -213,6 +214,19 @@ export default function LessonPage() {
           lessonTitle={lesson.title}
         />
       )}
+
+      {/* Reset Micro-Task Code Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={progression.isResetModalOpen}
+        onClose={progression.closeResetModal}
+        onConfirm={progression.confirmResetCode}
+        title="Скинути код кроку?"
+        description="Ваш поточний код буде замінено на стартовий шаблон цієї мікрозадачі."
+        confirmText="Скинути код"
+        cancelText="Скасувати"
+        variant="warning"
+        iconType="reset"
+      />
     </div>
   );
 }
