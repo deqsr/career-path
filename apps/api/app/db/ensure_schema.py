@@ -80,5 +80,28 @@ def ensure_schema(conn: Connection) -> None:
         }
         if "prerequisites" not in task_cols:
             conn.execute(text("ALTER TABLE learning_tasks ADD COLUMN prerequisites JSON DEFAULT '[]'"))
+        if "target_lesson_id" not in task_cols:
+            conn.execute(text("ALTER TABLE learning_tasks ADD COLUMN target_lesson_id VARCHAR(64)"))
+        if "solution_code" not in task_cols:
+            conn.execute(text("ALTER TABLE learning_tasks ADD COLUMN solution_code TEXT"))
+        if "solution_explanation" not in task_cols:
+            conn.execute(text("ALTER TABLE learning_tasks ADD COLUMN solution_explanation TEXT"))
+
+        # Ensure user_lesson_progress table
+        conn.execute(
+            text(
+                """
+            CREATE TABLE IF NOT EXISTS user_lesson_progress (
+                id VARCHAR(36) PRIMARY KEY,
+                user_id VARCHAR(36) NOT NULL,
+                lesson_id VARCHAR(64) NOT NULL,
+                is_completed BOOLEAN DEFAULT 0,
+                completed_at TIMESTAMP,
+                CONSTRAINT uq_user_lesson_progress UNIQUE (user_id, lesson_id),
+                FOREIGN KEY (lesson_id) REFERENCES lessons(id)
+            )
+        """
+            )
+        )
 
 

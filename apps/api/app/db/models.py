@@ -68,8 +68,22 @@ class LearningTask(Base):
     estimated_minutes: Mapped[int] = mapped_column(Integer)
     acceptance_criteria: Mapped[list[str]] = mapped_column(JSON, default=list)
     starter_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    solution_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    solution_explanation: Mapped[str | None] = mapped_column(Text, nullable=True)
     sequence: Mapped[int] = mapped_column(Integer)
     prerequisites: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    target_lesson_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class UserLessonProgress(Base):
+    __tablename__ = "user_lesson_progress"
+    __table_args__ = (UniqueConstraint("user_id", "lesson_id", name="uq_user_lesson_progress"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    lesson_id: Mapped[str] = mapped_column(ForeignKey("lessons.id"), index=True)
+    is_completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class UserTaskProgress(Base):
