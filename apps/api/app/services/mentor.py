@@ -59,14 +59,16 @@ def generate_educational_fallback(payload: MentorInput) -> str:
 
     # 2. Asking about error or debugging
     if any(k in user_q for k in ["помилк", "баг", "чому не працює", "error", "fail", "червон", "не проходить"]):
-        err = payload.code_output or "Помилка при перевірці критеріїв прийомки."
+        if payload.code_output and payload.code_output.strip():
+            err_block = f"Повідомлення системи або терміналу:\n```text\n{payload.code_output.strip()}\n```\n\n"
+        else:
+            err_block = "У терміналі активних помилок виконання не зафіксовано (код виконується без синтаксичних збоїв).\n\n"
         return (
             f"### 🔍 Інженерний розбір ситуації\n\n"
-            f"Повідомлення системи або терміналу:\n"
-            f"```text\n{err}\n```\n\n"
-            f"**Чек-ліст для виправлення:**\n"
-            f"1. **Типи даних:** переконайся, що змінні перетворені на цілі числа (`int(...)`), а не залишилися рядками.\n"
-            f"2. **Точність імен змінних:** автоматичні тести шукають саме ту назву змінної, яка вказана в критеріях (зверни увагу на регістр та підкреслення `_`).\n"
+            f"{err_block}"
+            f"**Чек-ліст для діагностики:**\n"
+            f"1. **Критерії прийомки:** переконайся, що типи даних і значення точно відповідають вимогам (наприклад, ціле число `int` замість рядка `str`).\n"
+            f"2. **Точність імен змінних:** автоматичні тести шукають саме ту назву змінної або функції, яка вказана в умові (зверни увагу на регістр та підкреслення `_`).\n"
             f"3. **Проміжний вивід:** додай `print(...)` у свій код і натисни кнопку **«Запустити код»**, щоб побачити, які саме значення мають змінні перед фінальною перевіркою."
         )
 
@@ -160,38 +162,55 @@ async def ask_mentor(
         "stream": False,
     }
 
+    url_candidates = [
+        f"{endpoint}/chat/completions",
+        f"{endpoint}/completions",
+    ]
+
     try:
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(45.0, connect=5.0), follow_redirects=True
         ) as client:
             for model in models:
-                try:
-                    response = await client.post(
-                        f"{endpoint}/chat/completions",
-                        headers={"Authorization": f"Bearer {payload.api_key}"},
-                        json={**body_base, "model": model},
-                    )
-                    if response.status_code == 200:
-                        raw_text = response.text.strip()
-                        content = ""
-                        if raw_text.startswith("data:"):
-                            for line in raw_text.splitlines():
-                                line = line.strip()
-                                if line.startswith("data:") and line != "data: [DONE]":
-                                    try:
-                                        chunk_data = json.loads(line[5:].strip())
-                                        delta = chunk_data.get("choices", [{}])[0].get("delta", {})
-                                        content += delta.get("content") or ""
-                                    except Exception:
-                                        continue
-                        else:
-                            result = response.json()
-                            content = result["choices"][0]["message"]["content"]
+                for target_url in url_candidates:
+                    try:
+                        response = await client.post(
+                            target_url,
+                            headers={"Authorization": f"Bearer {payload.api_key}"},
+                            json={**body_base, "model": model},
+                        )
+                        if response.status_code == 200:
+                            raw_text = response.text.strip()
+                            content = ""
+                            if raw_text.startswith("data:"):
+                                for line in raw_text.splitlines():
+                                    line = line.strip()
+                                    if line.startswith("data:") and line != "data: [DONE]":
+                                        try:
+                                            chunk_data = json.loads(line[5:].strip())
+                                            ch = chunk_data.get("choices", [{}])[0]
+                                            delta_content = (
+                                                ch.get("text")
+                                                or ch.get("delta", {}).get("content")
+                                                or ch.get("message", {}).get("content")
+                                                or ""
+                                            )
+                                            content += delta_content
+                                        except Exception:
+                                            continue
+                            else:
+                                result = response.json()
+                                ch = result.get("choices", [{}])[0]
+                                content = (
+                                    ch.get("message", {}).get("content")
+                                    or ch.get("text")
+                                    or ""
+                                )
 
-                        if isinstance(content, str) and content.strip():
-                            return {"content": content, "model": model}
-                except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
-                    continue
+                            if isinstance(content, str) and content.strip():
+                                return {"content": content.strip(), "model": model}
+                    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
+                        continue
     except Exception:
         pass
 

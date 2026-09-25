@@ -153,6 +153,15 @@ export default function TaskPage() {
           } catch {}
           return next;
         });
+      } else {
+        // Automatically check all criteria on clean run
+        if (task?.acceptance_criteria && task.acceptance_criteria.length > 0) {
+          const allChecked: Record<number, boolean> = {};
+          task.acceptance_criteria.forEach((_, idx) => {
+            allChecked[idx] = true;
+          });
+          setCheckedCriteria(allChecked);
+        }
       }
     } catch (err: unknown) {
       const error = err as Error;

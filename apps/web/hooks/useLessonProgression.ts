@@ -297,6 +297,10 @@ export function useLessonProgression(lesson: LessonDetail | null) {
           ...prev,
           [currentStep]: true,
         }));
+        setTheoryReadPerStep((prev) => ({
+          ...prev,
+          [currentStep]: true,
+        }));
       }
     } catch (err: unknown) {
       const error = err as Error;
