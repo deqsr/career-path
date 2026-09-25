@@ -108,12 +108,17 @@ export default function CurrentModulePage() {
           {node.summary}
         </p>
 
-        <div className="space-y-2 mb-6 max-w-xl">
-          <div className="flex justify-between text-xs font-semibold text-stone-600">
+        <div className="space-y-2.5 mb-6 max-w-xl">
+          <div className="flex justify-between items-center text-xs font-semibold text-stone-700">
             <span>Прогрес модуля ({completedTasksCount} з {tasks.length} завдань)</span>
-            <span className="text-indigo-600">{progressPercent}%</span>
+            <span className="text-sm font-bold text-emerald-700">{progressPercent}%</span>
           </div>
-          <ProgressBar progress={progressPercent} />
+          <div className="h-3 w-full bg-stone-200/90 rounded-full overflow-hidden p-0.5 border border-stone-200">
+            <div
+              className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all duration-500 shadow-xs"
+              style={{ width: `${Math.max(progressPercent, progressPercent > 0 ? 3 : 0)}%` }}
+            />
+          </div>
         </div>
 
         {/* Action Button: Jump directly to next action */}
