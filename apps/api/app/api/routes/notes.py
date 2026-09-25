@@ -127,6 +127,7 @@ async def update_note(
     if payload.is_pinned is not None:
         note.is_pinned = payload.is_pinned
     await session.commit()
+    await session.refresh(note)
     return {
         "id": note.id,
         "title": note.title,

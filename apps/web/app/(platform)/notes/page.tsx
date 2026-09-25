@@ -5,74 +5,32 @@ import { api } from "@/lib/api";
 import { NoteDetail, NoteQuizQuestion } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
-import { Modal } from "@/components/ui/Modal";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { MarkdownView } from "@/components/ui/MarkdownView";
+
+import {
+  MODULE_OPTIONS,
+  NoteTemplate,
+  stripMarkdown,
+  extractNoteIcon,
+  stripLeadingEmoji,
+  formatFriendlyDate,
+} from "@/components/notes/NoteUtils";
+import { NoteVisualCanvas } from "@/components/notes/NoteVisualCanvas";
+import { NoteTemplatesGallery } from "@/components/notes/NoteTemplatesGallery";
+import { NoteEmojiPicker } from "@/components/notes/NoteEmojiPicker";
+import { NoteQuizModal } from "@/components/notes/NoteQuizModal";
+
 import {
   Search,
   Plus,
   Trash2,
   Pin,
   Brain,
-  Tag,
   BookOpen,
-  CheckCircle2,
   Sparkles,
-  ArrowRight,
-  Check,
-  Columns,
-  Eye,
-  Edit3,
-  Bold,
-  Italic,
-  Code,
-  List,
-  Heading2,
-  Quote,
-  FileCode2,
-  Folder,
-  FolderOpen,
-  Lightbulb,
-  Bug,
-  HelpCircle,
-  Clock,
+  X,
+  FileText,
 } from "lucide-react";
-
-const MODULE_OPTIONS = [
-  { id: "python-core", label: "01. Python Core" },
-  { id: "engineering-habits", label: "02. Інженерні звички" },
-  { id: "problem-solving", label: "03. Задачі й алгоритми" },
-  { id: "web-api", label: "04. Web та FastAPI" },
-  { id: "postgresql", label: "05. PostgreSQL та БД" },
-  { id: "delivery-security", label: "06. Delivery та безпека" },
-  { id: "ai-backend", label: "07. AI у бекенді" },
-  { id: "async-architecture", label: "08. Асинхронність & Redis" },
-  { id: "portfolio-job", label: "09. Портфоліо та оффер" },
-];
-
-const TEMPLATES = [
-  {
-    id: "insight",
-    title: "💡 Архітектурний інсайт",
-    content: "## Ключовий висновок\n\n- Короткий опис концепції своїми словами...\n\n### Чому це важливо у продакшні\n- Зменшує латентність / захищає пам'ять...\n\n```python\n# Приклад гарного паттерну\n```\n",
-  },
-  {
-    id: "bugfix",
-    title: "🐛 Рішення багу (Post-Mortem)",
-    content: "## Опис проблеми\n- Симптоми помилки: `Error trace...`\n\n## Першопричина (Root Cause)\n- Чому виник баг...\n\n## Рішення (Fix)\n```python\n# Виправлений код\n```\n",
-  },
-  {
-    id: "interview",
-    title: "🎯 Питання на співбесіду",
-    content: "## Питання\n- Як працює ... під капотом?\n\n## Модельна відповідь (STAR)\n- **Концепція:** ...\n- **Ключові деталі:** ...\n- **Червоні прапорці:** чого не казати...",
-  },
-  {
-    id: "cheatsheet",
-    title: "⚡ Шпаргалка команд / API",
-    content: "## Корисні команди\n\n```bash\n# Команда 1\n# Команда 2\n```\n\n| Параметр | Опис | Приклад |\n|---|---|---|\n| `--reload` | Гаряче перезавантаження | `uvicorn app:main --reload` |\n",
-  },
-];
 
 export default function NotesPage() {
   const [notes, setNotes] = React.useState<NoteDetail[]>([]);
@@ -82,10 +40,6 @@ export default function NotesPage() {
   const [onlyPinned, setOnlyPinned] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(true);
 
-  // Quick Capture state
-  const [quickTitle, setQuickTitle] = React.useState("");
-  const [quickModule, setQuickModule] = React.useState("python-core");
-
   // Editor State
   const [title, setTitle] = React.useState("");
   const [contentMarkdown, setContentMarkdown] = React.useState("");
@@ -93,29 +47,27 @@ export default function NotesPage() {
   const [tags, setTags] = React.useState<string[]>([]);
   const [tagInput, setTagInput] = React.useState("");
   const [isPinned, setIsPinned] = React.useState(false);
-  const [viewMode, setViewMode] = React.useState<"edit" | "split" | "preview">("split");
   const [saveStatus, setSaveStatus] = React.useState<"saved" | "saving" | "unsaved">("saved");
+
+  // Modals & Popovers
+  const [isEmojiPickerOpen, setIsEmojiPickerOpen] = React.useState(false);
+  const [showTemplatesModal, setShowTemplatesModal] = React.useState(false);
 
   // Active Recall Quiz State
   const [isQuizOpen, setIsQuizOpen] = React.useState(false);
   const [isLoadingQuiz, setIsLoadingQuiz] = React.useState(false);
   const [quizQuestions, setQuizQuestions] = React.useState<NoteQuizQuestion[]>([]);
   const [quizRationale, setQuizRationale] = React.useState("");
-  const [quizCurrentIdx, setQuizCurrentIdx] = React.useState(0);
-  const [quizSelectedOption, setQuizSelectedOption] = React.useState<number | null>(null);
-  const [quizScore, setQuizScore] = React.useState(0);
-  const [quizCompleted, setQuizCompleted] = React.useState(false);
 
-  // Custom Dialog States
+  // Dialog States
   const [deleteTargetId, setDeleteTargetId] = React.useState<string | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [alertInfo, setAlertInfo] = React.useState<{ title: string; message: string } | null>(null);
 
-  const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const autoSaveTimerRef = React.useRef<NodeJS.Timeout | null>(null);
 
   const populateEditor = React.useCallback((note: NoteDetail) => {
-    setTitle(note.title);
+    setTitle(note.title || "");
     setContentMarkdown(note.content_markdown || "");
     setNodeId(note.node_id || "");
     setTags(note.tags || []);
@@ -134,7 +86,7 @@ export default function NotesPage() {
         populateEditor(loaded[0]);
       }
     } catch (err) {
-      console.error(err);
+      console.warn("Помилка завантаження нотаток:", err);
     } finally {
       setIsLoading(false);
     }
@@ -179,62 +131,93 @@ export default function NotesPage() {
         );
         setSaveStatus("saved");
       } catch (err) {
-        console.error("Autosave error:", err);
+        console.warn("Autosave notification:", err);
         setSaveStatus("unsaved");
       }
-    }, 1200);
+    }, 400);
 
     return () => {
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     };
   }, [title, contentMarkdown, nodeId, tags, isPinned, selectedNoteId, notes]);
 
+  const handleManualSave = React.useCallback(async () => {
+    if (!selectedNoteId) return;
+    setSaveStatus("saving");
+    try {
+      const updated = await api.updateNote(selectedNoteId, {
+        title: title || "Без назви",
+        content_markdown: contentMarkdown,
+        node_id: nodeId || null,
+        tags,
+        is_pinned: isPinned,
+      });
+
+      setNotes((prev) =>
+        prev.map((n) => (n.id === selectedNoteId ? { ...n, ...updated } : n))
+      );
+      setSaveStatus("saved");
+    } catch (err) {
+      console.warn("Manual save error:", err);
+      setSaveStatus("unsaved");
+    }
+  }, [selectedNoteId, title, contentMarkdown, nodeId, tags, isPinned]);
+
   const handleSelectNote = (note: NoteDetail) => {
     setSelectedNoteId(note.id);
     populateEditor(note);
   };
 
-  // Quick Capture handler
-  const handleQuickCapture = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!quickTitle.trim()) return;
+  // Single primary create function: Creates a clean empty note
+  const handleCreateNewNote = async (template?: NoteTemplate) => {
+    const initialTitle =
+      template && template.id !== "blank"
+        ? `${template.icon} ${template.title}`
+        : "📝 Нова нотатка";
+    const initialContent = template ? template.content : "";
+    const defaultModule =
+      selectedModuleFilter !== "all" ? selectedModuleFilter : "python-core";
 
     try {
       const created = await api.createNote({
-        title: quickTitle.trim(),
-        content_markdown: `## ${quickTitle.trim()}\n\n- Запишіть ваші думки, формули чи приклади тут...\n`,
-        node_id: quickModule,
-        tags: [quickModule.replace("-", "")],
+        title: initialTitle,
+        content_markdown: initialContent,
+        node_id: defaultModule,
+        tags:
+          template && template.id !== "blank"
+            ? [template.badge.toLowerCase().replace(/\s+/g, "_")]
+            : ["engineering"],
         is_pinned: false,
       });
 
       setNotes((prev) => [created, ...prev]);
       setSelectedNoteId(created.id);
       populateEditor(created);
-      setQuickTitle("");
+
+      // Auto-focus on title input
+      setTimeout(() => {
+        const titleInput = document.getElementById("note-title-input");
+        if (titleInput) {
+          titleInput.focus();
+        }
+      }, 50);
     } catch (err) {
-      console.error(err);
+      console.warn("Помилка створення нотатки:", err);
     }
   };
 
-  // Create from template
-  const handleCreateWithTemplate = async (templateId: string) => {
-    const tmpl = TEMPLATES.find((t) => t.id === templateId) || TEMPLATES[0];
-    try {
-      const created = await api.createNote({
-        title: tmpl.title,
-        content_markdown: tmpl.content,
-        node_id: selectedModuleFilter !== "all" ? selectedModuleFilter : "python-core",
-        tags: ["engineering"],
-        is_pinned: false,
-      });
-
-      setNotes((prev) => [created, ...prev]);
-      setSelectedNoteId(created.id);
-      populateEditor(created);
-    } catch (err) {
-      console.error(err);
+  const handleSelectTemplate = (tmpl: NoteTemplate) => {
+    if (tmpl.id === "blank") {
+      setTitle("📝 Нова нотатка");
+      setContentMarkdown("");
+    } else {
+      const cleanTitle = stripLeadingEmoji(title);
+      if (!cleanTitle || cleanTitle === "Нова нотатка") {
+        setTitle(`${tmpl.icon} ${tmpl.title}`);
+      }
+      setContentMarkdown(tmpl.content);
     }
+    setShowTemplatesModal(false);
   };
 
   const handleDelete = (idToDelete: string) => {
@@ -268,29 +251,13 @@ export default function NotesPage() {
     }
   };
 
-  // Markdown formatting helpers
-  const insertMarkdown = (prefix: string, suffix: string = "") => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selectedText = contentMarkdown.substring(start, end);
-    const replacement = `${prefix}${selectedText || "текст"}${suffix}`;
-
-    const newContent =
-      contentMarkdown.substring(0, start) + replacement + contentMarkdown.substring(end);
-    setContentMarkdown(newContent);
-
-    setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(
-        start + prefix.length,
-        start + prefix.length + (selectedText.length || 5)
-      );
-    }, 0);
+  // Emoji picker handler
+  const handleSelectEmoji = (newEmoji: string) => {
+    const cleanTitle = stripLeadingEmoji(title);
+    setTitle(`${newEmoji} ${cleanTitle}`);
   };
 
+  // Tags management
   const handleAddTag = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
@@ -310,10 +277,6 @@ export default function NotesPage() {
   const handleOpenQuiz = async () => {
     setIsQuizOpen(true);
     setIsLoadingQuiz(true);
-    setQuizCompleted(false);
-    setQuizCurrentIdx(0);
-    setQuizSelectedOption(null);
-    setQuizScore(0);
 
     try {
       const res = await api.getNotesQuiz(
@@ -322,32 +285,15 @@ export default function NotesPage() {
       );
       setQuizQuestions(res.questions || []);
       setQuizRationale(res.active_recall_rationale || "");
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const error = err as Error;
       setAlertInfo({
         title: "Помилка формування квізу",
-        message: err.message || "Не вдалося сформувати активний recall-тест за нотатками.",
+        message: error.message || "Не вдалося сформувати активний recall-тест за нотатками.",
       });
       setIsQuizOpen(false);
     } finally {
       setIsLoadingQuiz(false);
-    }
-  };
-
-  const handleQuizAnswer = (optionIdx: number) => {
-    if (quizSelectedOption !== null) return;
-    setQuizSelectedOption(optionIdx);
-    const curr = quizQuestions[quizCurrentIdx];
-    if (optionIdx === curr.correct_index) {
-      setQuizScore((prev) => prev + 1);
-    }
-  };
-
-  const handleQuizNext = () => {
-    if (quizCurrentIdx < quizQuestions.length - 1) {
-      setQuizCurrentIdx((prev) => prev + 1);
-      setQuizSelectedOption(null);
-    } else {
-      setQuizCompleted(true);
     }
   };
 
@@ -364,121 +310,98 @@ export default function NotesPage() {
   });
 
   const selectedNote = notes.find((n) => n.id === selectedNoteId);
+  const currentEmoji = extractNoteIcon(title || selectedNote?.title || "");
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Top Header & Quick Capture Bar */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-xs font-semibold text-emerald-800 mb-1">
-              <Sparkles className="w-3.5 h-3.5" />
-              Notion-Grade Knowledge Base
-            </div>
+      {/* Top Header: Title, Description & Active Recall Quiz action */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-stone-200/80 shadow-2xs">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
-              Інженерний щоденник та нотатки
+              База знань та нотатки
             </h1>
-            <p className="text-stone-500 text-xs sm:text-sm mt-1">
-              Зберігайте патерни, конспекти, рішення багів та готуйтеся до інтерв'ю через Active Recall.
-            </p>
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/60 px-2.5 py-0.5 rounded-full">
+              <Sparkles className="w-3 h-3 text-amber-500" />
+              Візуальний редактор
+            </span>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              onClick={handleOpenQuiz}
-              disabled={notes.length === 0}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm shadow-xs"
-            >
-              <Brain className="w-4 h-4 mr-1.5" />
-              🧠 Active Recall Квіз (+15 XP)
-            </Button>
-          </div>
+          <p className="text-stone-500 text-xs sm:text-sm leading-relaxed">
+            Зберігайте інженерні інсайти, рішення проблем, таблиці та блоки коду. Повторюйте матеріал через Active Recall.
+          </p>
         </div>
 
-        {/* Quick Capture Input Form */}
-        <form
-          onSubmit={handleQuickCapture}
-          className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2 bg-white border border-stone-200 rounded-2xl shadow-xs"
-        >
-          <div className="flex-1 flex items-center gap-2 px-3">
-            <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
-            <input
-              type="text"
-              value={quickTitle}
-              onChange={(e) => setQuickTitle(e.target.value)}
-              placeholder="Швидкий інсайт або нова тема нотатки... (Натисніть Enter для збереження)"
-              className="w-full text-xs sm:text-sm bg-transparent focus:outline-none placeholder-stone-400 text-stone-900"
-            />
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <select
-              value={quickModule}
-              onChange={(e) => setQuickModule(e.target.value)}
-              className="bg-stone-50 text-stone-700 text-xs font-medium px-3 py-2 rounded-xl border border-stone-200 focus:outline-none cursor-pointer"
-            >
-              {MODULE_OPTIONS.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-
-            <Button
-              type="submit"
-              disabled={!quickTitle.trim()}
-              className="bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0"
-            >
-              <Plus className="w-4 h-4 mr-1" /> Додати
-            </Button>
-          </div>
-        </form>
-
-        {/* Quick Templates Strip */}
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-stone-400 font-medium">Швидкі шаблони:</span>
-          {TEMPLATES.map((tmpl) => (
-            <button
-              key={tmpl.id}
-              type="button"
-              onClick={() => handleCreateWithTemplate(tmpl.id)}
-              className="px-2.5 py-1 rounded-lg bg-stone-100/80 hover:bg-stone-200 text-stone-700 font-medium transition-colors border border-stone-200/50"
-            >
-              {tmpl.title}
-            </button>
-          ))}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <Button
+            onClick={handleOpenQuiz}
+            disabled={notes.length === 0}
+            variant="secondary"
+            className="border-purple-200 text-purple-700 bg-purple-50 hover:bg-purple-100 hover:border-purple-300 font-semibold text-xs sm:text-sm"
+          >
+            <Brain className="w-4 h-4 mr-1.5 text-purple-600" />
+            Active Recall (+15 XP)
+          </Button>
         </div>
       </div>
 
-      {/* Main Workspace Layout (Sidebar + Editor) */}
+      {/* Main Workspace Layout (Sidebar Explorer + Visual Document Canvas) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Explorer, Search & Notes List (4 cols) */}
+        {/* Left Column: Note Explorer & Search (4 cols) */}
         <div className="lg:col-span-4 space-y-3">
-          <Card className="p-3.5 bg-white border-stone-200 shadow-xs space-y-3 rounded-2xl">
-            {/* Search Input */}
+          <Card className="p-3.5 bg-white border-stone-200 shadow-2xs space-y-3 rounded-2xl">
+            {/* Explorer Header with the Single Primary "Нова нотатка" Button */}
+            <div className="flex items-center justify-between px-0.5 pb-1">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-bold text-stone-600 uppercase tracking-wider">
+                  Нотатки
+                </span>
+                <span className="text-[11px] bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full font-semibold">
+                  {notes.length}
+                </span>
+              </div>
+
+              <Button
+                size="sm"
+                onClick={() => handleCreateNewNote()}
+                className="bg-stone-900 hover:bg-stone-800 text-white font-semibold text-xs h-7.5 px-3 rounded-xl shadow-2xs transition-all"
+              >
+                <Plus className="w-3.5 h-3.5 mr-1" /> Нова нотатка
+              </Button>
+            </div>
+
+            {/* Search Input with Clear Button */}
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Пошук за текстом або #тегом..."
-                className="w-full pl-9 pr-3 py-2 bg-stone-50 text-xs sm:text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 text-stone-900"
+                placeholder="Пошук нотаток або #тегів..."
+                className="w-full pl-9 pr-8 py-2 bg-stone-50 text-xs sm:text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 text-stone-900"
               />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
             {/* Filter Pills */}
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
               <button
                 type="button"
                 onClick={() => setOnlyPinned(!onlyPinned)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all flex items-center gap-1 ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer ${
                   onlyPinned
                     ? "bg-amber-100 text-amber-800 border border-amber-300"
                     : "bg-stone-100 text-stone-600 hover:bg-stone-200"
                 }`}
               >
-                <Pin className="w-3 h-3" />
+                <Pin className={`w-3 h-3 ${onlyPinned ? "fill-current" : ""}`} />
                 Закріплені
               </button>
 
@@ -501,116 +424,152 @@ export default function NotesPage() {
           </Card>
 
           {/* Notes List */}
-          <div className="space-y-2 max-h-[640px] overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-[680px] overflow-y-auto pr-1">
             {filteredNotes.length === 0 ? (
-              <div className="text-center py-12 px-4 bg-stone-50/70 rounded-2xl border border-dashed border-stone-200 text-stone-500 text-xs space-y-2">
-                <Lightbulb className="w-6 h-6 mx-auto text-amber-500 opacity-60" />
-                <p className="font-semibold text-stone-700">Нотаток не знайдено</p>
-                <p className="text-stone-400">
-                  Використайте поле швидкого додавання вгорі або оберіть шаблон.
-                </p>
+              <div className="text-center py-12 px-4 bg-white rounded-2xl border border-dashed border-stone-200 text-stone-500 text-xs space-y-3 shadow-2xs">
+                <div className="w-10 h-10 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-center mx-auto text-stone-400">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-bold text-stone-700">Нотаток не знайдено</p>
+                  <p className="text-stone-400 mt-0.5">
+                    {search ? "Спробуйте змінити пошуковий запит" : "Створіть вашу першу нотатку прямо зараз"}
+                  </p>
+                </div>
               </div>
             ) : (
               filteredNotes.map((n) => {
                 const isSelected = n.id === selectedNoteId;
-                const moduleName = MODULE_OPTIONS.find((m) => m.id === n.node_id)?.label;
+                const icon = extractNoteIcon(n.title);
+                const displayTitle = stripLeadingEmoji(n.title) || "Без назви";
+                const snippet = stripMarkdown(n.content_markdown || "");
+                const moduleOption = MODULE_OPTIONS.find((m) => m.id === n.node_id);
 
                 return (
-                  <button
+                  <div
                     key={n.id}
                     onClick={() => handleSelectNote(n)}
-                    type="button"
-                    className={`w-full text-left p-3.5 rounded-2xl border transition-all ${
+                    className={`group relative w-full text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
                       isSelected
-                        ? "bg-indigo-50/50 border-indigo-300 shadow-2xs"
-                        : "bg-white border-stone-200 hover:border-stone-300 hover:bg-stone-50/50 shadow-2xs"
+                        ? "bg-white border-indigo-400 shadow-sm ring-2 ring-indigo-500/10"
+                        : "bg-white border-stone-200/80 hover:border-stone-300 hover:bg-stone-50/60 shadow-2xs"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <h4
-                        className={`text-sm font-bold truncate ${
-                          isSelected ? "text-indigo-950" : "text-stone-900"
-                        }`}
-                      >
-                        {n.title || "Без назви"}
-                      </h4>
-                      {n.is_pinned && (
-                        <Pin className="w-3.5 h-3.5 text-amber-500 shrink-0 fill-current" />
-                      )}
+                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-lg shrink-0 leading-none">{icon}</span>
+                        <h4
+                          className={`text-sm font-bold truncate ${
+                            isSelected ? "text-indigo-950 font-extrabold" : "text-stone-900"
+                          }`}
+                        >
+                          {displayTitle}
+                        </h4>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        {n.is_pinned && (
+                          <Pin className="w-3.5 h-3.5 text-amber-500 fill-current" />
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDelete(n.id);
+                          }}
+                          className="opacity-0 group-hover:opacity-100 p-1 text-stone-400 hover:text-rose-600 transition-opacity cursor-pointer"
+                          title="Видалити"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
 
-                    <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed mb-2.5">
-                      {n.content_markdown
-                        ? n.content_markdown.replace(/[#*`_]/g, "").slice(0, 100)
-                        : "Порожня нотатка..."}
+                    {/* Plaintext snippet */}
+                    <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed mb-2.5 pl-6">
+                      {snippet || "Порожня нотатка..."}
                     </p>
 
-                    <div className="flex flex-wrap items-center justify-between gap-1 text-[10px]">
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] pl-6">
                       <div className="flex flex-wrap items-center gap-1">
-                        {moduleName && (
-                          <span className="bg-stone-100 text-stone-700 px-1.5 py-0.5 rounded font-medium">
-                            {moduleName.split(". ")[1] || moduleName}
+                        {moduleOption && (
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-medium border ${moduleOption.color}`}
+                          >
+                            {moduleOption.label.split(". ")[1] || moduleOption.label}
                           </span>
                         )}
                         {n.tags &&
                           n.tags.slice(0, 2).map((t) => (
                             <span
                               key={t}
-                              className="bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-medium"
+                              className="bg-stone-100 text-stone-600 px-1.5 py-0.5 rounded font-medium"
                             >
                               #{t}
                             </span>
                           ))}
                       </div>
 
-                      <span className="text-stone-400">
-                        {n.updated_at ? new Date(n.updated_at).toLocaleDateString() : ""}
+                      <span className="text-stone-400 font-medium">
+                        {formatFriendlyDate(n.updated_at)}
                       </span>
                     </div>
-                  </button>
+                  </div>
                 );
               })
             )}
           </div>
         </div>
 
-        {/* Right Column: Notion-Grade Editor, Markdown Toolbar & Split View (8 cols) */}
+        {/* Right Column: Visual Document Canvas (WYSIWYG - 8 cols) */}
         <div className="lg:col-span-8">
           {selectedNote ? (
-            <Card className="p-5 sm:p-6 bg-white border-stone-200 shadow-xs space-y-4 rounded-2xl">
-              {/* Header: Title, Autosave Status, Pin & Delete */}
-              <div className="space-y-3 border-b border-stone-100 pb-4">
-                <div className="flex items-center justify-between gap-3">
-                  <input
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Назва нотатки..."
-                    className="text-xl sm:text-2xl font-extrabold text-stone-900 w-full bg-transparent focus:outline-none placeholder-stone-300"
-                  />
+            <Card className="bg-white border-stone-200/90 shadow-2xs rounded-2xl overflow-hidden">
+              {/* Document Header (Notion-style) */}
+              <div className="p-6 sm:p-8 space-y-4 border-b border-stone-100">
+                {/* Icon & Document Title Row */}
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-3 flex-1 min-w-0">
+                    {/* Clickable Emoji Picker */}
+                    <div className="relative shrink-0 mt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setIsEmojiPickerOpen(!isEmojiPickerOpen)}
+                        className="text-3xl sm:text-4xl p-1.5 rounded-xl hover:bg-stone-100 transition-colors cursor-pointer"
+                        title="Змінити іконку"
+                      >
+                        {currentEmoji}
+                      </button>
+                      <NoteEmojiPicker
+                        currentEmoji={currentEmoji}
+                        onSelectEmoji={handleSelectEmoji}
+                        isOpen={isEmojiPickerOpen}
+                        onClose={() => setIsEmojiPickerOpen(false)}
+                      />
+                    </div>
 
+                    {/* Clean Document Title Input */}
+                    <input
+                      id="note-title-input"
+                      type="text"
+                      value={stripLeadingEmoji(title)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setTitle(`${currentEmoji} ${val}`.trim());
+                      }}
+                      placeholder="Без назви..."
+                      style={{ outline: "none", boxShadow: "none" }}
+                      className="text-2xl sm:text-3xl font-extrabold text-stone-900 w-full bg-transparent border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-300 leading-tight"
+                    />
+                  </div>
+
+                  {/* Actions (Pin, Delete) */}
                   <div className="flex items-center gap-2 shrink-0">
-                    {/* Autosave status indicator */}
-                    <span
-                      className={`text-xs px-2.5 py-1 rounded-lg font-medium transition-all ${
-                        saveStatus === "saving"
-                          ? "bg-amber-50 text-amber-700 animate-pulse"
-                          : saveStatus === "saved"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-stone-100 text-stone-500"
-                      }`}
-                    >
-                      {saveStatus === "saving"
-                        ? "Збереження..."
-                        : saveStatus === "saved"
-                        ? "Збережено ✓"
-                        : "Зміни внесено"}
-                    </span>
 
                     <button
                       type="button"
                       onClick={() => setIsPinned(!isPinned)}
-                      className={`p-2 rounded-xl border text-xs font-medium transition-colors ${
+                      className={`p-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
                         isPinned
                           ? "bg-amber-50 text-amber-600 border-amber-200"
                           : "bg-white text-stone-400 border-stone-200 hover:text-stone-700"
@@ -623,7 +582,7 @@ export default function NotesPage() {
                     <button
                       type="button"
                       onClick={() => handleDelete(selectedNote.id)}
-                      className="p-2 rounded-xl border border-stone-200 text-stone-400 hover:text-rose-600 hover:border-rose-200 transition-colors"
+                      className="p-2 rounded-xl border border-stone-200 text-stone-400 hover:text-rose-600 hover:border-rose-200 transition-colors cursor-pointer"
                       title="Видалити нотатку"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -631,15 +590,17 @@ export default function NotesPage() {
                   </div>
                 </div>
 
-                {/* Metadata Row: Module, Tags */}
-                <div className="flex flex-wrap items-center gap-3 text-xs">
-                  <div className="flex items-center gap-1.5 text-stone-500">
+                {/* Metadata Row: Module Dropdown, Interactive Tags */}
+                <div className="flex flex-wrap items-center gap-3 text-xs pt-1">
+                  {/* Module Pill */}
+                  <div className="flex items-center gap-1.5 bg-stone-50 px-2.5 py-1 rounded-xl border border-stone-200 text-stone-600">
                     <BookOpen className="w-3.5 h-3.5 text-stone-400" />
-                    <span>Модуль:</span>
+                    <span className="font-medium text-stone-500">Модуль:</span>
                     <select
                       value={nodeId}
                       onChange={(e) => setNodeId(e.target.value)}
-                      className="bg-stone-50 text-stone-800 font-semibold px-2.5 py-1 rounded-lg border border-stone-200 focus:outline-none"
+                      style={{ outline: "none", boxShadow: "none" }}
+                      className="bg-transparent text-stone-800 font-semibold border-none outline-none focus:outline-none ring-0 focus:ring-0 cursor-pointer"
                     >
                       <option value="">Не прив'язано</option>
                       {MODULE_OPTIONS.map((m) => (
@@ -650,19 +611,18 @@ export default function NotesPage() {
                     </select>
                   </div>
 
-                  {/* Tags Input */}
+                  {/* Tags List & Add Input */}
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5 text-stone-400" />
                     {tags.map((t) => (
                       <span
                         key={t}
-                        className="inline-flex items-center gap-1 bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md font-medium text-xs"
+                        className="inline-flex items-center gap-1 bg-indigo-50 border border-indigo-100 text-indigo-700 px-2.5 py-1 rounded-lg font-medium text-xs"
                       >
                         #{t}
                         <button
                           type="button"
                           onClick={() => handleRemoveTag(t)}
-                          className="hover:text-indigo-900"
+                          className="hover:text-indigo-900 text-stone-400 hover:font-bold ml-0.5 cursor-pointer"
                         >
                           ×
                         </button>
@@ -674,319 +634,98 @@ export default function NotesPage() {
                       onChange={(e) => setTagInput(e.target.value)}
                       onKeyDown={handleAddTag}
                       placeholder="+ додати #тег..."
-                      className="w-24 text-xs bg-transparent focus:outline-none placeholder-stone-400"
+                      style={{ outline: "none", boxShadow: "none" }}
+                      className="w-24 text-xs bg-stone-50 px-2.5 py-1 rounded-lg border border-stone-200 border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-400"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Formatting Toolbar & View Mode Switcher */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2">
-                {/* Markdown buttons */}
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => insertMarkdown("**", "**")}
-                    className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg"
-                    title="Жирний (**текст**)"
-                  >
-                    <Bold className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertMarkdown("*", "*")}
-                    className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg"
-                    title="Курсив (*текст*)"
-                  >
-                    <Italic className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertMarkdown("## ")}
-                    className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg"
-                    title="Заголовок H2"
-                  >
-                    <Heading2 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertMarkdown("`", "`")}
-                    className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg"
-                    title="Інлайн код (`код`)"
-                  >
-                    <Code className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertMarkdown("```python\n", "\n```\n")}
-                    className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg"
-                    title="Блок Python коду"
-                  >
-                    <FileCode2 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertMarkdown("- ")}
-                    className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg"
-                    title="Список"
-                  >
-                    <List className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => insertMarkdown("> 💡 **Інсайт:** ")}
-                    className="p-1.5 text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg"
-                    title="Callout інсайт"
-                  >
-                    <Quote className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* View Mode Tabs */}
-                <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-xl text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("edit")}
-                    className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
-                      viewMode === "edit"
-                        ? "bg-white text-stone-900 shadow-2xs font-semibold"
-                        : "text-stone-600 hover:text-stone-900"
-                    }`}
-                  >
-                    <Edit3 className="w-3.5 h-3.5 inline mr-1" />
-                    Редактор
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("split")}
-                    className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
-                      viewMode === "split"
-                        ? "bg-white text-stone-900 shadow-2xs font-semibold"
-                        : "text-stone-600 hover:text-stone-900"
-                    }`}
-                  >
-                    <Columns className="w-3.5 h-3.5 inline mr-1" />
-                    Split View
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("preview")}
-                    className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
-                      viewMode === "preview"
-                        ? "bg-white text-stone-900 shadow-2xs font-semibold"
-                        : "text-stone-600 hover:text-stone-900"
-                    }`}
-                  >
-                    <Eye className="w-3.5 h-3.5 inline mr-1" />
-                    Перегляд
-                  </button>
-                </div>
-              </div>
-
-              {/* Dynamic Content Area: Edit, Split or Preview */}
-              <div className="min-h-[420px]">
-                {viewMode === "edit" && (
-                  <textarea
-                    ref={textareaRef}
-                    value={contentMarkdown}
-                    onChange={(e) => setContentMarkdown(e.target.value)}
-                    rows={18}
-                    placeholder="Пишіть інженерні нотатки, приклади коду або конспекти уроків тут..."
-                    className="w-full font-mono text-xs sm:text-sm text-stone-900 bg-stone-50/50 p-4 rounded-xl border border-stone-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 leading-relaxed resize-y"
-                  />
-                )}
-
-                {viewMode === "preview" && (
-                  <div className="min-h-[420px] p-4 bg-stone-50/30 rounded-xl border border-stone-100 leading-relaxed text-sm">
-                    <MarkdownView
-                      content={contentMarkdown || "_Нотатка порожня. Почніть писати текст у вкладці Редактор..._"}
-                    />
-                  </div>
-                )}
-
-                {viewMode === "split" && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-                    <textarea
-                      ref={textareaRef}
-                      value={contentMarkdown}
-                      onChange={(e) => setContentMarkdown(e.target.value)}
-                      rows={18}
-                      placeholder="Markdown текст..."
-                      className="w-full font-mono text-xs text-stone-900 bg-stone-50/50 p-3.5 rounded-xl border border-stone-200 focus:outline-none focus:ring-1 focus:ring-indigo-500 leading-relaxed resize-none h-[440px]"
-                    />
-                    <div className="p-3.5 bg-stone-50/30 rounded-xl border border-stone-200/80 leading-relaxed text-xs overflow-y-auto h-[440px]">
-                      <MarkdownView
-                        content={contentMarkdown || "_Попередній перегляд з'явиться тут..._"}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Bottom Actions Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stone-100">
-                <div className="text-stone-400 text-xs flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>Останнє оновлення: {new Date().toLocaleTimeString()}</span>
-                </div>
-
-                <Button
-                  onClick={handleOpenQuiz}
-                  variant="secondary"
-                  className="bg-white border-stone-200 text-indigo-600 hover:bg-indigo-50 font-medium text-xs sm:text-sm shadow-2xs"
-                >
-                  <Brain className="w-4 h-4 mr-1.5" />
-                  Перевірити знання за цією нотаткою
-                </Button>
-              </div>
+              {/* Visual Block Document Canvas (WYSIWYG - Screenshot 2 Styled) */}
+              <NoteVisualCanvas
+                markdown={contentMarkdown}
+                onChangeMarkdown={setContentMarkdown}
+                onOpenTemplates={() => setShowTemplatesModal(true)}
+              />
             </Card>
           ) : (
-            <Card className="p-16 text-center text-stone-500 bg-stone-50/50 border-stone-200 rounded-2xl space-y-3">
-              <Lightbulb className="w-8 h-8 text-amber-500 mx-auto opacity-70" />
-              <h3 className="font-bold text-stone-800 text-base">Оберіть нотатку зі списку ліворуч</h3>
-              <p className="text-xs text-stone-500 max-w-sm mx-auto">
-                Або скористайтеся верхнім полем швидкого введення, щоб зберегти свій інженерний інсайт прямо зараз.
-              </p>
-            </Card>
+            /* Empty Selection State */
+            <div className="py-24 text-center bg-white rounded-2xl border border-stone-200/80 shadow-2xs space-y-4 max-w-xl mx-auto p-8">
+              <div className="w-16 h-16 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 mx-auto">
+                <FileText className="w-8 h-8" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-xl font-bold text-stone-900">
+                  Оберіть нотатку або створіть нову
+                </h3>
+                <p className="text-xs sm:text-sm text-stone-500 max-w-sm mx-auto">
+                  Створюйте конспекти, фіксуйте рішення проблем, таблиці та закріплюйте матеріал за допомогою Active Recall.
+                </p>
+              </div>
+              <Button
+                onClick={() => handleCreateNewNote()}
+                className="bg-stone-900 hover:bg-stone-800 text-white font-semibold text-xs sm:text-sm"
+              >
+                <Plus className="w-4 h-4 mr-1.5" /> Створити нотатку
+              </Button>
+            </div>
           )}
         </div>
       </div>
 
-      {/* Active Recall Quiz Modal */}
-      <Modal
-        isOpen={isQuizOpen}
-        onClose={() => setIsQuizOpen(false)}
-        title="🧠 Active Recall: Квіз за вашими нотатками"
-      >
-        <div className="space-y-6">
-          {isLoadingQuiz ? (
-            <div className="text-center py-12 space-y-3">
-              <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
-              <p className="text-sm text-stone-600">Аналізуємо ваші нотатки та формуємо запитання...</p>
-            </div>
-          ) : quizQuestions.length === 0 ? (
-            <div className="text-center py-8 space-y-3">
-              <p className="text-stone-600 text-sm">
-                У ваших нотатках ще недостатньо тексту для побудови запитань. Додайте більше визначень та інсайтів!
-              </p>
-              <Button onClick={() => setIsQuizOpen(false)} variant="secondary">
-                Зрозуміло
-              </Button>
-            </div>
-          ) : quizCompleted ? (
-            /* Completed Screen */
-            <div className="text-center py-8 space-y-4">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-8 h-8" />
+      {/* Templates Modal (Accessible when clicking 'Шаблони' in Visual Canvas toolbar) */}
+      {showTemplatesModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="relative bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl border border-stone-200 space-y-4 my-8 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-2 border-b border-stone-100">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-amber-500" />
+                <h3 className="text-lg font-bold text-stone-900">
+                  Виберіть інженерний шаблон
+                </h3>
               </div>
-              <h3 className="text-xl font-bold text-stone-900">
-                Квіз завершено: {quizScore} з {quizQuestions.length} правильно!
-              </h3>
-              <p className="text-stone-600 text-sm leading-relaxed max-w-md mx-auto">
-                Ви успішно активували нейронні зв'язки. Повторне тестування через декілька днів зробить ці знання автоматичними на будь-якому технічному інтерв'ю.
-              </p>
-              <Button
-                onClick={() => setIsQuizOpen(false)}
-                className="bg-indigo-600 text-white font-semibold shadow-xs"
+              <button
+                type="button"
+                onClick={() => setShowTemplatesModal(false)}
+                className="p-1.5 text-stone-400 hover:text-stone-700 rounded-xl hover:bg-stone-100 cursor-pointer transition-colors"
               >
-                Повернутися до нотаток
-              </Button>
+                <X className="w-5 h-5" />
+              </button>
             </div>
-          ) : (
-            /* Question Step */
-            <div className="space-y-5">
-              {/* Scientific Rationale Banner */}
-              <div className="p-3.5 bg-indigo-50/60 rounded-xl border border-indigo-100 text-xs text-indigo-900 leading-relaxed">
-                {quizRationale}
-              </div>
 
-              {/* Progress */}
-              <div className="flex items-center justify-between text-xs font-semibold text-stone-500">
-                <span>
-                  Запитання {quizCurrentIdx + 1} з {quizQuestions.length}
-                </span>
-                <span>Поточний рахунок: {quizScore}</span>
-              </div>
-
-              {/* Question Prompt */}
-              <h4 className="text-base sm:text-lg font-bold text-stone-900 leading-snug">
-                {quizQuestions[quizCurrentIdx].prompt}
-              </h4>
-
-              {/* Options */}
-              <div className="space-y-2.5">
-                {quizQuestions[quizCurrentIdx].options.map((opt, oIdx) => {
-                  const isChosen = quizSelectedOption === oIdx;
-                  const isCorrect = oIdx === quizQuestions[quizCurrentIdx].correct_index;
-
-                  let style = "bg-white border-stone-200 hover:border-indigo-300 text-stone-800";
-                  if (quizSelectedOption !== null) {
-                    if (isCorrect) {
-                      style = "bg-emerald-50 border-emerald-500 text-emerald-900 font-semibold";
-                    } else if (isChosen) {
-                      style = "bg-rose-50 border-rose-400 text-rose-900";
-                    } else {
-                      style = "bg-stone-50 border-stone-200 text-stone-400";
-                    }
-                  }
-
-                  return (
-                    <button
-                      key={oIdx}
-                      type="button"
-                      onClick={() => handleQuizAnswer(oIdx)}
-                      disabled={quizSelectedOption !== null}
-                      className={`w-full text-left p-3.5 rounded-xl border text-xs sm:text-sm transition-all flex items-start gap-2.5 ${style}`}
-                    >
-                      <span className="font-bold shrink-0">{String.fromCharCode(65 + oIdx)}.</span>
-                      <span>{opt}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Explanation after answering */}
-              {quizSelectedOption !== null && (
-                <div className="p-3.5 bg-stone-50 rounded-xl border border-stone-200 text-xs text-stone-700 space-y-1 animate-fadeIn">
-                  <span className="font-bold text-stone-900 block">Пояснення за вашим конспектом:</span>
-                  <p>{quizQuestions[quizCurrentIdx].explanation}</p>
-                </div>
-              )}
-
-              {/* Next Button */}
-              {quizSelectedOption !== null && (
-                <div className="text-right pt-2">
-                  <Button
-                    onClick={handleQuizNext}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm"
-                  >
-                    {quizCurrentIdx < quizQuestions.length - 1 ? (
-                      <>
-                        Наступне запитання <ArrowRight className="w-4 h-4 ml-1.5" />
-                      </>
-                    ) : (
-                      "Показати результати"
-                    )}
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
+            <NoteTemplatesGallery
+              onSelectTemplate={handleSelectTemplate}
+              onStartBlank={() => {
+                setContentMarkdown("");
+                setShowTemplatesModal(false);
+              }}
+            />
+          </div>
         </div>
-      </Modal>
+      )}
 
-      {/* Delete Confirmation Dialog */}
+      {/* Delete Confirmation Modal */}
       <ConfirmDialog
         isOpen={Boolean(deleteTargetId)}
         onClose={() => setDeleteTargetId(null)}
         onConfirm={confirmDeleteAction}
-        title="Видалити інженерну нотатку?"
-        description="Цю дію неможливо скасувати. Нотатка буде безповоротно видалена з вашої персональної бази знань."
-        confirmText="Видалити нотатку"
+        title="Видалити цю нотатку?"
+        description="Цю дію неможливо буде скасувати. Всі записи та пов'язані матеріали буде видалено назавжди."
+        confirmText="Видалити назавжди"
         cancelText="Скасувати"
         variant="danger"
         iconType="trash"
         isLoading={isDeleting}
+      />
+
+      {/* Active Recall Quiz Modal */}
+      <NoteQuizModal
+        isOpen={isQuizOpen}
+        onClose={() => setIsQuizOpen(false)}
+        isLoading={isLoadingQuiz}
+        questions={quizQuestions}
+        rationale={quizRationale}
+        noteTitle={selectedNote?.title}
       />
 
       {/* Alert Dialog */}
@@ -997,9 +736,9 @@ export default function NotesPage() {
         title={alertInfo?.title || "Повідомлення"}
         description={alertInfo?.message || ""}
         confirmText="Зрозуміло"
-        cancelText=""
+        cancelText="Закрити"
         variant="info"
-        iconType="warning"
+        iconType="info"
       />
     </div>
   );
