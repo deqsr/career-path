@@ -121,7 +121,33 @@ export default function TaskPage() {
     api.getTask(id)
       .then((data) => {
         setTask(data);
-        setCode(data.starter_code || "# Напишіть ваше рішення тут\n");
+        const officialStarter = data.starter_code || "# Напишіть ваше рішення тут\n";
+        const isTaskCompleted = data.status === "completed";
+
+        let resolvedCode = officialStarter;
+        try {
+          const savedCode = localStorage.getItem(`cp_task_code_${id}`);
+          const savedStarter = localStorage.getItem(`cp_task_starter_${id}`);
+
+          if (isTaskCompleted && savedCode) {
+            resolvedCode = savedCode;
+          } else if (savedCode) {
+            if (!savedStarter || savedStarter === savedCode || savedStarter !== officialStarter) {
+              // Legacy, unmodified template, or backend template updated: auto-sync to latest!
+              resolvedCode = officialStarter;
+              localStorage.setItem(`cp_task_code_${id}`, officialStarter);
+              localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
+            } else {
+              resolvedCode = savedCode;
+            }
+          } else {
+            localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
+          }
+        } catch {
+          // ignore localStorage errors
+        }
+
+        setCode(resolvedCode);
         setHints(data.revealed_hints || []);
         setHintsUsed(data.hints_used || 0);
         setTotalHints(data.total_hints || 0);
@@ -200,13 +226,32 @@ export default function TaskPage() {
     }
   };
 
+  const handleCodeChange = (newCode: string) => {
+    setCode(newCode);
+    try {
+      localStorage.setItem(`cp_task_code_${id}`, newCode);
+      if (task?.starter_code) {
+        localStorage.setItem(`cp_task_starter_${id}`, task.starter_code);
+      }
+    } catch {
+      // ignore localStorage errors
+    }
+  };
+
   const handleResetCode = () => {
     setIsResetConfirmOpen(true);
   };
 
   const confirmResetCode = () => {
     if (!task) return;
-    setCode(task.starter_code || "");
+    const starter = task.starter_code || "# Напишіть ваше рішення тут\n";
+    setCode(starter);
+    try {
+      localStorage.setItem(`cp_task_code_${id}`, starter);
+      localStorage.setItem(`cp_task_starter_${id}`, starter);
+    } catch {
+      // ignore localStorage errors
+    }
     setOutput(null);
     setIsResetConfirmOpen(false);
   };
@@ -418,7 +463,7 @@ export default function TaskPage() {
                           size="sm"
                           onClick={() => {
                             if (task.solution_code) {
-                              setCode(task.solution_code);
+                              handleCodeChange(task.solution_code);
                               setIsCopiedSolution(true);
                               setTimeout(() => setIsCopiedSolution(false), 2000);
                             }
@@ -548,7 +593,7 @@ export default function TaskPage() {
             <div className="p-1">
               <CodeEditor
                 value={code}
-                onChange={setCode}
+                onChange={handleCodeChange}
                 className="min-h-[420px] max-h-[580px] border-none rounded-none"
               />
             </div>

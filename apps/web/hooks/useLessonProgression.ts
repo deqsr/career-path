@@ -43,9 +43,21 @@ export function useLessonProgression(lesson: LessonDetail | null) {
   // Storage key
   const storageKey = `cp_lesson_progression_${lessonId}`;
 
-  // Load from local storage on mount / lesson load
+  // Load from local storage on mount / lesson load with smart starter_code synchronization
   React.useEffect(() => {
     if (!lessonId || steps.length === 0) return;
+
+    // Collect current official starter codes for all steps
+    const currentStarterCodes: Record<number, string> = {};
+    steps.forEach((step, idx) => {
+      if (step.micro_task?.starter_code) {
+        currentStarterCodes[idx] = step.micro_task.starter_code;
+      } else if (step.code_example) {
+        currentStarterCodes[idx] = step.code_example;
+      } else {
+        currentStarterCodes[idx] = "";
+      }
+    });
 
     try {
       const saved = localStorage.getItem(storageKey);
@@ -53,40 +65,69 @@ export function useLessonProgression(lesson: LessonDetail | null) {
         const parsed = JSON.parse(saved);
         if (parsed.theoryRead) setTheoryReadPerStep(parsed.theoryRead);
         if (parsed.microTaskPassed) setMicroTaskPassedPerStep(parsed.microTaskPassed);
-        if (parsed.userCode) setUserCodePerStep(parsed.userCode);
         if (parsed.attempts) setAttemptsPerStep(parsed.attempts);
         if (parsed.isCompleted) setIsCompleted(parsed.isCompleted);
+
+        const savedUserCodes: Record<number, string> = parsed.userCode || {};
+        const savedStarterCodes: Record<number, string> = parsed.starterCode || {};
+        const microTaskPassed: Record<number, boolean> = parsed.microTaskPassed || {};
+
+        const resolvedUserCodes: Record<number, string> = {};
+        steps.forEach((_, idx) => {
+          const officialStarter = currentStarterCodes[idx] || "";
+          const savedUser = savedUserCodes[idx];
+          const savedStarter = savedStarterCodes[idx];
+          const isPassed = Boolean(microTaskPassed[idx]);
+
+          if (savedUser === undefined) {
+            // First time loading this step
+            resolvedUserCodes[idx] = officialStarter;
+          } else if (isPassed) {
+            // User completed/passed this microtask, keep their working solution
+            resolvedUserCodes[idx] = savedUser;
+          } else if (!savedStarter || savedStarter === savedUser) {
+            // Either legacy storage (no savedStarter recorded) OR user never edited the code:
+            // ALWAYS sync to the latest official starter code!
+            resolvedUserCodes[idx] = officialStarter;
+          } else if (savedStarter !== officialStarter) {
+            // The template was updated on the backend by curriculum edits
+            // Automatically upgrade to the new template so the user gets the fix immediately
+            resolvedUserCodes[idx] = officialStarter;
+          } else {
+            // User has active custom uncompleted work and the starter hasn't changed
+            resolvedUserCodes[idx] = savedUser;
+          }
+        });
+
+        setUserCodePerStep(resolvedUserCodes);
+        return;
       }
     } catch {
       // ignore parse errors
     }
 
-    // Initialize starter codes if not in state
-    const initialCodeMap: Record<number, string> = {};
-    steps.forEach((step, idx) => {
-      if (step.micro_task?.starter_code) {
-        initialCodeMap[idx] = step.micro_task.starter_code;
-      } else if (step.code_example) {
-        initialCodeMap[idx] = step.code_example;
-      }
-    });
+    // Default if no storage found
+    setUserCodePerStep(currentStarterCodes);
+  }, [lessonId, lesson, storageKey]);
 
-    setUserCodePerStep((prev) => {
-      const merged = { ...initialCodeMap, ...prev };
-      return merged;
-    });
-  }, [lessonId, steps.length, storageKey]);
-
-  // Persist state to local storage
+  // Persist state to local storage with starterCode version tracking
   React.useEffect(() => {
     if (!lessonId) return;
     try {
+      const currentStarterCodes: Record<number, string> = {};
+      steps.forEach((step, idx) => {
+        currentStarterCodes[idx] =
+          step.micro_task?.starter_code || step.code_example || "";
+      });
+
       const payload = {
         theoryRead: theoryReadPerStep,
         microTaskPassed: microTaskPassedPerStep,
         userCode: userCodePerStep,
+        starterCode: currentStarterCodes,
         attempts: attemptsPerStep,
         isCompleted,
+        contentVersion: "2026-09-25",
       };
       localStorage.setItem(storageKey, JSON.stringify(payload));
     } catch {
@@ -94,6 +135,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     }
   }, [
     lessonId,
+    steps,
     theoryReadPerStep,
     microTaskPassedPerStep,
     userCodePerStep,
@@ -227,15 +269,14 @@ export function useLessonProgression(lesson: LessonDetail | null) {
   }, []);
 
   const confirmResetCode = React.useCallback(() => {
-    if (activeMicroTask?.starter_code) {
-      setUserCodePerStep((prev) => ({
-        ...prev,
-        [currentStep]: activeMicroTask.starter_code || "",
-      }));
-      setCodeOutput(null);
-    }
+    const starter = activeMicroTask?.starter_code || activeStep?.code_example || "";
+    setUserCodePerStep((prev) => ({
+      ...prev,
+      [currentStep]: starter,
+    }));
+    setCodeOutput(null);
     setIsResetModalOpen(false);
-  }, [activeMicroTask?.starter_code, currentStep]);
+  }, [activeMicroTask?.starter_code, activeStep?.code_example, currentStep]);
 
   // Run playground code
   const handleRunPlayground = React.useCallback(async () => {
