@@ -134,8 +134,11 @@ async def sync_curriculum(session: AsyncSession) -> None:
                 estimated_minutes=task_data.get("estimated_minutes", 30),
                 acceptance_criteria=task_data.get("acceptance_criteria", []),
                 starter_code=task_data.get("starter_code"),
+                solution_code=task_data.get("solution_code"),
+                solution_explanation=task_data.get("solution_explanation"),
                 sequence=task_sequence,
                 prerequisites=task_data.get("prerequisites", []),
+                target_lesson_id=task_data.get("target_lesson_id"),
             )
             await session.merge(task)
 
@@ -219,3 +222,17 @@ async def sync_curriculum(session: AsyncSession) -> None:
 async def seed_if_empty(session: AsyncSession) -> None:
     """Seed or update database curriculum content."""
     await sync_curriculum(session)
+
+
+if __name__ == "__main__":
+    import asyncio
+    from app.db.session import SessionLocal
+
+    async def _run():
+        async with SessionLocal() as session:
+            print("Syncing curriculum from YAML files...")
+            await sync_curriculum(session)
+            print("Curriculum sync completed successfully!")
+
+    asyncio.run(_run())
+
