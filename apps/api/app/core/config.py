@@ -7,10 +7,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "Career Path API"
     environment: str = "development"
-    database_url: str = "postgresql+asyncpg://career:career@localhost:5432/career"
-    jwt_secret: str = "change-me-before-production"
+    database_url: str = "sqlite+aiosqlite:///career.db"
+    jwt_secret: str = "career-path-local-jwt-secret-key-32chars-minimum!"
     jwt_algorithm: str = "HS256"
-    allow_demo_user: bool = False
+    allow_demo_user: bool = True
     cors_origins: str = "http://localhost:3000"
     sandbox_url: str = "http://localhost:8001"
     sandbox_shared_token: str = "local-development-sandbox-token"
