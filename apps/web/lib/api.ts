@@ -6,15 +6,22 @@ import type {
 } from "@/lib/types";
 
 
+import { useAuthStore } from "@/lib/store";
+
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 const authTokenKey = "career-path-auth-token";
 
 function getAccessToken() {
-  return typeof window === "undefined" ? null : window.localStorage.getItem(authTokenKey);
+  if (typeof window === "undefined") return null;
+  const token = window.localStorage.getItem(authTokenKey);
+  if (!token || token === "undefined" || token === "null" || token.trim() === "") {
+    return null;
+  }
+  return token;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getAccessToken();
+async function request<T>(path: string, init?: RequestInit, isRetry = false): Promise<T> {
+  const token = isRetry ? null : getAccessToken();
   let response: Response;
   try {
     response = await fetch(`${apiUrl}/api/v1${path}`, {
@@ -31,6 +38,27 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(error.message || "Сервер тимчасово недоступний.");
   }
   if (!response.ok) {
+    if (response.status === 401) {
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(authTokenKey);
+        window.localStorage.removeItem("career-path-auth-email");
+        try {
+          useAuthStore.getState().clearAuth();
+        } catch {
+          // ignore
+        }
+      }
+
+      // If token expired and this is first attempt, retry once without the dead token
+      if (token && !isRetry && !path.startsWith("/auth/")) {
+        try {
+          return await request<T>(path, init, true);
+        } catch {
+          // Fall through to throw standard error
+        }
+      }
+    }
+
     const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
     let detailMsg = "Не вдалося отримати дані.";
     if (body?.detail) {
@@ -77,6 +105,7 @@ export const api = {
     }),
   register: (email: string, password: string) => authRequest("/auth/register", { email, password }),
   login: (email: string, password: string) => authRequest("/auth/login", { email, password }),
+  restoreDevSession: () => authRequest("/auth/restore-dev-session", {}),
   mentor: (payload: Record<string, unknown>) =>
     request<{ content: string; model: string }>("/mentor/message", { method: "POST", body: JSON.stringify(payload) }),
   mentorHistory: () =>

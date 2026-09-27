@@ -68,29 +68,30 @@ print("All pedagogical progression rules strictly verified across all 19 lessons
 # 2. Task progression validation
 for t_idx, task in enumerate(TASKS, 1):
     tid = task["id"]
+    lid = task.get("target_lesson_id", "")
     t_starter = task.get("starter_code", "")
     t_sol = task.get("solution_code", "")
     code = t_starter + "\n" + t_sol
     
-    # Tasks 1-3: No def, no class, no imports
-    if t_idx <= 3:
+    # Lessons 1-3: No def, no class, no imports
+    if lid in ["lesson-python-core-1", "lesson-python-core-2", "lesson-python-core-3"]:
         for bad_kw in ["def ", "class ", "import "]:
             if bad_kw in code:
-                raise ValueError(f"Pedagogical violation in task {tid}: contains '{bad_kw}'!")
+                raise ValueError(f"Pedagogical violation in task {tid} ({lid}): contains '{bad_kw}'!")
                 
-    # Tasks 4-8: No def, no class
-    if 4 <= t_idx <= 8:
+    # Lessons 4-8: No def, no class
+    if lid in ["lesson-python-core-4", "lesson-python-core-5", "lesson-python-core-6", "lesson-python-core-7", "lesson-python-core-8"]:
         for bad_kw in ["def ", "class "]:
             if bad_kw in code:
-                raise ValueError(f"Pedagogical violation in task {tid}: contains '{bad_kw}'!")
+                raise ValueError(f"Pedagogical violation in task {tid} ({lid}): contains '{bad_kw}'!")
                 
-    # Tasks 9-12: No class
-    if 9 <= t_idx <= 12:
+    # Lessons 9-12: No class
+    if lid in ["lesson-python-core-9", "lesson-python-core-10", "lesson-python-core-11", "lesson-python-core-12"]:
         for bad_kw in ["class "]:
             if bad_kw in code:
-                raise ValueError(f"Pedagogical violation in task {tid}: contains '{bad_kw}'!")
+                raise ValueError(f"Pedagogical violation in task {tid} ({lid}): contains '{bad_kw}'!")
 
-print("All 19 tasks pedagogical progression rules strictly verified!")
+print(f"All {len(TASKS)} tasks pedagogical progression rules strictly verified!")
 
 # 3. Verification of ZERO emojis
 yaml_text = yaml.dump(module_data, allow_unicode=True, sort_keys=False, width=120)

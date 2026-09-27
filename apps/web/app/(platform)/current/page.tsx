@@ -21,12 +21,16 @@ import {
   ChevronRight,
   Play,
   RotateCcw,
+  Lock,
+  Layers,
+  ListFilter,
 } from "lucide-react";
 
 export default function CurrentModulePage() {
   const [node, setNode] = React.useState<RoadmapNode | null>(null);
   const [activeModuleNumber, setActiveModuleNumber] = React.useState(1);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [taskFilter, setTaskFilter] = React.useState<"by_lesson" | "unlocked" | "all">("by_lesson");
 
   React.useEffect(() => {
     setIsLoading(true);
@@ -79,11 +83,12 @@ export default function CurrentModulePage() {
   const tasks = node.tasks || [];
   const lessons = node.lessons || [];
   const completedTasksCount = tasks.filter((t) => t.status === "completed").length;
+  const unlockedTasks = tasks.filter((t) => t.is_unlocked);
   const progressPercent = tasks.length > 0 ? Math.round((completedTasksCount / tasks.length) * 100) : 0;
 
-  // Find the exact task or lesson user stopped at
-  const nextTask = tasks.find((t) => t.status !== "completed") || tasks[0];
-  const firstLesson = lessons[0];
+  // Next recommended action: prioritize first unlocked task that is not completed!
+  const nextUnlockedTask = tasks.find((t) => t.is_unlocked && t.status !== "completed");
+  const nextUnfinishedLesson = lessons.find((l) => !l.is_completed) || lessons[0];
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
@@ -123,18 +128,18 @@ export default function CurrentModulePage() {
 
         {/* Action Button: Jump directly to next action */}
         <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-stone-100">
-          {nextTask ? (
-            <Link href={`/tasks/${nextTask.id}`}>
+          {nextUnlockedTask ? (
+            <Link href={`/tasks/${nextUnlockedTask.id}`}>
               <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs text-sm sm:text-base px-6 py-2.5">
                 <Play className="w-4 h-4 mr-2 fill-current" />
-                Продовжити завдання: «{nextTask.title}»
+                Виконати завдання: «{nextUnlockedTask.title}»
               </Button>
             </Link>
-          ) : firstLesson ? (
-            <Link href={`/lessons/${firstLesson.id}`}>
+          ) : nextUnfinishedLesson ? (
+            <Link href={`/lessons/${nextUnfinishedLesson.id}`}>
               <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs text-sm sm:text-base px-6 py-2.5">
                 <BookOpen className="w-4 h-4 mr-2" />
-                Розпочати перший урок: «{firstLesson.title}»
+                {nextUnfinishedLesson.is_completed ? "Повторити урок" : "Розпочати урок"}: «{nextUnfinishedLesson.title}»
               </Button>
             </Link>
           ) : null}
@@ -175,6 +180,12 @@ export default function CurrentModulePage() {
                         <h3 className="font-semibold text-stone-900 group-hover:text-indigo-600 transition-colors">
                           {lesson.title}
                         </h3>
+                        {lesson.is_completed && (
+                          <Badge variant="success">
+                            <CheckCircle2 className="w-3 h-3 mr-1" />
+                            Пройдено
+                          </Badge>
+                        )}
                       </div>
                       <p className="text-xs text-stone-500 line-clamp-1">{lesson.outcome}</p>
                     </div>
@@ -190,66 +201,274 @@ export default function CurrentModulePage() {
 
           {/* Tasks Section */}
           <section className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
                   <Code2 className="w-4 h-4" />
                 </div>
-                <h2 className="text-lg font-bold text-stone-900">
-                  Практичні завдання ({tasks.length})
-                </h2>
+                <div>
+                  <h2 className="text-lg font-bold text-stone-900">
+                    Практичні завдання
+                  </h2>
+                  <p className="text-xs text-stone-500">
+                    Розблоковано {unlockedTasks.length} з {tasks.length} • Виконано {completedTasksCount}
+                  </p>
+                </div>
+              </div>
+
+              {/* View Filters */}
+              <div className="flex items-center bg-stone-100 p-1 rounded-xl text-xs font-medium">
+                <button
+                  type="button"
+                  onClick={() => setTaskFilter("by_lesson")}
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                    taskFilter === "by_lesson"
+                      ? "bg-white text-indigo-700 shadow-2xs font-semibold"
+                      : "text-stone-600 hover:text-stone-900"
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>По уроках</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTaskFilter("unlocked")}
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                    taskFilter === "unlocked"
+                      ? "bg-white text-emerald-700 shadow-2xs font-semibold"
+                      : "text-stone-600 hover:text-stone-900"
+                  }`}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Розблоковані ({unlockedTasks.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTaskFilter("all")}
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                    taskFilter === "all"
+                      ? "bg-white text-stone-900 shadow-2xs font-semibold"
+                      : "text-stone-600 hover:text-stone-900"
+                  }`}
+                >
+                  <ListFilter className="w-3.5 h-3.5" />
+                  <span>Всі ({tasks.length})</span>
+                </button>
               </div>
             </div>
 
-            <div className="space-y-3">
-              {tasks.map((task, idx) => {
-                const isTaskCompleted = task.status === "completed";
-                const isTaskNext = nextTask?.id === task.id;
+            {/* Filter: BY LESSON */}
+            {taskFilter === "by_lesson" && (
+              <div className="space-y-6">
+                {lessons.map((lesson, lIdx) => {
+                  const lessonTasks = tasks.filter((t) => t.target_lesson_id === lesson.id);
+                  if (lessonTasks.length === 0) return null;
+                  const isLessonDone = Boolean(lesson.is_completed);
+                  const lessonTasksDone = lessonTasks.filter((t) => t.status === "completed").length;
 
-                return (
-                  <Link key={task.id} href={`/tasks/${task.id}`} className="block group">
-                    <Card
-                      className={`p-4 sm:p-5 transition-all rounded-xl ${
-                        isTaskNext
-                          ? "border-indigo-500 bg-indigo-50/20 shadow-xs ring-1 ring-indigo-500/20"
-                          : isTaskCompleted
-                          ? "border-emerald-200 bg-emerald-50/10 hover:border-emerald-300"
-                          : "border-stone-200 hover:border-stone-300 bg-white"
+                  return (
+                    <div
+                      key={lesson.id}
+                      className={`rounded-2xl border p-4 sm:p-5 transition-all ${
+                        isLessonDone
+                          ? "bg-white border-stone-200/90 shadow-2xs"
+                          : "bg-stone-50/70 border-stone-200/60"
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="space-y-1.5 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-bold text-stone-400">ЗАВДАННЯ {idx + 1}</span>
-                            <h3 className="font-semibold text-stone-900 group-hover:text-indigo-600 transition-colors">
-                              {task.title}
-                            </h3>
-                            {isTaskCompleted && (
-                              <Badge variant="success">
-                                <CheckCircle2 className="w-3 h-3 mr-1" />
-                                Завершено
-                              </Badge>
-                            )}
-                            {isTaskNext && (
-                              <Badge variant="info">
-                                Рекомендовано зараз
-                              </Badge>
-                            )}
+                      {/* Lesson Group Header */}
+                      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-stone-100">
+                        <div className="flex items-center gap-2.5">
+                          <div
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${
+                              isLessonDone
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-stone-200 text-stone-600"
+                            }`}
+                          >
+                            {lIdx + 1}
                           </div>
-                          <p className="text-xs text-stone-600 line-clamp-2 leading-relaxed">
-                            {task.brief}
-                          </p>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <Link
+                                href={`/lessons/${lesson.id}`}
+                                className="font-semibold text-sm text-stone-900 hover:text-indigo-600 transition-colors flex items-center gap-1.5"
+                              >
+                                <span>{lesson.title}</span>
+                                <ArrowRight className="w-3.5 h-3.5 text-stone-400" />
+                              </Link>
+                            </div>
+                            <span className="text-[11px] text-stone-500">
+                              Практика уроку: {lessonTasksDone} з {lessonTasks.length} виконано
+                            </span>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs text-stone-400 shrink-0 pt-1">
-                          <Clock className="w-3.5 h-3.5" />
-                          <span>~{task.estimated_minutes} хв</span>
+
+                        <div className="flex items-center gap-2">
+                          {isLessonDone ? (
+                            <Badge variant="success">
+                              <CheckCircle2 className="w-3 h-3 mr-1" />
+                              Урок пройдено • Практика відкрита
+                            </Badge>
+                          ) : (
+                            <Link href={`/lessons/${lesson.id}`}>
+                              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors flex items-center gap-1">
+                                <Lock className="w-3 h-3 text-amber-600" />
+                                Пройдіть урок для розблокування →
+                              </span>
+                            </Link>
+                          )}
                         </div>
                       </div>
-                    </Card>
-                  </Link>
-                );
-              })}
-            </div>
+
+                      {/* Tasks of this lesson */}
+                      <div className="space-y-2.5">
+                        {lessonTasks.map((task) => {
+                          const isTaskCompleted = task.status === "completed";
+                          const isUnlocked = task.is_unlocked ?? isLessonDone;
+
+                          return (
+                            <Link
+                              key={task.id}
+                              href={`/tasks/${task.id}`}
+                              className="block group"
+                            >
+                              <div
+                                className={`p-3.5 rounded-xl border transition-all flex items-start justify-between gap-3 ${
+                                  isTaskCompleted
+                                    ? "bg-emerald-50/20 border-emerald-200 hover:border-emerald-300"
+                                    : isUnlocked
+                                    ? "bg-white border-stone-200 hover:border-indigo-300 hover:shadow-2xs"
+                                    : "bg-stone-50/50 border-stone-200/50 opacity-70 hover:opacity-100"
+                                }`}
+                              >
+                                <div className="space-y-1 flex-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <h4
+                                      className={`text-sm font-semibold transition-colors ${
+                                        isTaskCompleted
+                                          ? "text-emerald-950 group-hover:text-emerald-700"
+                                          : isUnlocked
+                                          ? "text-stone-900 group-hover:text-indigo-600"
+                                          : "text-stone-600"
+                                      }`}
+                                    >
+                                      {task.title}
+                                    </h4>
+                                    {isTaskCompleted && (
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+                                        <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                        Виконано (+50 XP)
+                                      </span>
+                                    )}
+                                    {!isTaskCompleted && isUnlocked && (
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        Розблоковано ✓
+                                      </span>
+                                    )}
+                                    {!isUnlocked && (
+                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 border border-stone-200 flex items-center gap-1">
+                                        <Lock className="w-3 h-3 text-stone-400" />
+                                        Потребує Урок {lIdx + 1}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-stone-500 line-clamp-1">
+                                    {task.brief}
+                                  </p>
+                                </div>
+
+                                <div className="flex items-center gap-2 shrink-0 pt-0.5">
+                                  <span className="text-xs text-stone-400 flex items-center gap-1">
+                                    <Clock className="w-3.5 h-3.5" />
+                                    ~{task.estimated_minutes} хв
+                                  </span>
+                                  <Button
+                                    variant={isTaskCompleted ? "secondary" : isUnlocked ? "primary" : "ghost"}
+                                    size="sm"
+                                    className={`pointer-events-none text-xs h-7 px-2.5 ${
+                                      isTaskCompleted
+                                        ? "text-emerald-800 border-emerald-200 bg-white"
+                                        : isUnlocked
+                                        ? "bg-indigo-600 text-white"
+                                        : "text-stone-400"
+                                    }`}
+                                  >
+                                    {isTaskCompleted ? "Повторити" : isUnlocked ? "Виконати" : "Переглянути"}
+                                  </Button>
+                                </div>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Filter: UNLOCKED or ALL */}
+            {taskFilter !== "by_lesson" && (
+              <div className="space-y-3">
+                {(taskFilter === "unlocked" ? unlockedTasks : tasks).map((task) => {
+                  const isTaskCompleted = task.status === "completed";
+                  const isUnlocked = task.is_unlocked ?? true;
+
+                  return (
+                    <Link key={task.id} href={`/tasks/${task.id}`} className="block group">
+                      <Card
+                        className={`p-4 sm:p-5 transition-all rounded-xl ${
+                          isTaskCompleted
+                            ? "border-emerald-200 bg-emerald-50/10 hover:border-emerald-300"
+                            : isUnlocked
+                            ? "border-stone-200 hover:border-indigo-300 bg-white shadow-2xs"
+                            : "border-stone-200/60 bg-stone-50/60 opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="space-y-1.5 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {task.target_lesson_title && (
+                                <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200/60">
+                                  {task.target_lesson_seq ? `Урок ${task.target_lesson_seq}` : "Урок"}: {task.target_lesson_title}
+                                </span>
+                              )}
+                              <h3 className="font-semibold text-stone-900 group-hover:text-indigo-600 transition-colors">
+                                {task.title}
+                              </h3>
+                              {isTaskCompleted && (
+                                <Badge variant="success">
+                                  <CheckCircle2 className="w-3 h-3 mr-1" />
+                                  Виконано (+50 XP)
+                                </Badge>
+                              )}
+                              {!isTaskCompleted && isUnlocked && (
+                                <Badge variant="info">
+                                  Розблоковано ✓
+                                </Badge>
+                              )}
+                              {!isUnlocked && (
+                                <Badge variant="neutral">
+                                  <Lock className="w-3 h-3 mr-1 text-stone-400" />
+                                  Заблоковано
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-xs text-stone-600 line-clamp-2 leading-relaxed">
+                              {task.brief}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-xs text-stone-400 shrink-0 pt-1">
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>~{task.estimated_minutes} хв</span>
+                          </div>
+                        </div>
+                      </Card>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
           </section>
         </div>
 

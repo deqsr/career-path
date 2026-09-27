@@ -8,6 +8,7 @@ from app.api.deps import DBSession, UserId
 from app.api.schemas import ProgressInput
 from app.db.models import (
     LearningTask,
+    Lesson,
     ReviewCard,
     TaskHint,
     UserActivity,
@@ -64,6 +65,43 @@ async def get_task(
         if h.id in used_hint_ids
     ]
 
+    # Resolve target lesson
+    target_lesson_id = task.target_lesson_id
+    if not target_lesson_id and task.prerequisites and isinstance(task.prerequisites, list):
+        target_lesson_id = task.prerequisites[-1].get("lesson_id")
+
+    target_lesson_title = None
+    if target_lesson_id:
+        lesson = await session.get(Lesson, target_lesson_id)
+        if lesson:
+            target_lesson_title = lesson.title
+
+    # Resolve sibling tasks for navigation
+    sibling_tasks = list(
+        (
+            await session.scalars(
+                select(LearningTask)
+                .where(
+                    LearningTask.target_lesson_id == target_lesson_id
+                    if target_lesson_id
+                    else LearningTask.node_id == task.node_id
+                )
+                .order_by(LearningTask.sequence)
+            )
+        ).all()
+    )
+    task_ids = [t.id for t in sibling_tasks]
+    curr_idx = task_ids.index(task.id) if task.id in task_ids else -1
+
+    prev_task = None
+    next_task = None
+    if curr_idx > 0:
+        prev_t = sibling_tasks[curr_idx - 1]
+        prev_task = {"id": prev_t.id, "title": prev_t.title}
+    if curr_idx != -1 and curr_idx < len(sibling_tasks) - 1:
+        next_t = sibling_tasks[curr_idx + 1]
+        next_task = {"id": next_t.id, "title": next_t.title}
+
     return {
         "id": task.id,
         "node_id": task.node_id,
@@ -83,6 +121,10 @@ async def get_task(
         "prerequisites": task.prerequisites if isinstance(task.prerequisites, list) else [],
         "solution_code": task.solution_code,
         "solution_explanation": task.solution_explanation,
+        "target_lesson_id": target_lesson_id,
+        "target_lesson_title": target_lesson_title,
+        "prev_task": prev_task,
+        "next_task": next_task,
     }
 
 
@@ -159,8 +201,47 @@ async def set_task_progress(
             source_id=task_id,
         )
 
+    # Resolve target lesson and next task for completion response
+    target_lesson_id = task.target_lesson_id
+    if not target_lesson_id and task.prerequisites and isinstance(task.prerequisites, list):
+        target_lesson_id = task.prerequisites[-1].get("lesson_id")
+
+    target_lesson_title = None
+    if target_lesson_id:
+        lesson = await session.get(Lesson, target_lesson_id)
+        if lesson:
+            target_lesson_title = lesson.title
+
+    sibling_tasks = list(
+        (
+            await session.scalars(
+                select(LearningTask)
+                .where(
+                    LearningTask.target_lesson_id == target_lesson_id
+                    if target_lesson_id
+                    else LearningTask.node_id == task.node_id
+                )
+                .order_by(LearningTask.sequence)
+            )
+        ).all()
+    )
+    task_ids = [t.id for t in sibling_tasks]
+    curr_idx = task_ids.index(task.id) if task.id in task_ids else -1
+
+    next_task = None
+    if curr_idx != -1 and curr_idx < len(sibling_tasks) - 1:
+        next_t = sibling_tasks[curr_idx + 1]
+        next_task = {"id": next_t.id, "title": next_t.title}
+
     await session.commit()
-    return {"task_id": task_id, "status": progress.status}
+    return {
+        "task_id": task_id,
+        "status": progress.status,
+        "xp_awarded": 50 if payload.status == "completed" else 0,
+        "next_task": next_task,
+        "target_lesson_id": target_lesson_id,
+        "target_lesson_title": target_lesson_title,
+    }
 
 
 

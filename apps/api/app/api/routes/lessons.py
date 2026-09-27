@@ -5,7 +5,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import DBSession, UserId
-from app.db.models import LearningTask, Lesson, LessonStep, UserActivity, UserLessonProgress
+from app.db.models import (
+    LearningTask,
+    Lesson,
+    LessonStep,
+    UserActivity,
+    UserLessonProgress,
+    UserTaskProgress,
+)
 from app.services.xp import award_xp
 
 router = APIRouter(tags=["lessons"])
@@ -48,6 +55,18 @@ async def get_lesson(
         ).all()
     )
 
+    task_progresses = list(
+        (
+            await session.scalars(
+                select(UserTaskProgress).where(
+                    UserTaskProgress.user_id == user_id,
+                    UserTaskProgress.task_id.in_([t.id for t in tasks]),
+                )
+            )
+        ).all()
+    ) if tasks else []
+    progress_map = {p.task_id: p.status for p in task_progresses}
+
     unlocked_tasks = []
     related_tasks = []
     for t in tasks:
@@ -60,6 +79,7 @@ async def get_lesson(
             isinstance(p, dict) and p.get("lesson_id") == lesson_id for p in prereqs
         )
 
+        t_status = progress_map.get(t.id, "not_started")
         task_dict = {
             "id": t.id,
             "title": t.title,
@@ -67,6 +87,8 @@ async def get_lesson(
             "estimated_minutes": t.estimated_minutes,
             "task_kind": t.task_kind,
             "prerequisites": prereqs,
+            "status": t_status,
+            "is_completed": t_status == "completed",
         }
 
         if target == lesson_id:

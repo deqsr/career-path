@@ -81,6 +81,7 @@ async def get_roadmap(user_id: str = UserId, session: AsyncSession = DBSession) 
                         "acceptance_criteria": t.acceptance_criteria,
                         "starter_code": t.starter_code,
                         "status": progress.get(t.id, "not_started"),
+                        "target_lesson_id": t.target_lesson_id,
                     }
                     for t in tasks
                     if t.node_id == node.id
@@ -166,20 +167,41 @@ async def get_module(
         )
 
 
-    # Tasks with user status
-    tasks_out = [
-        {
-            "id": t.id,
-            "title": t.title,
-            "brief": t.brief,
-            "task_kind": t.task_kind,
-            "estimated_minutes": t.estimated_minutes,
-            "acceptance_criteria": t.acceptance_criteria,
-            "starter_code": t.starter_code,
-            "status": progress_map.get(t.id, "not_started"),
-        }
-        for t in tasks
-    ]
+    # Map lesson titles and sequences
+    lesson_title_map = {l.id: l.title for l in lessons}
+    lesson_seq_map = {l.id: l.sequence for l in lessons}
+
+    # Tasks with user status and unlock determination
+    tasks_out = []
+    for t in tasks:
+        t_status = progress_map.get(t.id, "not_started")
+        target_lesson = t.target_lesson_id
+        if not target_lesson and t.prerequisites and isinstance(t.prerequisites, list):
+            target_lesson = t.prerequisites[-1].get("lesson_id")
+
+        is_unlocked = bool(
+            t_status == "completed"
+            or (target_lesson and target_lesson in completed_lessons)
+            or (not target_lesson and not lessons)
+        )
+
+        tasks_out.append(
+            {
+                "id": t.id,
+                "title": t.title,
+                "brief": t.brief,
+                "task_kind": t.task_kind,
+                "estimated_minutes": t.estimated_minutes,
+                "acceptance_criteria": t.acceptance_criteria,
+                "starter_code": t.starter_code,
+                "status": t_status,
+                "sequence": t.sequence,
+                "target_lesson_id": target_lesson,
+                "target_lesson_title": lesson_title_map.get(target_lesson) if target_lesson else None,
+                "target_lesson_seq": lesson_seq_map.get(target_lesson) if target_lesson else None,
+                "is_unlocked": is_unlocked,
+            }
+        )
 
     # Quiz info
     quiz_questions_count = (

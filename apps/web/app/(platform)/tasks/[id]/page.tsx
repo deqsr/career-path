@@ -12,6 +12,8 @@ import { Modal } from "@/components/ui/Modal";
 import { CodeEditor } from "@/components/ui/CodeEditor";
 import {
   ArrowLeft,
+  ArrowRight,
+  BookOpen,
   Play,
   RotateCcw,
   Sparkles,
@@ -99,6 +101,7 @@ export default function TaskPage() {
 
   // Completion modal state
   const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const [isCelebrationOpen, setIsCelebrationOpen] = React.useState(false);
   const [rating, setRating] = React.useState<number>(4);
   const [isSubmittingRating, setIsSubmittingRating] = React.useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = React.useState(false);
@@ -266,6 +269,7 @@ export default function TaskPage() {
     try {
       await api.updateTask(task.id, "completed", rating);
       setIsModalOpen(false);
+      setIsCelebrationOpen(true);
       fetchTask();
     } catch (err) {
       console.error(err);
@@ -304,13 +308,26 @@ export default function TaskPage() {
     <div className="space-y-6">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href={`/modules/${task.node_id}`}
-            className="inline-flex items-center text-sm font-medium text-stone-500 hover:text-stone-900 transition-colors"
+            className="inline-flex items-center text-xs sm:text-sm font-medium text-stone-500 hover:text-stone-900 transition-colors"
           >
-            <ArrowLeft className="w-4 h-4 mr-1.5" /> До модуля
+            <ArrowLeft className="w-4 h-4 mr-1.5" /> Модуль
           </Link>
+          {task.target_lesson_id && (
+            <>
+              <span className="text-stone-300">/</span>
+              <Link
+                href={`/lessons/${task.target_lesson_id}`}
+                className="inline-flex items-center text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/70 px-2.5 py-1 rounded-lg transition-colors max-w-[240px] truncate"
+                title={task.target_lesson_title || "Перейти до уроку"}
+              >
+                <BookOpen className="w-3.5 h-3.5 mr-1.5 text-indigo-600 shrink-0" />
+                <span className="truncate">{task.target_lesson_title || "Урок"}</span>
+              </Link>
+            </>
+          )}
           <span className="text-stone-300">/</span>
           <Badge variant={isCompleted ? "success" : task.status === "in_progress" ? "warning" : "neutral"}>
             {isCompleted ? "Виконано" : task.status === "in_progress" ? "В процесі" : "Не розпочато"}
@@ -321,12 +338,38 @@ export default function TaskPage() {
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {task.prev_task && (
+            <Link href={`/tasks/${task.prev_task.id}`}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs text-stone-600 hover:text-stone-900 h-8 px-2.5"
+                title={`Попередня: ${task.prev_task.title}`}
+              >
+                <ArrowLeft className="w-3.5 h-3.5 mr-1" />
+                <span className="hidden sm:inline">Попередня</span>
+              </Button>
+            </Link>
+          )}
+          {task.next_task && (
+            <Link href={`/tasks/${task.next_task.id}`}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs text-indigo-700 hover:text-indigo-900 bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200/60 h-8 px-2.5 font-medium"
+                title={`Наступна: ${task.next_task.title}`}
+              >
+                <span className="hidden sm:inline">Наступна</span>
+                <ArrowRight className="w-3.5 h-3.5 ml-1" />
+              </Button>
+            </Link>
+          )}
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setIsAiDrawerOpen(true)}
-            className="text-indigo-600 hover:bg-indigo-50 border border-indigo-200/80 shadow-2xs"
+            className="text-indigo-600 hover:bg-indigo-50 border border-indigo-200/80 shadow-2xs h-8"
           >
             <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
             Спитати ШІ
@@ -334,13 +377,61 @@ export default function TaskPage() {
           <Button
             onClick={() => setIsModalOpen(true)}
             variant={isCompleted ? "secondary" : "primary"}
-            className={isCompleted ? "border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100" : "bg-emerald-600 hover:bg-emerald-500 text-white"}
+            className={isCompleted ? "border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 h-8" : "bg-emerald-600 hover:bg-emerald-500 text-white h-8"}
           >
             <CheckCircle className="w-4 h-4 mr-1.5" />
             {isCompleted ? "Оновити оцінку" : "Завершити завдання"}
           </Button>
         </div>
       </div>
+
+      {/* Completed celebration banner on page */}
+      {isCompleted && (
+        <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50/70 border border-emerald-300/80 rounded-2xl p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3 animate-in fade-in">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+              <CheckCircle className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-sm font-bold text-emerald-950 flex items-center gap-2">
+                <span>Завдання успішно виконано!</span>
+                <span className="text-[11px] font-extrabold bg-emerald-200/80 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300">
+                  +50 XP
+                </span>
+              </div>
+              <p className="text-xs text-emerald-800/90 mt-0.5">
+                Ви закріпили інженерну тему на практиці. Можете переходити до наступної задачі або закріпити теорію в уроці.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {task.target_lesson_id && (
+              <Link href={`/lessons/${task.target_lesson_id}`}>
+                <Button variant="secondary" size="sm" className="bg-white border-emerald-300 text-emerald-900 hover:bg-emerald-100/60 text-xs font-semibold h-8">
+                  <BookOpen className="w-3.5 h-3.5 mr-1.5 text-emerald-700" />
+                  До уроку
+                </Button>
+              </Link>
+            )}
+            {task.next_task ? (
+              <Link href={`/tasks/${task.next_task.id}`}>
+                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs h-8 shadow-xs">
+                  <span>Наступна задача</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                </Button>
+              </Link>
+            ) : (
+              <Link href={`/modules/${task.node_id}`}>
+                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs h-8 shadow-xs">
+                  <span>До списку завдань</span>
+                  <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                </Button>
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Main Grid: Left Spec, Right Editor */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -726,6 +817,96 @@ export default function TaskPage() {
             >
               {isSubmittingRating ? "Збереження..." : "Підтвердити та запланувати"}
             </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Rewarding Celebration Modal */}
+      <Modal
+        isOpen={isCelebrationOpen}
+        onClose={() => setIsCelebrationOpen(false)}
+        title="🎉 Вітаємо з успішним виконанням!"
+      >
+        <div className="p-6 space-y-6 text-center">
+          <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-400 to-emerald-400 flex items-center justify-center text-white shadow-md">
+            <Sparkles className="w-8 h-8 fill-current" />
+          </div>
+
+          <div className="space-y-2">
+            <h3 className="text-xl font-bold text-stone-900">
+              Чудова робота! Завдання зараховано
+            </h3>
+            <p className="text-sm text-stone-600 max-w-md mx-auto leading-relaxed">
+              Ви успішно опанували інженерну тему: <strong>«{task.title}»</strong>. Ваше рішення перевірено та зафіксовано.
+            </p>
+          </div>
+
+          <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200/80 flex items-center justify-around">
+            <div className="text-center">
+              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">Нагорода</span>
+              <span className="text-2xl font-black text-emerald-800">+50 XP</span>
+            </div>
+            <div className="h-8 w-px bg-emerald-200" />
+            <div className="text-center">
+              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">Оцінка SM-2</span>
+              <span className="text-2xl font-black text-emerald-800">{rating}/5</span>
+            </div>
+            <div className="h-8 w-px bg-emerald-200" />
+            <div className="text-center">
+              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">Статус</span>
+              <span className="text-xs font-bold text-emerald-700 mt-1 block">Засвоєно ✓</span>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 pt-2 text-left">
+            {task.next_task && (
+              <Button
+                onClick={() => {
+                  setIsCelebrationOpen(false);
+                  router.push(`/tasks/${task.next_task!.id}`);
+                }}
+                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+              >
+                <span>Наступне завдання: «{task.next_task.title}»</span>
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            )}
+
+            {task.target_lesson_id && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setIsCelebrationOpen(false);
+                  router.push(`/lessons/${task.target_lesson_id}`);
+                }}
+                className="w-full border-stone-200 text-stone-700 hover:bg-stone-50 font-medium py-2.5 flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <BookOpen className="w-4 h-4 text-indigo-600" />
+                <span>Повернутися до уроку: «{task.target_lesson_title || "Теорія уроку"}»</span>
+              </Button>
+            )}
+
+            <div className="flex items-center justify-between gap-3 pt-3 border-t border-stone-100">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsCelebrationOpen(false)}
+                className="text-stone-500 hover:text-stone-800 text-xs cursor-pointer"
+              >
+                Залишитися в редакторі
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setIsCelebrationOpen(false);
+                  router.push(`/modules/${task.node_id}`);
+                }}
+                className="text-indigo-600 hover:text-indigo-800 text-xs font-semibold cursor-pointer"
+              >
+                До списку модуля →
+              </Button>
+            </div>
           </div>
         </div>
       </Modal>

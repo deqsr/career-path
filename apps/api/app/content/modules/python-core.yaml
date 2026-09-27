@@ -3614,11 +3614,11 @@ tasks:
     - tax_rate = 0.20 (ставка ПДВ: 20%)
 
     Ваше завдання:
-    1. Розрахуйте проміжну вартість товарів subtotal як ціну помножити на кількість.
-    2. Розрахуйте суму знижки discount_amount як subtotal помножити на (discount_percent / 100).
-    3. Розрахуйте оподатковувану вартість taxable_amount як різницю (subtotal - discount_amount).
-    4. Розрахуйте суму податку tax_amount як taxable_amount помножити на tax_rate.
-    5. Розрахуйте фінальну суму до сплати final_total як taxable_amount + tax_amount.
+    1. Визначте базову вартість замовлених товарів до знижки та збережіть у subtotal.
+    2. Визначте грошовий розмір знижки, що надається покупцеві, та збережіть у discount_amount.
+    3. Визначте вартість товарів після вирахування знижки, яка підлягає оподаткуванню, та збережіть у taxable_amount.
+    4. Визначте величину податку на додану вартість для оподатковуваної суми та збережіть у tax_amount.
+    5. Розрахуйте фінальну суму замовлення до сплати покупцем з урахуванням вартості товарів після знижки та нарахованого податку, зберігши результат у final_total.
     6. Виведіть final_total у консоль.
   task_kind: code
   estimated_minutes: 20
@@ -3635,11 +3635,11 @@ tasks:
     discount_percent = 10
     tax_rate = 0.20
 
-    # 1. Розрахуйте subtotal
-    # 2. Розрахуйте discount_amount
-    # 3. Розрахуйте taxable_amount
-    # 4. Розрахуйте tax_amount
-    # 5. Розрахуйте final_total
+    # 1. Визначте subtotal
+    # 2. Визначте discount_amount
+    # 3. Визначте taxable_amount
+    # 4. Визначте tax_amount
+    # 5. Визначте final_total
     # 6. Виведіть final_total
   test_code: |
     assert 'subtotal' in locals(), "Створіть змінну subtotal"
@@ -3669,9 +3669,66 @@ tasks:
     після знижки — 324.0, податок 20% — 64.8, фінальна вартість — 388.8.'
   hints:
   - level: 1
-    content: subtotal обчислюється як item_price * quantity.
+    content: Згадайте базові арифметичні оператори множення (*), ділення (/) та додавання (+).
   - level: 2
-    content: discount_amount дорівнює subtotal * (discount_percent / 100), final_total = taxable_amount + tax_amount.
+    content: 'Формули: subtotal = item_price * quantity; discount_amount = subtotal * (discount_percent / 100); taxable_amount
+      = subtotal - discount_amount; tax_amount = taxable_amount * tax_rate; final_total = taxable_amount + tax_amount.'
+- id: py-task-server-uptime
+  title: Розрахунок часу безвідмовної роботи сервера
+  target_lesson_id: lesson-python-core-1
+  brief: |-
+    Моніторинг інфраструктури повертає час безперервної роботи бекенд-вузла (uptime) у днях, годинах та хвилинах.
+    Початкові змінні:
+    - uptime_days = 4
+    - uptime_hours = 18
+    - uptime_minutes = 35
+
+    Ваше завдання:
+    1. Обчисліть повну кількість секунд, яку сумарно відпрацював сервер за вказаний період, та збережіть результат у total_seconds.
+    2. Обчисліть, скільки повних годин минуло за весь цей період, зберігши підсумок у total_full_hours як ціле число.
+    3. Знайдіть залишок хвилин після виділення повних годин та збережіть у remaining_minutes.
+    4. Виведіть total_seconds у консоль.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Створено змінну total_seconds зі значенням 412500
+  - Створено змінну total_full_hours зі значенням 114
+  - Створено змінну remaining_minutes зі значенням 35
+  - Значення total_seconds виведено в консоль
+  starter_code: |
+    uptime_days = 4
+    uptime_hours = 18
+    uptime_minutes = 35
+
+    # 1. Розрахуйте total_seconds (врахуйте кількість секунд у добі, годині та хвилині)
+    # 2. Розрахуйте total_full_hours (використайте операцію цілочисельного ділення або переводу днів у години)
+    # 3. Розрахуйте remaining_minutes
+    # 4. Виведіть total_seconds
+  test_code: |
+    assert 'total_seconds' in locals(), "Створіть змінну total_seconds"
+    assert total_seconds == 412500, f"Очікувалося total_seconds == 412500, отримано {total_seconds}"
+    assert 'total_full_hours' in locals(), "Створіть змінну total_full_hours"
+    assert total_full_hours == 114, f"Очікувалося total_full_hours == 114, отримано {total_full_hours}"
+    assert 'remaining_minutes' in locals(), "Створіть змінну remaining_minutes"
+    assert remaining_minutes == 35, f"Очікувалося remaining_minutes == 35, отримано {remaining_minutes}"
+  solution_code: |
+    uptime_days = 4
+    uptime_hours = 18
+    uptime_minutes = 35
+
+    total_seconds = (uptime_days * 24 * 3600) + (uptime_hours * 3600) + (uptime_minutes * 60)
+    total_full_hours = (uptime_days * 24) + uptime_hours
+    remaining_minutes = uptime_minutes
+
+    print(total_seconds)
+  solution_explanation: 'Переведення одиниць часу в секунди: 4 дні це 345600 сек, 18 годин — 64800 сек, 35 хв — 2100 сек.
+    Сума становить 412500 секунд.'
+  hints:
+  - level: 1
+    content: 'Зверніть увагу на коефіцієнти переводу: 1 день = 86400 сек, 1 година = 3600 сек, 1 хвилина = 60 сек.'
+  - level: 2
+    content: 'Формула: total_seconds = (uptime_days * 86400) + (uptime_hours * 3600) + (uptime_minutes * 60); total_full_hours
+      = uptime_days * 24 + uptime_hours.'
 - id: py-task-username-validator
   title: Очищення та валідація контактних даних користувача
   target_lesson_id: lesson-python-core-2
@@ -3682,9 +3739,9 @@ tasks:
     - raw_phone = '+38 (050) 123-45-67'
 
     Ваше завдання:
-    1. Очистіть raw_email від зайвих пробілів з обох кінців за допомогою .strip() та переведіть у нижній регістр за допомогою .lower(). Збережіть результат у clean_email.
-    2. Витягніть ім'я користувача username з clean_email як частину до символу '@' за допомогою зрізу або методу .split('@')[0].
-    3. Очистіть номер телефону raw_phone: видаліть символи '+', '(', ')', '-', та пробіли ' ' за допомогою ланцюжка викликів .replace(). Збережіть очищений номер, що містить лише цифри ('380501234567'), у змінну digits_only_phone.
+    1. Очистіть raw_email від небажаних пробільних символів на початку та в кінці й уніфікуйте регістр символів до нижнього. Збережіть результат у clean_email.
+    2. Виділіть ім'я користувача username з clean_email, взявши текстову частину, яка передує символу домену.
+    3. Очистіть номер телефону raw_phone від усіх службових символів форматування (знака плюса, дужок, дефісів та пробілів), залишивши суто цифровий рядок, та збережіть результат у digits_only_phone.
     4. Виведіть clean_email, username та digits_only_phone у консоль.
   task_kind: code
   estimated_minutes: 25
@@ -3694,56 +3751,224 @@ tasks:
   - digits_only_phone містить '380501234567'
   - Виведено результати у консоль
   starter_code: |
-    raw_email = "   Alex.Petrov@Company.COM \n\t"
-    raw_phone = "+38 (050) 123-45-67"
+    raw_email = '   Alex.Petrov@Company.COM \n\t'
+    raw_phone = '+38 (050) 123-45-67'
 
-    # 1. Очистіть raw_email у clean_email (.strip().lower())
-    # 2. Витягніть username (частина до '@')
-    # 3. Очистіть raw_phone у digits_only_phone (лише цифри через .replace())
-    # 4. Виведіть clean_email, username, digits_only_phone
+    # 1. Очистіть raw_email та збережіть у clean_email
+    # 2. Витягніть username до символу '@'
+    # 3. Очистіть raw_phone від символів '+', '(', ')', '-', ' ' та збережіть у digits_only_phone
+    # 4. Виведіть результати
   test_code: |
-    assert 'clean_email' in locals(), "Створіть clean_email"
+    assert 'clean_email' in locals(), "Створіть змінну clean_email"
     assert clean_email == 'alex.petrov@company.com', f"Очікувалося 'alex.petrov@company.com', отримано '{clean_email}'"
-    assert 'username' in locals(), "Створіть username"
+    assert 'username' in locals(), "Створіть змінну username"
     assert username == 'alex.petrov', f"Очікувалося 'alex.petrov', отримано '{username}'"
-    assert 'digits_only_phone' in locals(), "Створіть digits_only_phone"
+    assert 'digits_only_phone' in locals(), "Створіть змінну digits_only_phone"
     assert digits_only_phone == '380501234567', f"Очікувалося '380501234567', отримано '{digits_only_phone}'"
   solution_code: |
-    raw_email = "   Alex.Petrov@Company.COM \n\t"
-    raw_phone = "+38 (050) 123-45-67"
+    raw_email = '   Alex.Petrov@Company.COM \n\t'
+    raw_phone = '+38 (050) 123-45-67'
 
     clean_email = raw_email.strip().lower()
-    username = clean_email.split("@")[0]
-    digits_only_phone = raw_phone.replace("+", "").replace("(", "").replace(")", "").replace("-", "").replace(" ", "")
+    username = clean_email.split('@')[0]
+    digits_only_phone = (
+        raw_phone.replace('+', '')
+        .replace('(', '')
+        .replace(')', '')
+        .replace('-', '')
+        .replace(' ', '')
+    )
 
     print(clean_email, username, digits_only_phone)
-  solution_explanation: 'Нормалізація вхідних даних: .strip().lower() видаляє пробіли та зводить до нижнього регістру, .split(''@'')[0]
-    витягує логін, а ланцюжок .replace() залишає лише цифри номера.'
+  solution_explanation: Методи .strip() та .lower() нормалізують email. Витягнення частини до @ виконується через split('@')[0].
+    Телефон очищується ланцюжком викликів .replace().
   hints:
   - level: 1
-    content: Для отримання логіну використайте clean_email.split('@')[0].
+    content: Для очищення пробілів і регістра використовуйте strip() і lower(). Для розділення рядка зверніть увагу на метод
+      split().
   - level: 2
-    content: Для телефону послідовно викличте .replace() для '+', '(', ')', '-', ' '.
+    content: 'Використайте: clean_email = raw_email.strip().lower(); username = clean_email.split(''@'')[0]; digits_only_phone
+      = raw_phone.replace(''+'', '''').replace(''('', '''').replace('')'', '''').replace(''-'', '''').replace('' '', '''')'
+- id: py-task-str-slugify
+  title: Генерація URL-ідентифікатора (слагу) для статті блогу
+  target_lesson_id: lesson-python-core-2
+  brief: |-
+    При публікації статті блогу бекенд генерує людинозрозумілий URL-фрагмент (slug) із заголовка.
+    Початкова змінна:
+    - raw_title = '   AsyncIO Architecture in Python 3.14: Full Guide!   '
+
+    Ваше завдання:
+    1. Приберіть зайві початкові та кінцеві пробіли у raw_title та зведіть текст до нижнього регістру.
+    2. Видаліть знаки оклику '!' та двокрапки ':'.
+    3. Замініть усі одинарні пробіли між словами на дефіси '-'.
+    4. Замініть можливі подвійні дефіси '--' на одинарний дефіс '-'.
+    5. Збережіть фінальний рядок у змінну clean_slug та виведіть її в консоль.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Створено clean_slug зі значенням 'asyncio-architecture-in-python-3.14-full-guide'
+  - Виведено clean_slug у консоль
+  starter_code: |
+    raw_title = '   AsyncIO Architecture in Python 3.14: Full Guide!   '
+
+    # 1. Нормалізуйте заголовок (пробіли, регістр, пунктуація, дефіси)
+    # 2. Збережіть результат у clean_slug
+    # 3. Виведіть clean_slug
+  test_code: |
+    assert 'clean_slug' in locals(), "Створіть clean_slug"
+    assert clean_slug == 'asyncio-architecture-in-python-3.14-full-guide', f"Отримано: {clean_slug}"
+  solution_code: |
+    raw_title = '   AsyncIO Architecture in Python 3.14: Full Guide!   '
+
+    clean_slug = (
+        raw_title.strip()
+        .lower()
+        .replace('!', '')
+        .replace(':', '')
+        .replace(' ', '-')
+        .replace('--', '-')
+    )
+
+    print(clean_slug)
+  solution_explanation: Послідовний ланцюжок методів strip(), lower() та replace() видаляє пунктуацію та формує валідний URL-slug
+    без пробілів.
+  hints:
+  - level: 1
+    content: Використовуйте ланцюжок викликів методів strip(), lower() та replace().
+  - level: 2
+    content: 'Спробуйте: raw_title.strip().lower().replace(''!'', '''').replace('':'', '''').replace('' '', ''-'').replace(''--'',
+      ''-'')'
+- id: py-task-str-card-mask
+  title: Маскування номера банківської картки для квитанції
+  target_lesson_id: lesson-python-core-2
+  brief: |-
+    Відповідно до стандарту безпеки PCI DSS у платіжних квитанціях заборонено показувати повний номер картки.
+    Початкова змінна:
+    - card_number = "4111222233334444"
+
+    Ваше завдання:
+    1. За допомогою зрізів рядків витягніть перші 6 цифр картки (BIN банку).
+    2. Витягніть останні 4 цифри картки та збережіть їх окремо у змінну last_four.
+    3. Сформуйте замаскований рядок masked_card, у якому між першими 6 та останніми 4 цифрами знаходиться рівно 6 зірочок '******'.
+    4. Сформуйте рядок повідомлення receipt_msg у форматі f-string: 'Card: <masked_card> (ending in <last_four>)'.
+    5. Виведіть receipt_msg у консоль.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - last_four дорівнює '4444'
+  - masked_card дорівнює '411122******4444'
+  - 'receipt_msg дорівнює ''Card: 411122******4444 (ending in 4444)'''
+  - Виведено receipt_msg у консоль
+  starter_code: |
+    card_number = "4111222233334444"
+
+    # 1. Витягніть останні 4 цифри у last_four за допомогою від'ємного зрізу
+    # 2. Сформуйте masked_card з 6 зірочками посередині
+    # 3. Сформуйте receipt_msg за допомогою f-рядка
+    # 4. Виведіть receipt_msg
+  test_code: |
+    assert 'last_four' in locals(), "Створіть last_four"
+    assert last_four == '4444', f"Очікувалося '4444', отримано '{last_four}'"
+    assert 'masked_card' in locals(), "Створіть masked_card"
+    assert masked_card == '411122******4444', f"Очікувалося '411122******4444', отримано '{masked_card}'"
+    assert 'receipt_msg' in locals(), "Створіть receipt_msg"
+    assert receipt_msg == 'Card: 411122******4444 (ending in 4444)', f"Отримано: '{receipt_msg}'"
+  solution_code: |
+    card_number = "4111222233334444"
+
+    first_six = card_number[:6]
+    last_four = card_number[-4:]
+    masked_card = f"{first_six}******{last_four}"
+    receipt_msg = f"Card: {masked_card} (ending in {last_four})"
+
+    print(receipt_msg)
+  solution_explanation: Зріз [:6] бере перші шість символів, зріз [-4:] бере останні чотири. Поєднання через f-string формує
+    безпечний замаскований номер картки.
+  hints:
+  - level: 1
+    content: Зрізи [start:end] дозволяють брати початок рядка, а від'ємний індекс [-4:] повертає кінець рядка.
+  - level: 2
+    content: 'Використайте: card_number[:6] + ''******'' + card_number[-4:]'
+- id: py-task-str-log-parser
+  title: Парсинг структурованого запису веб-сервера
+  target_lesson_id: lesson-python-core-2
+  brief: |-
+    Сервер фіксує кожен вхідний запит у стандартному форматі логу.
+    Початкова змінна:
+    - raw_log = "2026-09-26 | GET | /api/v1/users/profile | 200 | 142ms"
+
+    Ваше завдання:
+    1. Розбийте рядок логу на окремі сегменти за роздільником ' | '.
+    2. Збережіть HTTP-метод у змінну http_method (наприклад, 'GET').
+    3. Збережіть шлях ендпоінта у змінну endpoint_path.
+    4. Збережіть статус-код як рядок у status_code_str.
+    5. Збережіть тривалість запиту без текстового суфікса 'ms' у змінну duration_ms_str (лише числове значення у вигляді рядка).
+    6. Виведіть http_method, endpoint_path, status_code_str та duration_ms_str у консоль.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - http_method дорівнює 'GET'
+  - endpoint_path дорівнює '/api/v1/users/profile'
+  - status_code_str дорівнює '200'
+  - duration_ms_str дорівнює '142'
+  - Виведено результати у консоль
+  starter_code: |
+    raw_log = "2026-09-26 | GET | /api/v1/users/profile | 200 | 142ms"
+
+    # 1. Розбийте raw_log за роздільником
+    # 2. Збережіть http_method, endpoint_path, status_code_str
+    # 3. Витягніть числове значення мілісекунд у duration_ms_str
+    # 4. Виведіть отримані поля
+  test_code: |
+    assert 'http_method' in locals(), "Створіть http_method"
+    assert http_method == 'GET', f"Очікувалося 'GET', отримано '{http_method}'"
+    assert 'endpoint_path' in locals(), "Створіть endpoint_path"
+    assert endpoint_path == '/api/v1/users/profile', f"Очікувалося '/api/v1/users/profile', отримано '{endpoint_path}'"
+    assert 'status_code_str' in locals(), "Створіть status_code_str"
+    assert status_code_str == '200', f"Очікувалося '200', отримано '{status_code_str}'"
+    assert 'duration_ms_str' in locals(), "Створіть duration_ms_str"
+    assert duration_ms_str == '142', f"Очікувалося '142', отримано '{duration_ms_str}'"
+  solution_code: |
+    raw_log = "2026-09-26 | GET | /api/v1/users/profile | 200 | 142ms"
+
+    parts = raw_log.split(" | ")
+    http_method = parts[1].strip()
+    endpoint_path = parts[2].strip()
+    status_code_str = parts[3].strip()
+    duration_ms_str = parts[4].replace("ms", "").strip()
+
+    print(http_method, endpoint_path, status_code_str, duration_ms_str)
+  solution_explanation: Метод split(' | ') розбиває лог на частини. Індекси [1], [2], [3] та [4] дають доступ до полів, а
+    replace('ms', '') прибирає одиниці виміру.
+  hints:
+  - level: 1
+    content: Скористайтеся методом split(' | ') для отримання списку частин і зверніться до елементів за індексами.
+  - level: 2
+    content: 'Частини: parts = raw_log.split('' | ''); parts[1] - метод, parts[2] - шлях, parts[3] - статус, parts[4].replace(''ms'',
+      '''') - тривалість.'
 - id: py-task-discount-checker
-  title: Оцінка знижки та прав клієнта за бізнес-правилами
+  title: Розрахунок персональної знижки клієнта за промокодом
   target_lesson_id: lesson-python-core-3
   brief: |-
-    Сервіс замовлень обчислює знижку на основі статусу підписки та суми замовлення.
+    Сервіс замовлень обчислює знижку та можливість безкоштовної доставки на основі правил лояльності.
     Початкові дані:
     - order_amount = 1250.0
     - is_subscriber = True
-    - promo_code = 'SALE20'
+    - promo_code = "SALE20"
 
-    Правила нарахування знижки (у відсотках):
-    1. Якщо promo_code == 'SALE20' — знижка 20%.
-    2. Інакше, якщо is_subscriber == True та order_amount >= 1000.0 — знижка 15%.
-    3. Інакше, якщо order_amount >= 500.0 — знижка 5%.
-    4. У всіх інших випадках — знижка 0%.
+    Правила нарахування знижки:
+    - Якщо promo_code дорівнює "SALE20", надається 20% знижки.
+    - Інакше, якщо клієнт є підписником (is_subscriber) і сума замовлення order_amount не менша за 1000.0, надається 15% знижки.
+    - Інакше, якщо сума замовлення не менша за 500.0, надається 5% знижки.
+    - У всіх інших випадках знижка становить 0%.
+
+    Правила доставки:
+    - Доставка безкоштовна (is_free_shipping = True), якщо фінальна сума до сплати не менша за 1000.0 АБО клієнт є підписником.
 
     Ваше завдання:
-    1. За допомогою конструкції if / elif / else визначте відсоток знижки та збережіть у змінну discount_percent.
-    2. Розрахуйте суму до сплати final_cost = order_amount - (order_amount * discount_percent / 100).
-    3. Створіть змінну is_free_shipping: безкоштовна доставка надається, якщо final_cost >= 1000.0 або is_subscriber дорівнює True.
+    1. Визначте відсоток знижки discount_percent згідно з правилами.
+    2. Розрахуйте підсумкову вартість до сплати final_cost з урахуванням знижки.
+    3. Визначте булеве значення is_free_shipping.
     4. Виведіть discount_percent, final_cost та is_free_shipping у консоль.
   task_kind: code
   estimated_minutes: 25
@@ -3757,9 +3982,9 @@ tasks:
     is_subscriber = True
     promo_code = "SALE20"
 
-    # 1. Визначте discount_percent через if / elif / else
+    # 1. Визначте discount_percent через розгалуження
     # 2. Розрахуйте final_cost
-    # 3. Визначте is_free_shipping (final_cost >= 1000.0 or is_subscriber)
+    # 3. Визначте is_free_shipping
     # 4. Виведіть результати
   test_code: |
     assert 'discount_percent' in locals(), "Створіть discount_percent"
@@ -3786,13 +4011,215 @@ tasks:
     is_free_shipping = (final_cost >= 1000.0) or is_subscriber
 
     print(discount_percent, final_cost, is_free_shipping)
-  solution_explanation: 'Промокод ''SALE20'' дає 20% знижки. Сума до сплати: 1250 - 250 = 1000.0. Оскільки клієнт є підписником,
-    доставка безкоштовна (True).'
+  solution_explanation: Перевірка промокоду має найвищий пріоритет, даючи 20% знижки. Сума зменшується на 20%, а статус підписника
+    гарантує безкоштовну доставку.
   hints:
   - level: 1
-    content: 'Почніть перевірку з умови if promo_code == ''SALE20'': discount_percent = 20.'
+    content: Використовуйте конструкцію if / elif / else. Для доставки об'єднайте умови через логічний оператор or.
   - level: 2
-    content: 'Для безкоштовної доставки використайте: is_free_shipping = (final_cost >= 1000.0) or is_subscriber.'
+    content: 'Умова: if promo_code == ''SALE20'': discount_percent = 20 ... final_cost = order_amount - (order_amount * discount_percent
+      / 100); is_free_shipping = (final_cost >= 1000.0) or is_subscriber'
+- id: py-task-access-control
+  title: Багаторівнева перевірка прав доступу користувача (RBAC)
+  target_lesson_id: lesson-python-core-3
+  brief: |-
+    Шлюз авторизації перевіряє право користувача на виконання адміністративної дії.
+    Початкові змінні:
+    - user_role = "moderator"
+    - is_email_verified = True
+    - is_blocked = False
+    - required_role = "admin"
+
+    Бізнес-правила доступу:
+    1. Якщо обліковий запис заблоковано (is_blocked є True), доступ заборонено: access_status = "account_blocked", has_access = False.
+    2. Якщо email не підтверджено (is_email_verified є False), доступ заборонено: access_status = "email_not_verified", has_access = False.
+    3. Якщо роль користувача не відповідає необхідній (user_role != required_role), доступ заборонено: access_status = "insufficient_role", has_access = False.
+    4. У разі виконання всіх вимог: access_status = "granted", has_access = True.
+
+    Ваше завдання:
+    1. За допомогою розгалуження визначте значення access_status та has_access.
+    2. Виведіть access_status та has_access у консоль.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - access_status дорівнює 'insufficient_role'
+  - has_access дорівнює False
+  - Виведено результати у консоль
+  starter_code: |
+    user_role = "moderator"
+    is_email_verified = True
+    is_blocked = False
+    required_role = "admin"
+
+    # 1. Перевірте умови доступу та встановіть access_status і has_access
+    # 2. Виведіть результати
+  test_code: |
+    assert 'access_status' in locals(), "Створіть access_status"
+    assert access_status == 'insufficient_role', f"Очікувалося 'insufficient_role', отримано '{access_status}'"
+    assert 'has_access' in locals(), "Створіть has_access"
+    assert has_access is False, f"Очікувалося False, отримано {has_access}"
+  solution_code: |
+    user_role = "moderator"
+    is_email_verified = True
+    is_blocked = False
+    required_role = "admin"
+
+    if is_blocked:
+        access_status = "account_blocked"
+        has_access = False
+    elif not is_email_verified:
+        access_status = "email_not_verified"
+        has_access = False
+    elif user_role != required_role:
+        access_status = "insufficient_role"
+        has_access = False
+    else:
+        access_status = "granted"
+        has_access = True
+
+    print(access_status, has_access)
+  solution_explanation: Перевірки виконуються послідовно від найбільш критичних блокувань до відповідності ролі користувача.
+  hints:
+  - level: 1
+    content: Почніть з перевірки блокування (if is_blocked:), далі перевірте підтвердження пошти (elif not is_email_verified:).
+  - level: 2
+    content: 'Структура: if is_blocked: ... elif not is_email_verified: ... elif user_role != required_role: ... else: ...'
+- id: py-task-http-classifier
+  title: Маршрутизація помилок HTTP та політика повторних спроб
+  target_lesson_id: lesson-python-core-3
+  brief: |-
+    Клієнт мікросервісу аналізує отриманий числовий HTTP-код відповіді.
+    Початкова змінна:
+    - status_code = 503
+
+    Вимоги до класифікації:
+    1. Визначте категорію category:
+       - Від 200 до 299 включно -> "success"
+       - Від 400 до 499 включно -> "client_error"
+       - Від 500 до 599 включно -> "server_error"
+       - Усі інші значення -> "other"
+    2. Визначте булеву ознаку can_retry (чи має сенс надсилати повторний запит):
+       - Повторні спроби дозволені тільки для тимчасових збоїв: якщо статус дорівнює 429, 502, 503 або 504. У цих випадках can_retry = True.
+       - Для всіх інших статусів can_retry = False.
+    3. Виведіть category та can_retry у консоль.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - category дорівнює 'server_error'
+  - can_retry дорівнює True
+  - Виведено category та can_retry у консоль
+  starter_code: |
+    status_code = 503
+
+    # 1. Визначте category для status_code
+    # 2. Визначте can_retry
+    # 3. Виведіть результати
+  test_code: |
+    assert 'category' in locals(), "Створіть category"
+    assert category == 'server_error', f"Очікувалося 'server_error', отримано '{category}'"
+    assert 'can_retry' in locals(), "Створіть can_retry"
+    assert can_retry is True, "can_retry має бути True для коду 503"
+  solution_code: |
+    status_code = 503
+
+    if 200 <= status_code <= 299:
+        category = "success"
+    elif 400 <= status_code <= 499:
+        category = "client_error"
+    elif 500 <= status_code <= 599:
+        category = "server_error"
+    else:
+        category = "other"
+
+    can_retry = status_code in (429, 502, 503, 504)
+
+    print(category, can_retry)
+  solution_explanation: Подвійні оператори порівняння 500 <= status_code <= 599 точно класифікують діапазон, а оператор in
+    визначає придатність до повтору.
+  hints:
+  - level: 1
+    content: 'У Python можна писати зручні ланцюжкові порівняння, наприклад: 500 <= status_code <= 599.'
+  - level: 2
+    content: 'Для can_retry використайте перевірку: status_code in (429, 502, 503, 504) або ланцюжок or.'
+- id: py-task-credit-scoring
+  title: Скоринг кредитоспроможності позичальника
+  target_lesson_id: lesson-python-core-3
+  brief: |-
+    Фінтех-сервіс розраховує погодження кредитної заявки за фінансовими лімітами.
+    Початкові змінні:
+    - monthly_income = 48000.0
+    - requested_amount = 100000.0
+    - credit_score = 710
+    - has_defaults = False
+
+    Правила оцінки:
+    1. Якщо позичальник має невиконані зобов'язання (has_defaults є True), заявка автоматично відхиляється:
+       is_approved = False, approved_limit = 0.0, tier = "rejected".
+    2. Якщо credit_score >= 700 та щомісячний дохід становить не менше 30% від суми кредиту:
+       is_approved = True, approved_limit = requested_amount, tier = "prime".
+    3. Якщо credit_score >= 600 та щомісячний дохід становить не менше 20% від суми кредиту:
+       is_approved = True, approved_limit = requested_amount * 0.75, tier = "standard".
+    4. У всіх інших випадках:
+       is_approved = False, approved_limit = 0.0, tier = "rejected".
+
+    Ваше завдання:
+    1. Реалізуйте алгоритм перевірки та збережіть is_approved, approved_limit та tier.
+    2. Виведіть отримані значення у консоль.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - is_approved дорівнює True
+  - approved_limit дорівнює 100000.0
+  - tier дорівнює 'prime'
+  - Виведено результати у консоль
+  starter_code: |
+    monthly_income = 48000.0
+    requested_amount = 100000.0
+    credit_score = 710
+    has_defaults = False
+
+    # 1. Реалізуйте правила скорингу
+    # 2. Визначте is_approved, approved_limit, tier
+    # 3. Виведіть результати
+  test_code: |
+    assert 'is_approved' in locals(), "Створіть is_approved"
+    assert is_approved is True, f"Очікувалося is_approved == True, отримано {is_approved}"
+    assert 'approved_limit' in locals(), "Створіть approved_limit"
+    assert approved_limit == 100000.0, f"Очікувалося approved_limit == 100000.0, отримано {approved_limit}"
+    assert 'tier' in locals(), "Створіть tier"
+    assert tier == 'prime', f"Очікувалося tier == 'prime', отримано '{tier}'"
+  solution_code: |
+    monthly_income = 48000.0
+    requested_amount = 100000.0
+    credit_score = 710
+    has_defaults = False
+
+    if has_defaults:
+        is_approved = False
+        approved_limit = 0.0
+        tier = "rejected"
+    elif credit_score >= 700 and (monthly_income >= requested_amount * 0.30):
+        is_approved = True
+        approved_limit = requested_amount
+        tier = "prime"
+    elif credit_score >= 600 and (monthly_income >= requested_amount * 0.20):
+        is_approved = True
+        approved_limit = requested_amount * 0.75
+        tier = "standard"
+    else:
+        is_approved = False
+        approved_limit = 0.0
+        tier = "rejected"
+
+    print(is_approved, approved_limit, tier)
+  solution_explanation: За відсутності дефолтів та високого балу (710 >= 700) дохід 48000 перевищує 30000 (30% від 100000),
+    тому призначається категорія prime на повну суму.
+  hints:
+  - level: 1
+    content: Перевіряйте умови у порядку спадання критеріїв надійності позичальника.
+  - level: 2
+    content: 'Умова prime: elif credit_score >= 700 and (monthly_income >= requested_amount * 0.30): approved_limit = requested_amount;
+      tier = ''prime'''
 - id: py-task-transaction-scanner
   title: Сканування списку транзакцій та перевірка лімітів
   target_lesson_id: lesson-python-core-4
@@ -3805,8 +4232,8 @@ tasks:
     Ваше завдання:
     1. За допомогою циклу for обробіть транзакції:
        - Пропускайте від'ємні та нульові значення (tx <= 0) за допомогою оператора continue.
-       - Якщо транзакція перевищує ліміт підозрілості (tx > fraud_limit), встановіть flag_triggered = True і негайно перервіть цикл оператором break.
-       - Коректні транзакції додавайте до накопичувальної суми valid_total, а кількість доданих транзакцій рахуйте в valid_count.
+       - Якщо транзакція перевищує ліміт підозрілості (tx > fraud_limit), зафіксуйте flag_triggered = True і негайно зупиніть подальшу обробку циклу.
+       - Усі інші валідні транзакції додавайте до накопичувальної суми valid_total, а кількість врахованих транзакцій фіксуйте у valid_count.
     2. Виведіть valid_total, valid_count та flag_triggered у консоль.
   task_kind: code
   estimated_minutes: 30
@@ -3823,10 +4250,10 @@ tasks:
     valid_count = 0
     flag_triggered = False
 
-    # 1. Цикл for tx in transactions:
-    # 2. Якщо tx <= 0 -> continue
-    # 3. Якщо tx > fraud_limit -> flag_triggered = True, break
-    # 4. Додайте tx до valid_total, збільшіть valid_count на 1
+    # 1. Обробіть транзакції у циклі for
+    # 2. Використайте continue для tx <= 0
+    # 3. Використайте break при tx > fraud_limit
+    # 4. Акумулюйте валідні транзакції
     # 5. Виведіть результати
   test_code: |
     assert 'valid_total' in locals(), "Створіть valid_total"
@@ -3853,691 +4280,2281 @@ tasks:
         valid_count += 1
 
     print(valid_total, valid_count, flag_triggered)
-  solution_explanation: Транзакції -20.0 та 0.0 пропущено через continue. Транзакції 150, 300, 850 додано (разом 1300.0, count
-    3). На 2000.0 спрацював break.
+  solution_explanation: Оператор continue ігнорує непотрібні значення без зупинки циклу, а break перериває роботу при першій
+    підозрілій транзакції (2000.0).
   hints:
   - level: 1
-    content: 'У тілі циклу спочатку перевірте if tx <= 0: continue, потім if tx > fraud_limit: flag_triggered = True; break.'
+    content: continue пропускає поточну ітерацію, break повністю виходить з циклу.
   - level: 2
-    content: Після умов виконуйте valid_total += tx та valid_count += 1.
+    content: 'for tx in transactions: if tx <= 0: continue; if tx > fraud_limit: flag_triggered = True; break; valid_total
+      += tx; valid_count += 1'
+- id: py-task-batch-processor
+  title: Пакетна обробка черги повідомлень з лімітом збоїв
+  target_lesson_id: lesson-python-core-4
+  brief: |-
+    Воркер черги повідомлень обробляє пачку ідентифікаторів завдань.
+    Початкові дані:
+    - job_queue = [101, 102, -1, 104, -1, -1, 107, 108]
+    - max_consecutive_errors = 2
+
+    Особливості обробки:
+    - Додатні числа представляють успішні завдання.
+    - Від'ємне число -1 позначає збій обробки конкретного завдання.
+    - Якщо кількість поспіль зафіксованих помилок досягає max_consecutive_errors, воркер має негайно перервати роботу аварійним виходом.
+    - Кожна успішна операція скидає лічильник послідовних збоїв до нуля.
+
+    Ваше завдання:
+    1. Обробіть елементи job_queue у циклі for.
+    2. Підраховуйте кількість успішно виконаних завдань у processed_jobs.
+    3. Якщо сталася аварійна зупинка через серію помилок, встановіть is_aborted = True, інакше збережіть False.
+    4. Виведіть processed_jobs та is_aborted у консоль.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - processed_jobs дорівнює 3 (завдання 101, 102, 104)
+  - is_aborted дорівнює True
+  - Виведено результати у консоль
+  starter_code: |
+    job_queue = [101, 102, -1, 104, -1, -1, 107, 108]
+    max_consecutive_errors = 2
+
+    processed_jobs = 0
+    consecutive_errors = 0
+    is_aborted = False
+
+    # 1. Обробіть job_queue у циклі
+    # 2. Відстежуйте consecutive_errors
+    # 3. Зупиніть цикл, якщо ліміт помилок досягнуто
+    # 4. Виведіть processed_jobs та is_aborted
+  test_code: |
+    assert 'processed_jobs' in locals(), "Створіть processed_jobs"
+    assert processed_jobs == 3, f"Очікувалося 3, отримано {processed_jobs}"
+    assert 'is_aborted' in locals(), "Створіть is_aborted"
+    assert is_aborted is True, f"Очікувалося is_aborted == True, отримано {is_aborted}"
+  solution_code: |
+    job_queue = [101, 102, -1, 104, -1, -1, 107, 108]
+    max_consecutive_errors = 2
+
+    processed_jobs = 0
+    consecutive_errors = 0
+    is_aborted = False
+
+    for job in job_queue:
+        if job == -1:
+            consecutive_errors += 1
+            if consecutive_errors >= max_consecutive_errors:
+                is_aborted = True
+                break
+        else:
+            consecutive_errors = 0
+            processed_jobs += 1
+
+    print(processed_jobs, is_aborted)
+  solution_explanation: Завдання 101, 102 успішні, потім 1 помилка (consecutive=1), завдання 104 скидає лічильник на 0. Далі
+    йдуть дві помилки поспіль (-1, -1), що викликає переривання циклу.
+  hints:
+  - level: 1
+    content: При успішному завданні скидайте лічильник помилок consecutive_errors = 0.
+  - level: 2
+    content: 'if job == -1: consecutive_errors += 1 ... if consecutive_errors >= max_consecutive_errors: is_aborted = True;
+      break'
+- id: py-task-rate-limit-backoff
+  title: Експоненційне очікування при повторних запитах (Backoff)
+  target_lesson_id: lesson-python-core-4
+  brief: |-
+    Мережевий клієнт використовує стратегію експоненційного очікування при збоях зв'язку.
+    Початкові змінні:
+    - max_attempts = 4
+    - base_delay_seconds = 2
+
+    Правила формування затримок:
+    - Для кожної спроби від 0 до (max_attempts - 1) час очікування обчислюється як основа, піднесена до степеня номера спроби.
+    - Необхідно зібрати всі інтервали затримок у список delays_list, а їх суму зберегти у total_backoff_time.
+
+    Ваше завдання:
+    1. За допомогою циклу for та вбудованої функції range() розрахуйте інтервали очікування.
+    2. Сформуйте список delays_list та сумарний час total_backoff_time.
+    3. Виведіть delays_list та total_backoff_time у консоль.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - delays_list містить [1, 2, 4, 8] (тобто 2**0, 2**1, 2**2, 2**3)
+  - total_backoff_time дорівнює 15
+  - Виведено результати у консоль
+  starter_code: |
+    max_attempts = 4
+    base_delay_seconds = 2
+
+    delays_list = []
+    total_backoff_time = 0
+
+    # 1. Цикл for attempt in range(max_attempts):
+    # 2. Розрахуйте затримку для спроби та збережіть у delays_list
+    # 3. Підрахуйте total_backoff_time
+    # 4. Виведіть результати
+  test_code: |
+    assert 'delays_list' in locals(), "Створіть delays_list"
+    assert delays_list == [1, 2, 4, 8], f"Очікувалося [1, 2, 4, 8], отримано {delays_list}"
+    assert 'total_backoff_time' in locals(), "Створіть total_backoff_time"
+    assert total_backoff_time == 15, f"Очікувалося 15, отримано {total_backoff_time}"
+  solution_code: |
+    max_attempts = 4
+    base_delay_seconds = 2
+
+    delays_list = []
+    total_backoff_time = 0
+
+    for attempt in range(max_attempts):
+        delay = base_delay_seconds ** attempt
+        delays_list.append(delay)
+        total_backoff_time += delay
+
+    print(delays_list, total_backoff_time)
+  solution_explanation: Експоненційне зростання 2**0 = 1, 2**1 = 2, 2**2 = 4, 2**3 = 8 дає суму 15 секунд очікування між спробами.
+  hints:
+  - level: 1
+    content: Використовуйте оператор піднесення до степеня ** та метод списку .append().
+  - level: 2
+    content: 'for attempt in range(max_attempts): delay = base_delay_seconds ** attempt; delays_list.append(delay); total_backoff_time
+      += delay'
+- id: py-task-inventory-audit
+  title: Аудит складських залишків із виявленням дефіциту
+  target_lesson_id: lesson-python-core-4
+  brief: |-
+    Система складського обліку зберігає кількість одиниць товарів на полицях.
+    Початкові дані:
+    - inventory = [150, 0, 42, 8, 0, 200, 5, 12]
+    - low_stock_threshold = 10
+
+    Ваше завдання:
+    1. За допомогою циклу та функції enumerate() проаналізуйте позиції складу:
+       - Якщо залишок дорівнює нулю, додайте номер полиці (індекс) до списку zero_stock_shelves.
+       - Якщо залишок більший за нуль, але менший за ліміт low_stock_threshold, додайте індекс до списку critical_shelves.
+    2. Виведіть zero_stock_shelves та critical_shelves у консоль.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - zero_stock_shelves містить індекси [1, 4]
+  - critical_shelves містить індекси [3, 6]
+  - Виведено результати у консоль
+  starter_code: |
+    inventory = [150, 0, 42, 8, 0, 200, 5, 12]
+    low_stock_threshold = 10
+
+    zero_stock_shelves = []
+    critical_shelves = []
+
+    # 1. Обробіть inventory за допомогою enumerate
+    # 2. Додайте індекси до відповідних списків
+    # 3. Виведіть результати
+  test_code: |
+    assert 'zero_stock_shelves' in locals(), "Створіть zero_stock_shelves"
+    assert zero_stock_shelves == [1, 4], f"Очікувалося [1, 4], отримано {zero_stock_shelves}"
+    assert 'critical_shelves' in locals(), "Створіть critical_shelves"
+    assert critical_shelves == [3, 6], f"Очікувалося [3, 6], отримано {critical_shelves}"
+  solution_code: |
+    inventory = [150, 0, 42, 8, 0, 200, 5, 12]
+    low_stock_threshold = 10
+
+    zero_stock_shelves = []
+    critical_shelves = []
+
+    for shelf_index, stock in enumerate(inventory):
+        if stock == 0:
+            zero_stock_shelves.append(shelf_index)
+        elif stock < low_stock_threshold:
+            critical_shelves.append(shelf_index)
+
+    print(zero_stock_shelves, critical_shelves)
+  solution_explanation: Функція enumerate(inventory) повертає пари (індекс, значення), що дозволяє фіксувати точні позиції
+    полиць із нульовим та критичним залишком.
+  hints:
+  - level: 1
+    content: 'Функція enumerate() повертає індекс та поточний елемент: for idx, val in enumerate(...):'
+  - level: 2
+    content: 'for shelf_index, stock in enumerate(inventory): if stock == 0: zero_stock_shelves.append(shelf_index) elif stock
+      < low_stock_threshold: critical_shelves.append(shelf_index)'
 - id: py-task-cart-summary
-  title: Обробка списку цін товарів у кошику покупця
+  title: Агрегація цін та підрахунок середнього чека
   target_lesson_id: lesson-python-core-5
   brief: |-
-    Бекенд інтернет-магазину агрегує ціни товарів у замовленні клієнта.
-    Початкові ціни:
-    - cart_prices = [120, 450, 80, 990, 30, 250]
+    Сервіс аналітики обробляє ціни товарів у замовленні клієнта.
+    Початкові дані:
+    - prices = [120.0, 450.0, 80.0, 950.0, 320.0]
 
     Ваше завдання:
-    1. За допомогою List Comprehension відфільтруйте ціни, залишивши лише товари вартістю 100 або більше, та застосуйте до них знижку 10% (помножити на 0.9). Збережіть результат як список заокруглених цілих чисел [round(p * 0.9) for p in cart_prices if p >= 100] у змінну filtered_discounted.
-    2. Знайдіть мінімальну вартість у filtered_discounted за допомогою min() та збережіть у min_price.
-    3. Знайдіть максимальну вартість за допомогою max() та збережіть у max_price.
-    4. Знайдіть загальну суму товарів за допомогою sum() та збережіть у total_sum.
-    5. Виведіть filtered_discounted, min_price, max_price та total_sum у консоль.
+    1. За допомогою вбудованої функції sum() знайдіть загальну вартість усіх товарів у total_cart_sum.
+    2. За допомогою функції len() знайдіть кількість товарів у total_items_count.
+    3. Знайдіть середню вартість товару average_item_price та округліть її до 2 знаків після коми.
+    4. За допомогою спискового включення (List Comprehension) сформуйте список expensive_items_prices, до якого увійдуть тільки ті ціни, що строго перевищують середню вартість average_item_price.
+    5. Знайдіть мінімальну та максимальну ціну в списку (min_price та max_price).
+    6. Виведіть total_cart_sum, average_item_price, expensive_items_prices, min_price та max_price у консоль.
   task_kind: code
   estimated_minutes: 25
   acceptance_criteria:
-  - filtered_discounted дорівнює [108, 405, 891, 225]
-  - min_price дорівнює 108
-  - max_price дорівнює 891
-  - total_sum дорівнює 1629
+  - total_cart_sum дорівнює 1920.0
+  - total_items_count дорівнює 5
+  - average_item_price дорівнює 384.0
+  - expensive_items_prices містить [450.0, 950.0]
+  - min_price дорівнює 80.0, max_price дорівнює 950.0
   - Виведено результати у консоль
   starter_code: |
-    cart_prices = [120, 450, 80, 990, 30, 250]
+    prices = [120.0, 450.0, 80.0, 950.0, 320.0]
 
-    # 1. Створіть filtered_discounted через List Comprehension (p >= 100, round(p * 0.9))
-    # 2. Збережіть min_price
-    # 3. Збережіть max_price
-    # 4. Збережіть total_sum
+    # 1. Розрахуйте total_cart_sum та total_items_count
+    # 2. Розрахуйте average_item_price
+    # 3. Сформуйте expensive_items_prices через List Comprehension
+    # 4. Знайдіть min_price та max_price
     # 5. Виведіть результати
   test_code: |
-    assert 'filtered_discounted' in locals(), "Створіть filtered_discounted"
-    assert filtered_discounted == [108, 405, 891, 225], f"Очікувалося [108, 405, 891, 225], отримано {filtered_discounted}"
-    assert 'min_price' in locals() and min_price == 108
-    assert 'max_price' in locals() and max_price == 891
-    assert 'total_sum' in locals() and total_sum == 1629
+    assert 'total_cart_sum' in locals(), "Створіть total_cart_sum"
+    assert total_cart_sum == 1920.0, f"Очікувалося 1920.0, отримано {total_cart_sum}"
+    assert 'average_item_price' in locals(), "Створіть average_item_price"
+    assert average_item_price == 384.0, f"Очікувалося 384.0, отримано {average_item_price}"
+    assert 'expensive_items_prices' in locals(), "Створіть expensive_items_prices"
+    assert expensive_items_prices == [450.0, 950.0], f"Очікувалося [450.0, 950.0], отримано {expensive_items_prices}"
+    assert 'min_price' in locals(), "Створіть min_price"
+    assert min_price == 80.0, f"Очікувалося 80.0, отримано {min_price}"
+    assert 'max_price' in locals(), "Створіть max_price"
+    assert max_price == 950.0, f"Очікувалося 950.0, отримано {max_price}"
   solution_code: |
-    cart_prices = [120, 450, 80, 990, 30, 250]
+    prices = [120.0, 450.0, 80.0, 950.0, 320.0]
 
-    filtered_discounted = [round(p * 0.9) for p in cart_prices if p >= 100]
-    min_price = min(filtered_discounted)
-    max_price = max(filtered_discounted)
-    total_sum = sum(filtered_discounted)
+    total_cart_sum = sum(prices)
+    total_items_count = len(prices)
+    average_item_price = round(total_cart_sum / total_items_count, 2)
+    expensive_items_prices = [p for p in prices if p > average_item_price]
+    min_price = min(prices)
+    max_price = max(prices)
 
-    print(filtered_discounted, min_price, max_price, total_sum)
-  solution_explanation: List Comprehension відфільтрував 80 та 30, застосував 10% знижку до 120, 450, 990, 250. Агрегатні
-    функції обчислили min=108, max=891, sum=1629.
+    print(total_cart_sum, average_item_price, expensive_items_prices, min_price, max_price)
+  solution_explanation: Вбудовані функції sum(), len(), min(), max() ефективно агрегують список, а list comprehension відбирає
+    товари, дорожчі за середній чек (384.0).
   hints:
   - level: 1
-    content: Використайте [round(p * 0.9) for p in cart_prices if p >= 100].
+    content: Використовуйте стандартні функції sum(), len(), min(), max(). Для фільтрації застосуйте [x for x in prices if
+      ...].
   - level: 2
-    content: Далі min_price = min(filtered_discounted), max_price = max(filtered_discounted), total_sum = sum(filtered_discounted).
+    content: 'Синтаксис включення: expensive_items_prices = [p for p in prices if p > average_item_price]'
+- id: py-task-metric-outliers
+  title: Фільтрація аномальних показників затримки API (Latency Outliers)
+  target_lesson_id: lesson-python-core-5
+  brief: |-
+    Метрики системи зберігають час відповіді ендпоінта у мілісекундах.
+    Початкові дані:
+    - raw_latencies = [120, 145, 130, 850, 140, 920, 115, 150]
+    - outlier_limit = 500
+
+    Ваше завдання:
+    1. За допомогою спискового включення відфільтруйте список, залишивши у valid_latencies тільки значення, що не перевищують ліміт аномалії outlier_limit.
+    2. Обчисліть середній час нормальних відповідей avg_normal_latency як суму, поділену на кількість значень у valid_latencies, округливши до 1 знака після коми.
+    3. Знайдіть кількість відкинутих аномальних значень у outliers_count.
+    4. Виведіть valid_latencies, avg_normal_latency та outliers_count у консоль.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - valid_latencies містить [120, 145, 130, 140, 115, 150]
+  - avg_normal_latency дорівнює 133.3
+  - outliers_count дорівнює 2
+  - Виведено результати у консоль
+  starter_code: |
+    raw_latencies = [120, 145, 130, 850, 140, 920, 115, 150]
+    outlier_limit = 500
+
+    # 1. Відфільтруйте валідні затримки через List Comprehension
+    # 2. Розрахуйте avg_normal_latency
+    # 3. Обчисліть outliers_count
+    # 4. Виведіть результати
+  test_code: |
+    assert 'valid_latencies' in locals(), "Створіть valid_latencies"
+    assert valid_latencies == [120, 145, 130, 140, 115, 150], f"Очікувалося [120, 145, 130, 140, 115, 150], отримано {valid_latencies}"
+    assert 'avg_normal_latency' in locals(), "Створіть avg_normal_latency"
+    assert avg_normal_latency == 133.3, f"Очікувалося 133.3, отримано {avg_normal_latency}"
+    assert 'outliers_count' in locals(), "Створіть outliers_count"
+    assert outliers_count == 2, f"Очікувалося 2, отримано {outliers_count}"
+  solution_code: |
+    raw_latencies = [120, 145, 130, 850, 140, 920, 115, 150]
+    outlier_limit = 500
+
+    valid_latencies = [lat for lat in raw_latencies if lat <= outlier_limit]
+    avg_normal_latency = round(sum(valid_latencies) / len(valid_latencies), 1)
+    outliers_count = len(raw_latencies) - len(valid_latencies)
+
+    print(valid_latencies, avg_normal_latency, outliers_count)
+  solution_explanation: List comprehension відсікає аномальні сплески мережі (850, 920), дозволяючи розрахувати релевантний
+    середній час відповіді.
+  hints:
+  - level: 1
+    content: Використовуйте [x for x in raw_latencies if x <= outlier_limit]. Кількість викидів — різниця довжин списків.
+  - level: 2
+    content: valid_latencies = [lat for lat in raw_latencies if lat <= outlier_limit]; outliers_count = len(raw_latencies)
+      - len(valid_latencies)
+- id: py-task-catalog-pagination
+  title: Сортування та пагінація товарів каталогу
+  target_lesson_id: lesson-python-core-5
+  brief: |-
+    API каталогу інтернет-магазину повертає відсортовані ціни для запитаної сторінки.
+    Початкові змінні:
+    - prices = [450, 120, 890, 230, 150, 700, 310]
+    - page = 2
+    - page_size = 3
+
+    Правила пагінації:
+    - Сторінки нумеруються з 1.
+    - Для сторінки page та розміру page_size індекс початку обчислюється з урахуванням того, скільки елементів уже показано на попередніх сторінках.
+    - Індекс кінця дорівнює індексу початку плюс розмір сторінки.
+
+    Ваше завдання:
+    1. Створіть новий відсортований за зростанням список цін sorted_prices за допомогою вбудованої функції sorted().
+    2. За допомогою зрізу списку витягніть елементи для сторінки page у список page_items.
+    3. Виведіть sorted_prices та page_items у консоль.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - sorted_prices містить [120, 150, 230, 310, 450, 700, 890]
+  - page_items містить [310, 450, 700] (2-га сторінка по 3 елементи)
+  - Виведено результати у консоль
+  starter_code: |
+    prices = [450, 120, 890, 230, 150, 700, 310]
+    page = 2
+    page_size = 3
+
+    # 1. Відсортуйте список prices у sorted_prices
+    # 2. Розрахуйте індекси початку та кінця зрізу для заданої сторінки
+    # 3. Витягніть елементи сторінки у page_items
+    # 4. Виведіть результати
+  test_code: |
+    assert 'sorted_prices' in locals(), "Створіть sorted_prices"
+    assert sorted_prices == [120, 150, 230, 310, 450, 700, 890], f"Очікувалося [120, 150, 230, 310, 450, 700, 890], отримано {sorted_prices}"
+    assert 'page_items' in locals(), "Створіть page_items"
+    assert page_items == [310, 450, 700], f"Очікувалося [310, 450, 700], отримано {page_items}"
+  solution_code: |
+    prices = [450, 120, 890, 230, 150, 700, 310]
+    page = 2
+    page_size = 3
+
+    sorted_prices = sorted(prices)
+    start_idx = (page - 1) * page_size
+    end_idx = start_idx + page_size
+    page_items = sorted_prices[start_idx:end_idx]
+
+    print(sorted_prices, page_items)
+  solution_explanation: 'Функція sorted() повертає новий відсортований список. Зріз [(page - 1) * page_size : start_idx +
+    page_size] реалізує стандартну пагінацію.'
+  hints:
+  - level: 1
+    content: 'Функція sorted(prices) сортує дані. Для пагінації згадайте формулу зрізу: start = (page - 1) * page_size.'
+  - level: 2
+    content: start_idx = (page - 1) * page_size; end_idx = start_idx + page_size; page_items = sorted_prices[start_idx:end_idx]
+- id: py-task-event-pipeline
+  title: Очищення та трансформація логу дій користувача
+  target_lesson_id: lesson-python-core-5
+  brief: |-
+    Пайплайн аналітики отримує сирий список назв подій із веб-додатка.
+    Початкові дані:
+    - raw_events = ["login", "view", "click", "add_cart", "click", "checkout", "error"]
+
+    Ваше завдання:
+    1. За допомогою спискового включення відфільтруйте список: приберіть технічні події "click" та "error", а всі інші події переведіть у верхній регістр (UPPERCASE). Збережіть отриманий список у clean_events.
+    2. Додайте в кінець списку clean_events фінальну системну подію "COMPLETED" за допомогою методу .append().
+    3. Виведіть clean_events у консоль.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - clean_events містить ['LOGIN', 'VIEW', 'ADD_CART', 'CHECKOUT', 'COMPLETED']
+  - Виведено clean_events у консоль
+  starter_code: |
+    raw_events = ["login", "view", "click", "add_cart", "click", "checkout", "error"]
+
+    # 1. Відфільтруйте та переведіть у верхній регістр через List Comprehension
+    # 2. Додайте 'COMPLETED' у кінець списку
+    # 3. Виведіть clean_events
+  test_code: |
+    assert 'clean_events' in locals(), "Створіть clean_events"
+    assert clean_events == ['LOGIN', 'VIEW', 'ADD_CART', 'CHECKOUT', 'COMPLETED'], f"Очікувалося ['LOGIN', 'VIEW', 'ADD_CART', 'CHECKOUT', 'COMPLETED'], отримано {clean_events}"
+  solution_code: |
+    raw_events = ["login", "view", "click", "add_cart", "click", "checkout", "error"]
+
+    clean_events = [ev.upper() for ev in raw_events if ev not in ("click", "error")]
+    clean_events.append("COMPLETED")
+
+    print(clean_events)
+  solution_explanation: Спискове включення одночасно фільтрує список умовою if ev not in ('click', 'error') та трансформує
+    значення методом .upper().
+  hints:
+  - level: 1
+    content: Використовуйте [ev.upper() for ev in raw_events if ev not in ...]. Потім викличте .append().
+  - level: 2
+    content: clean_events = [ev.upper() for ev in raw_events if ev not in ('click', 'error')]; clean_events.append('COMPLETED')
 - id: py-task-coordinate-parser
-  title: Парсинг кортежів серверних координат та статусів
+  title: Парсинг кортежів географічних координат серверних датацентрів
   target_lesson_id: lesson-python-core-6
   brief: |-
-    Шлюз моніторингу датацентру повертає кортеж зі статусом відповіді:
-    - server_packet = (200, 'KYIV-DC1', 50.45, 30.52, 'PING_OK', '0.012s')
+    Система моніторингу мережі отримує локації серверів у вигляді кортежів.
+    Початкові дані:
+    - raw_location = ("EU-Central", 50.1109, 8.6821, "Frankfurt", "Active", "DC-01")
 
     Ваше завдання:
-    1. За допомогою техніки розпакування із зірочкою розпакуйте server_packet на змінні:
-       - status_code
-       - dc_name
-       - lat
-       - lon
-       - *diagnostics (збирає залишок елементів у список)
-    2. Перевірте, чи є статус успішним: is_success = (status_code == 200).
-    3. Створіть незмінний кортеж координат geo_point = (lat, lon).
-    4. Виведіть status_code, dc_name, geo_point та diagnostics у консоль.
+    1. За допомогою техніки розпакування послідовностей (tuple unpacking) та збирання залишку через зірочку (*extra_meta) розпакуйте raw_location:
+       - Перший елемент збережіть у region_code.
+       - Другий та третій елементи — у координати lat та lon.
+       - Четвертий елемент — у city_name.
+       - Усі наступні елементи кортежу зберіть у список extra_meta.
+    2. Сформуйте новий кортеж geo_point, що містить тільки числові координати (lat, lon).
+    3. Сформуйте звітний рядок location_summary у форматі f-string: '<city_name> (<region_code>): Lat <lat>, Lon <lon>'.
+    4. Виведіть geo_point, extra_meta та location_summary у консоль.
   task_kind: code
   estimated_minutes: 20
   acceptance_criteria:
-  - status_code дорівнює 200
-  - dc_name дорівнює 'KYIV-DC1'
-  - geo_point дорівнює (50.45, 30.52)
-  - diagnostics дорівнює ['PING_OK', '0.012s']
+  - region_code дорівнює 'EU-Central'
+  - geo_point дорівнює (50.1109, 8.6821)
+  - city_name дорівнює 'Frankfurt'
+  - extra_meta містить ['Active', 'DC-01']
+  - 'location_summary містить ''Frankfurt (EU-Central): Lat 50.1109, Lon 8.6821'''
   - Виведено результати у консоль
   starter_code: |
-    server_packet = (200, "KYIV-DC1", 50.45, 30.52, "PING_OK", "0.012s")
+    raw_location = ("EU-Central", 50.1109, 8.6821, "Frankfurt", "Active", "DC-01")
 
-    # 1. Розпакуйте server_packet у status_code, dc_name, lat, lon, *diagnostics
-    # 2. Створіть is_success
-    # 3. Створіть geo_point = (lat, lon)
+    # 1. Розпакуйте raw_location за допомогою *extra_meta
+    # 2. Сформуйте кортеж geo_point = (lat, lon)
+    # 3. Сформуйте location_summary
     # 4. Виведіть результати
   test_code: |
-    assert 'status_code' in locals() and status_code == 200
-    assert 'dc_name' in locals() and dc_name == 'KYIV-DC1'
-    assert 'geo_point' in locals() and geo_point == (50.45, 30.52)
-    assert 'diagnostics' in locals() and diagnostics == ['PING_OK', '0.012s']
+    assert 'region_code' in locals(), "Створіть region_code"
+    assert region_code == 'EU-Central', f"Очікувалося 'EU-Central', отримано '{region_code}'"
+    assert 'geo_point' in locals(), "Створіть geo_point"
+    assert geo_point == (50.1109, 8.6821), f"Очікувалося (50.1109, 8.6821), отримано {geo_point}"
+    assert 'extra_meta' in locals(), "Створіть extra_meta"
+    assert extra_meta == ['Active', 'DC-01'], f"Очікувалося ['Active', 'DC-01'], отримано {extra_meta}"
+    assert 'location_summary' in locals(), "Створіть location_summary"
+    assert location_summary == 'Frankfurt (EU-Central): Lat 50.1109, Lon 8.6821', f"Отримано: '{location_summary}'"
   solution_code: |
-    server_packet = (200, "KYIV-DC1", 50.45, 30.52, "PING_OK", "0.012s")
+    raw_location = ("EU-Central", 50.1109, 8.6821, "Frankfurt", "Active", "DC-01")
 
-    status_code, dc_name, lat, lon, *diagnostics = server_packet
-    is_success = (status_code == 200)
+    region_code, lat, lon, city_name, *extra_meta = raw_location
     geo_point = (lat, lon)
+    location_summary = f"{city_name} ({region_code}): Lat {lat}, Lon {lon}"
 
-    print(status_code, dc_name, geo_point, diagnostics)
-  solution_explanation: Розпакування розкладає перші чотири елементи по іменованих змінних, а *diagnostics збирає всі наступні
-    значення в список.
+    print(geo_point, extra_meta, location_summary)
+  solution_explanation: Розпакування з *extra_meta акумулює хвостові поля в список, а компактний кортеж geo_point фіксує незмінні
+    координати.
   hints:
   - level: 1
-    content: Напишіть status_code, dc_name, lat, lon, *diagnostics = server_packet.
+    content: 'Використовуйте зірочку для залишкових елементів: var1, var2, var3, var4, *rest = tuple.'
   - level: 2
-    content: Потім geo_point = (lat, lon) та print(status_code, dc_name, geo_point, diagnostics).
+    content: region_code, lat, lon, city_name, *extra_meta = raw_location; geo_point = (lat, lon)
+- id: py-task-db-record-unpacking
+  title: Розпакування рядка реляційної бази даних та аудит-міток
+  target_lesson_id: lesson-python-core-6
+  brief: |-
+    Драйвер реляційної бази даних повертає рядок результату SQL-запиту як кортеж.
+    Початкова змінна:
+    - db_row = (1042, "admin@service.ua", "active", "2026-09-01", "login_ok", "profile_updated", "ip_verified")
+
+    Ваше завдання:
+    1. За допомогою розпакування кортежу виділіть перші 4 обов'язкові колонки у змінні user_id, email, account_status та created_at.
+    2. Усі подальші динамічні аудит-мітки зберіть у список audit_events через зірочку *audit_events.
+    3. Підрахуйте кількість зафіксованих аудит-подій та збережіть у audit_count.
+    4. Виведіть user_id, email, account_status, audit_events та audit_count у консоль.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - user_id дорівнює 1042
+  - email дорівнює 'admin@service.ua'
+  - account_status дорівнює 'active'
+  - created_at дорівнює '2026-09-01'
+  - audit_events містить ['login_ok', 'profile_updated', 'ip_verified']
+  - audit_count дорівнює 3
+  - Виведено результати у консоль
+  starter_code: |
+    db_row = (1042, "admin@service.ua", "active", "2026-09-01", "login_ok", "profile_updated", "ip_verified")
+
+    # 1. Розпакуйте рядок бази даних через *audit_events
+    # 2. Розрахуйте audit_count
+    # 3. Виведіть результати
+  test_code: |
+    assert 'user_id' in locals(), "Створіть user_id"
+    assert user_id == 1042, f"Очікувалося 1042, отримано {user_id}"
+    assert 'email' in locals(), "Створіть email"
+    assert email == 'admin@service.ua', f"Очікувалося 'admin@service.ua', отримано '{email}'"
+    assert 'audit_events' in locals(), "Створіть audit_events"
+    assert audit_events == ['login_ok', 'profile_updated', 'ip_verified'], f"Отримано: {audit_events}"
+    assert 'audit_count' in locals(), "Створіть audit_count"
+    assert audit_count == 3, f"Очікувалося 3, отримано {audit_count}"
+  solution_code: |
+    db_row = (1042, "admin@service.ua", "active", "2026-09-01", "login_ok", "profile_updated", "ip_verified")
+
+    user_id, email, account_status, created_at, *audit_events = db_row
+    audit_count = len(audit_events)
+
+    print(user_id, email, account_status, audit_events, audit_count)
+  solution_explanation: Розпакування з префіксом зірочки дозволяє відокремити фіксовану схему колонок таблиці від змінного
+    списку пов'язаних подій.
+  hints:
+  - level: 1
+    content: 'Схема розпакування: a, b, c, d, *rest = db_row.'
+  - level: 2
+    content: user_id, email, account_status, created_at, *audit_events = db_row; audit_count = len(audit_events)
+- id: py-task-gateway-config
+  title: Незмінний конфігураційний кортеж для зовнішнього API
+  target_lesson_id: lesson-python-core-6
+  brief: |-
+    Для виклику платіжного шлюзу формується незмінний конфігураційний кортеж.
+    Початкові змінні:
+    - service_name = "payment_gw"
+    - host = "api.pay.ua"
+    - port = 8443
+    - timeout = 15
+
+    Ваше завдання:
+    1. Об'єднайте змінні в незмінний кортеж gateway_config у порядку: (service_name, host, port, timeout).
+    2. За допомогою f-рядка та значень із кортежу сформуйте повну URL-адресу базового ендпоінта base_url у вигляді: 'https://<host>:<port>/v1'.
+    3. Перевірте, чи є тип змінної gateway_config кортежем, та збережіть результат перевірки у булеву змінну is_tuple_type.
+    4. Виведіть gateway_config, base_url та is_tuple_type у консоль.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - gateway_config дорівнює ('payment_gw', 'api.pay.ua', 8443, 15)
+  - base_url дорівнює 'https://api.pay.ua:8443/v1'
+  - is_tuple_type дорівнює True
+  - Виведено результати у консоль
+  starter_code: |
+    service_name = "payment_gw"
+    host = "api.pay.ua"
+    port = 8443
+    timeout = 15
+
+    # 1. Створіть кортеж gateway_config
+    # 2. Сформуйте base_url
+    # 3. Перевірте тип через isinstance
+    # 4. Виведіть результати
+  test_code: |
+    assert 'gateway_config' in locals(), "Створіть gateway_config"
+    assert gateway_config == ('payment_gw', 'api.pay.ua', 8443, 15), f"Отримано: {gateway_config}"
+    assert 'base_url' in locals(), "Створіть base_url"
+    assert base_url == 'https://api.pay.ua:8443/v1', f"Очікувалося 'https://api.pay.ua:8443/v1', отримано '{base_url}'"
+    assert 'is_tuple_type' in locals(), "Створіть is_tuple_type"
+    assert is_tuple_type is True, "is_tuple_type має бути True"
+  solution_code: |
+    service_name = "payment_gw"
+    host = "api.pay.ua"
+    port = 8443
+    timeout = 15
+
+    gateway_config = (service_name, host, port, timeout)
+    base_url = f"https://{gateway_config[1]}:{gateway_config[2]}/v1"
+    is_tuple_type = isinstance(gateway_config, tuple)
+
+    print(gateway_config, base_url, is_tuple_type)
+  solution_explanation: Кортеж гарантує незмінність критичних конфігураційних параметрів у пам'яті під час роботи бекенда.
+  hints:
+  - level: 1
+    content: Для перевірки типу скористайтеся функцією isinstance(gateway_config, tuple).
+  - level: 2
+    content: gateway_config = (service_name, host, port, timeout); base_url = f'https://{host}:{port}/v1'; is_tuple_type =
+      isinstance(gateway_config, tuple)
 - id: py-task-user-registry
-  title: Реєстр користувачів та підрахунок сесій за ролями
+  title: Управління реєстром користувачів та швидкий пошук
   target_lesson_id: lesson-python-core-7
   brief: |-
-    Сервіс авторизації зберігає словник активних користувачів та їхніх ролей:
-    - users = {
-        101: {'name': 'Alex', 'role': 'admin', 'active': True},
-        102: {'name': 'Olena', 'role': 'developer', 'active': True},
-        103: {'name': 'Igor', 'role': 'developer', 'active': False},
-        104: {'name': 'Taras', 'role': 'auditor', 'active': True}
+    Бекенд зберігає кеш користувачів у вигляді словника з пошуком за ID за час O(1).
+    Початкові дані:
+    - users_cache = {
+        101: {"username": "alex", "role": "admin", "is_active": True},
+        102: {"username": "olena", "role": "editor", "is_active": True},
+        103: {"username": "dmytro", "role": "guest", "is_active": False},
     }
 
     Ваше завдання:
-    1. За допомогою циклу по users.values() підрахуйте кількість активних користувачів (u['active'] is True) для кожної ролі.
-    2. Збережіть результат у словник active_role_counts, де ключі — назви ролей, а значення — кількість активних користувачів цієї ролі. Використовуйте метод .get(role, 0) + 1.
-    3. Безпечно витягніть кількість активних менеджерів manager_count = active_role_counts.get('manager', 0).
-    4. Виведіть active_role_counts та manager_count у консоль.
+    1. За допомогою безпечного методу .get() отримайте роль користувача з ID 102 у змінну user_102_role.
+    2. Спробуйте отримати словник користувача з неіснуючим ID 999. Якщо такого ключа немає, поверніть словник за замовчуванням {"username": "anonymous", "role": "guest"} у змінну fallback_user.
+    3. Оновіть статус користувача 103, змінивши "is_active" на True безпосередньо у словнику users_cache.
+    4. Додайте нового користувача з ID 104: {"username": "iryna", "role": "editor", "is_active": True}.
+    5. За допомогою Dict Comprehension сформуйте словник active_usernames_by_id, де ключем є ID користувача, а значенням — його username, але ТІЛЬКИ для тих користувачів, у яких "is_active" дорівнює True.
+    6. Виведіть active_usernames_by_id у консоль.
+  task_kind: code
+  estimated_minutes: 30
+  acceptance_criteria:
+  - user_102_role дорівнює 'editor'
+  - 'fallback_user містить {''username'': ''anonymous'', ''role'': ''guest''}'
+  - Користувач 103 має is_active == True
+  - Користувача 104 додано до users_cache
+  - 'active_usernames_by_id містить {101: ''alex'', 102: ''olena'', 103: ''dmytro'', 104: ''iryna''}'
+  - Виведено active_usernames_by_id у консоль
+  starter_code: |
+    users_cache = {
+        101: {"username": "alex", "role": "admin", "is_active": True},
+        102: {"username": "olena", "role": "editor", "is_active": True},
+        103: {"username": "dmytro", "role": "guest", "is_active": False},
+    }
+
+    # 1. Отримайте user_102_role через .get()
+    # 2. Отримайте fallback_user для ID 999
+    # 3. Активуйте користувача 103 (is_active = True)
+    # 4. Додайте користувача 104 (iryna)
+    # 5. Створіть active_usernames_by_id через Dict Comprehension
+    # 6. Виведіть active_usernames_by_id
+  test_code: |
+    assert 'user_102_role' in locals(), "Створіть user_102_role"
+    assert user_102_role == 'editor', f"Очікувалося 'editor', отримано '{user_102_role}'"
+    assert 'fallback_user' in locals(), "Створіть fallback_user"
+    assert fallback_user == {"username": "anonymous", "role": "guest"}, f"Отримано: {fallback_user}"
+    assert users_cache[103]["is_active"] is True, "is_active для 103 має бути True"
+    assert 104 in users_cache, "Додайте користувача 104"
+    assert 'active_usernames_by_id' in locals(), "Створіть active_usernames_by_id"
+    assert active_usernames_by_id == {101: 'alex', 102: 'olena', 103: 'dmytro', 104: 'iryna'}, f"Отримано: {active_usernames_by_id}"
+  solution_code: |
+    users_cache = {
+        101: {"username": "alex", "role": "admin", "is_active": True},
+        102: {"username": "olena", "role": "editor", "is_active": True},
+        103: {"username": "dmytro", "role": "guest", "is_active": False},
+    }
+
+    user_102_role = users_cache.get(102, {}).get("role")
+    fallback_user = users_cache.get(999, {"username": "anonymous", "role": "guest"})
+    users_cache[103]["is_active"] = True
+    users_cache[104] = {"username": "iryna", "role": "editor", "is_active": True}
+
+    active_usernames_by_id = {
+        user_id: data["username"]
+        for user_id, data in users_cache.items()
+        if data["is_active"]
+    }
+
+    print(active_usernames_by_id)
+  solution_explanation: 'Метод .get() уникає KeyError. Включення словника {k: v for k, v in dict.items() if ...} дозволяє
+    швидко фільтрувати та індексувати дані за ключем.'
+  hints:
+  - level: 1
+    content: Для безпечного читання використовуйте dict.get(key, default). Для Dict Comprehension використайте цикл по users_cache.items().
+  - level: 2
+    content: 'active_usernames_by_id = {uid: u[''username''] for uid, u in users_cache.items() if u[''is_active'']}'
+- id: py-task-status-aggregation
+  title: Агрегація частоти HTTP статус-кодів у логах
+  target_lesson_id: lesson-python-core-7
+  brief: |-
+    Сервіс моніторингу аналізує список отриманих статус-кодів веб-сервера.
+    Початкові дані:
+    - status_codes = [200, 404, 200, 500, 200, 404, 200, 500, 200]
+
+    Ваше завдання:
+    1. За допомогою циклу for створіть словник status_counts, де ключами будуть унікальні числові статус-коди, а значеннями — кількість їх появ у списку.
+    2. Знайдіть загальну кількість запитів у total_requests за допомогою функції len().
+    3. Розрахуйте відсоток успішних відповідей (код 200) від загальної кількості запитів та збережіть його у success_rate_percent, округливши до 1 знака після коми.
+    4. Виведіть status_counts, total_requests та success_rate_percent у консоль.
   task_kind: code
   estimated_minutes: 25
   acceptance_criteria:
-  - 'active_role_counts містить {''admin'': 1, ''developer'': 1, ''auditor'': 1}'
-  - manager_count дорівнює 0
-  - Використано .get()
+  - 'status_counts містить {200: 5, 404: 2, 500: 2}'
+  - total_requests дорівнює 9
+  - success_rate_percent дорівнює 55.6
   - Виведено результати у консоль
   starter_code: |
-    users = {
-        101: {"name": "Alex", "role": "admin", "active": True},
-        102: {"name": "Olena", "role": "developer", "active": True},
-        103: {"name": "Igor", "role": "developer", "active": False},
-        104: {"name": "Taras", "role": "auditor", "active": True}
-    }
+    status_codes = [200, 404, 200, 500, 200, 404, 200, 500, 200]
 
-    active_role_counts = {}
+    status_counts = {}
 
-    # 1. Цикл по users.values():
-    # 2. Якщо u['active']: збільшуйте лічильник ролі через .get(role, 0) + 1
-    # 3. manager_count = active_role_counts.get('manager', 0)
-    # 4. Виведіть active_role_counts та manager_count
-  test_code: |
-    assert 'active_role_counts' in locals()
-    assert active_role_counts == {'admin': 1, 'developer': 1, 'auditor': 1}, f"Отримано {active_role_counts}"
-    assert 'manager_count' in locals() and manager_count == 0
-  solution_code: |
-    users = {
-        101: {"name": "Alex", "role": "admin", "active": True},
-        102: {"name": "Olena", "role": "developer", "active": True},
-        103: {"name": "Igor", "role": "developer", "active": False},
-        104: {"name": "Taras", "role": "auditor", "active": True}
-    }
-
-    active_role_counts = {}
-
-    for u in users.values():
-        if u["active"]:
-            role = u["role"]
-            active_role_counts[role] = active_role_counts.get(role, 0) + 1
-
-    manager_count = active_role_counts.get("manager", 0)
-    print(active_role_counts, manager_count)
-  solution_explanation: Користувач 103 неактивний, тому developer = 1. Метод .get('manager', 0) безпечно повертає 0 для відсутньої
-    ролі.
-  hints:
-  - level: 1
-    content: 'У циклі перевірте if u[''active'']: role = u[''role'']; active_role_counts[role] = active_role_counts.get(role,
-      0) + 1.'
-  - level: 2
-    content: Потім manager_count = active_role_counts.get('manager', 0).
-- id: py-task-unique-visitors
-  title: Аналіз перетину аудиторій та прав доступу через множини
-  target_lesson_id: lesson-python-core-8
-  brief: |-
-    Два мікросервіси зібрали списки ідентифікаторів користувачів:
-    - service_a_users = {'usr_1', 'usr_2', 'usr_3', 'usr_4'}
-    - service_b_users = {'usr_3', 'usr_4', 'usr_5', 'usr_6'}
-
-    Ваше завдання:
-    1. За допомогою операції перетину (&) знайдіть користувачів, зареєстрованих в обох сервісах: shared_users.
-    2. За допомогою операції різниці (-) знайдіть користувачів, які є виключно в сервісі А: only_service_a.
-    3. За допомогою операції об'єднання (|) знайдіть загальну кількість унікальних клієнтів: total_unique_users.
-    4. Виведіть shared_users, only_service_a та len(total_unique_users) у консоль.
-  task_kind: code
-  estimated_minutes: 20
-  acceptance_criteria:
-  - shared_users дорівнює {'usr_3', 'usr_4'}
-  - only_service_a дорівнює {'usr_1', 'usr_2'}
-  - len(total_unique_users) дорівнює 6
-  - Виведено результати у консоль
-  starter_code: |
-    service_a_users = {"usr_1", "usr_2", "usr_3", "usr_4"}
-    service_b_users = {"usr_3", "usr_4", "usr_5", "usr_6"}
-
-    # 1. shared_users = перетин &
-    # 2. only_service_a = різниця -
-    # 3. total_unique_users = об'єднання |
+    # 1. Підрахуйте частоту кожного статусу у словнику status_counts
+    # 2. Розрахуйте total_requests
+    # 3. Обчисліть success_rate_percent
     # 4. Виведіть результати
   test_code: |
-    assert 'shared_users' in locals() and shared_users == {'usr_3', 'usr_4'}
-    assert 'only_service_a' in locals() and only_service_a == {'usr_1', 'usr_2'}
-    assert 'total_unique_users' in locals() and len(total_unique_users) == 6
+    assert 'status_counts' in locals(), "Створіть status_counts"
+    assert status_counts == {200: 5, 404: 2, 500: 2}, f"Очікувалося {{200: 5, 404: 2, 500: 2}}, отримано {status_counts}"
+    assert 'total_requests' in locals(), "Створіть total_requests"
+    assert total_requests == 9, f"Очікувалося 9, отримано {total_requests}"
+    assert 'success_rate_percent' in locals(), "Створіть success_rate_percent"
+    assert success_rate_percent == 55.6, f"Очікувалося 55.6, отримано {success_rate_percent}"
   solution_code: |
-    service_a_users = {"usr_1", "usr_2", "usr_3", "usr_4"}
-    service_b_users = {"usr_3", "usr_4", "usr_5", "usr_6"}
+    status_codes = [200, 404, 200, 500, 200, 404, 200, 500, 200]
 
-    shared_users = service_a_users & service_b_users
-    only_service_a = service_a_users - service_b_users
-    total_unique_users = service_a_users | service_b_users
+    status_counts = {}
+    for code in status_codes:
+        status_counts[code] = status_counts.get(code, 0) + 1
 
-    print(shared_users, only_service_a, len(total_unique_users))
-  solution_explanation: 'Операції множин: & дає спільних, - дає тільки перший набір, | об''єднує всі унікальні ID.'
+    total_requests = len(status_codes)
+    success_count = status_counts.get(200, 0)
+    success_rate_percent = round((success_count / total_requests) * 100, 1)
+
+    print(status_counts, total_requests, success_rate_percent)
+  solution_explanation: Шаблон status_counts[code] = status_counts.get(code, 0) + 1 — це канонічний спосіб підрахунку частот
+    без виникнення KeyError.
   hints:
   - level: 1
-    content: Використайте & для перетину, - для різниці, | для об'єднання.
+    content: Для підрахунку частот використовуйте status_counts[code] = status_counts.get(code, 0) + 1.
   - level: 2
-    content: 'Код: shared_users = service_a_users & service_b_users, only_service_a = service_a_users - service_b_users, total_unique_users
-      = service_a_users | service_b_users.'
-- id: py-task-order-service
-  title: Модульний сервіс розрахунку чека замовлення
-  target_lesson_id: lesson-python-core-9
+    content: success_rate_percent = round((status_counts.get(200, 0) / total_requests) * 100, 1)
+- id: py-task-config-merger
+  title: Безпечне злиття базової та перевизначеної конфігурацій
+  target_lesson_id: lesson-python-core-7
   brief: |-
-    Необхідно спроектувати чисті функції білінгового сервісу:
-
-    1. Напишіть функцію calculate_subtotal(items_prices), яка приймає список цін і повертає їх суму sum(items_prices).
-    2. Напишіть функцію apply_discount(subtotal, discount_percent=0.0), яка обчислює знижку. Якщо discount_percent < 0 або > 50, функція повинна повертати subtotal без знижки.
-    3. Напишіть функцію calculate_final_total(items_prices, discount_percent=0.0, tax_rate=0.20), яка викликає перші дві функції, нараховує податок tax_rate на суму після знижки та повертає фінальну вартість замовлення.
-    4. Викличте order_result = calculate_final_total([100, 200, 300], discount_percent=10, tax_rate=0.20) та виведіть order_result у консоль.
-  task_kind: code
-  estimated_minutes: 30
-  acceptance_criteria:
-  - calculate_subtotal([100, 200, 300]) повертає 600
-  - apply_discount(600, 10) повертає 540.0
-  - order_result дорівнює 648.0 (540 + 20% податку)
-  - Виведено order_result у консоль
-  starter_code: |
-    # 1. def calculate_subtotal(items_prices):
-    # 2. def apply_discount(subtotal, discount_percent=0.0):
-    # 3. def calculate_final_total(items_prices, discount_percent=0.0, tax_rate=0.20):
-    # 4. order_result = calculate_final_total([100, 200, 300], discount_percent=10, tax_rate=0.20)
-    # 5. Виведіть order_result
-  test_code: |
-    assert 'calculate_subtotal' in locals() and calculate_subtotal([10, 20]) == 30
-    assert 'apply_discount' in locals() and apply_discount(100, 10) == 90.0
-    assert apply_discount(100, 60) == 100.0  # обмеження > 50%
-    assert 'calculate_final_total' in locals()
-    assert 'order_result' in locals()
-    assert order_result == 648.0, f"Очікувалося 648.0, отримано {order_result}"
-  solution_code: |
-    def calculate_subtotal(items_prices):
-        return sum(items_prices)
-
-    def apply_discount(subtotal, discount_percent=0.0):
-        if discount_percent < 0 or discount_percent > 50:
-            return subtotal
-        return subtotal - (subtotal * discount_percent / 100)
-
-    def calculate_final_total(items_prices, discount_percent=0.0, tax_rate=0.20):
-        sub = calculate_subtotal(items_prices)
-        discounted = apply_discount(sub, discount_percent)
-        tax = discounted * tax_rate
-        return discounted + tax
-
-    order_result = calculate_final_total([100, 200, 300], discount_percent=10, tax_rate=0.20)
-    print(order_result)
-  solution_explanation: 'Декомпозиція на чисті функції: subtotal = 600, зі знижкою 10% = 540, податок 20% = 108, підсумок
-    = 648.0.'
-  hints:
-  - level: 1
-    content: Функція calculate_final_total послідовно викликає calculate_subtotal, потім apply_discount, потім додає податок.
-  - level: 2
-    content: Податок розраховується як discounted * tax_rate, а фінальна сума = discounted + tax.
-- id: py-task-safe-converter
-  title: Безпечний парсер вхідних параметрів API з обробкою винятків
-  target_lesson_id: lesson-python-core-10
-  brief: |-
-    Сервер приймає сирий словник параметрів HTTP-запиту:
-    - raw_params = {'page': '3', 'limit': 'twenty', 'filter': 'active'}
+    Бекенд завантажує стандартні конфігураційні параметри та накладає на них значення з файлу середовища.
+    Початкові дані:
+    - default_config = {"host": "localhost", "port": 8000, "debug": False, "timeout": 30}
+    - env_overrides = {"debug": True, "port": 9000, "workers": 4}
 
     Ваше завдання:
-    1. Напишіть функцію safe_int_param(params_dict, key, default_val), яка:
-       - Читає значення за ключем params_dict[key]. Якщо ключ відсутній — повертає default_val.
-       - Намагається перетворити значення на int(val).
-       - Якщо виникає ValueError (наприклад, для 'twenty') — перехоплює помилку і повертає default_val.
-    2. Використайте функцію для отримання:
-       - page = safe_int_param(raw_params, 'page', 1)
-       - limit = safe_int_param(raw_params, 'limit', 10)
-       - offset = safe_int_param(raw_params, 'offset', 0)
-    3. Виведіть page, limit та offset у консоль.
+    1. Створіть новий словник active_config, який поєднує обидва словники. Значення з env_overrides повинні перевизначати однойменні значення з default_config, а нові ключі (наприклад, "workers") мають бути додані.
+    2. При цьому вихідні словники default_config та env_overrides НЕ повинні бути модифіковані (вони мають зберегти свій початковий стан).
+    3. Виведіть active_config у консоль.
   task_kind: code
-  estimated_minutes: 25
+  estimated_minutes: 15
   acceptance_criteria:
-  - page дорівнює 3
-  - limit дорівнює 10 (fallback на дефолт при ValueError)
-  - offset дорівнює 0 (fallback на дефолт при відсутності ключа)
-  - Виведено результати у консоль
+  - 'active_config містить {''host'': ''localhost'', ''port'': 9000, ''debug'': True, ''timeout'': 30, ''workers'': 4}'
+  - 'default_config не змінився (містить port: 8000, debug: False)'
+  - Виведено active_config у консоль
   starter_code: |
-    raw_params = {"page": "3", "limit": "twenty", "filter": "active"}
+    default_config = {"host": "localhost", "port": 8000, "debug": False, "timeout": 30}
+    env_overrides = {"debug": True, "port": 9000, "workers": 4}
 
-    # 1. def safe_int_param(params_dict, key, default_val):
-    # 2. page = safe_int_param(raw_params, 'page', 1)
-    # 3. limit = safe_int_param(raw_params, 'limit', 10)
-    # 4. offset = safe_int_param(raw_params, 'offset', 0)
-    # 5. Виведіть результати
+    # 1. Створіть active_config шляхом злиття (використайте оператор | або метод .copy() з .update())
+    # 2. Переконайтеся, що default_config не мутував
+    # 3. Виведіть active_config
   test_code: |
-    assert 'safe_int_param' in locals()
-    assert safe_int_param({'a': '5'}, 'a', 0) == 5
-    assert safe_int_param({'a': 'invalid'}, 'a', 10) == 10
-    assert safe_int_param({}, 'missing', 99) == 99
-    assert page == 3 and limit == 10 and offset == 0
+    assert 'active_config' in locals(), "Створіть active_config"
+    assert active_config == {"host": "localhost", "port": 9000, "debug": True, "timeout": 30, "workers": 4}, f"Отримано: {active_config}"
+    assert default_config["port"] == 8000, "default_config не повинен змінюватися"
+    assert default_config["debug"] is False, "default_config не повинен змінюватися"
   solution_code: |
-    raw_params = {"page": "3", "limit": "twenty", "filter": "active"}
+    default_config = {"host": "localhost", "port": 8000, "debug": False, "timeout": 30}
+    env_overrides = {"debug": True, "port": 9000, "workers": 4}
 
-    def safe_int_param(params_dict, key, default_val):
-        if key not in params_dict:
-            return default_val
-        try:
-            return int(params_dict[key])
-        except ValueError:
-            return default_val
+    active_config = default_config | env_overrides
 
-    page = safe_int_param(raw_params, "page", 1)
-    limit = safe_int_param(raw_params, "limit", 10)
-    offset = safe_int_param(raw_params, "offset", 0)
-
-    print(page, limit, offset)
-  solution_explanation: Функція перевіряє наявність ключа та безпечно перехоплює ValueError через try/except.
+    print(active_config)
+  solution_explanation: Оператор об'єднання словників | (доступний у Python 3.9+) створює новий словник, де праві операнди
+    мають пріоритет над лівими, не змінюючи оригінали.
   hints:
   - level: 1
-    content: 'Якщо key not in params_dict: return default_val. Потім try: return int(params_dict[key]) except ValueError:
-      return default_val.'
+    content: У сучасному Python для безпечного злиття словників використовується оператор |.
   - level: 2
-    content: Отримайте змінні page, limit, offset та виведіть через print(page, limit, offset).
-- id: py-task-event-dispatcher
-  title: Диспетчер системних подій з *args та **kwargs
-  target_lesson_id: lesson-python-core-11
+    content: 'Використайте: active_config = default_config | env_overrides'
+- id: py-task-session-indexer
+  title: Групування сесій користувачів за ідентифікатором клієнта
+  target_lesson_id: lesson-python-core-7
   brief: |-
-    Необхідно створити гнучкий маршрутизатор подій:
-
-    1. Напишіть функцію build_event_payload(event_name, *tags, **context), яка приймає назву події, довільну кількість тегів та довільні іменовані метадані.
-    2. Функція повинна повертати словник:
-       {
-           'event': event_name,
-           'tags': list(tags),
-           'context': context
-       }
-    3. Викличте payload = build_event_payload('USER_LOGIN', 'auth', 'security', user_id=402, ip='127.0.0.1').
-    4. Виведіть payload у консоль.
-  task_kind: code
-  estimated_minutes: 25
-  acceptance_criteria:
-  - payload['event'] дорівнює 'USER_LOGIN'
-  - payload['tags'] дорівнює ['auth', 'security']
-  - 'payload[''context''] дорівнює {''user_id'': 402, ''ip'': ''127.0.0.1''}'
-  - Виведено payload у консоль
-  starter_code: |
-    # 1. def build_event_payload(event_name, *tags, **context):
-    # 2. Поверніть словник з event, tags (як list), context
-    # 3. Створіть payload = build_event_payload('USER_LOGIN', 'auth', 'security', user_id=402, ip='127.0.0.1')
-    # 4. Виведіть payload
-  test_code: |
-    assert 'build_event_payload' in locals()
-    p = build_event_payload("TEST", "t1", k1="v1")
-    assert p['event'] == "TEST" and p['tags'] == ["t1"] and p['context'] == {"k1": "v1"}
-    assert 'payload' in locals()
-    assert payload['tags'] == ['auth', 'security']
-    assert payload['context']['user_id'] == 402
-  solution_code: |
-    def build_event_payload(event_name, *tags, **context):
-        return {
-            "event": event_name,
-            "tags": list(tags),
-            "context": context
-        }
-
-    payload = build_event_payload("USER_LOGIN", "auth", "security", user_id=402, ip="127.0.0.1")
-    print(payload)
-  solution_explanation: '*tags збирає позиційні теги в кортеж (перетворюємо на список), а **context пакує іменовані аргументи
-    в словник.'
-  hints:
-  - level: 1
-    content: 'У функції поверніть {''event'': event_name, ''tags'': list(tags), ''context'': context}.'
-  - level: 2
-    content: Створіть payload викликом build_event_payload('USER_LOGIN', 'auth', 'security', user_id=402, ip='127.0.0.1').
-- id: py-task-retry-decorator
-  title: Декоратор повторних спроб (Retry) та генератор
-  target_lesson_id: lesson-python-core-12
-  brief: |-
-    У розподілених сервісах мережеві запити можуть тимчасово падати. Необхідно створити декоратор повторних спроб:
-
-    1. Імпортуйте functools.
-    2. Напишіть декоратор retry_once(fn), який за допомогою @functools.wraps(fn) обертає виклик:
-       - Пробує виконати fn(*args, **kwargs).
-       - Якщо виникає Exception, повторює виклик fn(*args, **kwargs) ще один раз.
-       - Якщо й друга спроба падає — прокидає виняток далі.
-    3. Оголосіть генератор id_stream(n), який через yield видає f'ID_{i}' для i від 1 до n.
-    4. Продемонструйте роботу, створивши список із id_stream(3).
-  task_kind: code
-  estimated_minutes: 35
-  acceptance_criteria:
-  - retry_once зберігає метадані функції через @functools.wraps
-  - retry_once повторює виклик при помилці
-  - id_stream(3) повертає ['ID_1', 'ID_2', 'ID_3']
-  - Виведено результати у консоль
-  starter_code: |
-    import functools
-
-    # 1. def retry_once(fn):
-    # 2. def id_stream(n): yield ...
-    # 3. Виведіть list(id_stream(3))
-  test_code: |
-    assert 'retry_once' in locals()
-    assert 'id_stream' in locals()
-    attempts = 0
-    @retry_once
-    def flaky_call():
-        nonlocal attempts
-        attempts += 1
-        if attempts == 1:
-            raise ValueError("Temp error")
-        return "SUCCESS"
-
-    assert flaky_call() == "SUCCESS"
-    assert attempts == 2
-    assert list(id_stream(3)) == ['ID_1', 'ID_2', 'ID_3']
-  solution_code: |
-    import functools
-
-    def retry_once(fn):
-        @functools.wraps(fn)
-        def wrapper(*args, **kwargs):
-            try:
-                return fn(*args, **kwargs)
-            except Exception:
-                return fn(*args, **kwargs)
-        return wrapper
-
-    def id_stream(n):
-        for i in range(1, n + 1):
-            yield f"ID_{i}"
-
-    result_ids = list(id_stream(3))
-    print(result_ids)
-  solution_explanation: Декоратор retry_once перехоплює виняток першої спроби та виконує другу спробу. Генератор id_stream
-    віддає ідентифікатори через yield.
-  hints:
-  - level: 1
-    content: 'У wrapper напишіть try: return fn(*args, **kwargs) except Exception: return fn(*args, **kwargs).'
-  - level: 2
-    content: 'У id_stream напишіть for i in range(1, n + 1): yield f''ID_{i}''.'
-- id: py-task-bank-account
-  title: Клас банківського рахунку з інкапсульованим балансом
-  target_lesson_id: lesson-python-core-13
-  brief: |-
-    Необхідно спроектувати клас банківського рахунку BankAccount:
-
-    1. Конструктор __init__(self, owner, initial_balance=0.0) зберігає self.owner = owner та захищений атрибут self._balance = float(initial_balance).
-    2. Метод deposit(self, amount): якщо amount <= 0, генерує ValueError('Сума поповнення має бути більшою за нуль'). Інакше додає amount до self._balance і повертає поточний баланс.
-    3. Метод withdraw(self, amount): якщо amount > self._balance, генерує ValueError('Недостатньо коштів'). Якщо amount <= 0, генерує ValueError('Сума має бути більшою за нуль'). Інакше списує кошти і повертає залишок.
-    4. Метод get_balance(self): повертає self._balance.
-    5. Створіть акаунт acc = BankAccount('Олена', 500.0), внесіть 200, зніміть 100 та виведіть acc.get_balance() у консоль.
-  task_kind: code
-  estimated_minutes: 30
-  acceptance_criteria:
-  - Оголошено class BankAccount
-  - Інкапсульовано self._balance
-  - acc.get_balance() дорівнює 600.0 (500 + 200 - 100)
-  - Виведено баланс у консоль
-  starter_code: |
-    # 1. Оголосіть class BankAccount:
-    # 2. Методи __init__, deposit, withdraw, get_balance
-    # 3. Створіть acc = BankAccount('Олена', 500.0)
-    # 4. acc.deposit(200), acc.withdraw(100)
-    # 5. Виведіть acc.get_balance()
-  test_code: |
-    assert 'BankAccount' in locals()
-    acc = BankAccount("Test", 100.0)
-    assert acc.get_balance() == 100.0
-    assert acc.deposit(50.0) == 150.0
-    assert acc.withdraw(30.0) == 120.0
-    try:
-        acc.withdraw(200.0)
-        assert False, "Має бути ValueError"
-    except ValueError:
-        pass
-  solution_code: |
-    class BankAccount:
-        def __init__(self, owner, initial_balance=0.0):
-            self.owner = owner
-            self._balance = float(initial_balance)
-
-        def deposit(self, amount):
-            if amount <= 0:
-                raise ValueError("Сума поповнення має бути більшою за нуль")
-            self._balance += amount
-            return self._balance
-
-        def withdraw(self, amount):
-            if amount <= 0:
-                raise ValueError("Сума має бути більшою за нуль")
-            if amount > self._balance:
-                raise ValueError("Недостатньо коштів")
-            self._balance -= amount
-            return self._balance
-
-        def get_balance(self):
-            return self._balance
-
-    acc = BankAccount("Олена", 500.0)
-    acc.deposit(200.0)
-    acc.withdraw(100.0)
-    print(acc.get_balance())
-  solution_explanation: Клас інкапсулює баланс через self._balance і перевіряє бізнес-правила при поповненні та знятті.
-  hints:
-  - level: 1
-    content: Зберігайте баланс у self._balance. У withdraw перевіряйте amount > self._balance.
-  - level: 2
-    content: get_balance повертає self._balance. Створіть acc = BankAccount('Олена', 500.0), deposit(200.0), withdraw(100.0),
-      print(acc.get_balance()).
-- id: task-python-core-14
-  title: Ієрархія платіжних систем з абстрактним базовим класом
-  target_lesson_id: lesson-python-core-14
-  brief: |-
-    Необхідно спроектувати розширювану платіжну систему за допомогою абстрактних класів:
-
-    1. Імпортуйте модуль abc.
-    2. Оголосіть абстрактний клас BasePaymentGateway(abc.ABC) з конструктором __init__(self, api_key) та абстрактним методом @abc.abstractmethod pay(self, amount).
-    3. Створіть клас-нащадок StripeGateway(BasePaymentGateway):
-       - У конструкторі викликає super().__init__(api_key).
-       - Реалізує pay(self, amount), повертаючи рядок f'Stripe paid: {amount} UAH'.
-    4. Створіть клас-нащадок MonobankGateway(BasePaymentGateway):
-       - У конструкторі викликає super().__init__(api_key).
-       - Реалізує pay(self, amount), повертаючи рядок f'Mono paid: {amount} UAH'.
-    5. Створіть екземпляр gateway = MonobankGateway('mono_sec_key') та виведіть gateway.pay(500) у консоль.
-  task_kind: code
-  estimated_minutes: 35
-  acceptance_criteria:
-  - BasePaymentGateway успадковує abc.ABC
-  - pay позначено @abc.abstractmethod
-  - StripeGateway та MonobankGateway реалізують pay
-  - 'gateway.pay(500) повертає ''Mono paid: 500 UAH'''
-  - Виведено результат у консоль
-  starter_code: |
-    import abc
-
-    # 1. class BasePaymentGateway(abc.ABC):
-    # 2. class StripeGateway(BasePaymentGateway):
-    # 3. class MonobankGateway(BasePaymentGateway):
-    # 4. gateway = MonobankGateway('mono_sec_key')
-    # 5. Виведіть gateway.pay(500)
-  test_code: |
-    assert 'BasePaymentGateway' in locals()
-    assert 'StripeGateway' in locals()
-    assert 'MonobankGateway' in locals()
-    s = StripeGateway("key1")
-    assert s.pay(100) == "Stripe paid: 100 UAH"
-    m = MonobankGateway("key2")
-    assert m.pay(200) == "Mono paid: 200 UAH"
-  solution_code: |
-    import abc
-
-    class BasePaymentGateway(abc.ABC):
-        def __init__(self, api_key):
-            self.api_key = api_key
-
-        @abc.abstractmethod
-        def pay(self, amount):
-            pass
-
-    class StripeGateway(BasePaymentGateway):
-        def __init__(self, api_key):
-            super().__init__(api_key)
-
-        def pay(self, amount):
-            return f"Stripe paid: {amount} UAH"
-
-    class MonobankGateway(BasePaymentGateway):
-        def __init__(self, api_key):
-            super().__init__(api_key)
-
-        def pay(self, amount):
-            return f"Mono paid: {amount} UAH"
-
-    gateway = MonobankGateway("mono_sec_key")
-    print(gateway.pay(500))
-  solution_explanation: Абстрактний клас BasePaymentGateway визначає обов'язковий інтерфейс pay, який поліморфно реалізують
-    StripeGateway та MonobankGateway.
-  hints:
-  - level: 1
-    content: 'Оголосіть BasePaymentGateway(abc.ABC) з @abc.abstractmethod def pay(self, amount): pass.'
-  - level: 2
-    content: У дочірніх класах викличте super().__init__(api_key) та поверніть відповідний рядок у pay.
-- id: task-python-core-15
-  title: Датаклас транзакції з властивістю @property та валідацією
-  target_lesson_id: lesson-python-core-15
-  brief: |-
-    Необхідно спроектувати надійний DTO для запису транзакцій:
-
-    1. Імпортуйте dataclass з бібліотеки dataclasses.
-    2. Оголосіть клас TransactionDTO з декоратором @dataclass і полями:
-       - tx_id: str
-       - amount: float
-       - currency: str = 'UAH'
-       - status: str = 'PENDING'
-    3. Додайте властивість @property is_completed(self) -> bool, яка повертає True, якщо status == 'SUCCESS', інакше False.
-    4. Додайте метод cancel(self): встановлює status = 'CANCELLED'.
-    5. Створіть tx = TransactionDTO('TX_991', 1200.0, 'UAH', 'SUCCESS').
-    6. Виведіть tx та tx.is_completed у консоль.
-  task_kind: code
-  estimated_minutes: 30
-  acceptance_criteria:
-  - Використано декоратор @dataclass
-  - Властивість is_completed повертає True для 'SUCCESS'
-  - tx.is_completed is True
-  - Виведено результати у консоль
-  starter_code: |
-    from dataclasses import dataclass
-
-    # 1. @dataclass class TransactionDTO:
-    # 2. @property def is_completed(self) -> bool:
-    # 3. def cancel(self):
-    # 4. tx = TransactionDTO('TX_991', 1200.0, 'UAH', 'SUCCESS')
-    # 5. Виведіть tx та tx.is_completed
-  test_code: |
-    assert 'TransactionDTO' in locals()
-    t = TransactionDTO("1", 100.0, "UAH", "PENDING")
-    assert t.is_completed is False
-    t.status = "SUCCESS"
-    assert t.is_completed is True
-    t.cancel()
-    assert t.status == "CANCELLED"
-  solution_code: |
-    from dataclasses import dataclass
-
-    @dataclass
-    class TransactionDTO:
-        tx_id: str
-        amount: float
-        currency: str = "UAH"
-        status: str = "PENDING"
-
-        @property
-        def is_completed(self) -> bool:
-            return self.status == "SUCCESS"
-
-        def cancel(self):
-            self.status = "CANCELLED"
-
-    tx = TransactionDTO("TX_991", 1200.0, "UAH", "SUCCESS")
-    print(tx, tx.is_completed)
-  solution_explanation: '@dataclass автоматично створює __init__ та __repr__, а @property додає обчислюване поле is_completed.'
-  hints:
-  - level: 1
-    content: Оголосіть поля tx_id, amount, currency='UAH', status='PENDING' під декоратором @dataclass.
-  - level: 2
-    content: 'Додайте @property def is_completed(self): return self.status == ''SUCCESS''.'
-- id: py-task-log-analyzer
-  title: Парсер серверних логів та підрахунок критичних помилок
-  target_lesson_id: lesson-python-core-16
-  brief: |-
-    Необхідно проаналізувати сирий список записів серверного журналу:
-    - raw_logs = [
-        '2026-09-25 10:00:01 [INFO] Server started on port 8000',
-        '2026-09-25 10:02:15 [ERROR] DatabaseConnectionError: host unreachable',
-        '2026-09-25 10:03:00 [WARNING] HighMemoryUsage: 85% reached',
-        '2026-09-25 10:05:42 [ERROR] PaymentTimeout: provider not responding'
+    Шлюз автентифікації отримує плоский список відкритих веб-сесій.
+    Початкові дані:
+    - raw_sessions = [
+        {"session_id": "s-101", "user_id": 42},
+        {"session_id": "s-102", "user_id": 99},
+        {"session_id": "s-103", "user_id": 42},
+        {"session_id": "s-104", "user_id": 15},
+        {"session_id": "s-105", "user_id": 99},
     ]
 
     Ваше завдання:
-    1. За допомогою циклу for або List Comprehension відфільтруйте записи рівня '[ERROR]'.
-    2. Збережіть список повідомлень про помилки у змінну error_messages (витягніть текст після '[ERROR] ' за допомогою .split('[ERROR] ')[1]).
-    3. Підрахуйте кількість помилок у змінну total_errors = len(error_messages).
+    1. За допомогою циклу for згрупуйте сесії у словник user_sessions_map, де ключем є числовий user_id, а значенням — список рядків session_id, що належать цьому користувачеві.
+    2. Якщо користувача ще немає у словнику, ініціалізуйте для нього порожній список перед додаванням або використайте перевірку наявності ключа.
+    3. Виведіть user_sessions_map у консоль.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - 'user_sessions_map містить {42: [''s-101'', ''s-103''], 99: [''s-102'', ''s-105''], 15: [''s-104'']}'
+  - Виведено user_sessions_map у консоль
+  starter_code: |
+    raw_sessions = [
+        {"session_id": "s-101", "user_id": 42},
+        {"session_id": "s-102", "user_id": 99},
+        {"session_id": "s-103", "user_id": 42},
+        {"session_id": "s-104", "user_id": 15},
+        {"session_id": "s-105", "user_id": 99},
+    ]
+
+    user_sessions_map = {}
+
+    # 1. Згрупуйте session_id за user_id
+    # 2. Виведіть user_sessions_map
+  test_code: |
+    assert 'user_sessions_map' in locals(), "Створіть user_sessions_map"
+    assert user_sessions_map == {42: ['s-101', 's-103'], 99: ['s-102', 's-105'], 15: ['s-104']}, f"Отримано: {user_sessions_map}"
+  solution_code: |
+    raw_sessions = [
+        {"session_id": "s-101", "user_id": 42},
+        {"session_id": "s-102", "user_id": 99},
+        {"session_id": "s-103", "user_id": 42},
+        {"session_id": "s-104", "user_id": 15},
+        {"session_id": "s-105", "user_id": 99},
+    ]
+
+    user_sessions_map = {}
+    for item in raw_sessions:
+        uid = item["user_id"]
+        sid = item["session_id"]
+        if uid not in user_sessions_map:
+            user_sessions_map[uid] = []
+        user_sessions_map[uid].append(sid)
+
+    print(user_sessions_map)
+  solution_explanation: Перевірка if uid not in map дозволяє ініціалізувати список для нового ключа та додавати значення через
+    .append().
+  hints:
+  - level: 1
+    content: 'Перевіряйте, чи існує ключ: if uid not in user_sessions_map: user_sessions_map[uid] = [].'
+  - level: 2
+    content: 'for item in raw_sessions: uid = item[''user_id'']; user_sessions_map.setdefault(uid, []).append(item[''session_id''])'
+- id: py-task-unique-visitors
+  title: Аналіз аудиторії та перетин користувацьких сесій
+  target_lesson_id: lesson-python-core-8
+  brief: |-
+    Аналітика фіксує відвідувачів платформи за два послідовні дні у вигляді списків ID.
+    Початкові дані:
+    - day1_visitors = [101, 102, 103, 104, 105, 101, 103]
+    - day2_visitors = [103, 105, 106, 107, 108, 105]
+
+    Ваше завдання:
+    1. Перетворіть списки на множини унікальних відвідувачів: day1_set та day2_set.
+    2. Знайдіть клієнтів, які відвідали платформу в обидва дні (операція перетину множин), та збережіть у both_days_visitors.
+    3. Знайдіть усіх унікальних клієнтів за обидва дні сумарно (операція об'єднання), зберігши у all_unique_visitors.
+    4. Знайдіть користувачів, які були присутні тільки в перший день, але не з'явилися на другий день (різниця множин), у churned_users.
+    5. Знайдіть кількість людей, що повернулися (довжина both_days_visitors), та збережіть у returning_count.
+    6. Виведіть both_days_visitors, all_unique_visitors, churned_users та returning_count у консоль.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - both_days_visitors містить {103, 105}
+  - all_unique_visitors містить {101, 102, 103, 104, 105, 106, 107, 108}
+  - churned_users містить {101, 102, 104}
+  - returning_count дорівнює 2
+  - Виведено результати у консоль
+  starter_code: |
+    day1_visitors = [101, 102, 103, 104, 105, 101, 103]
+    day2_visitors = [103, 105, 106, 107, 108, 105]
+
+    # 1. Перетворіть списки на множини day1_set та day2_set
+    # 2. Знайдіть both_days_visitors (перетин)
+    # 3. Знайдіть all_unique_visitors (об'єднання)
+    # 4. Знайдіть churned_users (різниця)
+    # 5. Розрахуйте returning_count
+    # 6. Виведіть результати
+  test_code: |
+    assert 'both_days_visitors' in locals(), "Створіть both_days_visitors"
+    assert both_days_visitors == {103, 105}, f"Очікувалося {{103, 105}}, отримано {both_days_visitors}"
+    assert 'all_unique_visitors' in locals(), "Створіть all_unique_visitors"
+    assert all_unique_visitors == {101, 102, 103, 104, 105, 106, 107, 108}, f"Отримано: {all_unique_visitors}"
+    assert 'churned_users' in locals(), "Створіть churned_users"
+    assert churned_users == {101, 102, 104}, f"Очікувалося {{101, 102, 104}}, отримано {churned_users}"
+    assert 'returning_count' in locals(), "Створіть returning_count"
+    assert returning_count == 2, f"Очікувалося 2, отримано {returning_count}"
+  solution_code: |
+    day1_visitors = [101, 102, 103, 104, 105, 101, 103]
+    day2_visitors = [103, 105, 106, 107, 108, 105]
+
+    day1_set = set(day1_visitors)
+    day2_set = set(day2_visitors)
+
+    both_days_visitors = day1_set & day2_set
+    all_unique_visitors = day1_set | day2_set
+    churned_users = day1_set - day2_set
+    returning_count = len(both_days_visitors)
+
+    print(both_days_visitors, all_unique_visitors, churned_users, returning_count)
+  solution_explanation: 'Операції над множинами: & (перетин), | (об''єднання), - (різниця) виконуються миттєво за O(min(len(s1),
+    len(s2))).'
+  hints:
+  - level: 1
+    content: 'Використовуйте оператори множин: & для перетину, | для об''єднання, - для різниці.'
+  - level: 2
+    content: both_days_visitors = day1_set & day2_set; all_unique_visitors = day1_set | day2_set; churned_users = day1_set
+      - day2_set
+- id: py-task-permission-diff
+  title: Перевірка достатності системних дозволів
+  target_lesson_id: lesson-python-core-8
+  brief: |-
+    Модуль безпеки перевіряє, чи володіє користувач усіма необхідними дозволами для виконання операції.
+    Початкові дані:
+    - assigned_permissions = {"read:posts", "write:posts", "read:users"}
+    - required_permissions = {"read:posts", "delete:posts", "export:data"}
+
+    Ваше завдання:
+    1. За допомогою операцій над множинами визначте, яких саме обов'язкових дозволів бракує користувачеві, та збережіть їх у множину missing_permissions.
+    2. Визначте, які дозволи з призначених є зайвими для цієї конкретної операції, та збережіть їх у extra_permissions.
+    3. Визначте булеве значення has_all_required, яке є True лише тоді, коли missing_permissions порожня (довжина дорівнює нулю).
+    4. Виведіть missing_permissions, extra_permissions та has_all_required у консоль.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - missing_permissions містить {'delete:posts', 'export:data'}
+  - extra_permissions містить {'write:posts', 'read:users'}
+  - has_all_required дорівнює False
+  - Виведено результати у консоль
+  starter_code: |
+    assigned_permissions = {"read:posts", "write:posts", "read:users"}
+    required_permissions = {"read:posts", "delete:posts", "export:data"}
+
+    # 1. Розрахуйте missing_permissions (різниця required мінус assigned)
+    # 2. Розрахуйте extra_permissions (різниця assigned мінус required)
+    # 3. Визначте has_all_required
+    # 4. Виведіть результати
+  test_code: |
+    assert 'missing_permissions' in locals(), "Створіть missing_permissions"
+    assert missing_permissions == {"delete:posts", "export:data"}, f"Отримано: {missing_permissions}"
+    assert 'extra_permissions' in locals(), "Створіть extra_permissions"
+    assert extra_permissions == {"write:posts", "read:users"}, f"Отримано: {extra_permissions}"
+    assert 'has_all_required' in locals(), "Створіть has_all_required"
+    assert has_all_required is False, "has_all_required має бути False"
+  solution_code: |
+    assigned_permissions = {"read:posts", "write:posts", "read:users"}
+    required_permissions = {"read:posts", "delete:posts", "export:data"}
+
+    missing_permissions = required_permissions - assigned_permissions
+    extra_permissions = assigned_permissions - required_permissions
+    has_all_required = len(missing_permissions) == 0
+
+    print(missing_permissions, extra_permissions, has_all_required)
+  solution_explanation: Різниця required - assigned показує незадоволені вимоги, а assigned - required — надлишкові права.
+  hints:
+  - level: 1
+    content: Різниця множин обчислюється через оператор мінус (-).
+  - level: 2
+    content: missing_permissions = required_permissions - assigned_permissions; has_all_required = len(missing_permissions)
+      == 0
+- id: py-task-email-dedup
+  title: Регістронезалежна дедуплікація підписників розсилки
+  target_lesson_id: lesson-python-core-8
+  brief: |-
+    База підписників містить дублікати адрес у різному регістрі.
+    Початкові дані:
+    - raw_emails = ["test@ua.fm", "user@gmail.com", "TEST@UA.FM", "admin@corp.ua", "user@gmail.com"]
+
+    Ваше завдання:
+    1. Створіть множину unique_emails, що містить нормалізовані до нижнього регістру унікальні email-адреси.
+    2. Підрахуйте кількість видалених повторних адрес у duplicates_count як різницю між початковою кількістю адрес та кількістю елементів у множині.
+    3. Виведіть unique_emails та duplicates_count у консоль.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - unique_emails містить {'test@ua.fm', 'user@gmail.com', 'admin@corp.ua'}
+  - duplicates_count дорівнює 2
+  - Виведено результати у консоль
+  starter_code: |
+    raw_emails = ["test@ua.fm", "user@gmail.com", "TEST@UA.FM", "admin@corp.ua", "user@gmail.com"]
+
+    # 1. Створіть unique_emails через Set Comprehension або генератор з методом .lower()
+    # 2. Розрахуйте duplicates_count
+    # 3. Виведіть результати
+  test_code: |
+    assert 'unique_emails' in locals(), "Створіть unique_emails"
+    assert unique_emails == {'test@ua.fm', 'user@gmail.com', 'admin@corp.ua'}, f"Отримано: {unique_emails}"
+    assert 'duplicates_count' in locals(), "Створіть duplicates_count"
+    assert duplicates_count == 2, f"Очікувалося 2, отримано {duplicates_count}"
+  solution_code: |
+    raw_emails = ["test@ua.fm", "user@gmail.com", "TEST@UA.FM", "admin@corp.ua", "user@gmail.com"]
+
+    unique_emails = {email.lower() for email in raw_emails}
+    duplicates_count = len(raw_emails) - len(unique_emails)
+
+    print(unique_emails, duplicates_count)
+  solution_explanation: Включення множини {e.lower() for e in raw_emails} автоматично видаляє дублікати на етапі створення.
+  hints:
+  - level: 1
+    content: 'Використовуйте синтаксис множинного включення: {x.lower() for x in ...}.'
+  - level: 2
+    content: unique_emails = {email.lower() for email in raw_emails}; duplicates_count = len(raw_emails) - len(unique_emails)
+- id: py-task-order-service
+  title: Проектування функції розрахунку вартості замовлення
+  target_lesson_id: lesson-python-core-9
+  brief: |-
+    Створіть чисту бекенд-функцію для підрахунку вартості клієнтського замовлення.
+
+    Вимоги до функції calculate_order_total:
+    1. Приймає параметри:
+       - items_subtotal (float): вартість товарів.
+       - discount_percent (float, за замовчуванням 0.0): відсоток знижки на товари.
+       - shipping_cost (float, за замовчуванням 50.0): вартість доставки.
+       - tax_rate (float, за замовчуванням 0.20): ставка податку (20%).
+    2. Розрахунок виконується за правилами:
+       - Спочатку обчислюється вартість товарів після вирахування знижки.
+       - Податок нараховується на суму товарів після знижки.
+       - До результату додається вартість доставки (доставка не оподатковується).
+    3. Функція повертає підсумкову вартість до сплати у вигляді числа float, округленого до 2 знаків після коми за допомогою round(..., 2).
+    4. Продемонструйте виклик функції з різними параметрами.
+  task_kind: code
+  estimated_minutes: 30
+  acceptance_criteria:
+  - calculate_order_total(100.0) повертає 170.0 (100 + 20 податку + 50 доставки)
+  - calculate_order_total(200.0, discount_percent=10.0, shipping_cost=0.0) повертає 216.0 (180 + 36)
+  - Параметри за замовчуванням мають правильні значення (0.0, 50.0, 0.20)
+  starter_code: |
+    # Оголосіть функцію calculate_order_total з відповідними параметрами за замовчуванням
+    def calculate_order_total(items_subtotal, discount_percent=0.0, shipping_cost=50.0, tax_rate=0.20):
+        pass
+  test_code: |
+    assert 'calculate_order_total' in locals(), "Оголосіть calculate_order_total"
+    res1 = calculate_order_total(100.0)
+    assert res1 == 170.0, f"Очікувалося 170.0, отримано {res1}"
+    res2 = calculate_order_total(200.0, discount_percent=10.0, shipping_cost=0.0)
+    assert res2 == 216.0, f"Очікувалося 216.0, отримано {res2}"
+  solution_code: |
+    def calculate_order_total(items_subtotal, discount_percent=0.0, shipping_cost=50.0, tax_rate=0.20):
+        discounted_items = items_subtotal * (1 - discount_percent / 100)
+        tax_amount = discounted_items * tax_rate
+        final_total = discounted_items + tax_amount + shipping_cost
+        return round(final_total, 2)
+  solution_explanation: Чиста функція без побічних ефектів з іменованими параметрами за замовчуванням дозволяє гнучко розраховувати
+    замовлення.
+  hints:
+  - level: 1
+    content: Знижка зменшує subtotal, податок рахується від суми зі знижкою, доставка додається в кінці.
+  - level: 2
+    content: discounted_items = items_subtotal * (1 - discount_percent / 100); return round(discounted_items * (1 + tax_rate)
+      + shipping_cost, 2)
+- id: py-task-tax-calc-func
+  title: Функція розрахунку податку з безпечним значенням за замовчуванням
+  target_lesson_id: lesson-python-core-9
+  brief: |-
+    Створіть функцію calculate_tax, що використовує безпечний патерн захисту від мутабельних аргументів.
+
+    Вимоги до функції:
+    1. Приймає параметри:
+       - income (float): дохід до оподаткування.
+       - brackets (список кортежів (поріг, ставка), за замовчуванням None).
+    2. Якщо brackets передано як None, функція всередині має встановити базову шкалу: [(10000.0, 0.10), (float('inf'), 0.20)].
+    3. Алгоритм розрахунку податку:
+       - Дохід до 10000 оподатковується за ставкою 10%.
+       - Залишок доходу понад 10000 оподатковується за ставкою 20%.
+    4. Повертає загальну суму податку, округлену до 2 знаків після коми.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - calculate_tax(8000.0) повертає 800.0
+  - calculate_tax(15000.0) повертає 2000.0 (1000 + 1000)
+  - Аргумент brackets має значення за замовчуванням None
+  starter_code: |
+    # Реалізуйте calculate_tax з шаблоном if brackets is None
+    def calculate_tax(income, brackets=None):
+        pass
+  test_code: |
+    assert 'calculate_tax' in locals(), "Оголосіть calculate_tax"
+    assert calculate_tax(8000.0) == 800.0, f"Отримано {calculate_tax(8000.0)}"
+    assert calculate_tax(15000.0) == 2000.0, f"Очікувалося 2000.0, отримано {calculate_tax(15000.0)}"
+  solution_code: "def calculate_tax(income, brackets=None):\n    if brackets is None:\n        brackets = [(10000.0, 0.10),\
+    \ (float('inf'), 0.20)]\n    \n    if income <= 10000.0:\n        return round(income * 0.10, 2)\n    else:\n        first_bracket_tax\
+    \ = 10000.0 * 0.10\n        second_bracket_tax = (income - 10000.0) * 0.20\n        return round(first_bracket_tax + second_bracket_tax,\
+    \ 2)\n"
+  solution_explanation: Використання None замість змінного об'єкта [] як дефолтного аргументу запобігає класичній помилці
+    збереження стану між викликами.
+  hints:
+  - level: 1
+    content: 'Завжди перевіряйте: if brackets is None: brackets = [...] всередині тіла функції.'
+  - level: 2
+    content: 'Якщо income <= 10000: return income * 0.10; інакше: return 1000.0 + (income - 10000.0) * 0.20'
+- id: py-task-currency-converter
+  title: Функція конвертації валют з урахуванням комісії банку
+  target_lesson_id: lesson-python-core-9
+  brief: |-
+    Створіть функцію convert_currency для фінансового сервісу.
+
+    Вимоги до функції:
+    1. Приймає параметри:
+       - amount (float): сума у вихідній валюті.
+       - exchange_rate (float): курс обміну.
+       - bank_fee_percent (float, за замовчуванням 1.5): відсоток банківської комісії.
+    2. Сума спочатку конвертується за курсом обміну, а потім від неї віднімається банківська комісія.
+    3. Повертає отриману суму у вигляді float, округлену до 2 знаків після коми.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - convert_currency(100.0, 40.0) повертає 3940.0 (4000 мінус 1.5% комісії)
+  - convert_currency(50.0, 42.0, bank_fee_percent=0.0) повертає 2100.0
+  starter_code: |
+    def convert_currency(amount, exchange_rate, bank_fee_percent=1.5):
+        pass
+  test_code: |
+    assert 'convert_currency' in locals(), "Створіть convert_currency"
+    assert convert_currency(100.0, 40.0) == 3940.0, f"Отримано: {convert_currency(100.0, 40.0)}"
+    assert convert_currency(50.0, 42.0, bank_fee_percent=0.0) == 2100.0
+  solution_code: |
+    def convert_currency(amount, exchange_rate, bank_fee_percent=1.5):
+        gross_converted = amount * exchange_rate
+        fee = gross_converted * (bank_fee_percent / 100)
+        net_amount = gross_converted - fee
+        return round(net_amount, 2)
+  solution_explanation: Функція ізолює математику валютної транзакції з явним значенням комісії за замовчуванням.
+  hints:
+  - level: 1
+    content: Помножте amount на exchange_rate, після чого вирахуйте відсоток bank_fee_percent.
+  - level: 2
+    content: gross = amount * exchange_rate; return round(gross * (1 - bank_fee_percent / 100), 2)
+- id: py-task-audit-logger-func
+  title: Функція генерації структурованого запису аудиту
+  target_lesson_id: lesson-python-core-9
+  brief: |-
+    Створіть функцію create_audit_record для фіксації дій користувачів.
+
+    Вимоги до функції:
+    1. Приймає параметри:
+       - action (str): назва події (наприклад, "USER_LOGIN").
+       - entity_id (int): ідентифікатор цільового ресурсу.
+       - actor (str, за замовчуванням "system").
+       - metadata (dict, за замовчуванням None).
+    2. Якщо metadata дорівнює None, замінити на порожній словник {}.
+    3. Функція повертає словник структури:
+       {
+           "action": action,
+           "entity_id": entity_id,
+           "actor": actor,
+           "metadata": metadata,
+           "status": "RECORDED"
+       }
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - create_audit_record('ORDER_CANCEL', 501, actor='admin') повертає валідний словник
+  - metadata за замовчуванням є порожнім словником {}
+  - Ключ status завжди дорівнює 'RECORDED'
+  starter_code: |
+    def create_audit_record(action, entity_id, actor="system", metadata=None):
+        pass
+  test_code: |
+    assert 'create_audit_record' in locals(), "Створіть create_audit_record"
+    rec = create_audit_record("ORDER_CANCEL", 501, actor="admin")
+    assert rec == {
+        "action": "ORDER_CANCEL",
+        "entity_id": 501,
+        "actor": "admin",
+        "metadata": {},
+        "status": "RECORDED"
+    }
+  solution_code: |
+    def create_audit_record(action, entity_id, actor="system", metadata=None):
+        if metadata is None:
+            metadata = {}
+        return {
+            "action": action,
+            "entity_id": entity_id,
+            "actor": actor,
+            "metadata": metadata,
+            "status": "RECORDED"
+        }
+  solution_explanation: Шаблон безпечного ініціалізування словника metadata гарантує відсутність спільних мутацій між викликами
+    логування.
+  hints:
+  - level: 1
+    content: 'Використовуйте конструкцію: if metadata is None: metadata = {}.'
+  - level: 2
+    content: Поверніть словник з усіма ключами action, entity_id, actor, metadata, status.
+- id: py-task-safe-converter
+  title: Безпечний конвертер типів для API-пейлоадів
+  target_lesson_id: lesson-python-core-10
+  brief: |-
+    Створіть надійну бекенд-функцію safe_cast_to_int для безпечного приведення параметрів рядка запиту до цілого числа.
+
+    Вимоги:
+    1. Приймає параметри:
+       - val: вхідне значення будь-якого типу (рядок, число, None тощо).
+       - default_value (int, за замовчуванням 0).
+    2. За допомогою блоку try / except спробуйте перетворити val на ціле число через int(val).
+    3. Якщо виникає виняток ValueError або TypeError, перехопіть його та поверніть default_value.
+    4. Категорично заборонено використовувати «голий» except без зазначення типів помилок!
+    5. Повертайте ціле число int.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - safe_cast_to_int('42') повертає 42
+  - safe_cast_to_int('abc', default_value=-1) повертає -1 (ValueError)
+  - safe_cast_to_int(None, default_value=10) повертає 10 (TypeError)
+  - safe_cast_to_int(15.8) повертає 15
+  starter_code: |
+    def safe_cast_to_int(val, default_value=0):
+        # Використайте try / except (ValueError, TypeError):
+        pass
+  test_code: |
+    assert 'safe_cast_to_int' in locals(), "Створіть safe_cast_to_int"
+    assert safe_cast_to_int("42") == 42
+    assert safe_cast_to_int("abc", default_value=-1) == -1
+    assert safe_cast_to_int(None, default_value=10) == 10
+    assert safe_cast_to_int(15.8) == 15
+  solution_code: |
+    def safe_cast_to_int(val, default_value=0):
+        try:
+            return int(val)
+        except (ValueError, TypeError):
+            return default_value
+  solution_explanation: Перехоплення конкретного кортежу винятків (ValueError, TypeError) робить API стійким до битих даних
+    у запитах.
+  hints:
+  - level: 1
+    content: 'У блоці except можна перелічити декілька класів винятків у дужках: except (ValueError, TypeError):'
+  - level: 2
+    content: 'try: return int(val) except (ValueError, TypeError): return default_value'
+- id: py-task-payload-parser
+  title: Безпечний парсер вхідного словника параметрів запиту
+  target_lesson_id: lesson-python-core-10
+  brief: |-
+    Створіть функцію parse_user_age_payload для валідації вхідних JSON-даних.
+
+    Вимоги:
+    1. Приймає словник payload.
+    2. Пробує отримати значення за ключем "age" та перетворити його на int.
+    3. Якщо ключа "age" немає, перехопити KeyError та повернути кортеж (False, "missing_age").
+    4. Якщо значення не можна конвертувати в число, перехопити ValueError або TypeError та повернути (False, "invalid_format").
+    5. Якщо вік менший за 0 або більший за 120, викликати raise ValueError та повернути (False, "out_of_range").
+    6. Якщо валідація успішна, повернути (True, вік_як_int).
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - 'parse_user_age_payload({''age'': ''25''}) повертає (True, 25)'
+  - parse_user_age_payload({}) повертає (False, 'missing_age')
+  - 'parse_user_age_payload({''age'': ''not_number''}) повертає (False, ''invalid_format'')'
+  - 'parse_user_age_payload({''age'': 150}) повертає (False, ''out_of_range'')'
+  starter_code: |
+    def parse_user_age_payload(payload):
+        pass
+  test_code: |
+    assert 'parse_user_age_payload' in locals(), "Створіть parse_user_age_payload"
+    assert parse_user_age_payload({"age": "25"}) == (True, 25)
+    assert parse_user_age_payload({}) == (False, "missing_age")
+    assert parse_user_age_payload({"age": "abc"}) == (False, "invalid_format")
+    assert parse_user_age_payload({"age": 150}) == (False, "out_of_range")
+  solution_code: "def parse_user_age_payload(payload):\n    try:\n        raw_age = payload[\"age\"]\n    except KeyError:\n\
+    \        return (False, \"missing_age\")\n    \n    try:\n        age = int(raw_age)\n    except (ValueError, TypeError):\n\
+    \        return (False, \"invalid_format\")\n    \n    if not (0 <= age <= 120):\n        return (False, \"out_of_range\"\
+    )\n        \n    return (True, age)\n"
+  solution_explanation: Розділення блоків try/except дозволяє генерувати точні коди помилок для API-відповідей замість загального
+    збою.
+  hints:
+  - level: 1
+    content: Окремо перехоплюйте KeyError при читанні з payload, і окремо ValueError/TypeError при приведенні int().
+  - level: 2
+    content: 'try: raw = payload[''age''] except KeyError: return (False, ''missing_age'') ... try: age = int(raw) except
+      (ValueError, TypeError): return (False, ''invalid_format'')'
+- id: py-task-average-order-calc
+  title: Безпечний розрахунок середньої суми замовлення
+  target_lesson_id: lesson-python-core-10
+  brief: |-
+    Створіть функцію calculate_average_order для аналітичного звіту.
+
+    Вимоги:
+    1. Приймає параметри:
+       - total_revenue: загальний виторг.
+       - order_count: кількість замовлень.
+    2. Розраховує середній чек як total_revenue / order_count.
+    3. Захищає від ділення на нуль (ZeroDivisionError) та повертає 0.0, якщо замовлень немає.
+    4. Захищає від некоректних типів даних (TypeError) та повертає 0.0.
+    5. При успішному розрахунку повертає результат, округлений до 2 знаків після коми.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - calculate_average_order(1500.0, 5) повертає 300.0
+  - calculate_average_order(0.0, 0) повертає 0.0
+  - calculate_average_order('invalid', 5) повертає 0.0
+  starter_code: |
+    def calculate_average_order(total_revenue, order_count):
+        pass
+  test_code: |
+    assert 'calculate_average_order' in locals(), "Створіть calculate_average_order"
+    assert calculate_average_order(1500.0, 5) == 300.0
+    assert calculate_average_order(0.0, 0) == 0.0
+    assert calculate_average_order("100", 2) == 0.0
+  solution_code: |
+    def calculate_average_order(total_revenue, order_count):
+        try:
+            return round(total_revenue / order_count, 2)
+        except (ZeroDivisionError, TypeError):
+            return 0.0
+  solution_explanation: Блок try/except із ZeroDivisionError та TypeError гарантує безперебійну роботу фінансових агрегаторів.
+  hints:
+  - level: 1
+    content: 'Оберніть ділення у try: return round(total_revenue / order_count, 2) except ...'
+  - level: 2
+    content: 'except (ZeroDivisionError, TypeError): return 0.0'
+- id: py-task-event-dispatcher
+  title: Універсальний диспетчер подій з *args та **kwargs
+  target_lesson_id: lesson-python-core-11
+  brief: |-
+    Створіть універсальну функцію-диспетчер dispatch_event для системи подій.
+
+    Вимоги:
+    1. Приймає параметри:
+       - event_name (str): обов'язкова назва події.
+       - *tags (позиційні аргументи змінної довжини): рядкові теги події.
+       - **payload (іменовані аргументи змінної довжини): довільні корисні дані події.
+    2. Функція формує та повертає словник структури:
+       {
+           "event": event_name,
+           "tags": list(tags),
+           "payload": payload,
+           "has_tags": len(tags) > 0,
+           "payload_keys": sorted(list(payload.keys()))
+       }
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - dispatch_event('PAYMENT', 'finance', 'stripe', amount=500, currency='UAH') формує валідний словник
+  - tags зберігаються як звичайний список list(tags)
+  - has_tags дорівнює True, якщо передано хоча б один тег
+  - payload_keys містить відсортовані назви ключів
+  starter_code: |
+    def dispatch_event(event_name, *tags, **payload):
+        pass
+  test_code: |
+    assert 'dispatch_event' in locals(), "Створіть dispatch_event"
+    res = dispatch_event("PAYMENT", "finance", "stripe", amount=500, currency="UAH")
+    assert res["event"] == "PAYMENT"
+    assert res["tags"] == ["finance", "stripe"]
+    assert res["payload"] == {"amount": 500, "currency": "UAH"}
+    assert res["has_tags"] is True
+    assert res["payload_keys"] == ["amount", "currency"]
+  solution_code: |
+    def dispatch_event(event_name, *tags, **payload):
+        return {
+            "event": event_name,
+            "tags": list(tags),
+            "payload": payload,
+            "has_tags": len(tags) > 0,
+            "payload_keys": sorted(list(payload.keys()))
+        }
+  solution_explanation: '*tags збирає позиційні аргументи в кортеж, а **payload пакує іменовані аргументи в словник.'
+  hints:
+  - level: 1
+    content: 'Сигнатура: def dispatch_event(event_name, *tags, **payload):. Перетворіть tags на список: list(tags).'
+  - level: 2
+    content: payload_keys = sorted(list(payload.keys())); has_tags = len(tags) > 0
+- id: py-task-query-builder
+  title: Позиційний та іменований генератор критеріїв фільтрації
+  target_lesson_id: lesson-python-core-11
+  brief: |-
+    Створіть функцію build_filter_criteria для формування умов пошуку в базі даних.
+
+    Вимоги:
+    1. Приймає:
+       - *flags (рядкові прапорці, наприклад "is_active", "is_verified").
+       - **filters (пари ключ-значення для точного співпадіння, наприклад role="admin").
+    2. Функція формує список текстових умов criteria:
+       - Кожен прапорець із flags додається у форматі f"{flag} IS TRUE".
+       - Кожна пара з filters (відсортована за алфавітом ключів) додається у форматі f"{key} == '{value}'".
+    3. Повертає criteria як список рядків.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - build_filter_criteria('is_active', role='admin') повертає ['is_active IS TRUE', "role == 'admin'"]
+  - Ключі з filters обробляються у відсортованому за алфавітом порядку
+  starter_code: |
+    def build_filter_criteria(*flags, **filters):
+        pass
+  test_code: |
+    assert 'build_filter_criteria' in locals(), "Створіть build_filter_criteria"
+    res = build_filter_criteria("is_active", "is_verified", country="UA", role="admin")
+    assert res == [
+        "is_active IS TRUE",
+        "is_verified IS TRUE",
+        "country == 'UA'",
+        "role == 'admin'"
+    ], f"Отримано: {res}"
+  solution_code: |
+    def build_filter_criteria(*flags, **filters):
+        criteria = [f"{flag} IS TRUE" for flag in flags]
+        for key in sorted(filters.keys()):
+            criteria.append(f"{key} == '{filters[key]}'")
+        return criteria
+  solution_explanation: Поєднання *flags та **filters дозволяє елегантно генерувати комбіновані запити з гнучким інтерфейсом.
+  hints:
+  - level: 1
+    content: Спочатку додайте прапорці через [f'{f} IS TRUE' for f in flags], потім відсортуйте ключі filters.
+  - level: 2
+    content: 'for key in sorted(filters.keys()): criteria.append(f"{key} == ''{filters[key]}''")'
+- id: py-task-discount-factory
+  title: Фабрика замикань для персоналізованих знижок
+  target_lesson_id: lesson-python-core-11
+  brief: |-
+    Створіть фабрику функцій make_discount_calculator за допомогою техніки замикань (closures).
+
+    Вимоги:
+    1. Функція make_discount_calculator приймає відсоток знижки discount_percent (float).
+    2. Повертає внутрішню функцію apply_discount(original_price), яка:
+       - Приймає оригінальну ціну товару original_price (float).
+       - Обчислює вартість товару після вирахування закріпленого у замиканні відсотка знижки.
+       - Повертає округлену до 2 знаків після коми фінальну суму.
+    3. Внутрішня функція повинна зберігати доступ до discount_percent навіть після завершення роботи фабрики.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - calc_10 = make_discount_calculator(10.0); calc_10(100.0) повертає 90.0
+  - calc_25 = make_discount_calculator(25.0); calc_25(200.0) повертає 150.0
+  - Повертається саме викличний об'єкт (функція)
+  starter_code: |
+    def make_discount_calculator(discount_percent):
+        # Оголосіть та поверніть внутрішню функцію apply_discount
+        pass
+  test_code: |
+    assert 'make_discount_calculator' in locals(), "Створіть make_discount_calculator"
+    calc_10 = make_discount_calculator(10.0)
+    assert callable(calc_10), "make_discount_calculator має повертати функцію"
+    assert calc_10(100.0) == 90.0, f"Очікувалося 90.0, отримано {calc_10(100.0)}"
+    calc_25 = make_discount_calculator(25.0)
+    assert calc_25(200.0) == 150.0, f"Очікувалося 150.0, отримано {calc_25(200.0)}"
+  solution_code: |
+    def make_discount_calculator(discount_percent):
+        def apply_discount(original_price):
+            discount_amount = original_price * (discount_percent / 100)
+            return round(original_price - discount_amount, 2)
+        return apply_discount
+  solution_explanation: Замикання «запам'ятовує» аргумент discount_percent у своєму лексичному оточенні, створюючи спеціалізований
+    калькулятор.
+  hints:
+  - level: 1
+    content: 'Оголосіть def apply_discount(original_price): всередині make_discount_calculator та поверніть її: return apply_discount.'
+  - level: 2
+    content: 'def apply_discount(original_price): return round(original_price * (1 - discount_percent / 100), 2)'
+- id: py-task-retry-decorator
+  title: Декоратор повторних спроб (Retry) для мережевих викликів
+  target_lesson_id: lesson-python-core-12
+  brief: |-
+    Створіть параметризований декоратор retry_on_exception для автоматичного перезапуску ненадійних мережевих функцій.
+
+    Вимоги:
+    1. Декоратор retry_on_exception приймає:
+       - max_retries (int, за замовчуванням 3): максимальна кількість спроб.
+       - expected_exception (клас винятку, за замовчуванням Exception).
+    2. Декоратор повинен зберігати ім'я та документацію вихідної функції за допомогою functools.wraps.
+    3. Логіка роботи обгортки:
+       - У циклі викликає оригінальну функцію.
+       - Якщо виникає виняток типу expected_exception і кількість спроб ще не вичерпана, операція повторюється.
+       - Якщо помилка повторюється і ліміт max_retries досягнуто, виняток повторно піднімається назовні через raise.
+  task_kind: code
+  estimated_minutes: 35
+  acceptance_criteria:
+  - Декоратор успішно повертає результат, якщо функція спрацювала з другої спроби
+  - Піднімає виняток, якщо всі max_retries спроби завершилися збоєм
+  - Зберігає метадані вихідної функції за допомогою @wraps
+  starter_code: |
+    import functools
+
+    def retry_on_exception(max_retries=3, expected_exception=Exception):
+        def decorator(func):
+            @functools.wraps(func)
+            def wrapper(*args, **kwargs):
+                pass
+            return wrapper
+        return decorator
+  test_code: |
+    assert 'retry_on_exception' in locals(), "Створіть retry_on_exception"
+
+    # Тест: функція успішна з 2-ї спроби
+    attempts = 0
+    @retry_on_exception(max_retries=3, expected_exception=ValueError)
+    def flaky_call():
+        global attempts
+        attempts += 1
+        if attempts < 2:
+            raise ValueError("Temporary failure")
+        return "OK"
+
+    assert flaky_call() == "OK"
+    assert attempts == 2
+  solution_code: |
+    import functools
+
+    def retry_on_exception(max_retries=3, expected_exception=Exception):
+        def decorator(func):
+            @functools.wraps(func)
+            def wrapper(*args, **kwargs):
+                last_err = None
+                for attempt in range(max_retries):
+                    try:
+                        return func(*args, **kwargs)
+                    except expected_exception as err:
+                        last_err = err
+                raise last_err
+            return wrapper
+        return decorator
+  solution_explanation: 'Патерн декоратора з трьома рівнями вкладеності: параметри -> функція -> обгортка з functools.wraps,
+    що захищає від транзитних збоїв мережі.'
+  hints:
+  - level: 1
+    content: 'У wrapper запустіть цикл for attempt in range(max_retries): try: return func(*args, **kwargs) except expected_exception:
+      ...'
+  - level: 2
+    content: 'Якщо цикл закінчився без успіху, підніміть збережену помилку: raise last_err'
+- id: py-task-call-counter-decorator
+  title: Декоратор підрахунку кількості викликів функції
+  target_lesson_id: lesson-python-core-12
+  brief: |-
+    Створіть декоратор count_calls для профілювання частоти викликів функції.
+
+    Вимоги:
+    1. Приймає функцію func.
+    2. Зберігає метадані вихідної функції за допомогою functools.wraps.
+    3. Додає до обгортки атрибут calls_count, який спочатку дорівнює 0.
+    4. При кожному виклику обгортки значення wrapper.calls_count збільшується на 1, після чого виконується оригінальна функція і повертається її результат.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - Декорована функція має атрибут calls_count
+  - calls_count збільшується при кожному виклику
+  - Результат роботи оригінальної функції повертається без змін
+  starter_code: |
+    import functools
+
+    def count_calls(func):
+        pass
+  test_code: |
+    assert 'count_calls' in locals(), "Створіть count_calls"
+
+    @count_calls
+    def add(a, b):
+        return a + b
+
+    assert hasattr(add, "calls_count"), "Функція повинна мати атрибут calls_count"
+    assert add.calls_count == 0
+    assert add(2, 3) == 5
+    assert add.calls_count == 1
+    assert add(10, 20) == 30
+    assert add.calls_count == 2
+  solution_code: |
+    import functools
+
+    def count_calls(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            wrapper.calls_count += 1
+            return func(*args, **kwargs)
+        wrapper.calls_count = 0
+        return wrapper
+  solution_explanation: Функції в Python є об'єктами першого класу, тому їм можна призначати кастомні атрибути (wrapper.calls_count)
+    для накопичення стану.
+  hints:
+  - level: 1
+    content: Ініціалізуйте wrapper.calls_count = 0 перед return wrapper. Всередині wrapper збільшуйте лічильник.
+  - level: 2
+    content: 'def wrapper(*args, **kwargs): wrapper.calls_count += 1; return func(*args, **kwargs); wrapper.calls_count =
+      0; return wrapper'
+- id: py-task-chunk-generator
+  title: Генератор порційної обробки великих масивів даних
+  target_lesson_id: lesson-python-core-12
+  brief: |-
+    Створіть функцію-генератор chunk_generator для пакетної обробки даних з пам'яттєвою ефективністю.
+
+    Вимоги:
+    1. Приймає параметри:
+       - items (послідовність або список).
+       - chunk_size (int): максимальний розмір однієї пачки.
+    2. Використовує ключове слово yield для почергової видачі шматочків списку довжиною до chunk_size.
+    3. Генератор не повинен створювати повний список усіх пачок у пам'яті одночасно.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - chunk_generator повертає об'єкт генератора (generator object)
+  - Для списку з 7 елементів та chunk_size=3 видає шматки довжиною 3, 3, 1
+  - Коректно працює з функцією next() та в циклі for
+  starter_code: |
+    def chunk_generator(items, chunk_size):
+        # Використайте цикл for i in range(0, len(items), chunk_size): з оператором yield
+        pass
+  test_code: |
+    assert 'chunk_generator' in locals(), "Створіть chunk_generator"
+    items = [1, 2, 3, 4, 5, 6, 7]
+    gen = chunk_generator(items, 3)
+    chunks = list(gen)
+    assert chunks == [[1, 2, 3], [4, 5, 6], [7]], f"Отримано: {chunks}"
+  solution_code: |
+    def chunk_generator(items, chunk_size):
+        for i in range(0, len(items), chunk_size):
+            yield items[i:i + chunk_size]
+  solution_explanation: Оператор yield повертає поточний зріз списку і призупиняє виконання функції до запиту наступного елемента.
+  hints:
+  - level: 1
+    content: 'Використайте range з кроком chunk_size: range(0, len(items), chunk_size) та зріз items[i:i + chunk_size].'
+  - level: 2
+    content: 'for i in range(0, len(items), chunk_size): yield items[i:i + chunk_size]'
+- id: py-task-bank-account
+  title: Банківський рахунок з інкапсуляцією та аудит-трейлом
+  target_lesson_id: lesson-python-core-13
+  brief: |-
+    Створіть клас BankAccount з інкапсуляцією балансу та фіксацією історії транзакцій.
+
+    Вимоги:
+    1. Конструктор __init__(self, owner: str, initial_balance: float = 0.0):
+       - Зберігає власника owner.
+       - Захищений атрибут _balance ініціалізується значенням initial_balance (не менше 0.0).
+       - Приватний список _transactions для запису операцій.
+    2. Методи:
+       - deposit(amount: float) -> bool: поповнює баланс, якщо amount > 0, додає запис у _transactions f"DEPOSIT: +{amount}" і повертає True. Інакше повертає False.
+       - withdraw(amount: float) -> bool: списує кошти, якщо amount > 0 та баланс достатній (_balance >= amount), додає запис f"WITHDRAW: -{amount}" і повертає True. Інакше повертає False.
+       - get_balance() -> float: повертає поточний баланс.
+       - get_transaction_history() -> list: повертає копію списку транзакцій.
+  task_kind: code
+  estimated_minutes: 35
+  acceptance_criteria:
+  - Баланс не можна змінювати напряму (використовуються методи deposit/withdraw)
+  - withdraw не дозволяє списати більше, ніж є на рахунку
+  - deposit ігнорує від'ємні суми
+  - get_transaction_history повертає список зафіксованих дій
+  starter_code: |
+    class BankAccount:
+        def __init__(self, owner: str, initial_balance: float = 0.0):
+            pass
+
+        def deposit(self, amount: float) -> bool:
+            pass
+
+        def withdraw(self, amount: float) -> bool:
+            pass
+
+        def get_balance(self) -> float:
+            pass
+
+        def get_transaction_history(self) -> list:
+            pass
+  test_code: |
+    assert 'BankAccount' in locals(), "Створіть клас BankAccount"
+    acc = BankAccount("Alex", 100.0)
+    assert acc.get_balance() == 100.0
+    assert acc.deposit(50.0) is True
+    assert acc.get_balance() == 150.0
+    assert acc.withdraw(200.0) is False
+    assert acc.get_balance() == 150.0
+    assert acc.withdraw(70.0) is True
+    assert acc.get_balance() == 80.0
+    history = acc.get_transaction_history()
+    assert history == ["DEPOSIT: +50.0", "WITHDRAW: -70.0"], f"Отримано: {history}"
+  solution_code: |
+    class BankAccount:
+        def __init__(self, owner: str, initial_balance: float = 0.0):
+            self.owner = owner
+            self._balance = max(0.0, float(initial_balance))
+            self._transactions = []
+
+        def deposit(self, amount: float) -> bool:
+            if amount > 0:
+                self._balance += amount
+                self._transactions.append(f"DEPOSIT: +{amount}")
+                return True
+            return False
+
+        def withdraw(self, amount: float) -> bool:
+            if 0 < amount <= self._balance:
+                self._balance -= amount
+                self._transactions.append(f"WITHDRAW: -{amount}")
+                return True
+            return False
+
+        def get_balance(self) -> float:
+            return self._balance
+
+        def get_transaction_history(self) -> list:
+            return list(self._transactions)
+  solution_explanation: Інкапсуляція захищає _balance від невалідних змін ззовні, а методи deposit та withdraw забезпечують
+    бізнес-правила фінансових операцій.
+  hints:
+  - level: 1
+    content: Зберігайте баланс у self._balance. Перевіряйте amount > 0 перед операціями.
+  - level: 2
+    content: 'В withdraw перевірте: if 0 < amount <= self._balance: self._balance -= amount ... return True'
+- id: py-task-user-account
+  title: Клас облікового запису користувача з інкапсуляцією пароля
+  target_lesson_id: lesson-python-core-13
+  brief: |-
+    Створіть клас UserAccount для автентифікації користувачів.
+
+    Вимоги:
+    1. Конструктор __init__(self, username: str, email: str, password_hash: str):
+       - Зберігає username та email у публічних атрибутах.
+       - Зберігає парольний хеш у приватному атрибуті __password_hash.
+    2. Метод verify_password(self, incoming_hash: str) -> bool:
+       - Порівнює вхідний хеш із приватним атрибутом __password_hash та повертає True у разі співпадіння, інакше False.
+    3. Класний метод create_guest(cls) -> UserAccount:
+       - Створює гостьового користувача з username='guest', email='guest@domain.local' та порожнім паролем ''.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - Приватний атрибут __password_hash не доступний напряму без name mangling
+  - verify_password повертає True лише при точному збігу хешів
+  - create_guest успішно повертає екземпляр класу
+  starter_code: |
+    class UserAccount:
+        def __init__(self, username: str, email: str, password_hash: str):
+            pass
+
+        def verify_password(self, incoming_hash: str) -> bool:
+            pass
+
+        @classmethod
+        def create_guest(cls):
+            pass
+  test_code: |
+    assert 'UserAccount' in locals(), "Створіть клас UserAccount"
+    user = UserAccount("daniil", "daniil@test.ua", "hash_secret_123")
+    assert user.username == "daniil"
+    assert user.verify_password("hash_secret_123") is True
+    assert user.verify_password("wrong") is False
+    guest = UserAccount.create_guest()
+    assert guest.username == "guest"
+    assert guest.email == "guest@domain.local"
+  solution_code: |
+    class UserAccount:
+        def __init__(self, username: str, email: str, password_hash: str):
+            self.username = username
+            self.email = email
+            self.__password_hash = password_hash
+
+        def verify_password(self, incoming_hash: str) -> bool:
+            return self.__password_hash == incoming_hash
+
+        @classmethod
+        def create_guest(cls):
+            return cls("guest", "guest@domain.local", "")
+  solution_explanation: Подвійне підкреслення __password_hash активує механізм Name Mangling у Python, запобігаючи випадковому
+    доступу до конфіденційних даних.
+  hints:
+  - level: 1
+    content: Використовуйте self.__password_hash. Для класного методу застосуйте декоратор @classmethod.
+  - level: 2
+    content: '@classmethod def create_guest(cls): return cls(''guest'', ''guest@domain.local'', '''')'
+- id: py-task-cart-class
+  title: Клас торгового кошика з управлінням позиціями
+  target_lesson_id: lesson-python-core-13
+  brief: |-
+    Створіть клас ShoppingCart для зберігання та підрахунку вартості товарів у кошику.
+
+    Вимоги:
+    1. Конструктор __init__(self):
+       - Ініціалізує порожній словник self.items (назва товару -> словник {'price': float, 'qty': int}).
+    2. Методи:
+       - add_item(name: str, price: float, qty: int = 1): додає товар або збільшує кількість qty, якщо товар уже є в кошику.
+       - remove_item(name: str): видаляє товар із кошика, якщо він присутній.
+       - get_total_price() -> float: повертає загальну вартість усіх товарів (сума price * qty), округлену до 2 знаків.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - add_item коректно збільшує кількість існуючого товару
+  - remove_item видаляє товар без виникнення помилок, якщо ключ відсутній
+  - get_total_price повертає точну суму вартості
+  starter_code: |
+    class ShoppingCart:
+        def __init__(self):
+            pass
+
+        def add_item(self, name: str, price: float, qty: int = 1):
+            pass
+
+        def remove_item(self, name: str):
+            pass
+
+        def get_total_price(self) -> float:
+            pass
+  test_code: |
+    assert 'ShoppingCart' in locals(), "Створіть клас ShoppingCart"
+    cart = ShoppingCart()
+    cart.add_item("Keyboard", 1500.0, 1)
+    cart.add_item("Mouse", 800.0, 2)
+    assert cart.get_total_price() == 3100.0
+    cart.add_item("Keyboard", 1500.0, 1)
+    assert cart.get_total_price() == 4600.0
+    cart.remove_item("Mouse")
+    assert cart.get_total_price() == 3000.0
+  solution_code: |
+    class ShoppingCart:
+        def __init__(self):
+            self.items = {}
+
+        def add_item(self, name: str, price: float, qty: int = 1):
+            if name in self.items:
+                self.items[name]["qty"] += qty
+            else:
+                self.items[name] = {"price": float(price), "qty": int(qty)}
+
+        def remove_item(self, name: str):
+            self.items.pop(name, None)
+
+        def get_total_price(self) -> float:
+            total = sum(data["price"] * data["qty"] for data in self.items.values())
+            return round(total, 2)
+  solution_explanation: Словник self.items забезпечує швидкий доступ O(1) за назвою товару, а метод .pop(name, None) безпечно
+    видаляє позиції.
+  hints:
+  - level: 1
+    content: Використовуйте словник self.items = {}. Метод .pop(name, None) безпечно видалить ключ без KeyError.
+  - level: 2
+    content: total = sum(d['price'] * d['qty'] for d in self.items.values()); return round(total, 2)
+- id: task-python-core-14
+  title: 'Ієрархія сповіщень: наслідування, super() та поліморфізм'
+  target_lesson_id: lesson-python-core-14
+  brief: |-
+    Створіть поліморфну систему відправки повідомлень у бекенді.
+
+    Вимоги:
+    1. Базовий клас BaseNotifier:
+       - Конструктор __init__(self, recipient: str): зберігає self.recipient.
+       - Метод send(self, message: str) -> str: базовий метод, повертає f"SENT to {self.recipient}: {message}".
+    2. Похідний клас EmailNotifier(BaseNotifier):
+       - Конструктор __init__(self, recipient: str, subject: str): викликає super().__init__(recipient) та зберігає self.subject.
+       - Перевизначає метод send(self, message: str) -> str: формує текст f"EMAIL to {self.recipient} [{self.subject}]: {message}".
+    3. Похідний клас TelegramNotifier(BaseNotifier):
+       - Конструктор __init__(self, recipient: str, chat_id: int): викликає super().__init__(recipient) та зберігає self.chat_id.
+       - Перевизначає метод send(self, message: str) -> str: формує f"TELEGRAM to chat {self.chat_id} (@{self.recipient}): {message}".
+    4. Поліморфна функція notify_all(notifiers: list, message: str) -> list[str]:
+       - Приймає список нотифікаторів будь-яких типів і повертає список результатів їх викликів send(message).
+  task_kind: code
+  estimated_minutes: 35
+  acceptance_criteria:
+  - EmailNotifier та TelegramNotifier наслідують BaseNotifier
+  - Обидва дочірні класи викликають super().__init__(recipient)
+  - Метод send реалізовано поліморфно в кожному класі
+  - notify_all повертає список статусів відправки
+  starter_code: |
+    class BaseNotifier:
+        def __init__(self, recipient: str):
+            pass
+
+        def send(self, message: str) -> str:
+            pass
+
+    class EmailNotifier(BaseNotifier):
+        def __init__(self, recipient: str, subject: str):
+            pass
+
+        def send(self, message: str) -> str:
+            pass
+
+    class TelegramNotifier(BaseNotifier):
+        def __init__(self, recipient: str, chat_id: int):
+            pass
+
+        def send(self, message: str) -> str:
+            pass
+
+    def notify_all(notifiers: list, message: str) -> list:
+        pass
+  test_code: |
+    assert 'BaseNotifier' in locals(), "Створіть BaseNotifier"
+    assert 'EmailNotifier' in locals(), "Створіть EmailNotifier"
+    assert 'TelegramNotifier' in locals(), "Створіть TelegramNotifier"
+    assert 'notify_all' in locals(), "Створіть notify_all"
+
+    em = EmailNotifier("user@mail.com", "Security Alert")
+    tg = TelegramNotifier("alex_dev", 987654)
+
+    assert issubclass(EmailNotifier, BaseNotifier)
+    assert issubclass(TelegramNotifier, BaseNotifier)
+
+    results = notify_all([em, tg], "Server reboot")
+    assert results == [
+        "EMAIL to user@mail.com [Security Alert]: Server reboot",
+        "TELEGRAM to chat 987654 (@alex_dev): Server reboot"
+    ], f"Отримано: {results}"
+  solution_code: |
+    class BaseNotifier:
+        def __init__(self, recipient: str):
+            self.recipient = recipient
+
+        def send(self, message: str) -> str:
+            return f"SENT to {self.recipient}: {message}"
+
+    class EmailNotifier(BaseNotifier):
+        def __init__(self, recipient: str, subject: str):
+            super().__init__(recipient)
+            self.subject = subject
+
+        def send(self, message: str) -> str:
+            return f"EMAIL to {self.recipient} [{self.subject}]: {message}"
+
+    class TelegramNotifier(BaseNotifier):
+        def __init__(self, recipient: str, chat_id: int):
+            super().__init__(recipient)
+            self.chat_id = chat_id
+
+        def send(self, message: str) -> str:
+            return f"TELEGRAM to chat {self.chat_id} (@{self.recipient}): {message}"
+
+    def notify_all(notifiers: list, message: str) -> list:
+        return [n.send(message) for n in notifiers]
+  solution_explanation: Поліморфізм дозволяє функції notify_all викликати .send() у будь-якого нотифікатора без перевірки
+    його конкретного типу (Duck Typing).
+  hints:
+  - level: 1
+    content: Викликайте super().__init__(recipient) у конструкторах дочірніх класів.
+  - level: 2
+    content: 'def notify_all(notifiers: list, message: str) -> list: return [n.send(message) for n in notifiers]'
+- id: py-task-payment-hierarchy
+  title: Поліморфна система обробки платежів через абстрактний базовий клас
+  target_lesson_id: lesson-python-core-14
+  brief: |-
+    Створіть ієрархію обробки платежів з абстрактним інтерфейсом за допомогою модуля abc.
+
+    Вимоги:
+    1. Абстрактний клас BasePaymentGateway(ABC):
+       - Має абстрактний метод @abstractmethod process_payment(self, amount: float) -> dict.
+    2. Клас CardPaymentGateway(BasePaymentGateway):
+       - Реалізує process_payment(amount): повертає dict:
+         {"gateway": "CARD", "amount": amount, "fee": round(amount * 0.025, 2), "status": "APPROVED"}
+    3. Клас CryptoPaymentGateway(BasePaymentGateway):
+       - Реалізує process_payment(amount): повертає dict:
+         {"gateway": "CRYPTO", "amount": amount, "fee": 1.0, "status": "APPROVED"}
+    4. Спроба створити екземпляр BasePaymentGateway() напряму повинна викликати TypeError.
+  task_kind: code
+  estimated_minutes: 30
+  acceptance_criteria:
+  - BasePaymentGateway наслідує ABC і має @abstractmethod
+  - Неможливо створити екземпляр BasePaymentGateway
+  - Обидва конкретні шлюзи коректно рахують fee та повертають статус
+  starter_code: |
+    from abc import ABC, abstractmethod
+
+    class BasePaymentGateway(ABC):
+        @abstractmethod
+        def process_payment(self, amount: float) -> dict:
+            pass
+
+    class CardPaymentGateway(BasePaymentGateway):
+        pass
+
+    class CryptoPaymentGateway(BasePaymentGateway):
+        pass
+  test_code: |
+    assert 'BasePaymentGateway' in locals()
+    assert 'CardPaymentGateway' in locals()
+    assert 'CryptoPaymentGateway' in locals()
+
+    card_gw = CardPaymentGateway()
+    card_res = card_gw.process_payment(200.0)
+    assert card_res == {"gateway": "CARD", "amount": 200.0, "fee": 5.0, "status": "APPROVED"}
+
+    crypto_gw = CryptoPaymentGateway()
+    crypto_res = crypto_gw.process_payment(200.0)
+    assert crypto_res == {"gateway": "CRYPTO", "amount": 200.0, "fee": 1.0, "status": "APPROVED"}
+  solution_code: |
+    from abc import ABC, abstractmethod
+
+    class BasePaymentGateway(ABC):
+        @abstractmethod
+        def process_payment(self, amount: float) -> dict:
+            pass
+
+    class CardPaymentGateway(BasePaymentGateway):
+        def process_payment(self, amount: float) -> dict:
+            return {
+                "gateway": "CARD",
+                "amount": amount,
+                "fee": round(amount * 0.025, 2),
+                "status": "APPROVED"
+            }
+
+    class CryptoPaymentGateway(BasePaymentGateway):
+        def process_payment(self, amount: float) -> dict:
+            return {
+                "gateway": "CRYPTO",
+                "amount": amount,
+                "fee": 1.0,
+                "status": "APPROVED"
+            }
+  solution_explanation: Абстрактні класи ABC гарантують суворе дотримання контракту інтерфейсу всіма підкласами.
+  hints:
+  - level: 1
+    content: 'У дочірніх класах реалізуйте метод def process_payment(self, amount: float) -> dict:.'
+  - level: 2
+    content: 'fee для картки: round(amount * 0.025, 2); fee для крипто: 1.0'
+- id: py-task-report-exporter
+  title: Ієрархія експортерів звітів з викликом super()
+  target_lesson_id: lesson-python-core-14
+  brief: |-
+    Створіть ієрархію класів експорту звітів.
+
+    Вимоги:
+    1. Базовий клас BaseReportExporter:
+       - Конструктор __init__(self, report_id: str, title: str): зберігає параметри.
+       - Метод get_meta(self) -> dict: повертає {"id": self.report_id, "title": self.title}.
+    2. Дочірній клас JsonReportExporter(BaseReportExporter):
+       - Конструктор __init__(self, report_id: str, title: str, schema_version: str): викликає super().__init__(report_id, title) та зберігає self.schema_version.
+       - Метод get_meta(self) -> dict: викликає super().get_meta() та розширює отриманий словник ключем "schema_version": self.schema_version.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - JsonReportExporter наслідує BaseReportExporter
+  - JsonReportExporter викликає super().__init__ та super().get_meta()
+  - get_meta повертає повний словник із трьома полями
+  starter_code: |
+    class BaseReportExporter:
+        def __init__(self, report_id: str, title: str):
+            pass
+
+        def get_meta(self) -> dict:
+            pass
+
+    class JsonReportExporter(BaseReportExporter):
+        def __init__(self, report_id: str, title: str, schema_version: str):
+            pass
+
+        def get_meta(self) -> dict:
+            pass
+  test_code: |
+    assert 'BaseReportExporter' in locals()
+    assert 'JsonReportExporter' in locals()
+
+    exp = JsonReportExporter("REP-01", "Monthly Financials", "v2.1")
+    meta = exp.get_meta()
+    assert meta == {
+        "id": "REP-01",
+        "title": "Monthly Financials",
+        "schema_version": "v2.1"
+    }, f"Отримано: {meta}"
+  solution_code: |
+    class BaseReportExporter:
+        def __init__(self, report_id: str, title: str):
+            self.report_id = report_id
+            self.title = title
+
+        def get_meta(self) -> dict:
+            return {"id": self.report_id, "title": self.title}
+
+    class JsonReportExporter(BaseReportExporter):
+        def __init__(self, report_id: str, title: str, schema_version: str):
+            super().__init__(report_id, title)
+            self.schema_version = schema_version
+
+        def get_meta(self) -> dict:
+            base_meta = super().get_meta()
+            base_meta["schema_version"] = self.schema_version
+            return base_meta
+  solution_explanation: Виклик super().get_meta() повторно використовує логіку базового класу, доповнюючи її специфічними
+    для формату даними.
+  hints:
+  - level: 1
+    content: Використовуйте super().__init__(report_id, title) та super().get_meta().
+  - level: 2
+    content: base_meta = super().get_meta(); base_meta['schema_version'] = self.schema_version; return base_meta
+- id: task-python-core-15
+  title: 'Замовлення в інтернет-магазині: магічні методи, @property та repr'
+  target_lesson_id: lesson-python-core-15
+  brief: |-
+    Створіть клас OrderItem із валідацією через @property та підтримкою магічних методів представлення.
+
+    Вимоги:
+    1. Клас OrderItem:
+       - Конструктор __init__(self, item_name: str, price: float, quantity: int = 1).
+       - Властивість @property price та setter: ціна не може бути від'ємною (якщо < 0, викликати raise ValueError("Price cannot be negative")).
+       - Властивість @property quantity та setter: кількість повинна бути строго більше 0 (якщо <= 0, викликати raise ValueError("Quantity must be positive")).
+       - Обчислювальна властивість @property total_cost -> float: повертає price * quantity (лише getter, без сеттера).
+       - Магічний метод __str__(self): повертає рядок f"{self.item_name} x {self.quantity} (${self.total_cost:.2f})".
+       - Магічний метод __repr__(self): повертає f"OrderItem('{self.item_name}', {self.price}, {self.quantity})".
+       - Магічний метод __eq__(self, other): повертає True, якщо співпадають назва, ціна та кількість.
+  task_kind: code
+  estimated_minutes: 35
+  acceptance_criteria:
+  - price та quantity захищені валідацією через @property та @setter
+  - total_cost обчислюється динамічно
+  - Методи __str__, __repr__ та __eq__ реалізовані коректно
+  starter_code: |
+    class OrderItem:
+        def __init__(self, item_name: str, price: float, quantity: int = 1):
+            self.item_name = item_name
+            self.price = price
+            self.quantity = quantity
+
+        # Реалізуйте @property та @price.setter
+        # Реалізуйте @property та @quantity.setter
+        # Реалізуйте @property total_cost
+        # Реалізуйте __str__, __repr__, __eq__
+  test_code: |
+    assert 'OrderItem' in locals(), "Створіть клас OrderItem"
+    item1 = OrderItem("Mechanical Keyboard", 120.0, 2)
+    assert item1.total_cost == 240.0
+    assert str(item1) == "Mechanical Keyboard x 2 ($240.00)"
+    assert repr(item1) == "OrderItem('Mechanical Keyboard', 120.0, 2)"
+    item2 = OrderItem("Mechanical Keyboard", 120.0, 2)
+    assert item1 == item2
+
+    try:
+        item1.price = -10.0
+        assert False, "Повинен піднятися ValueError при від'ємній ціні"
+    except ValueError:
+        pass
+  solution_code: "class OrderItem:\n    def __init__(self, item_name: str, price: float, quantity: int = 1):\n        self.item_name\
+    \ = item_name\n        self.price = price\n        self.quantity = quantity\n\n    @property\n    def price(self) -> float:\n\
+    \        return self._price\n\n    @price.setter\n    def price(self, val: float):\n        if val < 0:\n            raise\
+    \ ValueError(\"Price cannot be negative\")\n        self._price = float(val)\n\n    @property\n    def quantity(self)\
+    \ -> int:\n        return self._quantity\n\n    @quantity.setter\n    def quantity(self, val: int):\n        if val <=\
+    \ 0:\n            raise ValueError(\"Quantity must be positive\")\n        self._quantity = int(val)\n\n    @property\n\
+    \    def total_cost(self) -> float:\n        return self._price * self._quantity\n\n    def __str__(self) -> str:\n  \
+    \      return f\"{self.item_name} x {self.quantity} (${self.total_cost:.2f})\"\n\n    def __repr__(self) -> str:\n   \
+    \     return f\"OrderItem('{self.item_name}', {self.price}, {self.quantity})\"\n\n    def __eq__(self, other) -> bool:\n\
+    \        if not isinstance(other, OrderItem):\n            return False\n        return (self.item_name == other.item_name\
+    \ and \n                self.price == other.price and \n                self.quantity == other.quantity)\n"
+  solution_explanation: Декоратори @property перетворюють методи на керовані атрибути з перевіркою інваріантів, а дандер-методи
+    (__str__, __repr__, __eq__) інтегрують клас із синтаксисом Python.
+  hints:
+  - level: 1
+    content: Зберігайте дані у внутрішніх атрибутах self._price та self._quantity.
+  - level: 2
+    content: 'У __eq__ перевірте: isinstance(other, OrderItem) та порівняйте назву, ціну і кількість.'
+- id: py-task-money-vo
+  title: Незмінний Value Object грошової суми з операціями додавання та рівності
+  target_lesson_id: lesson-python-core-15
+  brief: |-
+    Створіть клас Money, що представляє патерн проектування Value Object.
+
+    Вимоги:
+    1. Конструктор __init__(self, amount: float, currency: str):
+       - Зберігає _amount (округлений до 2 знаків) та _currency (у верхньому регістрі).
+    2. Властивості лише для читання:
+       - @property amount -> float
+       - @property currency -> str
+    3. Магічні методи:
+       - __add__(self, other): якщо валюти self.currency та other.currency співпадають, повертає новий екземпляр Money із сумою amount. Якщо валюти відрізняються, викликає ValueError("Currency mismatch").
+       - __eq__(self, other): повертає True, якщо співпадають і сума, і валюта.
+       - __repr__(self): повертає f"Money({self.amount}, '{self.currency}')".
+  task_kind: code
+  estimated_minutes: 30
+  acceptance_criteria:
+  - amount та currency є read-only властивостями
+  - __add__ коректно додає гроші однієї валюти та викидає ValueError при невідповідності
+  - __eq__ перевіряє рівність значень
+  starter_code: |
+    class Money:
+        def __init__(self, amount: float, currency: str):
+            pass
+
+        # Реалізуйте @property amount, currency
+        # Реалізуйте __add__, __eq__, __repr__
+  test_code: |
+    assert 'Money' in locals(), "Створіть Money"
+    m1 = Money(150.50, "UAH")
+    m2 = Money(49.50, "UAH")
+    m3 = m1 + m2
+    assert m3.amount == 200.0
+    assert m3.currency == "UAH"
+    assert m3 == Money(200.0, "UAH")
+
+    try:
+        m_usd = Money(10.0, "USD")
+        _ = m1 + m_usd
+        assert False, "Очікувався ValueError при різних валютах"
+    except ValueError:
+        pass
+  solution_code: |
+    class Money:
+        def __init__(self, amount: float, currency: str):
+            self._amount = round(float(amount), 2)
+            self._currency = str(currency).upper().strip()
+
+        @property
+        def amount(self) -> float:
+            return self._amount
+
+        @property
+        def currency(self) -> str:
+            return self._currency
+
+        def __add__(self, other: "Money") -> "Money":
+            if not isinstance(other, Money) or self.currency != other.currency:
+                raise ValueError("Currency mismatch")
+            return Money(self.amount + other.amount, self.currency)
+
+        def __eq__(self, other) -> bool:
+            if not isinstance(other, Money):
+                return False
+            return self.amount == other.amount and self.currency == other.currency
+
+        def __repr__(self) -> str:
+            return f"Money({self.amount}, '{self.currency}')"
+  solution_explanation: Value Object Money інкапсулює валюту та значення, гарантуючи фінансову точність та неможливість помилкового
+    додавання доларів до гривень.
+  hints:
+  - level: 1
+    content: 'У __add__ перевірте: if self.currency != other.currency: raise ValueError(''Currency mismatch'').'
+  - level: 2
+    content: 'Повертайте новий екземпляр Money: return Money(self.amount + other.amount, self.currency)'
+- id: py-task-validated-user
+  title: Модель профілю користувача з валідацією через @property
+  target_lesson_id: lesson-python-core-15
+  brief: |-
+    Створіть клас UserProfile із валідацією полів через дескрипторні властивості @property.
+
+    Вимоги:
+    1. Конструктор __init__(self, email: str, age: int).
+    2. Властивість email:
+       - У сеттері перевіряє наявність символу '@' та довжину не менше 5 символів. У разі невідповідності піднімає ValueError("Invalid email").
+       - Зберігає значення у нижньому регістрі та без пробілів по краях у _email.
+    3. Властивість age:
+       - У сеттері перевіряє, що вік є числом у діапазоні від 14 до 120 включно. Інакше піднімає ValueError("Age must be between 14 and 120").
+       - Зберігає в _age.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - Невалідний email викликає ValueError
+  - Вік менше 14 або більше 120 викликає ValueError
+  - Валідні дані успішно зберігаються
+  starter_code: |
+    class UserProfile:
+        def __init__(self, email: str, age: int):
+            self.email = email
+            self.age = age
+
+        # Реалізуйте @property та @setter для email і age
+  test_code: |
+    assert 'UserProfile' in locals(), "Створіть UserProfile"
+    u = UserProfile("  Alex@Domain.UA ", 25)
+    assert u.email == "alex@domain.ua"
+    assert u.age == 25
+
+    try:
+        u.age = 10
+        assert False, "Повинен бути ValueError"
+    except ValueError:
+        pass
+
+    try:
+        u.email = "no_at_sign"
+        assert False, "Повинен бути ValueError"
+    except ValueError:
+        pass
+  solution_code: |
+    class UserProfile:
+        def __init__(self, email: str, age: int):
+            self.email = email
+            self.age = age
+
+        @property
+        def email(self) -> str:
+            return self._email
+
+        @email.setter
+        def email(self, val: str):
+            cleaned = str(val).strip().lower()
+            if "@" not in cleaned or len(cleaned) < 5:
+                raise ValueError("Invalid email")
+            self._email = cleaned
+
+        @property
+        def age(self) -> int:
+            return self._age
+
+        @age.setter
+        def age(self, val: int):
+            val_int = int(val)
+            if not (14 <= val_int <= 120):
+                raise ValueError("Age must be between 14 and 120")
+            self._age = val_int
+  solution_explanation: Ініціалізація self.email = email викликає сеттер вже при створенні об'єкта, що забезпечує валідність
+    з моменту інстанціювання.
+  hints:
+  - level: 1
+    content: У конструкторі звертайтеся до self.email = email, щоб валідація спрацювала при створенні екземпляра.
+  - level: 2
+    content: 'if ''@'' not in cleaned or len(cleaned) < 5: raise ValueError(''Invalid email'')'
+- id: py-task-log-analyzer
+  title: Комплексний аналізатор логів сервісу автентифікації
+  target_lesson_id: lesson-python-core-16
+  brief: |-
+    Система моніторингу аналізує логи сервера після збою.
+    Початкові дані:
+    - raw_logs = [
+        "2026-09-25 10:00:01 [INFO] Server started on port 8000",
+        "2026-09-25 10:02:15 [ERROR] DatabaseConnectionError: host unreachable",
+        "2026-09-25 10:03:00 [WARNING] HighMemoryUsage: 85% reached",
+        "2026-09-25 10:05:42 [ERROR] PaymentTimeout: provider not responding"
+    ]
+
+    Ваше завдання:
+    1. За допомогою спискового включення відфільтруйте записи логів, які містять рівень '[ERROR]'.
+    2. Витягніть лише текстове повідомлення про помилку (все, що йде після мітки '[ERROR] '), та збережіть у список error_messages.
+    3. Підрахуйте загальну кількість знайдених критичних помилок у total_errors.
     4. Виведіть error_messages та total_errors у консоль.
   task_kind: code
   estimated_minutes: 25
   acceptance_criteria:
-  - 'error_messages містить [''DatabaseConnectionError: host unreachable'', ''PaymentTimeout: provider not responding'']'
+  - error_messages містить повідомлення обох помилок
   - total_errors дорівнює 2
   - Виведено результати у консоль
   starter_code: |
@@ -4548,13 +6565,12 @@ tasks:
         "2026-09-25 10:05:42 [ERROR] PaymentTimeout: provider not responding"
     ]
 
-    # 1. Відфільтруйте логи [ERROR]
-    # 2. Збережіть текст після '[ERROR] ' у error_messages
-    # 3. total_errors = len(error_messages)
-    # 4. Виведіть результати
+    # 1. Відфільтруйте логи рівня [ERROR] у список error_messages
+    # 2. Розрахуйте total_errors
+    # 3. Виведіть результати
   test_code: |
-    assert 'error_messages' in locals()
-    assert len(error_messages) == 2
+    assert 'error_messages' in locals(), "Створіть error_messages"
+    assert len(error_messages) == 2, f"Очікувалося 2 помилки, отримано {len(error_messages)}"
     assert 'DatabaseConnectionError' in error_messages[0]
     assert 'total_errors' in locals() and total_errors == 2
   solution_code: |
@@ -4572,44 +6588,41 @@ tasks:
   solution_explanation: Фільтрація за підрядком '[ERROR]' знаходить дві помилки та витягує опис збою за допомогою split.
   hints:
   - level: 1
-    content: Використайте [log.split('[ERROR] ')[1] for log in raw_logs if '[ERROR]' in log].
+    content: Використайте split('[ERROR] ')[1] у списковому включенні з умовою if '[ERROR]' in log.
   - level: 2
-    content: total_errors = len(error_messages), print(error_messages, total_errors).
+    content: error_messages = [log.split('[ERROR] ')[1] for log in raw_logs if '[ERROR]' in log]; total_errors = len(error_messages)
 - id: py-task-code-refactor
   title: Рефакторинг коду за стандартами PEP 8 та типізацією
   target_lesson_id: lesson-python-core-17
   brief: |-
-    Необхідно переписати неякісний код колеги відповідно до стандартів чистого коду:
+    Перепишіть код пагінації відповідно до стандартів чистого коду PEP 8.
 
     Вимоги:
     1. Оголосіть константу MAX_PAGE_SIZE = 100.
     2. Оголосіть функцію get_page_slice(total_items: int, page: int = 1, page_size: int = 20) -> tuple[int, int]:
-       - Додайте docstring 'Обчислює індекси початку та кінця зрізу для пагінації.'
-       - Якщо page_size > MAX_PAGE_SIZE, встановіть page_size = MAX_PAGE_SIZE.
-       - start_idx = (page - 1) * page_size
-       - end_idx = min(start_idx + page_size, total_items)
-       - Поверніть (start_idx, end_idx).
+       - Додайте рядок документації (docstring) 'Обчислює індекси початку та кінця зрізу для пагінації.'
+       - Якщо page_size перевищує MAX_PAGE_SIZE, обмежте його константою.
+       - Обчисліть індекс початку зрізу start_idx та індекс кінця end_idx (не більше за total_items).
+       - Поверніть кортеж (start_idx, end_idx).
     3. Розрахуйте pagination_slice = get_page_slice(150, page=2, page_size=20) та виведіть pagination_slice у консоль.
   task_kind: code
   estimated_minutes: 25
   acceptance_criteria:
   - Створено константу MAX_PAGE_SIZE = 100
-  - Оголошено функцію з повними Type Hints
+  - Оголошено функцію з Type Hints
   - get_page_slice(150, 2, 20) повертає (20, 40)
   - Виведено результат у консоль
   starter_code: |
-    # 1. MAX_PAGE_SIZE = 100
-    # 2. def get_page_slice(total_items: int, page: int = 1, page_size: int = 20) -> tuple[int, int]:
-    # 3. docstring
-    # 4. Обчисліть start_idx, end_idx та поверніть кортеж
-    # 5. pagination_slice = get_page_slice(150, page=2, page_size=20)
-    # 6. Виведіть pagination_slice
+    # 1. Оголосіть константу MAX_PAGE_SIZE
+    # 2. Оголосіть get_page_slice з типізацією та docstring
+    # 3. Обчисліть pagination_slice для 150 елементів (page=2, page_size=20)
+    # 4. Виведіть pagination_slice
   test_code: |
     assert 'MAX_PAGE_SIZE' in locals() and MAX_PAGE_SIZE == 100
     assert 'get_page_slice' in locals()
     assert get_page_slice(150, 1, 20) == (0, 20)
     assert get_page_slice(150, 2, 20) == (20, 40)
-    assert get_page_slice(50, 1, 200) == (0, 50)  # обмеження MAX_PAGE_SIZE
+    assert get_page_slice(50, 1, 200) == (0, 50)
     assert 'pagination_slice' in locals() and pagination_slice == (20, 40)
   solution_code: |
     MAX_PAGE_SIZE = 100
@@ -4627,21 +6640,22 @@ tasks:
   solution_explanation: 'Код відповідає PEP 8: чисті назви, явні анотації типів, константа у верхньому регістрі та docstring.'
   hints:
   - level: 1
-    content: start_idx = (page - 1) * page_size, end_idx = min(start_idx + page_size, total_items).
+    content: 'Формула індексів: start = (page - 1) * page_size; end = min(start + page_size, total_items).'
   - level: 2
-    content: Поверніть (start_idx, end_idx) та викличте get_page_slice(150, page=2, page_size=20).
+    content: 'Поверніть кортеж: return (start_idx, end_idx)'
 - id: py-task-pattern-matcher
   title: Маршрутизатор вебхуків платіжної системи через match / case
   target_lesson_id: lesson-python-core-18
   brief: |-
-    Необхідно реалізувати чистий обробник подій платіжного шлюзу за допомогою конструкції match / case:
+    Реалізуйте обробник подій платіжного шлюзу за допомогою конструкції match / case.
 
+    Вимоги:
     1. Оголосіть функцію route_webhook(event: dict) -> str.
-    2. За допомогою match event:
-       - case {'type': 'PAYMENT_SUCCESS', 'order_id': oid, 'amount': amt}: поверніть f'Paid {amt} for order {oid}'
-       - case {'type': 'REFUND_REQUESTED', 'order_id': oid}: поверніть f'Refund initiated for order {oid}'
-       - case {'type': 'DISPUTE_OPENED', 'order_id': oid, 'reason': r}: поверніть f'Dispute on {oid}: {r}'
-       - case _: поверніть 'Unsupported event'
+    2. За допомогою match event обробіть випадки:
+       - Словник із 'type': 'PAYMENT_SUCCESS', 'order_id': oid, 'amount': amt -> рядок f'Paid {amt} for order {oid}'
+       - Словник із 'type': 'REFUND_REQUESTED', 'order_id': oid -> рядок f'Refund initiated for order {oid}'
+       - Словник із 'type': 'DISPUTE_OPENED', 'order_id': oid, 'reason': r -> рядок f'Dispute on {oid}: {r}'
+       - Будь-який інший випадок (case _) -> 'Unsupported event'
     3. Перевірте роботу на події:
        ev = {'type': 'PAYMENT_SUCCESS', 'order_id': 'ORD-441', 'amount': 750.0}
        res = route_webhook(ev)
@@ -4650,15 +6664,13 @@ tasks:
   estimated_minutes: 25
   acceptance_criteria:
   - Використано конструкцію match event
-  - route_webhook повертає точні рядки для кожного випадку
+  - route_webhook повертає точні рядки для кожного шаблону
   - res дорівнює 'Paid 750.0 for order ORD-441'
   - Виведено res у консоль
   starter_code: |
-    # 1. def route_webhook(event: dict) -> str:
-    # 2. match event:
-    # 3. ev = {'type': 'PAYMENT_SUCCESS', 'order_id': 'ORD-441', 'amount': 750.0}
-    # 4. res = route_webhook(ev)
-    # 5. Виведіть res
+    # 1. Оголосіть route_webhook через match event
+    # 2. Обробіть тестову подію ev
+    # 3. Виведіть res
   test_code: |
     assert 'route_webhook' in locals()
     assert route_webhook({'type': 'PAYMENT_SUCCESS', 'order_id': '1', 'amount': 10}) == 'Paid 10 for order 1'
@@ -4680,29 +6692,27 @@ tasks:
     ev = {"type": "PAYMENT_SUCCESS", "order_id": "ORD-441", "amount": 750.0}
     res = route_webhook(ev)
     print(res)
-  solution_explanation: match/case автоматично зіставляє ключі словника event та витягує потрібні значення у змінні oid, amt,
-    r.
+  solution_explanation: match/case автоматично деструктурує словник та присвоює змінні без ручного звернення за ключами.
   hints:
   - level: 1
-    content: 'Опишіть гілки case для кожної події з фігурними дужками словника, а в кінці додайте case _: return ''Unsupported
-      event''.'
+    content: 'Використовуйте шаблони співпадіння словників: case {''type'': ''...'', ...}:'
   - level: 2
-    content: Викличте route_webhook(ev) та виведіть результат.
+    content: 'case {''type'': ''PAYMENT_SUCCESS'', ''order_id'': oid, ''amount'': amt}: return f''Paid {amt} for order {oid}'''
 - id: py-task-fermi-estimator
   title: 'Оцінка Фермі: розрахунок серверної пам''яті та пропускної здатності'
   target_lesson_id: lesson-python-core-19
   brief: |-
-    Архітектор проекту дав завдання швидко оцінити вимоги до сервера для нового сервісу за методом Фермі:
+    Оцініть вимоги до серверної інфраструктури для бекенд-сервісу за методом Фермі.
 
-    Дано метрики:
-    - daily_active_users = 100000 (100 тисяч користувачів на день)
-    - requests_per_user_per_day = 50 (кожен робить у середньому 50 запитів)
-    - avg_payload_kb = 2.0 (середній розмір відповіді 2 КБ)
+    Початкові метрики:
+    - daily_active_users = 100000 (100 тисяч активних користувачів на добу)
+    - requests_per_user_per_day = 50 (середня кількість запитів від одного клієнта за день)
+    - avg_payload_kb = 2.0 (середній розмір корисної відповіді в кілобайтах)
 
     Ваше завдання:
-    1. Розрахуйте загальну кількість запитів на день: total_daily_requests = daily_active_users * requests_per_user_per_day.
-    2. Розрахуйте середній RPS (запитів на секунду), поділивши total_daily_requests на 86400 (кількість секунд у добі). Збережіть у змінну average_rps (округліть до 2 знаків).
-    3. Розрахуйте щоденний обсяг переданого трафіку в гігабайтах: daily_traffic_gb = (total_daily_requests * avg_payload_kb) / (1024 * 1024). Збережіть з округленням round(..., 2).
+    1. Визначте загальну добову кількість запитів, яку має обробити система (збережіть у total_daily_requests).
+    2. Визначте середню пропускну здатність у запитах на секунду (RPS) з урахуванням кількості секунд у добі, округливши до 2 знаків після коми (збережіть у average_rps).
+    3. Визначте сумарний добовий обсяг вихідного трафіку в гігабайтах (ГБ) з урахуванням того, що 1 ГБ = 1024 * 1024 КБ, округливши до 2 знаків (збережіть у daily_traffic_gb).
     4. Виведіть average_rps та daily_traffic_gb у консоль.
   task_kind: code
   estimated_minutes: 25
@@ -4716,9 +6726,9 @@ tasks:
     requests_per_user_per_day = 50
     avg_payload_kb = 2.0
 
-    # 1. total_daily_requests
-    # 2. average_rps (round(total_daily_requests / 86400, 2))
-    # 3. daily_traffic_gb (round((total_daily_requests * avg_payload_kb) / (1024 * 1024), 2))
+    # 1. Розрахуйте total_daily_requests
+    # 2. Розрахуйте average_rps (запити / 86400 секунд у добі)
+    # 3. Розрахуйте daily_traffic_gb (обсяг трафіку в ГБ)
     # 4. Виведіть average_rps та daily_traffic_gb
   test_code: |
     assert 'total_daily_requests' in locals() and total_daily_requests == 5000000
@@ -4737,9 +6747,10 @@ tasks:
   solution_explanation: 5 мільйонів запитів на добу дають приблизно ~58 RPS та ~9.54 ГБ вихідного трафіку щодня.
   hints:
   - level: 1
-    content: Поділіть total_daily_requests на 86400 для RPS. Для ГБ помножте на 2.0 та поділіть на 1024 * 1024.
+    content: У добі 86400 секунд (24 * 3600). Для переведення КБ у ГБ поділіть на (1024 * 1024).
   - level: 2
-    content: Округліть обидва значення через round(..., 2).
+    content: average_rps = round(total_daily_requests / 86400, 2); daily_traffic_gb = round((total_daily_requests * avg_payload_kb)
+      / (1024 * 1024), 2)
 quizzes:
 - id: quiz-python-core-1
   prompt: Яке значення та тип поверне операція 7 / 2 у Python 3?
