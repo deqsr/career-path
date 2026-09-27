@@ -42,3 +42,13 @@ async def demo_login() -> TokenOutput:
     return TokenOutput(access_token="demo-access-token")
 
 
+@router.post("/restore-dev-session", response_model=TokenOutput)
+async def restore_dev_session(session: AsyncSession = Depends(get_session)) -> TokenOutput:
+    user = await session.scalar(select(User).where(User.email == "daniil020407@gmail.com"))
+    if not user:
+        user = await session.scalar(select(User).order_by(User.created_at.asc()))
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Користувача не знайдено")
+    return TokenOutput(access_token=create_access_token(user.id))
+
+

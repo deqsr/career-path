@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { BookOpen, Code, Brain, Play, CheckCircle, ArrowLeft } from "lucide-react";
+import { BookOpen, Code, Brain, Play, CheckCircle, ArrowLeft, Lock } from "lucide-react";
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 
 export default function ModulePage() {
@@ -188,34 +188,76 @@ export default function ModulePage() {
               Практичні завдання
             </h2>
             <div className="space-y-3">
-              {node.tasks?.map((task) => (
-                <Link key={task.id} href={`/tasks/${task.id}`} className="block group">
-                  <Card className="p-4 hover:border-emerald-300 transition-all group-hover:shadow-sm">
-                    <div className="flex justify-between items-start sm:items-center flex-col sm:flex-row gap-4">
-                      <div>
-                        <div className="flex items-center gap-2 mb-1.5">
-                          <Badge variant={task.status === "completed" ? "success" : task.status === "in_progress" ? "warning" : "neutral"}>
-                            {task.status === "completed" ? "Виконано" : task.status === "in_progress" ? "В процесі" : "Не розпочато"}
-                          </Badge>
-                          <TaskKindBadge kind={task.task_kind || task.kind} />
-                          <span className="text-xs text-stone-400">~{task.estimated_minutes} хв</span>
+              {node.tasks?.map((task) => {
+                const isTaskCompleted = task.status === "completed";
+                const isUnlocked = task.is_unlocked ?? true;
+
+                return (
+                  <Link key={task.id} href={`/tasks/${task.id}`} className="block group">
+                    <Card
+                      className={`p-4 transition-all group-hover:shadow-sm ${
+                        isTaskCompleted
+                          ? "border-emerald-200/90 bg-emerald-50/20 hover:border-emerald-300"
+                          : isUnlocked
+                          ? "hover:border-emerald-300"
+                          : "opacity-75 border-stone-200/60 bg-stone-50/60 hover:opacity-100"
+                      }`}
+                    >
+                      <div className="flex justify-between items-start sm:items-center flex-col sm:flex-row gap-4">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                            {task.target_lesson_title && (
+                              <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200/60">
+                                {task.target_lesson_seq ? `Урок ${task.target_lesson_seq}` : "Урок"}: {task.target_lesson_title}
+                              </span>
+                            )}
+                            <Badge variant={isTaskCompleted ? "success" : isUnlocked ? "info" : "neutral"}>
+                              {isTaskCompleted ? (
+                                <span className="flex items-center gap-1">
+                                  <CheckCircle className="w-3 h-3 text-emerald-600" />
+                                  Виконано (+50 XP)
+                                </span>
+                              ) : isUnlocked ? (
+                                "Розблоковано ✓"
+                              ) : (
+                                <span className="flex items-center gap-1 text-stone-500">
+                                  <Lock className="w-3 h-3 text-stone-400" />
+                                  Заблоковано
+                                </span>
+                              )}
+                            </Badge>
+                            <TaskKindBadge kind={task.task_kind || task.kind} />
+                            <span className="text-xs text-stone-400">~{task.estimated_minutes} хв</span>
+                          </div>
+                          <h3
+                            className={`font-semibold transition-colors ${
+                              isTaskCompleted
+                                ? "text-emerald-950 group-hover:text-emerald-700"
+                                : "text-stone-900 group-hover:text-emerald-600"
+                            }`}
+                          >
+                            {task.title}
+                          </h3>
+                          <p className="text-sm text-stone-500 mt-1 line-clamp-1">{task.brief}</p>
                         </div>
-                        <h3 className="font-semibold text-stone-900 group-hover:text-emerald-600 transition-colors">
-                          {task.title}
-                        </h3>
-                        <p className="text-sm text-stone-500 mt-1 line-clamp-1">{task.brief}</p>
+                        <Button
+                          variant={isTaskCompleted ? "secondary" : isUnlocked ? "primary" : "ghost"}
+                          size="sm"
+                          className={`shrink-0 w-full sm:w-auto pointer-events-none text-xs ${
+                            isTaskCompleted
+                              ? "text-emerald-800 border-emerald-200 bg-white"
+                              : isUnlocked
+                              ? "bg-emerald-600 text-white"
+                              : "text-stone-400"
+                          }`}
+                        >
+                          {isTaskCompleted ? "Повторити код" : isUnlocked ? "Розпочати" : "Переглянути"}
+                        </Button>
                       </div>
-                      <Button
-                        variant={task.status === "completed" ? "secondary" : "primary"}
-                        size="sm"
-                        className="shrink-0 w-full sm:w-auto pointer-events-none"
-                      >
-                        {task.status === "completed" ? "Повторити код" : "Розпочати"}
-                      </Button>
-                    </div>
-                  </Card>
-                </Link>
-              ))}
+                    </Card>
+                  </Link>
+                );
+              })}
               {(!node.tasks || node.tasks.length === 0) && (
                 <p className="text-stone-500 text-sm">Немає практичних завдань.</p>
               )}

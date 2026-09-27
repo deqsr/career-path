@@ -38,6 +38,19 @@ export default function LoginPage() {
     router.push("/dashboard");
   };
 
+  const handleRestoreSession = async () => {
+    setIsLoading(true);
+    try {
+      const { access_token } = await api.restoreDevSession();
+      setAuth(access_token, "daniil020407@gmail.com");
+      router.push("/dashboard");
+    } catch {
+      setError("Не вдалося відновити сесію");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <>
       <div className="text-center">
@@ -84,18 +97,29 @@ export default function LoginPage() {
             <div className="w-full border-t border-stone-200" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-2 text-stone-400">Або для розробки</span>
+            <span className="bg-white px-2 text-stone-400">Швидкий доступ</span>
           </div>
         </div>
 
-        <Button
-          type="button"
-          variant="secondary"
-          className="w-full text-xs font-medium"
-          onClick={handleDemoLogin}
-        >
-          Швидкий вхід у Demo-режимі
-        </Button>
+        <div className="space-y-2">
+          <Button
+            type="button"
+            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+            onClick={handleRestoreSession}
+            isLoading={isLoading}
+          >
+            Відновити сесію: daniil020407@gmail.com (250 XP, Рівень 3)
+          </Button>
+
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full text-xs font-medium"
+            onClick={handleDemoLogin}
+          >
+            Швидкий вхід у Demo-режимі (Новий профіль)
+          </Button>
+        </div>
       </form>
     </>
   );

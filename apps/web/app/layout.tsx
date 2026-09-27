@@ -28,9 +28,28 @@ const EXTENSION_GUARD_SCRIPT = `(function(){
   console.error=function(){
     var a=arguments,s='';
     for(var i=0;i<a.length;i++){s+=(typeof a[i]==='string'?a[i]:(a[i]&&a[i].message)||'')+' '}
-    if(s.indexOf('bis_skin_checked')>-1||s.indexOf('bis_register')>-1||(s.indexOf('hydrat')>-1&&s.indexOf("didn\\'t match")>-1))return;
+    if(s.indexOf('bis_skin_checked')>-1||s.indexOf('bis_register')>-1||s.indexOf('chrome-extension://')>-1||s.indexOf('M_ID')>-1||(s.indexOf('hydrat')>-1&&s.indexOf("didn't match")>-1))return;
     return oErr.apply(console,arguments)
   };
+  if(typeof window!=='undefined'){
+    window.addEventListener('error',function(e){
+      var f=e.filename||'';
+      var m=e.message||'';
+      var st=(e.error&&e.error.stack)||'';
+      if(f.indexOf('chrome-extension://')>-1||f.indexOf('moz-extension://')>-1||st.indexOf('chrome-extension://')>-1||m.indexOf('M_ID')>-1||st.indexOf('M_ID')>-1){
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    },true);
+    window.addEventListener('unhandledrejection',function(e){
+      var r=e.reason||'';
+      var st=(typeof r==='string'?r:(r.stack||r.message||''));
+      if(st.indexOf('chrome-extension://')>-1||st.indexOf('moz-extension://')>-1||st.indexOf('M_ID')>-1){
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    },true);
+  }
   if(typeof MutationObserver!=='undefined'&&document.documentElement){
     new MutationObserver(function(ms){
       for(var i=0;i<ms.length;i++){var m=ms[i];if(m.attributeName&&m.attributeName.indexOf('bis_')===0)m.target.removeAttribute(m.attributeName)}
@@ -40,7 +59,7 @@ const EXTENSION_GUARD_SCRIPT = `(function(){
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="uk" className={inter.variable} suppressHydrationWarning>
+    <html lang="uk" className={inter.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* suppressHydrationWarning on <script> prevents mismatch when
             extension injects `src` attribute onto this element */}

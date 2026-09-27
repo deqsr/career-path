@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 *.db
+!apps/api/career.db
 *.db-journal
 *.db-wal
 *.db-shm

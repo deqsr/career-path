@@ -77,6 +77,7 @@ function PracticeBridgeCardComponent({
       const completedCount = evaluatedPrereqs.filter((p) => p.isDone).length;
       const totalCount = evaluatedPrereqs.length;
       const isFullyUnlocked = isLessonCompleted && (totalCount > 0 ? completedCount === totalCount : true);
+      const isTaskDone = Boolean(task.is_completed || task.status === "completed");
 
       return {
         ...task,
@@ -84,11 +85,13 @@ function PracticeBridgeCardComponent({
         completedCount,
         totalCount,
         isFullyUnlocked,
+        isTaskDone,
       };
     });
   }, [tasks, completedLessonIds, isLessonCompleted, lessonId]);
 
   const allTasksFullyUnlocked = isLessonCompleted && evaluatedTasks.length > 0 && evaluatedTasks.every((t) => t.isFullyUnlocked);
+  const doneTasksCount = evaluatedTasks.filter((t) => t.isTaskDone).length;
 
   return (
     <div className="bg-gradient-to-br from-indigo-950 via-slate-900 to-stone-950 text-white p-6 sm:p-8 rounded-2xl shadow-xl border border-indigo-800/40 space-y-6">
@@ -118,22 +121,30 @@ function PracticeBridgeCardComponent({
           </div>
         </div>
 
-        {allTasksFullyUnlocked ? (
-          <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5 shrink-0">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            100% готовність до практики
-          </span>
-        ) : !isLessonCompleted ? (
-          <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 flex items-center gap-1.5 shrink-0">
-            <Lock className="w-3.5 h-3.5 text-indigo-400" />
-            Вивчається в уроці
-          </span>
-        ) : (
-          <span className="text-xs font-semibold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1.5 shrink-0">
-            <Lock className="w-3.5 h-3.5 text-amber-400" />
-            Потрібні додаткові теми
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {doneTasksCount > 0 && (
+            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/50 flex items-center gap-1.5 shrink-0">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              Виконано: {doneTasksCount} з {evaluatedTasks.length}
+            </span>
+          )}
+          {allTasksFullyUnlocked ? (
+            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5 shrink-0">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              100% готовність до практики
+            </span>
+          ) : !isLessonCompleted ? (
+            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 flex items-center gap-1.5 shrink-0">
+              <Lock className="w-3.5 h-3.5 text-indigo-400" />
+              Вивчається в уроці
+            </span>
+          ) : (
+            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1.5 shrink-0">
+              <Lock className="w-3.5 h-3.5 text-amber-400" />
+              Потрібні додаткові теми
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Tasks Grid */}
@@ -142,7 +153,9 @@ function PracticeBridgeCardComponent({
           <div
             key={task.id}
             className={`p-5 rounded-xl border transition-all flex flex-col justify-between space-y-4 ${
-              task.isFullyUnlocked
+              task.isTaskDone
+                ? "bg-emerald-950/25 border-emerald-500/40 hover:border-emerald-400/60 shadow-xs"
+                : task.isFullyUnlocked
                 ? "bg-white/5 border-emerald-500/30 hover:border-emerald-400/50"
                 : "bg-white/[0.03] border-white/10 hover:border-white/20"
             }`}
@@ -163,7 +176,12 @@ function PracticeBridgeCardComponent({
                     ~{task.estimated_minutes} хв
                   </span>
 
-                  {task.isFullyUnlocked ? (
+                  {task.isTaskDone ? (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-200 border border-emerald-400/50 flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                      Виконано ✓ (+50 XP)
+                    </span>
+                  ) : task.isFullyUnlocked ? (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                       Розблоковано ✓
                     </span>
@@ -247,12 +265,20 @@ function PracticeBridgeCardComponent({
                 <Button
                   size="sm"
                   className={`w-full font-semibold text-xs flex items-center justify-center gap-1.5 transition-all ${
-                    task.isFullyUnlocked
+                    task.isTaskDone
+                      ? "bg-emerald-700/80 hover:bg-emerald-600 text-white shadow-sm border border-emerald-500/40"
+                      : task.isFullyUnlocked
                       ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"
                       : "bg-white/10 hover:bg-white/20 text-stone-200 border border-white/15"
                   }`}
                 >
-                  {task.isFullyUnlocked ? (
+                  {task.isTaskDone ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
+                      <span>Переглянути розв&apos;язок / Повторити</span>
+                      <ArrowRight className="w-3.5 h-3.5 ml-1 text-emerald-300" />
+                    </>
+                  ) : task.isFullyUnlocked ? (
                     <>
                       <Code2 className="w-3.5 h-3.5" />
                       <span>Розпочати виконання</span>

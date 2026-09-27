@@ -10,6 +10,11 @@ export type Task = {
   acceptance_criteria: string[];
   starter_code: string | null;
   status: TaskStatus;
+  sequence?: number;
+  target_lesson_id?: string | null;
+  target_lesson_title?: string | null;
+  target_lesson_seq?: number | null;
+  is_unlocked?: boolean;
 };
 
 export type Lesson = {
@@ -111,6 +116,9 @@ export type RecommendedPracticeTask = {
   estimated_minutes: number;
   task_kind: string;
   prerequisites: TaskPrerequisite[];
+  status?: TaskStatus;
+  is_completed?: boolean;
+  self_rating?: number | null;
 };
 
 export type LessonDetail = {
@@ -141,6 +149,10 @@ export type TaskDetail = {
   prerequisites?: TaskPrerequisite[];
   solution_code?: string | null;
   solution_explanation?: string | null;
+  target_lesson_id?: string | null;
+  target_lesson_title?: string | null;
+  prev_task?: { id: string; title: string } | null;
+  next_task?: { id: string; title: string } | null;
 };
 
 export type TaskHint = {
