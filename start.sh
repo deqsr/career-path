@@ -10,6 +10,11 @@ echo "          Запуск Career Path (macOS / Linux)"
 echo "========================================================"
 echo ""
 
+# Перевірка наявності .env для API
+if [ ! -f "$DIR/apps/api/.env" ] && [ -f "$DIR/apps/api/.env.example" ]; then
+  cp "$DIR/apps/api/.env.example" "$DIR/apps/api/.env"
+fi
+
 # Перевірка наявності venv для API
 if [ ! -d "$DIR/apps/api/.venv" ] && ! command -v uv &> /dev/null; then
   echo "Створення Python virtual environment для API..."
