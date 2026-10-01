@@ -73,6 +73,8 @@ class LearningTask(Base):
     sequence: Mapped[int] = mapped_column(Integer)
     prerequisites: Mapped[list[dict]] = mapped_column(JSON, default=list)
     target_lesson_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    bonus_xp: Mapped[int] = mapped_column(Integer, default=50)
+    decomposition_steps: Mapped[list[str]] = mapped_column(JSON, default=list)
 
 
 class UserLessonProgress(Base):
@@ -84,6 +86,7 @@ class UserLessonProgress(Base):
     lesson_id: Mapped[str] = mapped_column(ForeignKey("lessons.id"), index=True)
     is_completed: Mapped[bool] = mapped_column(Boolean, default=False)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    step_data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
 class UserTaskProgress(Base):
@@ -96,6 +99,7 @@ class UserTaskProgress(Base):
     status: Mapped[str] = mapped_column(String(24), default="not_started")
     self_rating: Mapped[int | None] = mapped_column(Integer, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    submitted_code: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class QuizQuestion(Base):

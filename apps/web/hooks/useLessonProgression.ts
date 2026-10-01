@@ -60,48 +60,58 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     });
 
     try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.theoryRead) setTheoryReadPerStep(parsed.theoryRead);
-        if (parsed.microTaskPassed) setMicroTaskPassedPerStep(parsed.microTaskPassed);
-        if (parsed.attempts) setAttemptsPerStep(parsed.attempts);
-        if (parsed.isCompleted) setIsCompleted(parsed.isCompleted);
+      const savedRaw = localStorage.getItem(storageKey);
+      const saved = savedRaw ? JSON.parse(savedRaw) : null;
+      const backendData = lesson?.step_data;
+      const isLessonDone = Boolean(lesson?.is_completed || saved?.isCompleted);
 
-        const savedUserCodes: Record<number, string> = parsed.userCode || {};
-        const savedStarterCodes: Record<number, string> = parsed.starterCode || {};
-        const microTaskPassed: Record<number, boolean> = parsed.microTaskPassed || {};
+      const resolvedTheory: Record<number, boolean> = {};
+      const resolvedPassed: Record<number, boolean> = {};
+      const resolvedAttempts: Record<number, number> = {};
+      const resolvedUserCodes: Record<number, string> = {};
 
-        const resolvedUserCodes: Record<number, string> = {};
-        steps.forEach((_, idx) => {
-          const officialStarter = currentStarterCodes[idx] || "";
-          const savedUser = savedUserCodes[idx];
-          const savedStarter = savedStarterCodes[idx];
-          const isPassed = Boolean(microTaskPassed[idx]);
+      const savedUserCodes: Record<number, string> = saved?.userCode || backendData?.userCode || {};
+      const savedStarterCodes: Record<number, string> = saved?.starterCode || {};
+      const microTaskPassed: Record<number, boolean> = saved?.microTaskPassed || backendData?.microTaskPassed || {};
+      const theoryRead: Record<number, boolean> = saved?.theoryRead || backendData?.theoryRead || {};
+      const attempts: Record<number, number> = saved?.attempts || backendData?.attempts || {};
 
-          if (savedUser === undefined) {
-            // First time loading this step
-            resolvedUserCodes[idx] = officialStarter;
-          } else if (isPassed) {
-            // User completed/passed this microtask, keep their working solution
-            resolvedUserCodes[idx] = savedUser;
-          } else if (!savedStarter || savedStarter === savedUser) {
-            // Either legacy storage (no savedStarter recorded) OR user never edited the code:
-            // ALWAYS sync to the latest official starter code!
+      steps.forEach((step, idx) => {
+        const officialStarter = currentStarterCodes[idx] || "";
+        const isPassed = Boolean(microTaskPassed[idx] || (isLessonDone && step.micro_task));
+        const isRead = Boolean(theoryRead[idx] || isLessonDone);
+
+        resolvedTheory[idx] = isRead;
+        resolvedPassed[idx] = isPassed;
+        resolvedAttempts[idx] = attempts[idx] || (isPassed ? 1 : 0);
+
+        const savedUser = savedUserCodes[idx];
+        const savedStarter = savedStarterCodes[idx];
+        const referenceSolution = step.micro_task?.solution_code || "";
+
+        if (isPassed && savedUser && savedUser.trim() && savedUser !== officialStarter) {
+          resolvedUserCodes[idx] = savedUser;
+        } else if (isPassed && referenceSolution) {
+          resolvedUserCodes[idx] = referenceSolution;
+        } else if (savedUser !== undefined) {
+          if (!savedStarter || savedStarter === savedUser) {
             resolvedUserCodes[idx] = officialStarter;
           } else if (savedStarter !== officialStarter) {
-            // The template was updated on the backend by curriculum edits
-            // Automatically upgrade to the new template so the user gets the fix immediately
             resolvedUserCodes[idx] = officialStarter;
           } else {
-            // User has active custom uncompleted work and the starter hasn't changed
             resolvedUserCodes[idx] = savedUser;
           }
-        });
+        } else {
+          resolvedUserCodes[idx] = isLessonDone && referenceSolution ? referenceSolution : officialStarter;
+        }
+      });
 
-        setUserCodePerStep(resolvedUserCodes);
-        return;
-      }
+      setTheoryReadPerStep(resolvedTheory);
+      setMicroTaskPassedPerStep(resolvedPassed);
+      setAttemptsPerStep(resolvedAttempts);
+      setUserCodePerStep(resolvedUserCodes);
+      if (isLessonDone) setIsCompleted(true);
+      return;
     } catch {
       // ignore parse errors
     }
@@ -334,14 +344,22 @@ export function useLessonProgression(lesson: LessonDetail | null) {
       });
 
       if (isSuccess) {
-        setMicroTaskPassedPerStep((prev) => ({
-          ...prev,
-          [currentStep]: true,
-        }));
-        setTheoryReadPerStep((prev) => ({
-          ...prev,
-          [currentStep]: true,
-        }));
+        const nextPassed = { ...microTaskPassedPerStep, [currentStep]: true };
+        const nextRead = { ...theoryReadPerStep, [currentStep]: true };
+        const nextCode = { ...userCodePerStep, [currentStep]: currentStepCode };
+        setMicroTaskPassedPerStep(nextPassed);
+        setTheoryReadPerStep(nextRead);
+        if (lessonId) {
+          api.saveLessonProgress(lessonId, {
+            theoryRead: nextRead,
+            microTaskPassed: nextPassed,
+            userCode: nextCode,
+            attempts: {
+              ...attemptsPerStep,
+              [currentStep]: (attemptsPerStep[currentStep] || 0) + 1,
+            },
+          }).catch(() => {});
+        }
       }
     } catch (err: unknown) {
       const error = err as Error;
@@ -356,7 +374,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     } finally {
       setIsRunningCode(false);
     }
-  }, [activeMicroTask?.test_code, currentStep, currentStepCode]);
+  }, [activeMicroTask?.test_code, currentStep, currentStepCode, lessonId, microTaskPassedPerStep, theoryReadPerStep, userCodePerStep, attemptsPerStep]);
 
   const toggleHints = React.useCallback(() => {
     setShowHintsPerStep((prev) => ({
@@ -441,14 +459,20 @@ ${currentStepCode}
     if (!lessonId) return;
     setIsCompleting(true);
     try {
-      await api.completeLesson(lessonId);
+      const stepData = {
+        theoryRead: theoryReadPerStep,
+        microTaskPassed: microTaskPassedPerStep,
+        userCode: userCodePerStep,
+        attempts: attemptsPerStep,
+      };
+      await api.completeLesson(lessonId, stepData);
       setIsCompleted(true);
     } catch (err) {
       console.error("Failed to complete lesson", err);
     } finally {
       setIsCompleting(false);
     }
-  }, [lessonId]);
+  }, [lessonId, theoryReadPerStep, microTaskPassedPerStep, userCodePerStep, attemptsPerStep]);
 
   return {
     currentStep,

@@ -115,6 +115,11 @@ async def get_task(
         "starter_code": task.starter_code or "",
         "status": progress.status if progress else "not_started",
         "self_rating": progress.self_rating if progress else None,
+        "submitted_code": (
+            progress.submitted_code
+            if (progress and progress.submitted_code)
+            else (task.solution_code if (progress and progress.status == "completed") else None)
+        ),
         "hints_used": len(revealed_hints),
         "total_hints": len(all_hints),
         "revealed_hints": revealed_hints,
@@ -123,6 +128,8 @@ async def get_task(
         "solution_explanation": task.solution_explanation,
         "target_lesson_id": target_lesson_id,
         "target_lesson_title": target_lesson_title,
+        "bonus_xp": getattr(task, 'bonus_xp', 50) or 50,
+        "decomposition_steps": getattr(task, 'decomposition_steps', []) or [],
         "prev_task": prev_task,
         "next_task": next_task,
     }
@@ -150,9 +157,18 @@ async def set_task_progress(
         progress = UserTaskProgress(user_id=user_id, task_id=task_id)
         session.add(progress)
 
-    progress.status = payload.status
-    progress.self_rating = payload.self_rating
-    progress.completed_at = datetime.now(UTC) if payload.status == "completed" else None
+    was_completed = progress.status == "completed"
+    if was_completed and payload.status != "completed":
+        # Keep completed status, but save updated code
+        if payload.submitted_code is not None:
+            progress.submitted_code = payload.submitted_code
+    else:
+        progress.status = payload.status
+        progress.self_rating = payload.self_rating
+        if payload.status == "completed" and not progress.completed_at:
+            progress.completed_at = datetime.now(UTC)
+        if payload.submitted_code is not None:
+            progress.submitted_code = payload.submitted_code
 
     # Track activity
     activity = UserActivity(
@@ -191,11 +207,12 @@ async def set_task_progress(
         card.repetitions = schedule.repetitions
         card.due_at = schedule.due_at
 
-        # Award +50 XP for practical task completion
+        # Award XP for task completion (bonus_xp is configurable per task, defaults to 50)
+        xp_amount = getattr(task, 'bonus_xp', 50) or 50
         await award_xp(
             session=session,
             user_id=user_id,
-            amount=50,
+            amount=xp_amount,
             reason=f"Виконано практичне завдання: {task.title}",
             source_type="task",
             source_id=task_id,
@@ -233,11 +250,12 @@ async def set_task_progress(
         next_t = sibling_tasks[curr_idx + 1]
         next_task = {"id": next_t.id, "title": next_t.title}
 
+    xp_awarded = (getattr(task, 'bonus_xp', 50) or 50) if payload.status == "completed" else 0
     await session.commit()
     return {
         "task_id": task_id,
         "status": progress.status,
-        "xp_awarded": 50 if payload.status == "completed" else 0,
+        "xp_awarded": xp_awarded,
         "next_task": next_task,
         "target_lesson_id": target_lesson_id,
         "target_lesson_title": target_lesson_title,

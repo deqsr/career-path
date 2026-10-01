@@ -1,7 +1,15 @@
 import * as React from "react";
-import { Brain, Code2, Layers, Sparkles } from "lucide-react";
+import { Brain, Code2, Layers, Lightbulb, Sparkles } from "lucide-react";
 
 export function TaskKindBadge({ kind }: { kind?: string }) {
+  if (kind === "thinking") {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300/80 px-2.5 py-0.5 rounded-md shadow-2xs">
+        <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
+        🧩 На подумати
+      </span>
+    );
+  }
   if (kind === "cognitive" || kind === "abstract_thinking") {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-700 bg-purple-50/80 border border-purple-200/70 px-2.5 py-0.5 rounded-md shadow-2xs">

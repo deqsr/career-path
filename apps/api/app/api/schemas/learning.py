@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 class ProgressInput(BaseModel):
     status: str = Field(pattern="^(not_started|in_progress|completed)$")
     self_rating: int | None = Field(default=None, ge=0, le=5)
+    submitted_code: str | None = Field(default=None, max_length=50000)
 
 
 class LessonStepOut(BaseModel):

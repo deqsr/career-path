@@ -200,6 +200,7 @@ async def get_module(
                 "target_lesson_title": lesson_title_map.get(target_lesson) if target_lesson else None,
                 "target_lesson_seq": lesson_seq_map.get(target_lesson) if target_lesson else None,
                 "is_unlocked": is_unlocked,
+                "bonus_xp": getattr(t, "bonus_xp", 50) or 50,
             }
         )
 

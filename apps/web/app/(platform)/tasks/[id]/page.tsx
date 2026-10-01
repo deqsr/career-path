@@ -33,6 +33,8 @@ import { TaskPrerequisitesCard } from "@/components/tasks/TaskPrerequisitesCard"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
+import { TaskDecompositionCard } from "@/components/tasks/TaskDecompositionCard";
+import { StudentCriteriaManager } from "@/components/tasks/StudentCriteriaManager";
 import { Brain } from "lucide-react";
 import { AskAiDrawer } from "@/components/ai/AskAiDrawer";
 
@@ -132,15 +134,31 @@ export default function TaskPage() {
           const savedCode = localStorage.getItem(`cp_task_code_${id}`);
           const savedStarter = localStorage.getItem(`cp_task_starter_${id}`);
 
-          if (isTaskCompleted && savedCode) {
+          if (isTaskCompleted && data.submitted_code) {
+            // Prefer server-saved solution code for completed tasks
+            resolvedCode = data.submitted_code;
+            // Also sync to localStorage for offline editing
+            localStorage.setItem(`cp_task_code_${id}`, data.submitted_code);
+            localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
+          } else if (isTaskCompleted && savedCode && savedCode !== officialStarter) {
             resolvedCode = savedCode;
+          } else if (isTaskCompleted && data.solution_code) {
+            // If completed but custom code not saved, show canonical solution rather than blank starter
+            resolvedCode = data.solution_code;
+            localStorage.setItem(`cp_task_code_${id}`, data.solution_code);
+            localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
           } else if (savedCode) {
-            if (!savedStarter || savedStarter === savedCode || savedStarter !== officialStarter) {
-              // Legacy, unmodified template, or backend template updated: auto-sync to latest!
+            if (!savedStarter || savedStarter !== officialStarter) {
+              // Backend template updated: auto-sync to latest
               resolvedCode = officialStarter;
               localStorage.setItem(`cp_task_code_${id}`, officialStarter);
               localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
+            } else if (savedStarter === savedCode) {
+              // User never edited the code, sync to latest
+              resolvedCode = officialStarter;
+              localStorage.setItem(`cp_task_code_${id}`, officialStarter);
             } else {
+              // User has custom work and starter hasn't changed
               resolvedCode = savedCode;
             }
           } else {
@@ -191,6 +209,11 @@ export default function TaskPage() {
           });
           setCheckedCriteria(allChecked);
         }
+      }
+
+      // Silently persist progress and current code to server on every run
+      if (task) {
+        api.updateTask(task.id, isCompleted ? "completed" : "in_progress", undefined, code).catch(() => {});
       }
     } catch (err: unknown) {
       const error = err as Error;
@@ -267,7 +290,7 @@ export default function TaskPage() {
     if (!task) return;
     setIsSubmittingRating(true);
     try {
-      await api.updateTask(task.id, "completed", rating);
+      await api.updateTask(task.id, "completed", rating, code);
       setIsModalOpen(false);
       setIsCelebrationOpen(true);
       fetchTask();
@@ -396,7 +419,7 @@ export default function TaskPage() {
               <div className="text-sm font-bold text-emerald-950 flex items-center gap-2">
                 <span>Завдання успішно виконано!</span>
                 <span className="text-[11px] font-extrabold bg-emerald-200/80 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300">
-                  +50 XP
+                  +{task.bonus_xp || 50} XP
                 </span>
               </div>
               <p className="text-xs text-emerald-800/90 mt-0.5">
@@ -447,8 +470,8 @@ export default function TaskPage() {
               </div>
             )}
 
-            {/* Acceptance Criteria */}
-            {task.acceptance_criteria && task.acceptance_criteria.length > 0 && (
+            {/* Acceptance Criteria (DoD) for standard coding tasks */}
+            {task.task_kind !== "thinking" && task.acceptance_criteria && task.acceptance_criteria.length > 0 && (
               <div className="pt-4 border-t border-stone-100">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
                   Критерії прийомки (DoD)
@@ -759,6 +782,20 @@ export default function TaskPage() {
               )}
             </div>
           </Card>
+
+          {/* Below Terminal: Student Subtasks Checklist & Algorithmic Hints for Thinking Tasks */}
+          {task.task_kind === "thinking" && (
+            <div className="space-y-4 pt-1">
+              <StudentCriteriaManager
+                taskId={task.id}
+                referenceCriteria={task.acceptance_criteria}
+              />
+              <TaskDecompositionCard
+                taskId={task.id}
+                decompositionSteps={task.decomposition_steps}
+              />
+            </div>
+          )}
         </div>
       </div>
 
@@ -844,7 +881,7 @@ export default function TaskPage() {
           <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200/80 flex items-center justify-around">
             <div className="text-center">
               <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">Нагорода</span>
-              <span className="text-2xl font-black text-emerald-800">+50 XP</span>
+              <span className="text-2xl font-black text-emerald-800">+{task.bonus_xp || 50} XP</span>
             </div>
             <div className="h-8 w-px bg-emerald-200" />
             <div className="text-center">
