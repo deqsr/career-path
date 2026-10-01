@@ -10,8 +10,25 @@ import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import { BookOpen, Code, Brain, Play, CheckCircle, ArrowLeft, Lock } from "lucide-react";
+import {
+  BookOpen,
+  Code,
+  Brain,
+  Play,
+  CheckCircle,
+  ArrowLeft,
+  Lock,
+  ArrowRight,
+  CheckCircle2,
+  Layers,
+  ListFilter,
+  Sparkles,
+  Search,
+  ArrowUpDown,
+  Clock,
+} from "lucide-react";
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
+import { Task } from "@/lib/types";
 
 export default function ModulePage() {
   const params = useParams();
@@ -19,6 +36,11 @@ export default function ModulePage() {
   
   const [node, setNode] = React.useState<RoadmapNode | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
+
+  // Task filter & sorting state
+  const [taskFilter, setTaskFilter] = React.useState<"by_lesson" | "unlocked" | "thinking" | "completed" | "all">("by_lesson");
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [sortBy, setSortBy] = React.useState<"sequence" | "time" | "xp">("sequence");
 
   // Quiz modal state
   const [quizOpen, setQuizOpen] = React.useState(false);
@@ -74,14 +96,131 @@ export default function ModulePage() {
   if (isLoading) return <div className="animate-pulse p-8 text-stone-500">Завантаження модуля...</div>;
   if (!node) return <div className="p-8 text-stone-500">Модуль не знайдено</div>;
 
-  const totalTasks = node.tasks?.length || node.task_count || 0;
-  const doneTasks = node.tasks ? node.tasks.filter((t) => t.status === "completed").length : node.completed_tasks;
-  const totalLessons = node.lessons?.length || 0;
-  const doneLessons = node.lessons ? node.lessons.filter((l) => l.is_completed).length : 0;
+  const tasks = node.tasks || [];
+  const lessons = node.lessons || [];
+  const totalTasks = tasks.length || node.task_count || 0;
+  const doneTasks = tasks.length > 0 ? tasks.filter((t) => t.status === "completed").length : node.completed_tasks;
+  const totalLessons = lessons.length;
+  const doneLessons = lessons.filter((l) => l.is_completed).length;
 
   const totalItems = totalTasks + totalLessons;
   const doneItems = doneTasks + doneLessons;
   const progress = totalItems > 0 ? Math.round((doneItems / totalItems) * 100) : 0;
+
+  const completedTasks = tasks.filter((t) => t.status === "completed");
+  const unlockedTasks = tasks.filter((t) => t.is_unlocked || t.status === "completed");
+  const thinkingTasks = tasks.filter((t) => (t.task_kind || t.kind) === "thinking");
+
+  const matchesSearch = (task: Task) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      (task.title || "").toLowerCase().includes(q) ||
+      (task.brief || "").toLowerCase().includes(q) ||
+      (task.id || "").toLowerCase().includes(q)
+    );
+  };
+
+  const sortTasks = (taskList: Task[]) => {
+    const list = [...taskList];
+    if (sortBy === "time") {
+      return list.sort((a, b) => (a.estimated_minutes || 0) - (b.estimated_minutes || 0));
+    }
+    if (sortBy === "xp") {
+      return list.sort((a, b) => {
+        const xpA = 50 + (a.bonus_xp || 0);
+        const xpB = 50 + (b.bonus_xp || 0);
+        return xpB - xpA;
+      });
+    }
+    return list;
+  };
+
+  const renderTaskCard = (task: Task) => {
+    const isCompleted = task.status === "completed";
+    const isUnlocked = task.is_unlocked || isCompleted;
+    const isThinking = (task.task_kind || task.kind) === "thinking";
+    const xpReward = 50 + (task.bonus_xp || 0);
+
+    return (
+      <Link key={task.id} href={`/tasks/${task.id}`} className="block group">
+        <div
+          className={`p-3.5 sm:p-4 rounded-xl border transition-all flex items-start justify-between gap-3 ${
+            isCompleted
+              ? "bg-emerald-50/20 border-emerald-200 hover:border-emerald-300"
+              : isThinking
+              ? "bg-amber-50/30 border-amber-200/90 hover:border-amber-400 hover:shadow-2xs"
+              : isUnlocked
+              ? "bg-white border-stone-200 hover:border-indigo-300 hover:shadow-2xs"
+              : "bg-stone-50/60 border-stone-200/50 opacity-70 hover:opacity-100"
+          }`}
+        >
+          <div className="space-y-1.5 flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <TaskKindBadge kind={task.task_kind || task.kind} />
+              <h4
+                className={`text-sm font-semibold truncate transition-colors ${
+                  isCompleted
+                    ? "text-emerald-950 group-hover:text-emerald-700"
+                    : isThinking
+                    ? "text-stone-900 group-hover:text-amber-800"
+                    : isUnlocked
+                    ? "text-stone-900 group-hover:text-indigo-600"
+                    : "text-stone-600"
+                }`}
+              >
+                {task.title}
+              </h4>
+
+              {isCompleted && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                  Виконано (+{xpReward} XP)
+                </span>
+              )}
+              {!isCompleted && isUnlocked && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  Розблоковано ✓
+                </span>
+              )}
+              {!isUnlocked && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 border border-stone-200 flex items-center gap-1">
+                  <Lock className="w-3 h-3 text-stone-400" />
+                  Заблоковано
+                </span>
+              )}
+            </div>
+
+            <p className="text-xs text-stone-500 line-clamp-1">
+              {task.brief}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 pt-0.5">
+            <span className="text-xs text-stone-400 flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5" />
+              ~{task.estimated_minutes} хв
+            </span>
+            <Button
+              variant={isCompleted ? "secondary" : isUnlocked ? "primary" : "ghost"}
+              size="sm"
+              className={`pointer-events-none text-xs h-7 px-2.5 ${
+                isCompleted
+                  ? "text-emerald-800 border-emerald-200 bg-white"
+                  : isThinking
+                  ? "bg-amber-600 text-white"
+                  : isUnlocked
+                  ? "bg-indigo-600 text-white"
+                  : "text-stone-400"
+              }`}
+            >
+              {isCompleted ? "Повторити" : isUnlocked ? "Виконати" : "Переглянути"}
+            </Button>
+          </div>
+        </div>
+      </Link>
+    );
+  };
 
   return (
     <div className="space-y-8">
@@ -181,87 +320,264 @@ export default function ModulePage() {
             </div>
           </section>
 
-          {/* Tasks */}
-          <section>
-            <h2 className="text-xl font-bold text-stone-900 mb-4 flex items-center gap-2">
-              <Code className="w-5 h-5 text-emerald-600" />
-              Практичні завдання
-            </h2>
-            <div className="space-y-3">
-              {node.tasks?.map((task) => {
-                const isTaskCompleted = task.status === "completed";
-                const isUnlocked = task.is_unlocked ?? true;
+          {/* Tasks Section with View Filters & Grouping */}
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-stone-100">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <Code className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-stone-900">
+                    Практичні завдання
+                  </h2>
+                  <p className="text-xs text-stone-500">
+                    Розблоковано {unlockedTasks.length} з {tasks.length} • Виконано {completedTasks.length} • 🧩 На подумати: {thinkingTasks.length}
+                  </p>
+                </div>
+              </div>
 
-                return (
-                  <Link key={task.id} href={`/tasks/${task.id}`} className="block group">
-                    <Card
-                      className={`p-4 transition-all group-hover:shadow-sm ${
-                        isTaskCompleted
-                          ? "border-emerald-200/90 bg-emerald-50/20 hover:border-emerald-300"
-                          : isUnlocked
-                          ? "hover:border-emerald-300"
-                          : "opacity-75 border-stone-200/60 bg-stone-50/60 hover:opacity-100"
-                      }`}
-                    >
-                      <div className="flex justify-between items-start sm:items-center flex-col sm:flex-row gap-4">
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                            {task.target_lesson_title && (
-                              <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200/60">
-                                {task.target_lesson_seq ? `Урок ${task.target_lesson_seq}` : "Урок"}: {task.target_lesson_title}
-                              </span>
-                            )}
-                            <Badge variant={isTaskCompleted ? "success" : isUnlocked ? "info" : "neutral"}>
-                              {isTaskCompleted ? (
-                                <span className="flex items-center gap-1">
-                                  <CheckCircle className="w-3 h-3 text-emerald-600" />
-                                  Виконано (+50 XP)
-                                </span>
-                              ) : isUnlocked ? (
-                                "Розблоковано ✓"
-                              ) : (
-                                <span className="flex items-center gap-1 text-stone-500">
-                                  <Lock className="w-3 h-3 text-stone-400" />
-                                  Заблоковано
-                                </span>
-                              )}
-                            </Badge>
-                            <TaskKindBadge kind={task.task_kind || task.kind} />
-                            <span className="text-xs text-stone-400">~{task.estimated_minutes} хв</span>
-                          </div>
-                          <h3
-                            className={`font-semibold transition-colors ${
-                              isTaskCompleted
-                                ? "text-emerald-950 group-hover:text-emerald-700"
-                                : "text-stone-900 group-hover:text-emerald-600"
-                            }`}
-                          >
-                            {task.title}
-                          </h3>
-                          <p className="text-sm text-stone-500 mt-1 line-clamp-1">{task.brief}</p>
-                        </div>
-                        <Button
-                          variant={isTaskCompleted ? "secondary" : isUnlocked ? "primary" : "ghost"}
-                          size="sm"
-                          className={`shrink-0 w-full sm:w-auto pointer-events-none text-xs ${
-                            isTaskCompleted
-                              ? "text-emerald-800 border-emerald-200 bg-white"
-                              : isUnlocked
-                              ? "bg-emerald-600 text-white"
-                              : "text-stone-400"
-                          }`}
-                        >
-                          {isTaskCompleted ? "Повторити код" : isUnlocked ? "Розпочати" : "Переглянути"}
-                        </Button>
-                      </div>
-                    </Card>
-                  </Link>
-                );
-              })}
-              {(!node.tasks || node.tasks.length === 0) && (
-                <p className="text-stone-500 text-sm">Немає практичних завдань.</p>
+              {/* View Filters */}
+              <div className="flex flex-wrap items-center gap-1.5 bg-stone-100 p-1 rounded-xl text-xs font-medium">
+                <button
+                  type="button"
+                  onClick={() => setTaskFilter("by_lesson")}
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                    taskFilter === "by_lesson"
+                      ? "bg-white text-indigo-700 shadow-2xs font-semibold"
+                      : "text-stone-600 hover:text-stone-900"
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5" />
+                  <span>По уроках</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTaskFilter("unlocked")}
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                    taskFilter === "unlocked"
+                      ? "bg-white text-emerald-700 shadow-2xs font-semibold"
+                      : "text-stone-600 hover:text-stone-900"
+                  }`}
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Розблоковані ({unlockedTasks.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTaskFilter("thinking")}
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                    taskFilter === "thinking"
+                      ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs font-semibold"
+                      : "text-amber-800 hover:text-amber-900 bg-amber-50/60"
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>🧩 На подумати ({thinkingTasks.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTaskFilter("completed")}
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                    taskFilter === "completed"
+                      ? "bg-white text-emerald-800 shadow-2xs font-semibold"
+                      : "text-stone-600 hover:text-stone-900"
+                  }`}
+                >
+                  <CheckCircle className="w-3.5 h-3.5" />
+                  <span>Виконані ({completedTasks.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTaskFilter("all")}
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                    taskFilter === "all"
+                      ? "bg-white text-stone-900 shadow-2xs font-semibold"
+                      : "text-stone-600 hover:text-stone-900"
+                  }`}
+                >
+                  <ListFilter className="w-3.5 h-3.5" />
+                  <span>Всі ({tasks.length})</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Search and Sort Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div className="relative flex-1 min-w-[200px] max-w-sm">
+                <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Пошук завдань за назвою чи умовою..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full text-xs pl-8 pr-3 py-1.5 bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-indigo-500 focus:bg-white transition-all"
+                />
+              </div>
+
+              {taskFilter !== "by_lesson" && (
+                <div className="flex items-center gap-1.5 text-xs text-stone-500">
+                  <ArrowUpDown className="w-3.5 h-3.5 text-stone-400" />
+                  <span className="font-medium">Сортування:</span>
+                  <select
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as "sequence" | "time" | "xp")}
+                    className="bg-white border border-stone-200 rounded-lg px-2.5 py-1 text-xs text-stone-700 font-medium focus:outline-none focus:border-indigo-400 cursor-pointer"
+                  >
+                    <option value="sequence">За порядком програми</option>
+                    <option value="time">За часом виконання</option>
+                    <option value="xp">За нагородою XP</option>
+                  </select>
+                </div>
               )}
             </div>
+
+            {/* View: BY LESSON */}
+            {taskFilter === "by_lesson" && (
+              <div className="space-y-6 pt-2">
+                {lessons.map((lesson, lIdx) => {
+                  const lessonTasks = tasks
+                    .filter((t) => t.target_lesson_id === lesson.id && (t.task_kind || t.kind) !== "thinking")
+                    .filter(matchesSearch);
+                  if (lessonTasks.length === 0 && searchQuery) return null;
+                  if (lessonTasks.length === 0) return null;
+                  const isLessonDone = Boolean(lesson.is_completed);
+                  const lessonTasksDone = lessonTasks.filter((t) => t.status === "completed").length;
+
+                  return (
+                    <div
+                      key={lesson.id}
+                      className={`rounded-2xl border p-4 sm:p-5 transition-all ${
+                        isLessonDone
+                          ? "bg-white border-stone-200/90 shadow-2xs"
+                          : "bg-stone-50/70 border-stone-200/60"
+                      }`}
+                    >
+                      {/* Lesson Group Header */}
+                      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-stone-100">
+                        <div className="flex items-center gap-2.5">
+                          <div
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${
+                              isLessonDone
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-stone-200 text-stone-600"
+                            }`}
+                          >
+                            {lIdx + 1}
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <Link
+                                href={`/lessons/${lesson.id}`}
+                                className="font-semibold text-sm text-stone-900 hover:text-indigo-600 transition-colors flex items-center gap-1.5"
+                              >
+                                <span>{lesson.title}</span>
+                                <ArrowRight className="w-3.5 h-3.5 text-stone-400" />
+                              </Link>
+                            </div>
+                            <span className="text-[11px] text-stone-500">
+                              Практика уроку: {lessonTasksDone} з {lessonTasks.length} виконано
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          {isLessonDone ? (
+                            <Badge variant="success">
+                              <CheckCircle className="w-3 h-3 mr-1 text-emerald-600" />
+                              Урок пройдено • Практика відкрита
+                            </Badge>
+                          ) : (
+                            <Link href={`/lessons/${lesson.id}`}>
+                              <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors flex items-center gap-1">
+                                <Lock className="w-3 h-3 text-amber-600" />
+                                Пройдіть урок для розблокування →
+                              </span>
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Tasks of this lesson */}
+                      <div className="space-y-2.5">
+                        {lessonTasks.map((task) => renderTaskCard(task))}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* Milestone Capstone Block: Закріплення перших навичок */}
+                {(() => {
+                  const thinkingTasksList = tasks
+                    .filter((t) => (t.task_kind || t.kind) === "thinking")
+                    .filter(matchesSearch);
+                  if (thinkingTasksList.length === 0) return null;
+                  const thinkingDone = thinkingTasksList.filter((t) => t.status === "completed").length;
+
+                  return (
+                    <div className="rounded-2xl border-2 border-amber-300/90 bg-gradient-to-br from-amber-50/50 via-white to-orange-50/30 p-5 sm:p-6 shadow-xs space-y-4">
+                      {/* Milestone Header */}
+                      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-amber-200/80">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-sm shadow-xs">
+                            🎯
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <h3 className="font-bold text-base text-stone-900">
+                                Закріплення перших навичок
+                              </h3>
+                              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
+                                15 комплексних завдань
+                              </span>
+                            </div>
+                            <p className="text-xs text-stone-600 mt-0.5">
+                              Комплексна практика базових конструкцій: змінні, рядки, розгалуження, цикли та списки без підказок у коді • Виконано {thinkingDone} з {thinkingTasksList.length}
+                            </p>
+                          </div>
+                        </div>
+
+                        <Badge variant="warning">
+                          На подумати (+75 XP)
+                        </Badge>
+                      </div>
+
+                      {/* Tasks of this milestone */}
+                      <div className="space-y-2.5">
+                        {thinkingTasksList.map((task) => renderTaskCard(task))}
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
+            {/* View: Flat Views (unlocked, thinking, completed, all) */}
+            {taskFilter !== "by_lesson" && (
+              <div className="space-y-3 pt-2">
+                {(() => {
+                  let filtered = tasks.filter(matchesSearch);
+                  if (taskFilter === "unlocked") {
+                    filtered = filtered.filter((t) => t.is_unlocked || t.status === "completed");
+                  } else if (taskFilter === "thinking") {
+                    filtered = filtered.filter((t) => (t.task_kind || t.kind) === "thinking");
+                  } else if (taskFilter === "completed") {
+                    filtered = filtered.filter((t) => t.status === "completed");
+                  }
+                  const sorted = sortTasks(filtered);
+
+                  if (sorted.length === 0) {
+                    return (
+                      <div className="text-center py-12 bg-stone-50 rounded-2xl border border-stone-200/60 p-6">
+                        <p className="text-stone-500 text-sm font-medium">За цим фільтром завдань не знайдено.</p>
+                      </div>
+                    );
+                  }
+
+                  return sorted.map((task) => renderTaskCard(task));
+                })()}
+              </div>
+            )}
           </section>
         </div>
 

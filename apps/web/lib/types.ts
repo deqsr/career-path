@@ -15,6 +15,8 @@ export type Task = {
   target_lesson_title?: string | null;
   target_lesson_seq?: number | null;
   is_unlocked?: boolean;
+  bonus_xp?: number;
+  decomposition_steps?: string[];
 };
 
 export type Lesson = {
@@ -130,6 +132,12 @@ export type LessonDetail = {
   steps: LessonStep[];
   recommended_tasks?: RecommendedPracticeTask[];
   is_completed?: boolean;
+  step_data?: {
+    theoryRead?: Record<number, boolean>;
+    microTaskPassed?: Record<number, boolean>;
+    userCode?: Record<number, string>;
+    attempts?: Record<number, number>;
+  } | null;
 };
 
 export type TaskDetail = {
@@ -143,6 +151,7 @@ export type TaskDetail = {
   starter_code: string;
   status: TaskStatus;
   self_rating: number | null;
+  submitted_code: string | null;
   hints_used: number;
   total_hints: number;
   revealed_hints: { hint_level: number; content: string }[];
@@ -151,6 +160,8 @@ export type TaskDetail = {
   solution_explanation?: string | null;
   target_lesson_id?: string | null;
   target_lesson_title?: string | null;
+  bonus_xp?: number;
+  decomposition_steps?: string[];
   prev_task?: { id: string; title: string } | null;
   next_task?: { id: string; title: string } | null;
 };
@@ -234,10 +245,17 @@ export type LearningTask = {
   title: string;
   brief: string;
   task_kind: string;
+  kind?: string;
   estimated_minutes: number;
   acceptance_criteria: string[];
   starter_code: string | null;
   status: TaskStatus;
+  bonus_xp?: number;
+  sequence?: number;
+  target_lesson_id?: string | null;
+  target_lesson_title?: string | null;
+  target_lesson_seq?: number | null;
+  is_unlocked?: boolean;
 };
 
 export type ModuleDetail = {

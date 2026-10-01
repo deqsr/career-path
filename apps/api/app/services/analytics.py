@@ -6,10 +6,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.models import (
     InterviewQuestion,
     LearningTask,
+    Lesson,
     QuizAttempt,
     ReviewCard,
     RoadmapNode,
     UserActivity,
+    UserLessonProgress,
     UserTaskProgress,
 )
 
@@ -35,16 +37,34 @@ async def calculate_readiness(user_id: str, session: AsyncSession) -> dict:
     )
     practice_percent = min(100, round((completed_tasks / total_tasks) * 100))
 
-    # 2. Quiz performance
+    # 2. Quiz performance + Theory (lesson completion) — combined as "Квізи & Теорія"
     attempts = list(
         (
             await session.scalars(select(QuizAttempt.score).where(QuizAttempt.user_id == user_id))
         ).all()
     )
+    raw_quiz_percent = 0
     if attempts:
-        quiz_percent = min(100, round(sum(attempts) / len(attempts)))
+        raw_quiz_percent = min(100, round(sum(attempts) / len(attempts)))
+
+    # Theory: percentage of lessons completed
+    total_lessons = await session.scalar(select(func.count(Lesson.id))) or 1
+    completed_lessons = (
+        await session.scalar(
+            select(func.count(UserLessonProgress.id)).where(
+                UserLessonProgress.user_id == user_id,
+                UserLessonProgress.is_completed == True,  # noqa: E712
+            )
+        )
+        or 0
+    )
+    theory_percent = min(100, round((completed_lessons / total_lessons) * 100))
+
+    # Blend: if user has quiz attempts, 50/50 quiz + theory; otherwise theory only
+    if attempts:
+        quiz_percent = min(100, round((raw_quiz_percent + theory_percent) / 2))
     else:
-        quiz_percent = 0
+        quiz_percent = theory_percent
 
     # 3. SM-2 Spaced repetition retention
     # User must actually conduct spaced review sessions to earn retention score.

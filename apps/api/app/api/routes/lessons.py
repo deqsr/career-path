@@ -15,6 +15,13 @@ from app.db.models import (
 )
 from app.services.xp import award_xp
 
+from pydantic import BaseModel
+
+
+class StepProgressPayload(BaseModel):
+    step_data: dict | None = None
+
+
 router = APIRouter(tags=["lessons"])
 
 
@@ -118,12 +125,47 @@ async def get_lesson(
         "node_id": lesson.node_id,
         "recommended_tasks": recommended_tasks,
         "is_completed": is_completed,
+        "step_data": lesson_progress.step_data if lesson_progress else None,
     }
+
+
+@router.post("/lessons/{lesson_id}/step-progress")
+async def save_lesson_step_progress(
+    lesson_id: str,
+    payload: StepProgressPayload,
+    user_id: str = UserId,
+    session: AsyncSession = DBSession,
+) -> dict:
+    lesson = await session.get(Lesson, lesson_id)
+    if not lesson:
+        raise HTTPException(status_code=404, detail="Урок не знайдено")
+    progress = await session.scalar(
+        select(UserLessonProgress).where(
+            UserLessonProgress.user_id == user_id,
+            UserLessonProgress.lesson_id == lesson_id,
+        )
+    )
+    if not progress:
+        progress = UserLessonProgress(
+            user_id=user_id,
+            lesson_id=lesson_id,
+            is_completed=False,
+            step_data=payload.step_data,
+        )
+        session.add(progress)
+    else:
+        if payload.step_data is not None:
+            progress.step_data = payload.step_data
+    await session.commit()
+    return {"status": "ok"}
 
 
 @router.post("/lessons/{lesson_id}/complete")
 async def complete_lesson(
-    lesson_id: str, user_id: str = UserId, session: AsyncSession = DBSession
+    lesson_id: str,
+    payload: StepProgressPayload | None = None,
+    user_id: str = UserId,
+    session: AsyncSession = DBSession,
 ) -> dict:
     lesson = await session.get(Lesson, lesson_id)
     if not lesson:
@@ -141,11 +183,14 @@ async def complete_lesson(
             lesson_id=lesson_id,
             is_completed=True,
             completed_at=datetime.now(UTC),
+            step_data=payload.step_data if payload else None,
         )
         session.add(progress)
     else:
         progress.is_completed = True
         progress.completed_at = datetime.now(UTC)
+        if payload and payload.step_data is not None:
+            progress.step_data = payload.step_data
 
     # Log activity
     activity = UserActivity(

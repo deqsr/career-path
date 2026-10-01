@@ -86,10 +86,10 @@ export const api = {
   roadmap: () => request<{ nodes: RoadmapNode[] }>("/roadmap"),
   dashboard: () => request<Dashboard>("/dashboard"),
   dailyPlan: () => request<DailyPlan>("/daily-plan"),
-  updateTask: (taskId: string, status: TaskStatus, selfRating = 4) =>
-    request<{ task_id: string; status: TaskStatus }>(`/tasks/${taskId}/progress`, {
+  updateTask: (taskId: string, status: TaskStatus, selfRating = 4, submittedCode?: string) =>
+    request<{ task_id: string; status: TaskStatus; xp_awarded?: number }>(`/tasks/${taskId}/progress`, {
       method: "POST",
-      body: JSON.stringify({ status, self_rating: selfRating }),
+      body: JSON.stringify({ status, self_rating: selfRating, submitted_code: submittedCode || null }),
     }),
   diagnostic: () => request<{ questions: DiagnosticQuestion[] }>("/assessment/diagnostic"),
   submitDiagnostic: (answers: { question_id: string; selected_index: number }[]) =>
@@ -148,7 +148,16 @@ export const api = {
     
   // Detailed learning endpoints
   getLesson: (id: string) => request<LessonDetail>(`/lessons/${id}`),
-  completeLesson: (lessonId: string) => request<{ status: string }>(`/lessons/${lessonId}/complete`, { method: "POST" }),
+  completeLesson: (lessonId: string, stepData?: Record<string, unknown>) =>
+    request<{ status: string }>(`/lessons/${lessonId}/complete`, {
+      method: "POST",
+      body: JSON.stringify({ step_data: stepData || null }),
+    }),
+  saveLessonProgress: (lessonId: string, stepData: Record<string, unknown>) =>
+    request<{ status: string }>(`/lessons/${lessonId}/step-progress`, {
+      method: "POST",
+      body: JSON.stringify({ step_data: stepData }),
+    }),
   getTask: (id: string) => request<TaskDetail>(`/tasks/${id}`),
   getTaskHint: (taskId: string) => request<TaskHint>(`/tasks/${taskId}/hint`, { method: "POST" }),
   getReviewCards: () => request<ReviewCard[]>("/review/today"),

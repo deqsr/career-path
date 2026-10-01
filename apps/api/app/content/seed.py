@@ -182,6 +182,8 @@ async def sync_curriculum(session: AsyncSession) -> None:
                 sequence=task_sequence,
                 prerequisites=task_data.get("prerequisites", []),
                 target_lesson_id=task_data.get("target_lesson_id"),
+                bonus_xp=task_data.get("bonus_xp", 50),
+                decomposition_steps=task_data.get("decomposition_steps", []),
             )
             await session.merge(task)
 

@@ -86,8 +86,20 @@ def ensure_schema(conn: Connection) -> None:
             conn.execute(text("ALTER TABLE learning_tasks ADD COLUMN solution_code TEXT"))
         if "solution_explanation" not in task_cols:
             conn.execute(text("ALTER TABLE learning_tasks ADD COLUMN solution_explanation TEXT"))
+        if "bonus_xp" not in task_cols:
+            conn.execute(text("ALTER TABLE learning_tasks ADD COLUMN bonus_xp INTEGER DEFAULT 50"))
+        if "decomposition_steps" not in task_cols:
+            conn.execute(text("ALTER TABLE learning_tasks ADD COLUMN decomposition_steps JSON DEFAULT '[]'"))
 
-        # Ensure user_lesson_progress table
+        # Ensure user_task_progress columns
+        utp_cols = {
+            row[1]
+            for row in conn.execute(text("PRAGMA table_info(user_task_progress)")).fetchall()
+        }
+        if "submitted_code" not in utp_cols:
+            conn.execute(text("ALTER TABLE user_task_progress ADD COLUMN submitted_code TEXT"))
+
+        # Ensure user_lesson_progress table and columns
         conn.execute(
             text(
                 """
@@ -97,11 +109,18 @@ def ensure_schema(conn: Connection) -> None:
                 lesson_id VARCHAR(64) NOT NULL,
                 is_completed BOOLEAN DEFAULT 0,
                 completed_at TIMESTAMP,
+                step_data JSON,
                 CONSTRAINT uq_user_lesson_progress UNIQUE (user_id, lesson_id),
                 FOREIGN KEY (lesson_id) REFERENCES lessons(id)
             )
         """
             )
         )
+        ulp_cols = {
+            row[1]
+            for row in conn.execute(text("PRAGMA table_info(user_lesson_progress)")).fetchall()
+        }
+        if "step_data" not in ulp_cols:
+            conn.execute(text("ALTER TABLE user_lesson_progress ADD COLUMN step_data JSON"))
 
 
