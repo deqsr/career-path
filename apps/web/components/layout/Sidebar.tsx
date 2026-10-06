@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Compass, Map as MapIcon, RotateCcw, StickyNote, Bot, Briefcase, Settings, LogOut, X, Sparkles, Zap } from "lucide-react";
+import { LayoutDashboard, Compass, Map as MapIcon, RotateCcw, StickyNote, Bot, Briefcase, Settings, LogOut, X, Sparkles, Zap, GraduationCap } from "lucide-react";
 import { useAuthStore } from "@/lib/store";
 import { cn } from "@/components/ui/Button";
 import { api } from "@/lib/api";
@@ -11,6 +11,7 @@ import { XPProfile } from "@/lib/types";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Дашборд", icon: LayoutDashboard },
+  { href: "/profile", label: "Профіль учня", icon: GraduationCap },
   { href: "/current", label: "Поточний модуль", icon: Compass },
   { href: "/roadmap", label: "Дорожня карта", icon: MapIcon },
   { href: "/reviews", label: "Повторення", icon: RotateCcw },

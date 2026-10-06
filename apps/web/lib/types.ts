@@ -335,3 +335,90 @@ export type ReinforcementTask = {
   cooldown_remaining_hours: number;
 };
 
+export type CompetencyItem = {
+  skill: string;
+  score: number;
+  max_score: number;
+  status: "strong" | "confident" | "good" | "average" | "growth" | "untested" | string;
+  details: string;
+};
+
+export type StrengthItem = {
+  title: string;
+  desc: string;
+  evidence?: string;
+};
+
+export type BottleneckItem = {
+  title: string;
+  severity: "high" | "medium" | "low" | string;
+  desc: string;
+  remedy?: string;
+};
+
+export type TheoryTopicItem = {
+  topic: string;
+  status: string;
+  grade: string;
+};
+
+export type TheoryMastery = {
+  completed_topics: TheoryTopicItem[];
+  in_progress_milestone: string;
+  next_theoretical_step: string;
+};
+
+export type ActionPlanItem = {
+  step: number;
+  title: string;
+  desc: string;
+};
+
+export type EvaluationSummary = {
+  id: string;
+  version_title: string;
+  evaluator_name: string;
+  evaluator_type: string;
+  overall_score: number;
+  current_level_label: string;
+  created_at: string;
+};
+
+export type EvaluationDetail = {
+  id: string;
+  user_id: string;
+  evaluator_type: string;
+  evaluator_name: string;
+  version_title: string;
+  overall_score: number;
+  current_level_label: string;
+  summary: string;
+  radar_competencies: CompetencyItem[];
+  strengths: StrengthItem[];
+  bottlenecks: BottleneckItem[];
+  theory_mastery: TheoryMastery;
+  action_plan: ActionPlanItem[];
+  full_report_markdown: string;
+  created_at: string;
+};
+
+export type StudentStats = {
+  completed_tasks_count: number;
+  total_tasks_count: number;
+  completed_lessons_count: number;
+  total_lessons_count: number;
+  readiness_percent: number;
+  xp: number;
+  level: number;
+};
+
+export type ProfileResponse = {
+  user_id: string;
+  email: string;
+  level: number;
+  xp: number;
+  stats: StudentStats;
+  latest_evaluation: EvaluationDetail | null;
+  evaluations_history: EvaluationSummary[];
+};
+
