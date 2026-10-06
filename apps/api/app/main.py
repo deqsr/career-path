@@ -14,6 +14,7 @@ from app.api.routes import (
     lessons,
     mentor,
     notes,
+    profile,
     reinforcement,
     review,
     roadmap,
@@ -77,4 +78,5 @@ app.include_router(notes.router, prefix="/api/v1")
 app.include_router(mentor.router, prefix="/api/v1")
 app.include_router(xp.router, prefix="/api/v1")
 app.include_router(reinforcement.router, prefix="/api/v1")
+app.include_router(profile.router, prefix="/api/v1")
 

@@ -273,3 +273,24 @@ class UserReinforcementProgress(Base):
     completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     xp_awarded: Mapped[int] = mapped_column(Integer, default=30)
 
+
+class StudentEvaluation(Base):
+    __tablename__ = "student_evaluations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    evaluator_type: Mapped[str] = mapped_column(String(32), default="human_mentor")  # human_mentor, ai_mentor, hybrid
+    evaluator_name: Mapped[str] = mapped_column(String(128), default="Tech Lead & AI Mentor")
+    version_title: Mapped[str] = mapped_column(String(200))
+    overall_score: Mapped[float] = mapped_column(Float)
+    current_level_label: Mapped[str] = mapped_column(String(64))
+    summary: Mapped[str] = mapped_column(Text)
+    radar_competencies: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    strengths: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    bottlenecks: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    theory_mastery: Mapped[dict] = mapped_column(JSON, default=dict)
+    action_plan: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    full_report_markdown: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+

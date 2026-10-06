@@ -57,3 +57,22 @@ async def test_run_code_execution_and_safety() -> None:
         assert data_syntax["status"] == "error"
         assert "Синтаксична помилка" in data_syntax["stderr"]
 
+
+@pytest.mark.asyncio
+async def test_profile_endpoint() -> None:
+    token = create_access_token("b03ffb65-0f82-4b3b-a21c-c36673f023bb")
+    headers = {"Authorization": f"Bearer {token}"}
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        res = await client.get("/api/v1/profile", headers=headers)
+        assert res.status_code == 200
+        data = res.json()
+        assert "email" in data
+        assert "stats" in data
+        assert "latest_evaluation" in data
+        assert data["latest_evaluation"] is not None
+        assert data["latest_evaluation"]["overall_score"] == 5.0
+        assert len(data["latest_evaluation"]["radar_competencies"]) == 12
+        assert len(data["evaluations_history"]) >= 1
+
+

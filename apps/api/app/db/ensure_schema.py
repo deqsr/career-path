@@ -123,4 +123,30 @@ def ensure_schema(conn: Connection) -> None:
         if "step_data" not in ulp_cols:
             conn.execute(text("ALTER TABLE user_lesson_progress ADD COLUMN step_data JSON"))
 
+        # Ensure student_evaluations table
+        conn.execute(
+            text(
+                """
+            CREATE TABLE IF NOT EXISTS student_evaluations (
+                id VARCHAR(36) PRIMARY KEY,
+                user_id VARCHAR(36) NOT NULL,
+                evaluator_type VARCHAR(32) DEFAULT 'human_mentor',
+                evaluator_name VARCHAR(128) DEFAULT 'Tech Lead & AI Mentor',
+                version_title VARCHAR(200) NOT NULL,
+                overall_score FLOAT NOT NULL,
+                current_level_label VARCHAR(64) NOT NULL,
+                summary TEXT NOT NULL,
+                radar_competencies JSON DEFAULT '[]',
+                strengths JSON DEFAULT '[]',
+                bottlenecks JSON DEFAULT '[]',
+                theory_mastery JSON DEFAULT '{}',
+                action_plan JSON DEFAULT '[]',
+                full_report_markdown TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """
+            )
+        )
+
+
 

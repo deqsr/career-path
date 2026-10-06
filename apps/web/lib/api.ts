@@ -2,7 +2,8 @@ import type {
   DailyPlan, Dashboard, DiagnosticQuestion, QuizResult, RoadmapNode, TaskStatus,
   LessonDetail, TaskDetail, TaskHint, ReviewCard, ReviewStats, ReadinessData, 
   WeeklyStats, ModuleProgress, InterviewQuestion, NoteDetail, NoteQuizResponse, Lesson,
-  XPProfile, XPTransaction, ReinforcementTask
+  XPProfile, XPTransaction, ReinforcementTask,
+  ProfileResponse, EvaluationDetail
 } from "@/lib/types";
 
 
@@ -214,6 +215,15 @@ export const api = {
     }>(`/reinforcement/${taskId}/submit`, {
       method: "POST",
       body: JSON.stringify({ code_or_answer: codeOrAnswer }),
+    }),
+
+  // Student Profile & Diagnostic Evaluations
+  getProfile: () => request<ProfileResponse>("/profile"),
+  getEvaluation: (id: string) => request<EvaluationDetail>(`/profile/evaluations/${id}`),
+  generateEvaluation: (payload?: { focus_notes?: string; evaluator_name?: string }) =>
+    request<EvaluationDetail>("/profile/evaluations/generate", {
+      method: "POST",
+      body: JSON.stringify(payload || {}),
     }),
 };
 
