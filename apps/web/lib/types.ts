@@ -177,19 +177,48 @@ export type TaskHint = {
 export type ReviewCard = {
   id: string;
   source_id: string;
-  source_type: string;
+  source_type?: string;
+  card_kind?: "theory" | "quiz" | "micro_task" | "interview" | "task" | string;
+  challenge_type?: "concept" | "bug_hunt" | "refactor" | "micro_katana" | "diagnostic_quiz" | "interview_scenario" | string | null;
+  node_id?: string | null;
   prompt: string;
-  summary: string;
+  model_answer?: string | null;
+  explanation?: string | null;
+  options?: string[] | null;
+  key_points?: string[] | null;
+  code_starter?: string | null;
+  code_test?: string | null;
+  summary?: string;
   ease_factor: number;
   interval_days: number;
   repetitions: number;
+  lapses?: number;
   due_at: string | null;
+  last_reviewed_at?: string | null;
+};
+
+export type ReviewSessionResponse = {
+  cards: ReviewCard[];
+  total_due: number;
+  in_session_relearning: number;
 };
 
 export type ReviewStats = {
   total_cards: number;
   due_today: number;
   mastered: number;
+  retention_rate?: number;
+  cards_by_kind?: Record<string, number>;
+};
+
+export type ReviewSubmitResult = {
+  status: string;
+  card_id: string;
+  interval_days: number;
+  next_review: string | null;
+  repetitions: number;
+  relearn_in_session: boolean;
+  xp_awarded: number;
 };
 
 export type ReadinessData = {

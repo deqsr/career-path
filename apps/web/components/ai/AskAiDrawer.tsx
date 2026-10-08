@@ -49,6 +49,8 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
   const [showContextPreview, setShowContextPreview] = React.useState(false);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
+  const chatContainerRef = React.useRef<HTMLDivElement>(null);
+  const isInitialScrollDoneRef = React.useRef(false);
 
   // Initialize with welcoming mentor message when opened
   React.useEffect(() => {
@@ -83,14 +85,49 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Auto-scroll to bottom of messages
+  // Auto-scroll to bottom immediately when drawer opens
   React.useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isLoading]);
+    if (isOpen) {
+      isInitialScrollDoneRef.current = false;
+      const jumpToBottom = () => {
+        if (chatContainerRef.current) {
+          chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+        }
+        messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+      };
+
+      jumpToBottom();
+      const raf = requestAnimationFrame(() => {
+        jumpToBottom();
+        setTimeout(() => {
+          isInitialScrollDoneRef.current = true;
+        }, 150);
+      });
+      return () => cancelAnimationFrame(raf);
+    } else {
+      isInitialScrollDoneRef.current = false;
+    }
+  }, [isOpen]);
+
+  // Auto-scroll to bottom of messages: instant on initial open, smooth for active user/assistant messages
+  React.useEffect(() => {
+    if (!isOpen) return;
+
+    if (!isInitialScrollDoneRef.current) {
+      if (chatContainerRef.current) {
+        chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+      }
+      messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+    } else {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isLoading, isOpen]);
 
   const handleSendMessage = async (textToSend?: string) => {
     const query = (textToSend || inputMessage).trim();
     if (!query || isLoading) return;
+
+    isInitialScrollDoneRef.current = true;
 
     const userMsg: Message = {
       id: "u_" + Date.now(),
@@ -268,7 +305,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
         </div>
 
         {/* Messages Scroll Area */}
-        <div className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-4">
+        <div ref={chatContainerRef} className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-4">
           {messages.map((m) => (
             <div
               key={m.id}

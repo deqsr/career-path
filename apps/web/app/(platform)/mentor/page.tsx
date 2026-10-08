@@ -55,6 +55,8 @@ function MentorChatContent() {
   const [reindexMsg, setReindexMsg] = React.useState<string | null>(null);
 
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
+  const chatContainerRef = React.useRef<HTMLDivElement>(null);
+  const isInitialScrollDoneRef = React.useRef(false);
 
   React.useEffect(() => {
     api.mentorHistory()
@@ -72,17 +74,37 @@ function MentorChatContent() {
       })
       .catch(() => {
         // Fallback to welcome message if history retrieval fails
+      })
+      .finally(() => {
+        requestAnimationFrame(() => {
+          if (chatContainerRef.current) {
+            chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+          }
+          messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+          setTimeout(() => {
+            isInitialScrollDoneRef.current = true;
+          }, 100);
+        });
       });
   }, []);
 
   React.useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    if (!isInitialScrollDoneRef.current) {
+      if (chatContainerRef.current) {
+        chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+      }
+      messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+    } else {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isLoading]);
 
 
   const handleSend = async (textToSend?: string) => {
     const text = textToSend || input;
     if (!text.trim() && !codeSnippet.trim()) return;
+
+    isInitialScrollDoneRef.current = true;
 
     const userMsg: Message = {
       id: Date.now().toString(),
@@ -196,7 +218,8 @@ function MentorChatContent() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() =>
+            onClick={() => {
+              isInitialScrollDoneRef.current = false;
               setMessages([
                 {
                   id: "welcome",
@@ -205,8 +228,8 @@ function MentorChatContent() {
                   model: mentorStore.model,
                   timestamp: "Зараз",
                 },
-              ])
-            }
+              ]);
+            }}
             className="text-stone-500 hover:text-stone-800 text-xs h-8"
           >
             <RotateCcw className="w-3.5 h-3.5 mr-1" /> Очистити
@@ -221,7 +244,7 @@ function MentorChatContent() {
       </div>
 
       {/* Messages Stream */}
-      <div className="flex-1 overflow-y-auto py-6 space-y-5 pr-1 scrollbar-thin">
+      <div ref={chatContainerRef} className="flex-1 overflow-y-auto py-6 space-y-5 pr-1 scrollbar-thin">
         {messages.map((msg) => {
           const isUser = msg.sender === "user";
           return (

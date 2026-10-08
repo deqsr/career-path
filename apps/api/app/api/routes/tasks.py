@@ -190,11 +190,26 @@ async def set_task_progress(
             card = ReviewCard(
                 user_id=user_id,
                 source_id=task_id,
+                card_kind="task",
+                node_id=task.node_id,
+                prompt=f"Практичний патерн: {task.title}",
+                model_answer=task.solution_code or task.brief,
+                explanation=task.solution_explanation or task.brief,
+                key_points=task.acceptance_criteria if isinstance(task.acceptance_criteria, list) else None,
                 ease_factor=2.5,
                 interval_days=0,
                 repetitions=0,
             )
             session.add(card)
+        else:
+            card.card_kind = "task"
+            card.node_id = task.node_id
+            if not card.prompt:
+                card.prompt = f"Практичний патерн: {task.title}"
+            if not card.model_answer:
+                card.model_answer = task.solution_code or task.brief
+            if not card.explanation:
+                card.explanation = task.solution_explanation or task.brief
 
         schedule = schedule_review(
             payload.self_rating if payload.self_rating is not None else 4,

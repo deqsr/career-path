@@ -1,0 +1,219 @@
+openapi: 3.1.0
+info:
+  title: Career Path Review System API
+  version: 2.0.0
+  description: Evidence-based spaced repetition and cognitive review system
+paths:
+  /api/review/session:
+    get:
+      summary: Get active spaced repetition review session
+      parameters:
+        - name: node_id
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: card_kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, theory, quiz, interview, micro_task, practice]
+      responses:
+        '200':
+          description: Ordered list of review cards
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewSessionResponse'
+
+  /api/review/sync:
+    post:
+      summary: Sync and unlock review cards from completed lessons and quizzes
+      responses:
+        '200':
+          description: Sync summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewSyncOut'
+
+  /api/review/submit:
+    post:
+      summary: Submit rating for a reviewed card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewSubmitInput'
+      responses:
+        '200':
+          description: Evaluation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewSubmitResult'
+
+  /api/review/stats:
+    get:
+      summary: Retrieve learner retention statistics
+      responses:
+        '200':
+          description: Aggregate statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewStatsOut'
+
+components:
+  schemas:
+    ReviewCardOut:
+      type: object
+      required:
+        - id
+        - card_kind
+        - source_id
+        - prompt
+        - model_answer
+        - ease_factor
+        - interval_days
+        - repetitions
+        - lapses
+        - due_at
+      properties:
+        id:
+          type: string
+        card_kind:
+          type: string
+        challenge_type:
+          type: string
+          nullable: true
+        source_id:
+          type: string
+        node_id:
+          type: string
+          nullable: true
+        prompt:
+          type: string
+        model_answer:
+          type: string
+        explanation:
+          type: string
+          nullable: true
+        options:
+          type: array
+          items:
+            type: string
+          nullable: true
+        key_points:
+          type: array
+          items:
+            type: string
+          nullable: true
+        code_starter:
+          type: string
+          nullable: true
+        code_test:
+          type: string
+          nullable: true
+        ease_factor:
+          type: number
+        interval_days:
+          type: integer
+        repetitions:
+          type: integer
+        lapses:
+          type: integer
+        due_at:
+          type: string
+          format: date-time
+
+    ReviewSessionResponse:
+      type: object
+      required:
+        - cards
+        - total_due
+        - in_session_relearning
+      properties:
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewCardOut'
+        total_due:
+          type: integer
+        in_session_relearning:
+          type: integer
+
+    ReviewSyncOut:
+      type: object
+      required:
+        - new_cards_created
+        - total_cards
+      properties:
+        new_cards_created:
+          type: integer
+        total_cards:
+          type: integer
+
+    ReviewSubmitInput:
+      type: object
+      required:
+        - card_id
+        - rating
+      properties:
+        card_id:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 4
+        duration_seconds:
+          type: integer
+          default: 0
+
+    ReviewSubmitResult:
+      type: object
+      required:
+        - status
+        - card_id
+        - interval_days
+        - repetitions
+        - relearn_in_session
+        - xp_awarded
+      properties:
+        status:
+          type: string
+        card_id:
+          type: string
+        interval_days:
+          type: integer
+        next_review:
+          type: string
+          nullable: true
+        repetitions:
+          type: integer
+        relearn_in_session:
+          type: boolean
+        xp_awarded:
+          type: integer
+
+    ReviewStatsOut:
+      type: object
+      required:
+        - total_cards
+        - due_today
+        - mastered
+      properties:
+        total_cards:
+          type: integer
+        due_today:
+          type: integer
+        mastered:
+          type: integer
+        retention_rate:
+          type: number
+        cards_by_kind:
+          type: object
+          additionalProperties:
+            type: integer

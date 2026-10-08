@@ -13,6 +13,7 @@ from app.db.models import (
     UserLessonProgress,
     UserTaskProgress,
 )
+from app.services.card_generator import sync_user_cards
 from app.services.xp import award_xp
 
 from pydantic import BaseModel
@@ -209,6 +210,9 @@ async def complete_lesson(
         source_type="lesson",
         source_id=lesson_id,
     )
+
+    # Sync memory cards for newly completed lesson concepts
+    await sync_user_cards(session=session, user_id=user_id)
 
     await session.commit()
     return {"status": "ok", "is_completed": True}

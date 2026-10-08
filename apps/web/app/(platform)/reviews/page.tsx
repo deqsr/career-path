@@ -4,266 +4,301 @@ import * as React from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { ReviewCard, ReviewStats } from "@/lib/types";
-import { Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { ActiveRecallCard } from "@/components/review/ActiveRecallCard";
+import { SessionSummary } from "@/components/review/SessionSummary";
 import {
   RotateCcw,
-  CheckCircle2,
-  Brain,
-  Sparkles,
-  ArrowRight,
-  Eye,
-  Layers,
   Award,
+  Layers,
+  Sparkles,
+  RefreshCw,
+  Brain,
+  HelpCircle,
+  Code,
+  UserCheck,
+  CheckCircle2,
+  Bug,
 } from "lucide-react";
 
 export default function ReviewsPage() {
   const [cards, setCards] = React.useState<ReviewCard[]>([]);
   const [stats, setStats] = React.useState<ReviewStats | null>(null);
   const [currentIndex, setCurrentIndex] = React.useState(0);
-  const [isRevealed, setIsRevealed] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(true);
-  const [completedCount, setCompletedCount] = React.useState(0);
+  const [isSyncing, setIsSyncing] = React.useState(false);
 
-  const loadData = React.useCallback(() => {
+  // Session stats tracking
+  const [completedCount, setCompletedCount] = React.useState(0);
+  const [successCount, setSuccessCount] = React.useState(0);
+  const [totalSessionXp, setTotalSessionXp] = React.useState(0);
+  const [isSessionFinished, setIsSessionFinished] = React.useState(false);
+
+  // Filters
+  const [selectedKind, setSelectedKind] = React.useState<string>("all");
+
+  const loadData = React.useCallback(async (kind: string = "all") => {
     setIsLoading(true);
-    Promise.all([
-      api.getReviewCards().catch(() => []),
-      api.getReviewStats().catch(() => null),
-    ])
-      .then(([cardsData, statsData]) => {
-        setCards(cardsData || []);
-        if (statsData) setStats(statsData);
-      })
-      .finally(() => setIsLoading(false));
+    try {
+      const [sessionData, statsData] = await Promise.all([
+        api.getReviewSession(undefined, kind === "all" ? undefined : kind).catch(() => ({
+          cards: [],
+          total_due: 0,
+          in_session_relearning: 0,
+        })),
+        api.getReviewStats().catch(() => null),
+      ]);
+
+      setCards(sessionData.cards || []);
+      setCurrentIndex(0);
+      setCompletedCount(0);
+      setSuccessCount(0);
+      setTotalSessionXp(0);
+      setIsSessionFinished(false);
+
+      if (statsData) setStats(statsData);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
   React.useEffect(() => {
-    loadData();
-  }, [loadData]);
+    loadData(selectedKind);
+  }, [loadData, selectedKind]);
 
-  const handleRate = async (quality: number) => {
+  const handleSync = async () => {
+    setIsSyncing(true);
+    try {
+      await api.syncReviewCards();
+      await loadData(selectedKind);
+    } catch (err) {
+      console.error("Помилка синхронізації карток:", err);
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleGrade = async (rating: number, durationSeconds: number) => {
     const activeCard = cards[currentIndex];
-    if (!activeCard) return;
+    if (!activeCard || isSubmitting) return;
 
     setIsSubmitting(true);
     try {
-      await api.submitReview(activeCard.id, quality);
+      const result = await api.submitReview(activeCard.id, rating, durationSeconds);
       setCompletedCount((prev) => prev + 1);
-      setIsRevealed(false);
+
+      if (rating >= 2) {
+        setSuccessCount((prev) => prev + 1);
+        if (result.xp_awarded) {
+          setTotalSessionXp((prev) => prev + result.xp_awarded);
+        }
+      }
+
+      // In-session relearning: if rating was Again (1) and relearn_in_session is true, cycle card
+      if (rating === 1 && result.relearn_in_session) {
+        setCards((prev) => [...prev, activeCard]);
+      }
+
       if (currentIndex + 1 < cards.length) {
         setCurrentIndex((prev) => prev + 1);
       } else {
-        // Refresh queue
-        loadData();
+        setIsSessionFinished(true);
+        // Refresh overall stats
+        api.getReviewStats().then((s) => s && setStats(s)).catch(() => {});
       }
     } catch (err) {
-      console.error("Помилка відправки повторення:", err);
+      console.error("Помилка оцінювання картки:", err);
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const activeCard = cards[currentIndex];
+  const totalDeck = cards.length;
+  const progressPercent =
+    totalDeck > 0 ? (completedCount / Math.max(completedCount + 1, totalDeck)) * 100 : 100;
+  const accuracy =
+    completedCount > 0 ? Math.round((successCount / completedCount) * 100) : 100;
+
   if (isLoading) {
     return (
-      <div className="space-y-6 animate-pulse p-6">
-        <div className="h-8 w-64 bg-stone-200 rounded"></div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="h-28 bg-stone-200 rounded-2xl"></div>
-          <div className="h-28 bg-stone-200 rounded-2xl"></div>
-          <div className="h-28 bg-stone-200 rounded-2xl"></div>
+      <div className="max-w-4xl mx-auto space-y-6 animate-pulse p-4">
+        <div className="h-8 w-64 bg-stone-200 rounded-lg"></div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="h-24 bg-stone-100 rounded-2xl border border-stone-200/80"></div>
+          <div className="h-24 bg-stone-100 rounded-2xl border border-stone-200/80"></div>
+          <div className="h-24 bg-stone-100 rounded-2xl border border-stone-200/80"></div>
         </div>
-        <div className="h-72 bg-stone-200 rounded-2xl"></div>
+        <div className="h-96 bg-stone-100 rounded-3xl border border-stone-200/80"></div>
       </div>
     );
   }
 
-  const activeCard = cards[currentIndex];
-  const totalDue = cards.length;
-  const progressPercent = totalDue > 0 ? (completedCount / (completedCount + cards.length - currentIndex)) * 100 : 100;
-
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
-      {/* Header */}
-      <div>
-        <div className="flex items-center gap-2 text-amber-600 mb-1">
-          <RotateCcw className="w-5 h-5" />
-          <span className="text-xs font-bold uppercase tracking-wider">Інтервальне повторення</span>
+    <div className="max-w-4xl mx-auto space-y-8 pb-12">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-200/70 mb-2">
+            <Brain className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Науковий Active Recall & Інтервальні повторення</span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
+            Картки пам'яті та розбір матеріалу
+          </h1>
+          <p className="text-stone-600 text-sm mt-1 max-w-2xl leading-relaxed">
+            Повторення за когнітивною ієрархією: спочатку фундаментальна теорія та ментальні моделі, потім квізи та співбесіда, а на завершення — практичні код-виклики та дебагінг.
+          </p>
         </div>
-        <h1 className="text-3xl font-bold text-stone-900">Картки пам'яті (SM-2)</h1>
-        <p className="text-stone-600 text-sm sm:text-base mt-2 leading-relaxed">
-          Науковий метод кривої Еббінгауза: система пропонує повторити концепції та завдання саме тоді,
-          коли ви ризикуєте їх забути.
-        </p>
+
+        <button
+          type="button"
+          disabled={isSyncing}
+          onClick={handleSync}
+          className="self-start sm:self-auto px-4 py-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-xs font-semibold text-stone-700 flex items-center gap-2 transition-all shadow-2xs disabled:opacity-50 cursor-pointer"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${isSyncing ? "animate-spin" : ""}`} />
+          <span>{isSyncing ? "Синхронізація..." : "Синхронізувати з курсом"}</span>
+        </button>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="p-5 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+      {/* Top Stats Overview */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="p-5 rounded-2xl bg-white border border-stone-200/80 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200/80">
             <RotateCcw className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">До повторення сьогодні</p>
-            <p className="text-2xl font-bold text-stone-900 mt-0.5">{stats?.due_today ?? cards.length}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+              До повторення сьогодні
+            </p>
+            <p className="text-2xl font-black text-stone-900 mt-0.5">
+              {stats?.due_today ?? cards.length}
+            </p>
           </div>
-        </Card>
+        </div>
 
-        <Card className="p-5 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+        <div className="p-5 rounded-2xl bg-white border border-stone-200/80 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-200/80">
             <Award className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Міцно засвоєно</p>
-            <p className="text-2xl font-bold text-stone-900 mt-0.5">{stats?.mastered ?? 0}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+              Міцно засвоєно
+            </p>
+            <p className="text-2xl font-black text-stone-900 mt-0.5">{stats?.mastered ?? 0}</p>
           </div>
-        </Card>
+        </div>
 
-        <Card className="p-5 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-stone-100 text-stone-600 flex items-center justify-center shrink-0">
+        <div className="p-5 rounded-2xl bg-white border border-stone-200/80 shadow-xs flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 border border-indigo-200/80">
             <Layers className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-stone-400">Всього карток в базі</p>
-            <p className="text-2xl font-bold text-stone-900 mt-0.5">{stats?.total_cards ?? cards.length}</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+              Всього карток у базі
+            </p>
+            <p className="text-2xl font-black text-stone-900 mt-0.5">{stats?.total_cards ?? 0}</p>
           </div>
-        </Card>
+        </div>
       </div>
 
-      {/* Review Interactive Session */}
-      {activeCard ? (
+      {/* Filter Tabs by Card Kind */}
+      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-stone-100/80 border border-stone-200/80">
+        {[
+          { id: "all", label: "Всі картки", icon: Layers },
+          { id: "theory", label: "Теорія", icon: Brain },
+          { id: "quiz", label: "Квізи", icon: HelpCircle },
+          { id: "interview", label: "Співбесіда", icon: UserCheck },
+          { id: "micro_task", label: "Практика & Дебаг", icon: Code },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const isActive = selectedKind === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setSelectedKind(tab.id)}
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                isActive
+                  ? "bg-white text-stone-900 font-semibold shadow-xs border border-stone-200/80"
+                  : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/50"
+              }`}
+            >
+              <Icon className={`w-3.5 h-3.5 ${isActive ? "text-indigo-600" : "text-stone-500"}`} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Main Review Area */}
+      {isSessionFinished ? (
+        <SessionSummary
+          cardsReviewed={completedCount}
+          xpEarned={totalSessionXp}
+          accuracyPercent={accuracy}
+          onRestartSession={() => loadData(selectedKind)}
+        />
+      ) : activeCard ? (
         <div className="space-y-6">
-          {/* Progress */}
+          {/* Queue Progress Bar */}
           <div className="space-y-2">
-            <div className="flex justify-between text-xs font-medium text-stone-500">
+            <div className="flex justify-between items-center text-xs font-medium text-stone-500">
               <span>
-                Картка {currentIndex + 1} з {cards.length}
+                Картка <strong className="text-stone-900">{currentIndex + 1}</strong> з{" "}
+                <strong className="text-stone-900">{cards.length}</strong>
               </span>
-              <span>Повторень раніше: {activeCard.repetitions}</span>
+              <span>
+                Успішність: <strong className="text-emerald-600">{accuracy}%</strong>
+              </span>
             </div>
             <ProgressBar progress={progressPercent} />
           </div>
 
-          {/* Flashcard */}
-          <Card className="p-8 sm:p-10 border-2 border-stone-200/80 shadow-md space-y-8 bg-white transition-all">
-            <div className="flex items-center justify-between">
-              <Badge variant={activeCard.source_type === "task" ? "success" : "info"}>
-                {activeCard.source_type === "task" ? "Практичне завдання" : "Теоретична концепція"}
-              </Badge>
-              <span className="text-xs text-stone-400">
-                Інтервал: {activeCard.interval_days} дн. (EF: {activeCard.ease_factor.toFixed(2)})
-              </span>
-            </div>
-
-            {/* Prompt */}
-            <div className="text-center py-6">
-              <h2 className="text-xl sm:text-2xl font-bold text-stone-900 leading-snug">
-                {activeCard.prompt}
-              </h2>
-            </div>
-
-            {/* Reveal Answer Section */}
-            {!isRevealed ? (
-              <div className="pt-6 border-t border-stone-100 text-center">
-                <Button
-                  onClick={() => setIsRevealed(true)}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 font-semibold shadow-xs"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  Показати відповідь / опис
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-8 pt-6 border-t border-stone-100 animate-fadeIn">
-                <div className="p-5 bg-stone-50 rounded-2xl border border-stone-200/80 text-stone-800 leading-relaxed text-sm sm:text-base">
-                  <p className="font-semibold text-stone-900 mb-2">Зміст та ключові деталі:</p>
-                  <p className="whitespace-pre-wrap">{activeCard.summary}</p>
-                </div>
-
-                {/* Rating Bar */}
-                <div className="space-y-3">
-                  <p className="text-center text-xs font-semibold uppercase tracking-wider text-stone-500">
-                    Оцініть, наскільки легко ви згадали матеріал:
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
-                    {[
-                      { q: 0, label: "0 — Забув", color: "bg-rose-50 text-rose-700 hover:bg-rose-100 border-rose-200" },
-                      { q: 1, label: "1 — Важко", color: "bg-rose-50 text-rose-700 hover:bg-rose-100 border-rose-200" },
-                      { q: 2, label: "2 — Згадав", color: "bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-200" },
-                      { q: 3, label: "3 — Нормально", color: "bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-200" },
-                      { q: 4, label: "4 — Добре", color: "bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border-emerald-200" },
-                      { q: 5, label: "5 — Ідеально", color: "bg-emerald-600 text-white hover:bg-emerald-500 border-emerald-600" },
-                    ].map((btn) => (
-                      <button
-                        key={btn.q}
-                        type="button"
-                        onClick={() => handleRate(btn.q)}
-                        disabled={isSubmitting}
-                        className={`p-3 rounded-xl border text-xs font-semibold transition-all text-center flex flex-col items-center justify-center ${btn.color}`}
-                      >
-                        <span>{btn.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </Card>
+          {/* Active Recall Card Component */}
+          <ActiveRecallCard
+            key={activeCard.id}
+            card={activeCard}
+            onGrade={handleGrade}
+            isSubmitting={isSubmitting}
+          />
         </div>
-      ) : (stats?.total_cards ?? 0) === 0 ? (
-        /* Empty State 1: New user with no cards yet */
-        <Card className="p-10 sm:p-12 text-center space-y-6 bg-gradient-to-b from-white to-stone-50/50 border-stone-200 shadow-xs rounded-2xl">
-          <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200/60 flex items-center justify-center mx-auto shadow-2xs">
-            <Layers className="w-8 h-8" />
-          </div>
-          <div className="max-w-md mx-auto space-y-3">
-            <h2 className="text-2xl font-bold text-stone-900 tracking-tight">Картки повторення ще не сформовано</h2>
-            <p className="text-stone-600 text-sm leading-relaxed">
-              Інтервальне повторення <strong>SuperMemo-2 (SM-2)</strong> активується автоматично, коли ви проходите уроки та розв'язуєте практичні завдання. 
-              Система розраховує оптимальні інтервали (1 день → 6 днів → коефіцієнт легкості EF) для закріплення знань у довготривалій пам'яті.
-            </p>
-          </div>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <Link href="/roadmap">
-              <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs">
-                Почати навчання з першого модуля <ArrowRight className="w-4 h-4 ml-1.5" />
-              </Button>
-            </Link>
-            <Link href="/dashboard">
-              <Button variant="secondary" className="bg-white border-stone-200 text-stone-700 hover:bg-stone-50">
-                До дашборду
-              </Button>
-            </Link>
-          </div>
-        </Card>
       ) : (
-        /* Empty State 2: All today's cards reviewed */
-        <Card className="p-10 sm:p-12 text-center space-y-6 bg-gradient-to-b from-white to-emerald-50/30 border-emerald-200/80 shadow-xs rounded-2xl">
-          <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 flex items-center justify-center mx-auto shadow-2xs">
+        /* Empty State: All cards done for today or no completed lessons yet */
+        <div className="bg-white border border-stone-200/90 rounded-3xl p-8 sm:p-12 text-center max-w-xl mx-auto shadow-xs space-y-6">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200/70 flex items-center justify-center text-emerald-600">
             <CheckCircle2 className="w-8 h-8" />
           </div>
-          <div className="max-w-md mx-auto space-y-2">
-            <h2 className="text-2xl font-bold text-stone-900 tracking-tight">Всі повторення на сьогодні завершено!</h2>
-            <p className="text-stone-600 text-sm leading-relaxed">
-              Чудова робота! Ви опрацювали всі заплановані картки на сьогодні. Нова черга повторень сформується за алгоритмом SM-2 автоматично.
+
+          <div className="space-y-2">
+            <h2 className="text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">
+              Всі картки на сьогодні опрацьовано!
+            </h2>
+            <p className="text-sm text-stone-600 leading-relaxed">
+              Ви пройшли всі заплановані повторення для завершених матеріалів. Картки генеруються за темами, які ви успішно завершили в курсі.
             </p>
           </div>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <Link href="/roadmap">
-              <Button className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs">
-                Продовжити курс <ArrowRight className="w-4 h-4 ml-1.5" />
-              </Button>
-            </Link>
-            <Link href="/dashboard">
-              <Button variant="secondary" className="bg-white border-stone-200 text-stone-700 hover:bg-stone-50">
-                До дашборду
-              </Button>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={handleSync}
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Оновити картки з нових уроків</span>
+            </button>
+
+            <Link
+              href="/current"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 font-medium text-xs flex items-center justify-center gap-2 transition-all shadow-2xs"
+            >
+              <span>Перейти до вивчення уроків</span>
             </Link>
           </div>
-        </Card>
+        </div>
       )}
     </div>
   );

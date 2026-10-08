@@ -147,6 +147,53 @@ def ensure_schema(conn: Connection) -> None:
         """
             )
         )
+        # Ensure review_cards columns
+        rc_cols = {
+            row[1]
+            for row in conn.execute(text("PRAGMA table_info(review_cards)")).fetchall()
+        }
+        if "card_kind" not in rc_cols:
+            conn.execute(text("ALTER TABLE review_cards ADD COLUMN card_kind VARCHAR(32) DEFAULT 'task'"))
+        if "node_id" not in rc_cols:
+            conn.execute(text("ALTER TABLE review_cards ADD COLUMN node_id VARCHAR(64)"))
+        if "prompt" not in rc_cols:
+            conn.execute(text("ALTER TABLE review_cards ADD COLUMN prompt TEXT DEFAULT ''"))
+        if "model_answer" not in rc_cols:
+            conn.execute(text("ALTER TABLE review_cards ADD COLUMN model_answer TEXT"))
+        if "explanation" not in rc_cols:
+            conn.execute(text("ALTER TABLE review_cards ADD COLUMN explanation TEXT"))
+        if "options" not in rc_cols:
+            conn.execute(text("ALTER TABLE review_cards ADD COLUMN options JSON"))
+        if "key_points" not in rc_cols:
+            conn.execute(text("ALTER TABLE review_cards ADD COLUMN key_points JSON"))
+        if "lapses" not in rc_cols:
+            conn.execute(text("ALTER TABLE review_cards ADD COLUMN lapses INTEGER DEFAULT 0"))
+        if "last_reviewed_at" not in rc_cols:
+            conn.execute(text("ALTER TABLE review_cards ADD COLUMN last_reviewed_at TIMESTAMP"))
+        if "challenge_type" not in rc_cols:
+            conn.execute(text("ALTER TABLE review_cards ADD COLUMN challenge_type VARCHAR(32)"))
+        if "code_starter" not in rc_cols:
+            conn.execute(text("ALTER TABLE review_cards ADD COLUMN code_starter TEXT"))
+        if "code_test" not in rc_cols:
+            conn.execute(text("ALTER TABLE review_cards ADD COLUMN code_test TEXT"))
+
+        # Ensure review_logs table
+        conn.execute(
+            text(
+                """
+            CREATE TABLE IF NOT EXISTS review_logs (
+                id VARCHAR(36) PRIMARY KEY,
+                user_id VARCHAR(36) NOT NULL,
+                card_id VARCHAR(36) NOT NULL,
+                rating INTEGER NOT NULL,
+                old_interval_days INTEGER NOT NULL DEFAULT 0,
+                new_interval_days INTEGER NOT NULL DEFAULT 0,
+                review_duration_seconds INTEGER NOT NULL DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """
+            )
+        )
 
 
 

@@ -60,6 +60,22 @@ async def test_run_code_execution_and_safety() -> None:
 
 @pytest.mark.asyncio
 async def test_profile_endpoint() -> None:
+    from app.db.base import Base
+    from app.db.ensure_schema import ensure_schema
+    from app.db.models import User
+    from app.db.session import SessionLocal, engine
+
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(ensure_schema)
+
+    async with SessionLocal() as db:
+        user = await db.get(User, "b03ffb65-0f82-4b3b-a21c-c36673f023bb")
+        if not user:
+            user = User(id="b03ffb65-0f82-4b3b-a21c-c36673f023bb", email="student@career.path", password_hash="dummy")
+            db.add(user)
+            await db.commit()
+
     token = create_access_token("b03ffb65-0f82-4b3b-a21c-c36673f023bb")
     headers = {"Authorization": f"Bearer {token}"}
     transport = ASGITransport(app=app)
