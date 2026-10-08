@@ -3,7 +3,7 @@ import type {
   LessonDetail, TaskDetail, TaskHint, ReviewCard, ReviewStats, ReadinessData, 
   WeeklyStats, ModuleProgress, InterviewQuestion, NoteDetail, NoteQuizResponse, Lesson,
   XPProfile, XPTransaction, ReinforcementTask,
-  ProfileResponse, EvaluationDetail
+  ProfileResponse, EvaluationDetail, ReviewSessionResponse, ReviewSubmitResult
 } from "@/lib/types";
 
 
@@ -161,11 +161,22 @@ export const api = {
     }),
   getTask: (id: string) => request<TaskDetail>(`/tasks/${id}`),
   getTaskHint: (taskId: string) => request<TaskHint>(`/tasks/${taskId}/hint`, { method: "POST" }),
+  getReviewSession: (nodeId?: string, cardKind?: string) => {
+    const params = new URLSearchParams();
+    if (nodeId && nodeId !== "all") params.append("node_id", nodeId);
+    if (cardKind && cardKind !== "all") params.append("card_kind", cardKind);
+    const query = params.toString() ? `?${params.toString()}` : "";
+    return request<ReviewSessionResponse>(`/review/session${query}`);
+  },
   getReviewCards: () => request<ReviewCard[]>("/review/today"),
-  submitReview: (cardId: string, quality: number) => 
-    request<{ status: string; card_id: string; interval_days: number; next_review: string | null; repetitions: number }>("/review/submit", {
+  syncReviewCards: () =>
+    request<{ new_cards_created: number; total_cards: number }>("/review/sync", {
       method: "POST",
-      body: JSON.stringify({ card_id: cardId, quality }),
+    }),
+  submitReview: (cardId: string, rating: number, durationSeconds: number = 0) =>
+    request<ReviewSubmitResult>("/review/submit", {
+      method: "POST",
+      body: JSON.stringify({ card_id: cardId, rating, duration_seconds: durationSeconds }),
     }),
   getReviewStats: () => request<ReviewStats>("/review/stats"),
   getReadiness: () => request<ReadinessData>("/analytics/readiness"),

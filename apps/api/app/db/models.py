@@ -132,10 +132,35 @@ class ReviewCard(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
     user_id: Mapped[str] = mapped_column(String(36), index=True)
     source_id: Mapped[str] = mapped_column(String(64), index=True)
+    card_kind: Mapped[str] = mapped_column(String(32), default="theory", index=True)
+    challenge_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    node_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    prompt: Mapped[str] = mapped_column(Text, default="")
+    model_answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    explanation: Mapped[str | None] = mapped_column(Text, nullable=True)
+    options: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    key_points: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    code_starter: Mapped[str | None] = mapped_column(Text, nullable=True)
+    code_test: Mapped[str | None] = mapped_column(Text, nullable=True)
     ease_factor: Mapped[float] = mapped_column(Float, default=2.5)
     interval_days: Mapped[int] = mapped_column(Integer, default=0)
     repetitions: Mapped[int] = mapped_column(Integer, default=0)
-    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    lapses: Mapped[int] = mapped_column(Integer, default=0)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ReviewLog(Base):
+    __tablename__ = "review_logs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uuid_str)
+    user_id: Mapped[str] = mapped_column(String(36), index=True)
+    card_id: Mapped[str] = mapped_column(ForeignKey("review_cards.id"), index=True)
+    rating: Mapped[int] = mapped_column(Integer)
+    old_interval_days: Mapped[int] = mapped_column(Integer, default=0)
+    new_interval_days: Mapped[int] = mapped_column(Integer, default=0)
+    review_duration_seconds: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Note(Base):

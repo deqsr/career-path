@@ -11,7 +11,7 @@ class DiagnosticInput(BaseModel):
 
 
 class QuizSubmissionInput(BaseModel):
-    answers: list[DiagnosticAnswer] = Field(min_length=1, max_length=10)
+    answers: list[DiagnosticAnswer] = Field(min_length=1, max_length=50)
 
 
 class InterviewQuestionOut(BaseModel):

@@ -6,6 +6,7 @@ from app.api.schemas import DiagnosticInput, QuizSubmissionInput
 from app.core.security import current_user_id
 from app.db.models import QuizAttempt, QuizQuestion, RoadmapNode
 from app.db.session import get_session
+from app.services.card_generator import sync_user_cards
 from app.services.xp import award_xp
 
 router = APIRouter(prefix="/assessment", tags=["assessment"])
@@ -128,6 +129,9 @@ async def submit_node_quiz(
             source_type="quiz",
             source_id=node_id,
         )
+
+    # Sync memory cards for attempted quiz questions
+    await sync_user_cards(session=session, user_id=user_id)
 
     await session.commit()
 

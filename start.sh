@@ -10,6 +10,29 @@ echo "          Запуск Career Path (macOS / Linux)"
 echo "========================================================"
 echo ""
 
+# Перевірка наявності оновлень у Git
+if command -v git &> /dev/null && [ -d "$DIR/.git" ]; then
+  echo "[Git] Перевірка наявності оновлень у репозиторії..."
+  if git fetch origin --quiet 2>/dev/null; then
+    LOCAL_REV=$(git rev-parse HEAD 2>/dev/null || true)
+    REMOTE_REV=$(git rev-parse origin/main 2>/dev/null || true)
+    if [ -n "$LOCAL_REV" ] && [ -n "$REMOTE_REV" ] && [ "$LOCAL_REV" != "$REMOTE_REV" ]; then
+      if git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
+        echo "[Git] Знайдено нові оновлення в origin/main. Завантаження..."
+        if ! git diff --quiet apps/api/career.db 2>/dev/null; then
+          echo "[Git] Створення локальної копії БД перед оновленням..."
+          cp "$DIR/apps/api/career.db" "$DIR/apps/api/career.local_backup.db" 2>/dev/null || true
+          git checkout -- apps/api/career.db 2>/dev/null || true
+        fi
+        git pull origin main || echo "[Git Warning] Не вдалося автоматично оновити."
+      fi
+    else
+      echo "[Git] Репозиторій актуальний."
+    fi
+  fi
+  echo ""
+fi
+
 # Перевірка наявності .env для API
 if [ ! -f "$DIR/apps/api/.env" ] && [ -f "$DIR/apps/api/.env.example" ]; then
   cp "$DIR/apps/api/.env.example" "$DIR/apps/api/.env"

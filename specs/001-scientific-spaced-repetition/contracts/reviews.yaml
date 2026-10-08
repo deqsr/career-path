@@ -1,0 +1,173 @@
+openapi: 3.0.3
+info:
+  title: Career Path Spaced Repetition API
+  version: 2.0.0
+paths:
+  /api/v1/review/session:
+    get:
+      summary: Get active review session cards (due + in-session relearning)
+      parameters:
+        - name: node_id
+          in: query
+          schema:
+            type: string
+          description: Optional filter by roadmap node/module
+        - name: card_kind
+          in: query
+          schema:
+            type: string
+            enum: [all, theory, quiz, micro_task, interview, task]
+          description: Optional filter by card type
+      responses:
+        '200':
+          description: List of active review cards
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cards:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ReviewCardItem'
+                  total_due:
+                    type: integer
+                  in_session_relearning:
+                    type: integer
+
+  /api/v1/review/sync:
+    post:
+      summary: Synchronize and generate new cards from completed curriculum items
+      responses:
+        '200':
+          description: Sync summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  new_cards_created:
+                    type: integer
+                  total_cards:
+                    type: integer
+
+  /api/v1/review/submit:
+    post:
+      summary: Submit rating for a reviewed card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewSubmitInput'
+      responses:
+        '200':
+          description: Submission result with scheduling info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  card_id:
+                    type: string
+                  interval_days:
+                    type: integer
+                  next_review:
+                    type: string
+                    format: date-time
+                  relearn_in_session:
+                    type: boolean
+                  xp_awarded:
+                    type: integer
+
+  /api/v1/review/stats:
+    get:
+      summary: Spaced repetition and retention analytics
+      responses:
+        '200':
+          description: Detailed SRS statistics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_cards:
+                    type: integer
+                  due_today:
+                    type: integer
+                  mastered:
+                    type: integer
+                  retention_rate:
+                    type: number
+                  cards_by_kind:
+                    type: object
+                    additionalProperties:
+                      type: integer
+
+components:
+  schemas:
+    ReviewCardItem:
+      type: object
+      required:
+        - id
+        - card_kind
+        - source_id
+        - prompt
+      properties:
+        id:
+          type: string
+        card_kind:
+          type: string
+          enum: [theory, quiz, micro_task, interview, task]
+        source_id:
+          type: string
+        node_id:
+          type: string
+          nullable: true
+        prompt:
+          type: string
+        model_answer:
+          type: string
+          nullable: true
+        explanation:
+          type: string
+          nullable: true
+        options:
+          type: array
+          items:
+            type: string
+          nullable: true
+        key_points:
+          type: array
+          items:
+            type: string
+          nullable: true
+        ease_factor:
+          type: number
+        interval_days:
+          type: integer
+        repetitions:
+          type: integer
+        lapses:
+          type: integer
+        due_at:
+          type: string
+          format: date-time
+
+    ReviewSubmitInput:
+      type: object
+      required:
+        - card_id
+        - rating
+      properties:
+        card_id:
+          type: string
+        rating:
+          type: integer
+          enum: [1, 2, 3, 4]
+          description: 1=Again, 2=Hard, 3=Good, 4=Easy
+        duration_seconds:
+          type: integer
+          default: 0
