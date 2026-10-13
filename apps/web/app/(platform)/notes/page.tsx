@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { api } from "@/lib/api";
-import { NoteDetail, NoteQuizQuestion } from "@/lib/types";
+import { NoteDetail } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -18,7 +18,8 @@ import {
 import { NoteVisualCanvas } from "@/components/notes/NoteVisualCanvas";
 import { NoteTemplatesGallery } from "@/components/notes/NoteTemplatesGallery";
 import { NoteEmojiPicker } from "@/components/notes/NoteEmojiPicker";
-import { NoteQuizModal } from "@/components/notes/NoteQuizModal";
+import { NoteRecallPanel } from "@/components/notes/NoteRecallPanel";
+import { NoteTopicQuizPanel } from "@/components/notes/NoteTopicQuizPanel";
 
 import {
   Search,
@@ -53,11 +54,9 @@ export default function NotesPage() {
   const [isEmojiPickerOpen, setIsEmojiPickerOpen] = React.useState(false);
   const [showTemplatesModal, setShowTemplatesModal] = React.useState(false);
 
-  // Active Recall Quiz State
+  // Owner-reviewed recall questions for the selected note.
   const [isQuizOpen, setIsQuizOpen] = React.useState(false);
-  const [isLoadingQuiz, setIsLoadingQuiz] = React.useState(false);
-  const [quizQuestions, setQuizQuestions] = React.useState<NoteQuizQuestion[]>([]);
-  const [quizRationale, setQuizRationale] = React.useState("");
+  const [isRecallDraftOpen, setIsRecallDraftOpen] = React.useState(false);
 
   // Dialog States
   const [deleteTargetId, setDeleteTargetId] = React.useState<string | null>(null);
@@ -211,7 +210,7 @@ export default function NotesPage() {
       setTitle("📝 Нова нотатка");
       setContentMarkdown("");
     } else {
-      const cleanTitle = stripLeadingEmoji(title);
+      const cleanTitle = stripLeadingEmoji(title).trim();
       if (!cleanTitle || cleanTitle === "Нова нотатка") {
         setTitle(`${tmpl.icon} ${tmpl.title}`);
       }
@@ -273,28 +272,9 @@ export default function NotesPage() {
     setTags(tags.filter((t) => t !== tagToRemove));
   };
 
-  // Active Recall Quiz
   const handleOpenQuiz = async () => {
+    if (saveStatus !== "saved") await handleManualSave();
     setIsQuizOpen(true);
-    setIsLoadingQuiz(true);
-
-    try {
-      const res = await api.getNotesQuiz(
-        selectedNoteId || undefined,
-        selectedModuleFilter !== "all" ? selectedModuleFilter : undefined
-      );
-      setQuizQuestions(res.questions || []);
-      setQuizRationale(res.active_recall_rationale || "");
-    } catch (err: unknown) {
-      const error = err as Error;
-      setAlertInfo({
-        title: "Помилка формування квізу",
-        message: error.message || "Не вдалося сформувати активний recall-тест за нотатками.",
-      });
-      setIsQuizOpen(false);
-    } finally {
-      setIsLoadingQuiz(false);
-    }
   };
 
   // Filter notes
@@ -334,13 +314,15 @@ export default function NotesPage() {
         <div className="flex items-center gap-2.5 shrink-0">
           <Button
             onClick={handleOpenQuiz}
-            disabled={notes.length === 0}
+            disabled={!selectedNoteId}
             variant="secondary"
             className="border-purple-200 text-purple-700 bg-purple-50 hover:bg-purple-100 hover:border-purple-300 font-semibold text-xs sm:text-sm"
           >
             <Brain className="w-4 h-4 mr-1.5 text-purple-600" />
-            Active Recall (+15 XP)
+            Квіз за всіма нотатками теми
           </Button>
+          <Button onClick={() => setIsRecallDraftOpen(true)} disabled={!selectedNoteId}
+            variant="secondary" className="text-xs sm:text-sm">Власне питання</Button>
         </div>
       </div>
 
@@ -441,7 +423,7 @@ export default function NotesPage() {
               filteredNotes.map((n) => {
                 const isSelected = n.id === selectedNoteId;
                 const icon = extractNoteIcon(n.title);
-                const displayTitle = stripLeadingEmoji(n.title) || "Без назви";
+                const displayTitle = stripLeadingEmoji(n.title).trim() || "Без назви";
                 const snippet = stripMarkdown(n.content_markdown || "");
                 const moduleOption = MODULE_OPTIONS.find((m) => m.id === n.node_id);
 
@@ -555,7 +537,7 @@ export default function NotesPage() {
                       value={stripLeadingEmoji(title)}
                       onChange={(e) => {
                         const val = e.target.value;
-                        setTitle(`${currentEmoji} ${val}`.trim());
+                        setTitle(`${currentEmoji} ${val}`);
                       }}
                       placeholder="Без назви..."
                       style={{ outline: "none", boxShadow: "none" }}
@@ -718,15 +700,15 @@ export default function NotesPage() {
         isLoading={isDeleting}
       />
 
-      {/* Active Recall Quiz Modal */}
-      <NoteQuizModal
-        isOpen={isQuizOpen}
-        onClose={() => setIsQuizOpen(false)}
-        isLoading={isLoadingQuiz}
-        questions={quizQuestions}
-        rationale={quizRationale}
+      <NoteRecallPanel
+        isOpen={isRecallDraftOpen}
+        onClose={() => setIsRecallDraftOpen(false)}
+        noteId={selectedNoteId}
         noteTitle={selectedNote?.title}
       />
+      <NoteTopicQuizPanel isOpen={isQuizOpen} onClose={() => setIsQuizOpen(false)}
+        nodeId={selectedNote?.node_id ?? null} lessonId={selectedNote?.lesson_id ?? null}
+        topicName={MODULE_OPTIONS.find((option) => option.id === selectedNote?.node_id)?.label ?? selectedNote?.title ?? "Нотатки"} />
 
       {/* Alert Dialog */}
       <ConfirmDialog

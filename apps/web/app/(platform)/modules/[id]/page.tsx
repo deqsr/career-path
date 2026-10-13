@@ -4,7 +4,7 @@ import * as React from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { RoadmapNode, DiagnosticQuestion, QuizResult } from "@/lib/types";
+import { RoadmapNode, RetentionQuiz } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -44,9 +44,10 @@ export default function ModulePage() {
 
   // Quiz modal state
   const [quizOpen, setQuizOpen] = React.useState(false);
-  const [quizQuestions, setQuizQuestions] = React.useState<DiagnosticQuestion[]>([]);
-  const [quizAnswers, setQuizAnswers] = React.useState<Record<string, number>>({});
-  const [quizResult, setQuizResult] = React.useState<QuizResult | null>(null);
+  const [quizRun, setQuizRun] = React.useState<RetentionQuiz | null>(null);
+  const [quizAnswers, setQuizAnswers] = React.useState<Record<string, string>>({});
+  const [quizResult, setQuizResult] = React.useState<RetentionQuiz | null>(null);
+  const [quizError, setQuizError] = React.useState<string | null>(null);
   const [quizLoading, setQuizLoading] = React.useState(false);
   const [quizSubmitting, setQuizSubmitting] = React.useState(false);
 
@@ -64,30 +65,29 @@ export default function ModulePage() {
   const handleOpenQuiz = async () => {
     setQuizOpen(true);
     setQuizResult(null);
+    setQuizRun(null);
+    setQuizError(null);
     setQuizAnswers({});
     setQuizLoading(true);
     try {
-      const res = await api.nodeQuiz(id);
-      setQuizQuestions(res.questions);
+      setQuizRun(await api.startRetentionQuiz(id));
     } catch (err) {
-      console.error(err);
+      setQuizError(err instanceof Error ? err.message : "Не вдалося створити квіз.");
     } finally {
       setQuizLoading(false);
     }
   };
 
   const handleSubmitQuiz = async () => {
+    if (!quizRun) return;
     setQuizSubmitting(true);
     try {
-      const answers = Object.entries(quizAnswers).map(([qid, idx]) => ({
-        question_id: qid,
-        selected_index: idx,
-      }));
-      const res = await api.submitNodeQuiz(id, answers);
+      const answers = Object.entries(quizAnswers).map(([item_id, option_id]) => ({ item_id, option_id }));
+      const res = await api.submitRetentionQuiz(quizRun.id, answers);
       setQuizResult(res);
       fetchModule();
     } catch (err) {
-      console.error(err);
+      setQuizError(err instanceof Error ? err.message : "Не вдалося перевірити квіз.");
     } finally {
       setQuizSubmitting(false);
     }
@@ -618,12 +618,12 @@ export default function ModulePage() {
               <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
                 <CheckCircle className="w-8 h-8" />
               </div>
-              <h3 className="text-2xl font-bold text-stone-900">Результат: {quizResult.score}%</h3>
-              <p className="text-stone-600 text-sm max-w-md mx-auto">{quizResult.next_step}</p>
+              <h3 className="text-2xl font-bold text-stone-900">Результат: {quizResult.correct_count} із {quizResult.assigned_count}</h3>
+              <p className="text-stone-600 text-sm max-w-md mx-auto">Пропущені питання враховано як неправильні. Поверніться до їхнього пояснення.</p>
               
               <div className="space-y-3 text-left mt-6">
-                {quizResult.feedback?.map((fb, idx) => (
-                  <div key={idx} className={`p-4 rounded-xl border text-sm ${fb.correct ? "bg-emerald-50/60 border-emerald-200" : "bg-rose-50/60 border-rose-200"}`}>
+                {quizResult.feedback?.map((fb) => (
+                  <div key={fb.item_id} className={`p-4 rounded-xl border text-sm ${fb.correct ? "bg-emerald-50/60 border-emerald-200" : "bg-rose-50/60 border-rose-200"}`}>
                     <div className="flex items-center gap-2 font-semibold mb-1">
                       <span className={fb.correct ? "text-emerald-700" : "text-rose-700"}>
                         {fb.correct ? "✓ Правильно" : "✕ Неправильно"}
@@ -640,28 +640,28 @@ export default function ModulePage() {
                 </Button>
               </div>
             </div>
-          ) : quizQuestions.length > 0 ? (
+          ) : quizRun && quizRun.questions.length > 0 ? (
             <div className="space-y-6">
-              {quizQuestions.map((q, qIndex) => (
-                <div key={q.id} className="p-4 bg-stone-50 rounded-xl border border-stone-200">
+              {quizRun.questions.map((q, qIndex) => (
+                <div key={q.item_id} className="p-4 bg-stone-50 rounded-xl border border-stone-200">
                   <p className="font-semibold text-stone-900 text-sm mb-3">
-                    {qIndex + 1}. {q.prompt}
+                    {qIndex + 1}. {q.prompt_markdown}
                   </p>
                   <div className="space-y-2">
-                    {q.options.map((opt, optIndex) => {
-                      const isSelected = quizAnswers[q.id] === optIndex;
+                    {q.options.map((opt) => {
+                      const isSelected = quizAnswers[q.item_id] === opt.option_id;
                       return (
                         <button
-                          key={optIndex}
+                          key={opt.option_id}
                           type="button"
-                          onClick={() => setQuizAnswers((prev) => ({ ...prev, [q.id]: optIndex }))}
+                          onClick={() => setQuizAnswers((prev) => ({ ...prev, [q.item_id]: opt.option_id }))}
                           className={`w-full text-left p-3 rounded-lg border text-sm transition-all ${
                             isSelected
                               ? "bg-emerald-50 border-emerald-500 text-emerald-900 font-medium"
                               : "bg-white border-stone-200 hover:bg-stone-100/70 text-stone-700"
                           }`}
                         >
-                          {opt}
+                          {opt.text}
                         </button>
                       );
                     })}
@@ -675,15 +675,16 @@ export default function ModulePage() {
                 </Button>
                 <Button
                   onClick={handleSubmitQuiz}
-                  disabled={quizSubmitting || Object.keys(quizAnswers).length < quizQuestions.length}
+                  disabled={quizSubmitting}
                 >
-                  {quizSubmitting ? "Перевірка..." : "Надіслати відповіді"}
+                  {quizSubmitting ? "Перевірка..." : "Надіслати відповіді (пропущені = 0)"}
                 </Button>
               </div>
             </div>
           ) : (
-            <div className="text-center py-12 text-stone-500">Запитань для цього модуля поки немає.</div>
+            <div className="text-center py-12 text-stone-500">{quizError || "Запитань для пройдених уроків цього модуля поки немає."}</div>
           )}
+          {quizError && quizRun && <p role="alert" className="mt-3 text-sm text-rose-700">{quizError}</p>}
         </div>
       </Modal>
     </div>

@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { api } from "@/lib/api";
-import { Dashboard, DailyPlan, ReadinessData, WeeklyStats, XPProfile } from "@/lib/types";
+import { api, ApiError } from "@/lib/api";
+import { Dashboard, DailyPlan, ReadinessData, RetentionMetrics, WeeklyStats, XPProfile } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -18,9 +18,16 @@ export default function DashboardPage() {
   const [readiness, setReadiness] = React.useState<ReadinessData | null>(null);
   const [weekly, setWeekly] = React.useState<WeeklyStats | null>(null);
   const [xpProfile, setXpProfile] = React.useState<XPProfile | null>(null);
+  const [retentionMetrics, setRetentionMetrics] = React.useState<RetentionMetrics | null>(null);
+  const [retentionStatus, setRetentionStatus] = React.useState<"loading" | "legacy" | "ready" | "error">("loading");
   const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
+    api.retentionMetrics().then((metrics) => {
+      setRetentionMetrics(metrics); setRetentionStatus("ready");
+    }).catch((failure: unknown) => {
+      setRetentionStatus(failure instanceof ApiError && failure.code === "retention_not_enabled" ? "legacy" : "error");
+    });
     Promise.all([
       api.dashboard().catch(() => null),
       api.dailyPlan().catch(() => null),
@@ -62,6 +69,21 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
         {/* Readiness Score */}
+        {retentionStatus === "ready" && retentionMetrics ? <Card className="flex flex-col justify-center p-8 bg-gradient-to-b from-white to-stone-50/50">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500">Підтверджені відповіді</h3>
+          {retentionMetrics.sample_count === 0 ? <p className="mt-6 text-2xl font-bold text-stone-800">Немає даних</p> :
+            <p className="mt-6 text-4xl font-bold text-indigo-800">{retentionMetrics.verified_independent}
+              <span className="ml-2 text-sm font-normal text-stone-500">із {retentionMetrics.sample_count} спроб</span></p>}
+          <dl className="mt-6 grid grid-cols-2 gap-3 text-sm">
+            <div><dt className="text-stone-500">З допомогою</dt><dd className="font-bold">{retentionMetrics.assisted_or_partial}</dd></div>
+            <div><dt className="text-stone-500">Самоперевірка</dt><dd className="font-bold">{retentionMetrics.self_checked}</dd></div>
+            <div><dt className="text-stone-500">Інший приклад</dt><dd className="font-bold">{retentionMetrics.transfer_on_new_variant}</dd></div>
+            <div><dt className="text-stone-500">Відкладено ≥24 год</dt><dd className="font-bold">{retentionMetrics.delayed_verified}</dd></div>
+          </dl>
+          <p className="mt-5 text-xs text-stone-500">Завершення уроку й старі самооцінки тут не зараховуються.</p>
+        </Card> : retentionStatus === "error" ? <Card className="p-8 text-rose-800" role="alert">
+          Не вдалося завантажити підтверджені результати. Спробуйте оновити сторінку.
+        </Card> : retentionStatus === "loading" ? <Card className="p-8 text-stone-500">Завантажуємо результати…</Card> :
         <Card className="flex flex-col items-center justify-center text-center p-8 bg-gradient-to-b from-white to-stone-50/50">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500 mb-6">Готовність до офферу</h3>
           <ProgressRing progress={overallScore} size={150} strokeWidth={12} />
@@ -90,7 +112,7 @@ export default function DashboardPage() {
             </div>
             <ProgressBar progress={readiness?.interview_percent ?? 0} />
           </div>
-        </Card>
+        </Card>}
 
         {/* Next Action */}
         <Card className="lg:col-span-2 flex flex-col justify-between bg-gradient-to-br from-white via-stone-50/70 to-emerald-50/30 border border-stone-200 p-8 shadow-xs hover:shadow-sm transition-all rounded-2xl relative overflow-hidden">
@@ -149,7 +171,7 @@ export default function DashboardPage() {
             <div>
               <p className="text-sm font-medium text-stone-500">Повторити сьогодні</p>
               <p className="text-2xl font-bold text-stone-900 mt-0.5">
-                {dashboard?.reviews_due || 0} <span className="text-xs font-normal text-stone-400">карток SM-2</span>
+                {retentionMetrics?.due_objectives ?? dashboard?.reviews_due ?? 0} <span className="text-xs font-normal text-stone-400">{retentionMetrics ? "навчальних цілей" : "карток"}</span>
               </p>
             </div>
           </Card>
@@ -163,7 +185,8 @@ export default function DashboardPage() {
             <div>
               <p className="text-sm font-medium text-stone-500">Квізи (середній бал)</p>
               <p className="text-2xl font-bold text-stone-900 mt-0.5">
-                {dashboard?.quiz_average_percent ? `${Math.round(dashboard.quiz_average_percent)}%` : "—"}
+                {retentionMetrics ? (retentionMetrics.quiz_percent === null ? "Немає даних" : `${Math.round(retentionMetrics.quiz_percent)}%`)
+                  : dashboard?.quiz_average_percent !== null && dashboard?.quiz_average_percent !== undefined ? `${Math.round(dashboard.quiz_average_percent)}%` : "Немає даних"}
               </p>
             </div>
           </Card>

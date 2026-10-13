@@ -35,7 +35,7 @@ interface MicroTaskEditorProps {
     stdout: string;
     stderr: string;
     status: string;
-    exit_code?: number;
+    exit_code?: number | null;
     isVerification?: boolean;
     verificationSuccess?: boolean;
   } | null;
@@ -354,7 +354,12 @@ export function MicroTaskEditor({
               <Terminal className="w-3.5 h-3.5" />
               <span>Результат виконання:</span>
             </div>
-            {codeOutput.isVerification && (
+            {codeOutput.status === "runner_unavailable" ? (
+              <span className="font-bold flex items-center gap-1 text-amber-600">
+                <AlertCircle className="w-3.5 h-3.5" />
+                Середовище виконання недоступне. Спробуйте ще раз.
+              </span>
+            ) : codeOutput.isVerification && (
               <span
                 className={`font-bold flex items-center gap-1 ${
                   codeOutput.verificationSuccess
@@ -379,7 +384,9 @@ export function MicroTaskEditor({
 
           <div
             className={`p-4 rounded-xl border text-xs font-mono leading-relaxed overflow-x-auto ${
-              codeOutput.isVerification
+              codeOutput.status === "runner_unavailable"
+                ? "bg-amber-950 text-amber-100 border-amber-800"
+                : codeOutput.isVerification
                 ? codeOutput.verificationSuccess
                   ? "bg-emerald-950 text-emerald-100 border-emerald-800"
                   : "bg-rose-950 text-rose-100 border-rose-800"
