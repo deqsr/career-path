@@ -12,6 +12,9 @@ __pycache__/
 .venv/
 node_modules/
 .next/
+.next-retention-e2e/
+test-results/
+playwright-report/
 coverage/
 *.egg-info/
 *.tsbuildinfo

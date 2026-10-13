@@ -1,0 +1,3497 @@
+module_id: python-core
+catalog_revision: 1
+objectives:
+- id: pc-1-print
+  lesson_id: lesson-python-core-1
+  title: Керувати роздільником і завершенням print()
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-1
+- id: pc-1-division
+  lesson_id: lesson-python-core-1
+  title: Розрізняти цілочисельне ділення та остачу
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-1
+- id: pc-1-conversion
+  lesson_id: lesson-python-core-1
+  title: Явно перетворювати рядки й числа
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-1
+- id: pc-2-slice
+  lesson_id: lesson-python-core-2
+  title: Читати індекси та зрізи рядків
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-2
+- id: pc-2-length
+  lesson_id: lesson-python-core-2
+  title: Визначати довжину рядка включно з пробілами
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-2
+- id: pc-2-format
+  lesson_id: lesson-python-core-2
+  title: Складати рядок з даних через f-string
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-2
+- id: pc-3-branches
+  lesson_id: lesson-python-core-3
+  title: Визначати першу виконану гілку if/elif/else
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-3
+- id: pc-3-logic
+  lesson_id: lesson-python-core-3
+  title: Обчислювати and, or і not для булевих виразів
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-3
+- id: pc-3-none
+  lesson_id: lesson-python-core-3
+  title: Відрізняти truthiness від перевірки на None
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-3
+- id: pc-4-range
+  lesson_id: lesson-python-core-4
+  title: Прогнозувати ітерації range та межу stop
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-4
+- id: pc-4-control
+  lesson_id: lesson-python-core-4
+  title: Розрізняти break та continue у циклі
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-4
+- id: pc-4-enumerate
+  lesson_id: lesson-python-core-4
+  title: Використовувати enumerate для індексу та значення
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-4
+- id: pc-5-mutation
+  lesson_id: lesson-python-core-5
+  title: Розрізняти append, extend та pop у списках
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-5
+- id: pc-5-sorting
+  lesson_id: lesson-python-core-5
+  title: Розрізняти sort та sorted за зміною оригіналу
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-5
+- id: pc-5-comprehension
+  lesson_id: lesson-python-core-5
+  title: Будувати список з відбором у comprehension
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-5
+- id: pc-6-immutable
+  lesson_id: lesson-python-core-6
+  title: Відрізняти незмінність tuple від змінності вкладеного list
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-6
+- id: pc-6-unpack
+  lesson_id: lesson-python-core-6
+  title: Розпаковувати tuple із зірочкою
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-6
+- id: pc-6-slice
+  lesson_id: lesson-python-core-6
+  title: Прогнозувати зріз tuple без зміни оригіналу
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-6
+- id: pc-7-get
+  lesson_id: lesson-python-core-7
+  title: Безпечно читати відсутній ключ через dict.get
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-7
+- id: pc-7-items
+  lesson_id: lesson-python-core-7
+  title: Ітерувати пари ключ–значення через dict.items
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-7
+- id: pc-7-comprehension
+  lesson_id: lesson-python-core-7
+  title: Будувати словник із колекції за умовою
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-7
+- id: pc-8-unique
+  lesson_id: lesson-python-core-8
+  title: Прибирати дублікати через set без припущення про порядок
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-8
+- id: pc-8-operations
+  lesson_id: lesson-python-core-8
+  title: Розрізняти перетин, об'єднання та різницю множин
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-8
+- id: pc-8-membership
+  lesson_id: lesson-python-core-8
+  title: Застосовувати set для перевірки належності
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-8
+- id: pc-9-return
+  lesson_id: lesson-python-core-9
+  title: Розрізняти return та print у функції
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-9
+- id: pc-9-defaults
+  lesson_id: lesson-python-core-9
+  title: Уникати спільного мутабельного аргументу за замовчуванням
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-9
+- id: pc-9-scope
+  lesson_id: lesson-python-core-9
+  title: Пояснювати локальну і зовнішню область видимості
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-9
+- id: pc-10-except
+  lesson_id: lesson-python-core-10
+  title: Перехоплювати очікуваний тип винятку
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-10
+- id: pc-10-else
+  lesson_id: lesson-python-core-10
+  title: Розрізняти else та finally у try
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-10
+- id: pc-10-raise
+  lesson_id: lesson-python-core-10
+  title: Явно повідомляти про некоректний вхід через raise
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-10
+- id: pc-11-variadic
+  lesson_id: lesson-python-core-11
+  title: Розрізняти позиційні *args та іменовані **kwargs
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-11
+- id: pc-11-closure
+  lesson_id: lesson-python-core-11
+  title: Зберігати значення у замиканні та розуміти late binding
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-11
+- id: pc-11-higher
+  lesson_id: lesson-python-core-11
+  title: Передавати функцію як значення та використовувати key
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-11
+- id: pc-12-decorator
+  lesson_id: lesson-python-core-12
+  title: Розуміти порядок виклику функції та декоратора
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-12
+- id: pc-12-wraps
+  lesson_id: lesson-python-core-12
+  title: Зберігати метадані декорованої функції через wraps
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-12
+- id: pc-12-generator
+  lesson_id: lesson-python-core-12
+  title: Розрізняти ліниве створення та вичерпання генератора
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-12
+- id: pc-13-instance
+  lesson_id: lesson-python-core-13
+  title: Пояснювати self та атрибути окремого екземпляра
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-13
+- id: pc-13-attributes
+  lesson_id: lesson-python-core-13
+  title: Відрізняти атрибут класу від атрибута екземпляра
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-13
+- id: pc-13-methods
+  lesson_id: lesson-python-core-13
+  title: Розрізняти classmethod та staticmethod
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-13
+- id: pc-14-inherit
+  lesson_id: lesson-python-core-14
+  title: Розуміти успадкування поведінки класу
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+- id: pc-14-super
+  lesson_id: lesson-python-core-14
+  title: Викликати метод базового класу через super
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+- id: pc-14-polymorphism
+  lesson_id: lesson-python-core-14
+  title: Розрізняти поліморфізм та абстрактний контракт
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+- id: pc-15-representation
+  lesson_id: lesson-python-core-15
+  title: Розрізняти __str__ та __repr__
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  - lesson-python-core-15
+- id: pc-15-property
+  lesson_id: lesson-python-core-15
+  title: Читати обчислювану властивість через @property
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  - lesson-python-core-15
+- id: pc-15-dataclass
+  lesson_id: lesson-python-core-15
+  title: Розуміти згенеровані методи dataclass
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  - lesson-python-core-15
+- id: pc-16-traceback
+  lesson_id: lesson-python-core-16
+  title: Визначати тип і місце винятку за повідомленням
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-10
+  - lesson-python-core-16
+- id: pc-16-levels
+  lesson_id: lesson-python-core-16
+  title: Обирати рівень логування за подією
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-10
+  - lesson-python-core-16
+- id: pc-16-context
+  lesson_id: lesson-python-core-16
+  title: Додавати безпечний контекст до журналу помилок
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-10
+  - lesson-python-core-16
+- id: pc-17-naming
+  lesson_id: lesson-python-core-17
+  title: Застосовувати зрозумілі імена за PEP 8
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-9
+  - lesson-python-core-17
+- id: pc-17-docstring
+  lesson_id: lesson-python-core-17
+  title: Описувати контракт функції docstring
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-9
+  - lesson-python-core-17
+- id: pc-17-typing
+  lesson_id: lesson-python-core-17
+  title: Розуміти межі анотацій типів Python
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-9
+  - lesson-python-core-17
+- id: pc-18-literal
+  lesson_id: lesson-python-core-18
+  title: Визначати перший відповідний match case
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-3
+  - lesson-python-core-18
+- id: pc-18-guard
+  lesson_id: lesson-python-core-18
+  title: Застосовувати захисну умову до pattern
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-3
+  - lesson-python-core-18
+- id: pc-18-sequence
+  lesson_id: lesson-python-core-18
+  title: Розбирати послідовність через sequence pattern
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-3
+  - lesson-python-core-18
+- id: pc-19-firstprinciples
+  lesson_id: lesson-python-core-19
+  title: Розкладати проблему на перевірювані припущення
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-19
+- id: pc-19-fermi
+  lesson_id: lesson-python-core-19
+  title: Будувати оцінку Фермі з явними одиницями
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-19
+- id: pc-19-validation
+  lesson_id: lesson-python-core-19
+  title: Перевіряти чутливість оцінки до припущень
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-python-core-19
+items:
+- item_id: pc-1-print-a
+  version: 1
+  objective_id: pc-1-print
+  kind: predict_output
+  variant_family_id: pc-1-print
+  prompt_markdown: 'Який точний вивід (без додаткового переносу)?
+
+    ```python
+
+    print(''A'', ''B'', sep='':'', end=''!'')
+
+    ```'
+  reference_answer: A:B!
+  explanation: sep=':' стоїть між аргументами, end='!' замінює перенос.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-1
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-1
+  expected_stdout: A:B!
+- item_id: pc-1-print-b
+  version: 1
+  objective_id: pc-1-print
+  kind: predict_output
+  variant_family_id: pc-1-print
+  prompt_markdown: 'Який точний вивід?
+
+    ```python
+
+    print(''API'', ''ready'', sep='' -> '', end=''.'')
+
+    ```'
+  reference_answer: API -> ready.
+  explanation: print вставляє заданий sep і завершує крапкою.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-1
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-1
+  expected_stdout: API -> ready.
+- item_id: pc-1-division-a
+  version: 1
+  objective_id: pc-1-division
+  kind: predict_output
+  variant_family_id: pc-1-division
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    print(7 // 2, 7 % 2, sep='','')
+
+    ```'
+  reference_answer: 3,1
+  explanation: 7 = 2×3 + 1, тому частка 3, остача 1.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-1
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-1
+  expected_stdout: '3,1
+
+    '
+- item_id: pc-1-division-b
+  version: 1
+  objective_id: pc-1-division
+  kind: predict_output
+  variant_family_id: pc-1-division
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    print(10 // 4, 10 % 4, sep='':'')
+
+    ```'
+  reference_answer: '2:2'
+  explanation: 10 = 4×2 + 2; звичайний print додає перенос.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-1
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-1
+  expected_stdout: '2:2
+
+    '
+- item_id: pc-1-conversion-a
+  version: 1
+  objective_id: pc-1-conversion
+  kind: choice
+  variant_family_id: pc-1-conversion
+  prompt_markdown: Що буде результатом `int('8') + 2`?
+  reference_answer: '10'
+  explanation: int('8') спочатку дає число 8, потім додається 2.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-1
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-1
+  options:
+  - option_id: pc-1-conversion-a-0
+    text: '''82'''
+    misconception: Ви з'єднали рядки, але int('8') уже повернув число 8.
+  - option_id: pc-1-conversion-a-1
+    text: '10'
+    misconception: null
+  - option_id: pc-1-conversion-a-2
+    text: TypeError
+    misconception: TypeError був би при додаванні рядка '8' до числа 2 без int().
+  correct_option_id: pc-1-conversion-a-1
+- item_id: pc-1-conversion-b
+  version: 1
+  objective_id: pc-1-conversion
+  kind: choice
+  variant_family_id: pc-1-conversion
+  prompt_markdown: Який результат `str(8) + '2'`?
+  reference_answer: '''82'''
+  explanation: str(8) дає рядок, тому + з'єднує два рядки.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-1
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-1
+  options:
+  - option_id: pc-1-conversion-b-0
+    text: '10'
+    misconception: Ви додали числа, але str(8) повертає рядок '8'.
+  - option_id: pc-1-conversion-b-1
+    text: '''82'''
+    misconception: null
+  - option_id: pc-1-conversion-b-2
+    text: TypeError
+    misconception: Обидва операнди тут рядки, тому + виконує конкатенацію.
+  correct_option_id: pc-1-conversion-b-1
+- item_id: pc-2-slice-a
+  version: 1
+  objective_id: pc-2-slice
+  kind: predict_output
+  variant_family_id: pc-2-slice
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    print(''python''[1:4])
+
+    ```'
+  reference_answer: yth
+  explanation: Зріз включає індекс 1 та не включає 4.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-2
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-2
+  expected_stdout: 'yth
+
+    '
+- item_id: pc-2-slice-b
+  version: 1
+  objective_id: pc-2-slice
+  kind: predict_output
+  variant_family_id: pc-2-slice
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    word = ''backend''
+
+    print(word[0], word[-1], sep='':'')
+
+    ```'
+  reference_answer: b:d
+  explanation: Індекс 0 — перший символ; -1 — останній.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-2
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-2
+  expected_stdout: 'b:d
+
+    '
+- item_id: pc-2-length-a
+  version: 1
+  objective_id: pc-2-length
+  kind: choice
+  variant_family_id: pc-2-length
+  prompt_markdown: Скільки поверне `len('a b')`?
+  reference_answer: '3'
+  explanation: Пробіл між a і b теж є символом.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-2
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-2
+  options:
+  - option_id: pc-2-length-a-0
+    text: '2'
+    misconception: Ви не врахували пробіл між літерами.
+  - option_id: pc-2-length-a-1
+    text: '3'
+    misconception: null
+  - option_id: pc-2-length-a-2
+    text: '4'
+    misconception: 'У рядку лише три символи: a, пробіл і b.'
+  correct_option_id: pc-2-length-a-1
+- item_id: pc-2-length-b
+  version: 1
+  objective_id: pc-2-length
+  kind: choice
+  variant_family_id: pc-2-length
+  prompt_markdown: Скільки поверне `len('')`?
+  reference_answer: '0'
+  explanation: Порожній рядок не містить символів.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-2
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-2
+  options:
+  - option_id: pc-2-length-b-0
+    text: '0'
+    misconception: null
+  - option_id: pc-2-length-b-1
+    text: '1'
+    misconception: Порожній рядок не містить навіть одного символу.
+  - option_id: pc-2-length-b-2
+    text: Помилка
+    misconception: len() приймає порожній рядок і повертає 0.
+  correct_option_id: pc-2-length-b-0
+- item_id: pc-2-format-a
+  version: 1
+  objective_id: pc-2-format
+  kind: predict_output
+  variant_family_id: pc-2-format
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    name = ''Ada''
+
+    print(f''Hi, {name}!'')
+
+    ```'
+  reference_answer: Hi, Ada!
+  explanation: Вираз у фігурних дужках замінюється значенням name.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-2
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-2
+  expected_stdout: 'Hi, Ada!
+
+    '
+- item_id: pc-2-format-b
+  version: 1
+  objective_id: pc-2-format
+  kind: code
+  variant_family_id: pc-2-format
+  prompt_markdown: 'Напишіть `format_line(name, port)`. Вхід: `name` — непорожній рядок, `port` — ціле
+    число від 0 до 65535. Поверніть рядок `name:port` через f-string; нічого не друкуйте. Приклад: `format_line(''API'',
+    8000)` → `''API:8000''`.'
+  reference_answer: "def format_line(name, port):\n    return f'{name}:{port}'"
+  explanation: Функція повертає, а не друкує рядок; f-string підставляє обидва значення.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-2
+  estimated_seconds: 150
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-2
+  runtime_version: '3.12'
+  function_name: format_line
+  private_tests:
+  - label: api
+    args:
+    - API
+    - 8000
+    expected: API:8000
+  - label: db
+    args:
+    - db
+    - 5432
+    expected: db:5432
+  - label: zero
+    args:
+    - local
+    - 0
+    expected: local:0
+  starter_code: "def format_line(name, port):\n    pass"
+- item_id: pc-3-branches-a
+  version: 1
+  objective_id: pc-3-branches
+  kind: predict_output
+  variant_family_id: pc-3-branches
+  prompt_markdown: "Що надрукує код?\n```python\nx = 7\nif x > 10:\n    print('high')\nelif x > 5:\n \
+    \   print('middle')\nelse:\n    print('low')\n```"
+  reference_answer: middle
+  explanation: Перша умова хибна, друга істинна.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-3
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-3
+  expected_stdout: 'middle
+
+    '
+- item_id: pc-3-branches-b
+  version: 1
+  objective_id: pc-3-branches
+  kind: predict_output
+  variant_family_id: pc-3-branches
+  prompt_markdown: "Що надрукує код?\n```python\nx = 12\nif x > 10:\n    print('high')\nelif x > 5:\n\
+    \    print('middle')\n```"
+  reference_answer: high
+  explanation: Після першої істинної гілки elif не виконується.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-3
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-3
+  expected_stdout: 'high
+
+    '
+- item_id: pc-3-logic-a
+  version: 1
+  objective_id: pc-3-logic
+  kind: choice
+  variant_family_id: pc-3-logic
+  prompt_markdown: Чому дорівнює `not (True and False)`?
+  reference_answer: 'True'
+  explanation: True and False дає False, not змінює його на True.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-3
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-3
+  options:
+  - option_id: pc-3-logic-a-0
+    text: 'True'
+    misconception: null
+  - option_id: pc-3-logic-a-1
+    text: 'False'
+    misconception: Ви зупинилися на результаті True and False і не застосували not.
+  - option_id: pc-3-logic-a-2
+    text: None
+    misconception: Булеві оператори тут повертають True або False, не None.
+  correct_option_id: pc-3-logic-a-0
+- item_id: pc-3-logic-b
+  version: 1
+  objective_id: pc-3-logic
+  kind: choice
+  variant_family_id: pc-3-logic
+  prompt_markdown: Чому дорівнює `False or (True and True)`?
+  reference_answer: 'True'
+  explanation: Дужки дають True, а False or True — True.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-3
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-3
+  options:
+  - option_id: pc-3-logic-b-0
+    text: 'False'
+    misconception: Друга частина після or дорівнює True, тому весь вираз True.
+  - option_id: pc-3-logic-b-1
+    text: 'True'
+    misconception: null
+  - option_id: pc-3-logic-b-2
+    text: None
+    misconception: Усі операнди булеві, результат не може бути None.
+  correct_option_id: pc-3-logic-b-1
+- item_id: pc-3-none-a
+  version: 1
+  objective_id: pc-3-none
+  kind: short_answer
+  variant_family_id: pc-3-none
+  prompt_markdown: Чим відрізняється `if value:` від `if value is None:` для `value = 0`?
+  reference_answer: Для 0 умова `if value:` хибна, а `value is None` також хибна; перша перевіряє truthiness,
+    друга — саме об'єкт None.
+  explanation: Нуль є falsy, але не є None.
+  rubric:
+  - criterion_id: truthiness
+    description: Вказано, що 0 є falsy і if value не спрацює
+  - criterion_id: identity
+    description: Вказано, що 0 не є None і if value is None не спрацює
+  required_lesson_ids:
+  - lesson-python-core-3
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-3
+- item_id: pc-3-none-b
+  version: 1
+  objective_id: pc-3-none
+  kind: short_answer
+  variant_family_id: pc-3-none
+  prompt_markdown: Для `value = ''` чи спрацює `if value is None:`? Поясніть одним реченням.
+  reference_answer: Ні; порожній рядок є falsy, але це рядок, а не об'єкт None.
+  explanation: Перевірка `is None` не тотожна перевірці truthiness.
+  rubric:
+  - criterion_id: result
+    description: Вказано, що if value is None не спрацює
+  - criterion_id: reason
+    description: Пояснено, що порожній рядок falsy, але не None
+  required_lesson_ids:
+  - lesson-python-core-3
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-3
+- item_id: pc-4-range-a
+  version: 1
+  objective_id: pc-4-range
+  kind: predict_output
+  variant_family_id: pc-4-range
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    print(list(range(2, 7, 2)))
+
+    ```'
+  reference_answer: '[2, 4, 6]'
+  explanation: range починає з 2, додає 2 і не включає stop=7.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-4
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-4
+  expected_stdout: '[2, 4, 6]
+
+    '
+- item_id: pc-4-range-b
+  version: 1
+  objective_id: pc-4-range
+  kind: choice
+  variant_family_id: pc-4-range
+  prompt_markdown: Скільки разів виконається тіло `for _ in range(3, 8):`?
+  reference_answer: '5'
+  explanation: 'Ітерації відповідають 3, 4, 5, 6, 7: п''ять значень.'
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-4
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-4
+  options:
+  - option_id: pc-4-range-b-0
+    text: '3'
+    misconception: 3 є початковим значенням, а не числом ітерацій.
+  - option_id: pc-4-range-b-1
+    text: '5'
+    misconception: null
+  - option_id: pc-4-range-b-2
+    text: '6'
+    misconception: range не включає кінцеве значення 8.
+  correct_option_id: pc-4-range-b-1
+- item_id: pc-4-control-a
+  version: 1
+  objective_id: pc-4-control
+  kind: predict_output
+  variant_family_id: pc-4-control
+  prompt_markdown: "Що надрукує код?\n```python\nfor n in range(5):\n    if n == 2:\n        continue\n\
+    \    if n == 4:\n        break\n    print(n, end='')\n```"
+  reference_answer: '013'
+  explanation: continue пропускає 2, break завершує цикл до друку 4.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-4
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-4
+  expected_stdout: '013'
+- item_id: pc-4-control-b
+  version: 1
+  objective_id: pc-4-control
+  kind: choice
+  variant_family_id: pc-4-control
+  prompt_markdown: Потрібно пропустити лише поточне від'ємне число та продовжити цикл. Який оператор використати?
+  reference_answer: continue
+  explanation: continue переходить до наступної ітерації цього циклу.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-4
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-4
+  options:
+  - option_id: pc-4-control-b-0
+    text: break
+    misconception: break зупинить весь цикл, а не одну ітерацію.
+  - option_id: pc-4-control-b-1
+    text: continue
+    misconception: null
+  - option_id: pc-4-control-b-2
+    text: return
+    misconception: return завершує функцію; він не призначений для пропуску ітерації.
+  correct_option_id: pc-4-control-b-1
+- item_id: pc-4-enumerate-a
+  version: 1
+  objective_id: pc-4-enumerate
+  kind: predict_output
+  variant_family_id: pc-4-enumerate
+  prompt_markdown: "Що надрукує код?\n```python\nfor index, value in enumerate(['a', 'b'], start=1):\n\
+    \    print(f'{index}:{value}', end=';')\n```"
+  reference_answer: 1:a;2:b;
+  explanation: enumerate з start=1 нумерує значення від одиниці.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-4
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-4
+  expected_stdout: 1:a;2:b;
+- item_id: pc-4-enumerate-b
+  version: 1
+  objective_id: pc-4-enumerate
+  kind: choice
+  variant_family_id: pc-4-enumerate
+  prompt_markdown: Яка пара буде першою в `enumerate(['x', 'y'])` без `start`?
+  reference_answer: (0, 'x')
+  explanation: Типова нумерація починається з 0; пара має порядок (index, value).
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-4
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-4
+  options:
+  - option_id: pc-4-enumerate-b-0
+    text: (1, 'x')
+    misconception: Без start індекс починається з нуля.
+  - option_id: pc-4-enumerate-b-1
+    text: (0, 'x')
+    misconception: null
+  - option_id: pc-4-enumerate-b-2
+    text: ('x', 0)
+    misconception: enumerate повертає спершу індекс, потім значення.
+  correct_option_id: pc-4-enumerate-b-1
+- item_id: pc-5-mutation-a
+  version: 1
+  objective_id: pc-5-mutation
+  kind: predict_output
+  variant_family_id: pc-5-mutation
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    values = [1]
+
+    values.append([2, 3])
+
+    print(len(values))
+
+    ```'
+  reference_answer: '2'
+  explanation: append додає один елемент — вкладений список.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-5
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-5
+  expected_stdout: '2
+
+    '
+- item_id: pc-5-mutation-b
+  version: 1
+  objective_id: pc-5-mutation
+  kind: choice
+  variant_family_id: pc-5-mutation
+  prompt_markdown: Потрібно додати числа 2 і 3 як два окремі елементи до `[1]`. Який виклик потрібен?
+  reference_answer: values.extend([2, 3])
+  explanation: extend додає кожен елемент ітерованого аргументу.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-5
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-5
+  options:
+  - option_id: pc-5-mutation-b-0
+    text: values.append([2, 3])
+    misconception: append додасть один вкладений список.
+  - option_id: pc-5-mutation-b-1
+    text: values.extend([2, 3])
+    misconception: null
+  - option_id: pc-5-mutation-b-2
+    text: values.pop()
+    misconception: pop видаляє елемент.
+  correct_option_id: pc-5-mutation-b-1
+- item_id: pc-5-sorting-a
+  version: 1
+  objective_id: pc-5-sorting
+  kind: predict_output
+  variant_family_id: pc-5-sorting
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    values = [3, 1, 2]
+
+    copy = sorted(values)
+
+    print(values, copy)
+
+    ```'
+  reference_answer: '[3, 1, 2] [1, 2, 3]'
+  explanation: sorted створює новий список і не змінює values.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-5
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-5
+  expected_stdout: '[3, 1, 2] [1, 2, 3]
+
+    '
+- item_id: pc-5-sorting-b
+  version: 1
+  objective_id: pc-5-sorting
+  kind: choice
+  variant_family_id: pc-5-sorting
+  prompt_markdown: Який результат `values.sort()` для списку `[2, 1]` і що стане з values?
+  reference_answer: Поверне None; values стане [1, 2]
+  explanation: list.sort сортує на місці та повертає None.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-5
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-5
+  options:
+  - option_id: pc-5-sorting-b-0
+    text: Поверне [1, 2]; values не зміниться
+    misconception: Метод sort змінює сам список і не повертає його.
+  - option_id: pc-5-sorting-b-1
+    text: Поверне None; values стане [1, 2]
+    misconception: null
+  - option_id: pc-5-sorting-b-2
+    text: Поверне None; values не зміниться
+    misconception: sort змінює порядок елементів у values.
+  correct_option_id: pc-5-sorting-b-1
+- item_id: pc-5-comprehension-a
+  version: 1
+  objective_id: pc-5-comprehension
+  kind: predict_output
+  variant_family_id: pc-5-comprehension
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    print([n * 2 for n in range(5) if n % 2 == 1])
+
+    ```'
+  reference_answer: '[2, 6]'
+  explanation: Відбір залишає 1 і 3, після чого кожне число множиться на 2.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-5
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-5
+  expected_stdout: '[2, 6]
+
+    '
+- item_id: pc-5-comprehension-b
+  version: 1
+  objective_id: pc-5-comprehension
+  kind: choice
+  variant_family_id: pc-5-comprehension
+  prompt_markdown: Який вираз створить квадрати лише парних чисел із `range(4)`?
+  reference_answer: '[n*n for n in range(4) if n % 2 == 0]'
+  explanation: Умова n % 2 == 0 відбирає парні, вираз n*n обчислює квадрати.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-5
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-5
+  options:
+  - option_id: pc-5-comprehension-b-0
+    text: '[n*n for n in range(4) if n % 2 == 0]'
+    misconception: null
+  - option_id: pc-5-comprehension-b-1
+    text: '[n*n for n in range(4) if n % 2]'
+    misconception: Ненульова остача залишає непарні числа.
+  - option_id: pc-5-comprehension-b-2
+    text: '[n for n in range(4) if n % 2 == 0]'
+    misconception: Цей вираз не підносить числа до квадрата.
+  correct_option_id: pc-5-comprehension-b-0
+- item_id: pc-5-comprehension-c
+  version: 1
+  objective_id: pc-5-comprehension
+  kind: code
+  variant_family_id: pc-5-comprehension
+  prompt_markdown: 'Реалізуйте `even_squares(values: list[int]) -> list[int]`: поверніть квадрати парних
+    чисел у вихідному порядку. Вхідний список не змінюйте. Наприклад, `[1, 2, 4]` дає `[4, 16]`.'
+  reference_answer: "def even_squares(values: list[int]) -> list[int]:\n    return [value * value for\
+    \ value in values if value % 2 == 0]"
+  explanation: Спочатку відберіть парні значення, потім обчисліть квадрат; порожній вхід повертає порожній
+    список.
+  rubric:
+  - criterion_id: behavior
+    description: Повертає квадрати парних чисел у вихідному порядку, не змінюючи вхід
+  required_lesson_ids:
+  - lesson-python-core-5
+  estimated_seconds: 240
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-5
+  practice_only: true
+  runtime_version: '3.12'
+  function_name: even_squares
+  private_tests:
+  - label: mixed
+    args:
+    - - 1
+      - 2
+      - 4
+    expected:
+    - 4
+    - 16
+  - label: empty
+    args:
+    - []
+    expected: []
+  - label: negative
+    args:
+    - - -2
+      - -1
+      - 0
+    expected:
+    - 4
+    - 0
+  starter_code: "def even_squares(values: list[int]) -> list[int]:\n    # Поверніть новий список\n   \
+    \ pass"
+- item_id: pc-6-immutable-a
+  version: 1
+  objective_id: pc-6-immutable
+  kind: predict_output
+  variant_family_id: pc-6-immutable
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    t = ([1], 2)
+
+    t[0].append(3)
+
+    print(t)
+
+    ```'
+  reference_answer: ([1, 3], 2)
+  explanation: Сам tuple незмінний, але список усередині нього залишається змінним.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-6
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-6
+  expected_stdout: '([1, 3], 2)
+
+    '
+- item_id: pc-6-immutable-b
+  version: 1
+  objective_id: pc-6-immutable
+  kind: choice
+  variant_family_id: pc-6-immutable
+  prompt_markdown: Що станеться після `t = (1, 2); t[0] = 9`?
+  reference_answer: TypeError
+  explanation: Елементи tuple не можна переназначити за індексом.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-6
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-6
+  options:
+  - option_id: pc-6-immutable-b-0
+    text: t стане (9, 2)
+    misconception: Присвоєння елементу tuple заборонене.
+  - option_id: pc-6-immutable-b-1
+    text: TypeError
+    misconception: null
+  - option_id: pc-6-immutable-b-2
+    text: t стане (1, 2, 9)
+    misconception: Присвоєння індексу не додає елемент і для tuple заборонене.
+  correct_option_id: pc-6-immutable-b-1
+- item_id: pc-6-unpack-a
+  version: 1
+  objective_id: pc-6-unpack
+  kind: predict_output
+  variant_family_id: pc-6-unpack
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    first, *rest = (10, 20, 30)
+
+    print(first, rest)
+
+    ```'
+  reference_answer: 10 [20, 30]
+  explanation: Зірочка збирає залишок у список.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-6
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-6
+  expected_stdout: '10 [20, 30]
+
+    '
+- item_id: pc-6-unpack-b
+  version: 1
+  objective_id: pc-6-unpack
+  kind: choice
+  variant_family_id: pc-6-unpack
+  prompt_markdown: Який результат `head, *middle, tail = (1, 2, 3, 4)` для middle?
+  reference_answer: '[2, 3]'
+  explanation: middle є списком усіх елементів між head і tail.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-6
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-6
+  options:
+  - option_id: pc-6-unpack-b-0
+    text: (2, 3)
+    misconception: Зіркове розпакування створює список, не tuple.
+  - option_id: pc-6-unpack-b-1
+    text: '[2, 3]'
+    misconception: null
+  - option_id: pc-6-unpack-b-2
+    text: '[2, 3, 4]'
+    misconception: Останній елемент окремо отримує tail.
+  correct_option_id: pc-6-unpack-b-1
+- item_id: pc-6-slice-a
+  version: 1
+  objective_id: pc-6-slice
+  kind: predict_output
+  variant_family_id: pc-6-slice
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    t = (0, 1, 2, 3)
+
+    print(t[1:3], t)
+
+    ```'
+  reference_answer: (1, 2) (0, 1, 2, 3)
+  explanation: Зріз повертає новий tuple і не змінює t.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-6
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-6
+  expected_stdout: '(1, 2) (0, 1, 2, 3)
+
+    '
+- item_id: pc-6-slice-b
+  version: 1
+  objective_id: pc-6-slice
+  kind: choice
+  variant_family_id: pc-6-slice
+  prompt_markdown: Що поверне `(5, 6, 7)[::-1]`?
+  reference_answer: (7, 6, 5)
+  explanation: Зріз із кроком -1 повертає новий tuple у зворотному порядку.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-6
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-6
+  options:
+  - option_id: pc-6-slice-b-0
+    text: (5, 6, 7)
+    misconception: Крок -1 іде від кінця до початку.
+  - option_id: pc-6-slice-b-1
+    text: (7, 6, 5)
+    misconception: null
+  - option_id: pc-6-slice-b-2
+    text: '[7, 6, 5]'
+    misconception: Зріз tuple повертає tuple, не list.
+  correct_option_id: pc-6-slice-b-1
+- item_id: pc-7-get-a
+  version: 1
+  objective_id: pc-7-get
+  kind: predict_output
+  variant_family_id: pc-7-get
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    d = {''a'': 1}
+
+    print(d.get(''b'', 0), d.get(''a'', 0))
+
+    ```'
+  reference_answer: 0 1
+  explanation: get повертає default для відсутнього ключа і наявне значення для 'a'.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-7
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-7
+  expected_stdout: '0 1
+
+    '
+- item_id: pc-7-get-b
+  version: 1
+  objective_id: pc-7-get
+  kind: choice
+  variant_family_id: pc-7-get
+  prompt_markdown: 'У `d = {''x'': None}` яке значення поверне `d.get(''x'', 5)`?'
+  reference_answer: None
+  explanation: Наявний ключ має значення None; default потрібен лише за відсутності ключа.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-7
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-7
+  options:
+  - option_id: pc-7-get-b-0
+    text: '5'
+    misconception: Ключ x існує, тому default 5 не застосовується.
+  - option_id: pc-7-get-b-1
+    text: None
+    misconception: null
+  - option_id: pc-7-get-b-2
+    text: KeyError
+    misconception: get не породжує KeyError для існуючого ключа.
+  correct_option_id: pc-7-get-b-1
+- item_id: pc-7-items-a
+  version: 1
+  objective_id: pc-7-items
+  kind: predict_output
+  variant_family_id: pc-7-items
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    d = {''a'': 2, ''b'': 3}
+
+    print(sum(value for key, value in d.items()))
+
+    ```'
+  reference_answer: '5'
+  explanation: items дає пари ключ–значення; 2 + 3 = 5.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-7
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-7
+  expected_stdout: '5
+
+    '
+- item_id: pc-7-items-b
+  version: 1
+  objective_id: pc-7-items
+  kind: choice
+  variant_family_id: pc-7-items
+  prompt_markdown: 'Що повертає `d.items()` для `{''a'': 1}` під час ітерації?'
+  reference_answer: Пари ('a', 1)
+  explanation: items ітерує пари (key, value).
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-7
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-7
+  options:
+  - option_id: pc-7-items-b-0
+    text: Лише ключі 'a'
+    misconception: Лише ключі дає d.keys().
+  - option_id: pc-7-items-b-1
+    text: Пари ('a', 1)
+    misconception: null
+  - option_id: pc-7-items-b-2
+    text: Лише значення 1
+    misconception: Лише значення дає d.values().
+  correct_option_id: pc-7-items-b-1
+- item_id: pc-7-comprehension-a
+  version: 1
+  objective_id: pc-7-comprehension
+  kind: predict_output
+  variant_family_id: pc-7-comprehension
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    print({n: n*n for n in range(4) if n % 2 == 0})
+
+    ```'
+  reference_answer: '{0: 0, 2: 4}'
+  explanation: Умова залишає ключі 0 і 2 та обчислює для них квадрат.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-7
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-7
+  expected_stdout: '{0: 0, 2: 4}
+
+    '
+- item_id: pc-7-comprehension-b
+  version: 1
+  objective_id: pc-7-comprehension
+  kind: choice
+  variant_family_id: pc-7-comprehension
+  prompt_markdown: Який вираз створює словник довжин рядків `words` із ключами-рядками?
+  reference_answer: '{word: len(word) for word in words}'
+  explanation: У dict comprehension ліворуч від двокрапки стоїть ключ word.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-7
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-7
+  options:
+  - option_id: pc-7-comprehension-b-0
+    text: '[len(word) for word in words]'
+    misconception: Це створює list без ключів.
+  - option_id: pc-7-comprehension-b-1
+    text: '{word: len(word) for word in words}'
+    misconception: null
+  - option_id: pc-7-comprehension-b-2
+    text: '{len(word): word for word in words}'
+    misconception: Тут довжина помилково стає ключем.
+  correct_option_id: pc-7-comprehension-b-1
+- item_id: pc-8-unique-a
+  version: 1
+  objective_id: pc-8-unique
+  kind: predict_output
+  variant_family_id: pc-8-unique
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    print(sorted(set([3, 1, 3, 2])))
+
+    ```'
+  reference_answer: '[1, 2, 3]'
+  explanation: set прибирає повтор 3; sorted задає явний порядок для друку.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-8
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-8
+  expected_stdout: '[1, 2, 3]
+
+    '
+- item_id: pc-8-unique-b
+  version: 1
+  objective_id: pc-8-unique
+  kind: choice
+  variant_family_id: pc-8-unique
+  prompt_markdown: Що можна гарантувати для `set([2, 1, 2])`?
+  reference_answer: Містить два значення 1 і 2 та не гарантує порядок
+  explanation: Множина має унікальні елементи; порядок не є контрактом.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-8
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-8
+  options:
+  - option_id: pc-8-unique-b-0
+    text: Завжди ітерує 1, потім 2
+    misconception: set не обіцяє порядок ітерації.
+  - option_id: pc-8-unique-b-1
+    text: Містить два значення 1 і 2 та не гарантує порядок
+    misconception: null
+  - option_id: pc-8-unique-b-2
+    text: Зберігає обидві двійки
+    misconception: set зберігає унікальні значення.
+  correct_option_id: pc-8-unique-b-1
+- item_id: pc-8-operations-a
+  version: 1
+  objective_id: pc-8-operations
+  kind: predict_output
+  variant_family_id: pc-8-operations
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    a = {1, 2, 3}
+
+    b = {2, 4}
+
+    print(sorted(a & b), sorted(a - b))
+
+    ```'
+  reference_answer: '[2] [1, 3]'
+  explanation: '& дає спільний елемент 2; a-b залишає 1 і 3.'
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-8
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-8
+  expected_stdout: '[2] [1, 3]
+
+    '
+- item_id: pc-8-operations-b
+  version: 1
+  objective_id: pc-8-operations
+  kind: choice
+  variant_family_id: pc-8-operations
+  prompt_markdown: Для `{1, 2} | {2, 3}` які елементи має результат?
+  reference_answer: '{1, 2, 3}'
+  explanation: '| об''єднує всі унікальні елементи обох множин.'
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-8
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-8
+  options:
+  - option_id: pc-8-operations-b-0
+    text: '{2}'
+    misconception: Це перетин, оператор &.
+  - option_id: pc-8-operations-b-1
+    text: '{1, 2, 3}'
+    misconception: null
+  - option_id: pc-8-operations-b-2
+    text: '{1, 3}'
+    misconception: Це симетрична різниця, оператор ^.
+  correct_option_id: pc-8-operations-b-1
+- item_id: pc-8-membership-a
+  version: 1
+  objective_id: pc-8-membership
+  kind: predict_output
+  variant_family_id: pc-8-membership
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    allowed = {''read'', ''write''}
+
+    print(''read'' in allowed, ''delete'' in allowed)
+
+    ```'
+  reference_answer: True False
+  explanation: Оператор in перевіряє наявність елемента в множині.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-8
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-8
+  expected_stdout: 'True False
+
+    '
+- item_id: pc-8-membership-b
+  version: 1
+  objective_id: pc-8-membership
+  kind: choice
+  variant_family_id: pc-8-membership
+  prompt_markdown: Потрібно багато разів перевіряти, чи є код у наборі унікальних дозволених кодів. Яку
+    структуру обрати?
+  reference_answer: set
+  explanation: set природно зберігає унікальність і дає швидку перевірку належності.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-8
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-8
+  options:
+  - option_id: pc-8-membership-b-0
+    text: set
+    misconception: null
+  - option_id: pc-8-membership-b-1
+    text: list із повтореннями
+    misconception: Список зберігає дублікати й потребує лінійного пошуку.
+  - option_id: pc-8-membership-b-2
+    text: tuple із повтореннями
+    misconception: Tuple теж потребує лінійного пошуку і не прибирає дублікати.
+  correct_option_id: pc-8-membership-b-0
+- item_id: pc-9-return-a
+  version: 1
+  objective_id: pc-9-return
+  kind: predict_output
+  variant_family_id: pc-9-return
+  prompt_markdown: "Що надрукує код?\n```python\ndef double(n):\n    return n * 2\nprint(double(4))\n\
+    ```"
+  reference_answer: '8'
+  explanation: return передає 8 виклику print.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-9
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-9
+  expected_stdout: '8
+
+    '
+- item_id: pc-9-return-b
+  version: 1
+  objective_id: pc-9-return
+  kind: choice
+  variant_family_id: pc-9-return
+  prompt_markdown: Функція має передати число викликачу для подальшого обчислення. Що використати?
+  reference_answer: return
+  explanation: return завершує функцію та передає значення викликачу.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-9
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-9
+  options:
+  - option_id: pc-9-return-b-0
+    text: print
+    misconception: print лише записує текст у stdout, не повертає число.
+  - option_id: pc-9-return-b-1
+    text: return
+    misconception: null
+  - option_id: pc-9-return-b-2
+    text: pass
+    misconception: pass нічого не робить і не повертає потрібне число.
+  correct_option_id: pc-9-return-b-1
+- item_id: pc-9-defaults-a
+  version: 1
+  objective_id: pc-9-defaults
+  kind: predict_output
+  variant_family_id: pc-9-defaults
+  prompt_markdown: "Що надрукує код?\n```python\ndef add(value, bag=[]):\n    bag.append(value)\n    return\
+    \ bag\nprint(add(1), add(2))\n```"
+  reference_answer: '[1, 2] [1, 2]'
+  explanation: Один default-список живе між викликами; перший результат також посилається на нього.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-9
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-9
+  expected_stdout: '[1, 2] [1, 2]
+
+    '
+- item_id: pc-9-defaults-b
+  version: 1
+  objective_id: pc-9-defaults
+  kind: choice
+  variant_family_id: pc-9-defaults
+  prompt_markdown: Який підхід дає новий список у кожному виклику функції без переданого bag?
+  reference_answer: bag=None; якщо None, створити [] усередині
+  explanation: None як sentinel дозволяє створювати новий список усередині кожного виклику.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-9
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-9
+  options:
+  - option_id: pc-9-defaults-b-0
+    text: bag=[] у підписі
+    misconception: Список за замовчуванням обчислюється один раз при оголошенні функції.
+  - option_id: pc-9-defaults-b-1
+    text: bag=None; якщо None, створити [] усередині
+    misconception: null
+  - option_id: pc-9-defaults-b-2
+    text: bag={} у підписі
+    misconception: Словник теж мутабельний та повторно використовується.
+  correct_option_id: pc-9-defaults-b-1
+- item_id: pc-9-scope-a
+  version: 1
+  objective_id: pc-9-scope
+  kind: predict_output
+  variant_family_id: pc-9-scope
+  prompt_markdown: "Що надрукує код?\n```python\nx = 10\ndef f():\n    x = 3\n    return x\nprint(f(),\
+    \ x)\n```"
+  reference_answer: 3 10
+  explanation: Присвоєння у f створює локальне x; зовнішнє x залишається 10.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-9
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-9
+  expected_stdout: '3 10
+
+    '
+- item_id: pc-9-scope-b
+  version: 1
+  objective_id: pc-9-scope
+  kind: choice
+  variant_family_id: pc-9-scope
+  prompt_markdown: Вкладена функція має змінити змінну найближчої зовнішньої функції. Яке оголошення використати?
+  reference_answer: nonlocal
+  explanation: nonlocal зв'язує ім'я з областю видимості зовнішньої функції.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-9
+  estimated_seconds: 75
+  publication_status: published
+  source_type: lesson
+  source_id: lesson-python-core-9
+  options:
+  - option_id: pc-9-scope-b-0
+    text: global
+    misconception: global звертається до змінної модуля, а не найближчої функції.
+  - option_id: pc-9-scope-b-1
+    text: nonlocal
+    misconception: null
+  - option_id: pc-9-scope-b-2
+    text: local
+    misconception: Оголошення local у Python немає.
+  correct_option_id: pc-9-scope-b-1
+- item_id: pc-10-except-a
+  version: 1
+  objective_id: pc-10-except
+  kind: predict_output
+  variant_family_id: pc-10-except
+  prompt_markdown: "Що надрукує код?\n```python\ntry:\n    int('x')\nexcept ValueError:\n    print('bad\
+    \ value')\n```"
+  reference_answer: bad value
+  explanation: int('x') породжує ValueError, який перехоплює відповідний except.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-10
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-10
+  expected_stdout: 'bad value
+
+    '
+- item_id: pc-10-except-b
+  version: 1
+  objective_id: pc-10-except
+  kind: choice
+  variant_family_id: pc-10-except
+  prompt_markdown: Який виняток очікуваний для `int('abc')`?
+  reference_answer: ValueError
+  explanation: Формат рядка некоректний для цілого числа, тому int кидає ValueError.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-10
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-10
+  options:
+  - option_id: pc-10-except-b-0
+    text: KeyError
+    misconception: KeyError стосується відсутнього ключа в mapping.
+  - option_id: pc-10-except-b-1
+    text: ValueError
+    misconception: null
+  - option_id: pc-10-except-b-2
+    text: ZeroDivisionError
+    misconception: Ділення на нуль у виразі немає.
+  correct_option_id: pc-10-except-b-1
+- item_id: pc-10-else-a
+  version: 1
+  objective_id: pc-10-else
+  kind: predict_output
+  variant_family_id: pc-10-else
+  prompt_markdown: "Що надрукує код?\n```python\ntry:\n    value = int('4')\nexcept ValueError:\n    print('error')\n\
+    else:\n    print(value)\nfinally:\n    print('done')\n```"
+  reference_answer: '4
+
+    done'
+  explanation: else виконується за відсутності винятку, finally виконується після нього.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-10
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-10
+  expected_stdout: '4
+
+    done
+
+    '
+- item_id: pc-10-else-b
+  version: 1
+  objective_id: pc-10-else
+  kind: choice
+  variant_family_id: pc-10-else
+  prompt_markdown: Де розмістити звільнення ресурсу, яке потрібне і після успіху, і після винятку?
+  reference_answer: finally
+  explanation: finally виконується під час виходу з try незалежно від успіху перевірки.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-10
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-10
+  options:
+  - option_id: pc-10-else-b-0
+    text: except
+    misconception: except виконується лише для перехопленого винятку.
+  - option_id: pc-10-else-b-1
+    text: else
+    misconception: else виконується лише без винятку.
+  - option_id: pc-10-else-b-2
+    text: finally
+    misconception: null
+  correct_option_id: pc-10-else-b-2
+- item_id: pc-10-raise-a
+  version: 1
+  objective_id: pc-10-raise
+  kind: predict_output
+  variant_family_id: pc-10-raise
+  prompt_markdown: "Що надрукує код?\n```python\ndef positive(n):\n    if n <= 0:\n        raise ValueError('positive\
+    \ only')\n    return n\ntry:\n    positive(0)\nexcept ValueError as exc:\n    print(str(exc))\n```"
+  reference_answer: positive only
+  explanation: raise повідомляє про недопустимий нуль; except друкує текст винятку.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-10
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-10
+  expected_stdout: 'positive only
+
+    '
+- item_id: pc-10-raise-b
+  version: 1
+  objective_id: pc-10-raise
+  kind: choice
+  variant_family_id: pc-10-raise
+  prompt_markdown: Як явно відхилити некоректне від'ємне значення без фальшивого успішного результату?
+  reference_answer: raise ValueError(...)
+  explanation: ValueError чітко повідомляє викликачу про порушення умови входу.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-10
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-10
+  options:
+  - option_id: pc-10-raise-b-0
+    text: print('error')
+    misconception: print не сигналізує викликачу про помилку.
+  - option_id: pc-10-raise-b-1
+    text: raise ValueError(...)
+    misconception: null
+  - option_id: pc-10-raise-b-2
+    text: return None
+    misconception: None можна випадково прийняти за допустимий результат; контракт потребує винятку.
+  correct_option_id: pc-10-raise-b-1
+- item_id: pc-11-variadic-a
+  version: 1
+  objective_id: pc-11-variadic
+  kind: predict_output
+  variant_family_id: pc-11-variadic
+  prompt_markdown: "Що надрукує код?\n```python\ndef inspect(*args, **kwargs):\n    print(args, kwargs['unit'])\n\
+    inspect(2, 3, unit='kg')\n```"
+  reference_answer: (2, 3) kg
+  explanation: args — tuple позиційних аргументів, kwargs — словник іменованих.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-11
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-11
+  expected_stdout: '(2, 3) kg
+
+    '
+- item_id: pc-11-variadic-b
+  version: 1
+  objective_id: pc-11-variadic
+  kind: choice
+  variant_family_id: pc-11-variadic
+  prompt_markdown: Що збирає `**kwargs` у підписі функції?
+  reference_answer: Словник іменованих аргументів
+  explanation: Подвійна зірочка у підписі збирає довільні keyword arguments.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-11
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-11
+  options:
+  - option_id: pc-11-variadic-b-0
+    text: Tuple позиційних аргументів
+    misconception: Tuple позиційних аргументів збирає *args.
+  - option_id: pc-11-variadic-b-1
+    text: Словник іменованих аргументів
+    misconception: null
+  - option_id: pc-11-variadic-b-2
+    text: Список усіх аргументів
+    misconception: '**kwargs зберігає лише іменовані аргументи у dict.'
+  correct_option_id: pc-11-variadic-b-1
+- item_id: pc-11-variadic-c
+  version: 1
+  objective_id: pc-11-variadic
+  kind: code
+  variant_family_id: pc-11-variadic
+  prompt_markdown: 'Реалізуйте `sum_positive(*values: int) -> int`: поверніть суму лише додатних аргументів;
+    нуль і від''ємні ігноруйте. Без аргументів поверніть 0. Вивід у stdout не є результатом функції.'
+  reference_answer: "def sum_positive(*values: int) -> int:\n    return sum(value for value in values\
+    \ if value > 0)"
+  explanation: '*values збирає позиційні аргументи у tuple; відбір виключає нуль та від''ємні числа.'
+  rubric:
+  - criterion_id: behavior
+    description: Повертає суму додатних позиційних аргументів і 0 для порожнього виклику
+  required_lesson_ids:
+  - lesson-python-core-11
+  estimated_seconds: 240
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-11
+  practice_only: true
+  runtime_version: '3.12'
+  function_name: sum_positive
+  private_tests:
+  - label: mixed
+    args:
+    - 2
+    - -3
+    - 5
+    - 0
+    expected: 7
+  - label: empty
+    args: []
+    expected: 0
+  - label: all_nonpositive
+    args:
+    - -2
+    - 0
+    - -1
+    expected: 0
+  starter_code: "def sum_positive(*values: int) -> int:\n    # Поверніть суму додатних значень\n    pass"
+- item_id: pc-11-closure-a
+  version: 1
+  objective_id: pc-11-closure
+  kind: predict_output
+  variant_family_id: pc-11-closure
+  prompt_markdown: "Що надрукує код?\n```python\ndef multiplier(factor):\n    def apply(value):\n    \
+    \    return factor * value\n    return apply\ntimes3 = multiplier(3)\nprint(times3(4))\n```"
+  reference_answer: '12'
+  explanation: Внутрішня функція пам'ятає factor=3 після повернення multiplier.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-11
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-11
+  expected_stdout: '12
+
+    '
+- item_id: pc-11-closure-b
+  version: 1
+  objective_id: pc-11-closure
+  kind: choice
+  variant_family_id: pc-11-closure
+  prompt_markdown: 'У циклі створено `lambda: n`, а `n` змінюється на кожній ітерації. Що потрібно для
+    фіксації поточного n?'
+  reference_answer: 'lambda n=n: n'
+  explanation: Значення default-аргументу обчислюється при створенні lambda.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-11
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-11
+  options:
+  - option_id: pc-11-closure-b-0
+    text: 'lambda: n'
+    misconception: Ця lambda прочитає n під час виклику, після завершення циклу.
+  - option_id: pc-11-closure-b-1
+    text: 'lambda n=n: n'
+    misconception: null
+  - option_id: pc-11-closure-b-2
+    text: 'lambda: None'
+    misconception: Це втрачає потрібне значення n.
+  correct_option_id: pc-11-closure-b-1
+- item_id: pc-11-higher-a
+  version: 1
+  objective_id: pc-11-higher
+  kind: predict_output
+  variant_family_id: pc-11-higher
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    words = [''long'', ''a'', ''mid'']
+
+    print(sorted(words, key=len))
+
+    ```'
+  reference_answer: '[''a'', ''mid'', ''long'']'
+  explanation: sorted викликає передану функцію len для ключа кожного слова.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-11
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-11
+  expected_stdout: '[''a'', ''mid'', ''long'']
+
+    '
+- item_id: pc-11-higher-b
+  version: 1
+  objective_id: pc-11-higher
+  kind: choice
+  variant_family_id: pc-11-higher
+  prompt_markdown: Який аргумент `sorted(words, key=...)` сортує рядки за довжиною?
+  reference_answer: len
+  explanation: Передайте сам об'єкт функції len; sorted викличе його для кожного елемента.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-11
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-11
+  options:
+  - option_id: pc-11-higher-b-0
+    text: len()
+    misconception: len() тут викликається без обов'язкового аргументу.
+  - option_id: pc-11-higher-b-1
+    text: len
+    misconception: null
+  - option_id: pc-11-higher-b-2
+    text: '''len'''
+    misconception: Рядок 'len' не є функцією-ключем.
+  correct_option_id: pc-11-higher-b-1
+- item_id: pc-12-decorator-a
+  version: 1
+  objective_id: pc-12-decorator
+  kind: predict_output
+  variant_family_id: pc-12-decorator
+  prompt_markdown: "Що надрукує код?\n```python\ndef trace(fn):\n    def wrapper():\n        print('before')\n\
+    \        fn()\n    return wrapper\n@trace\ndef greet():\n    print('hello')\ngreet()\n```"
+  reference_answer: 'before
+
+    hello'
+  explanation: Декоратор замінює greet на wrapper; wrapper друкує before, потім викликає оригінал.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-12
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-12
+  expected_stdout: 'before
+
+    hello
+
+    '
+- item_id: pc-12-decorator-b
+  version: 1
+  objective_id: pc-12-decorator
+  kind: choice
+  variant_family_id: pc-12-decorator
+  prompt_markdown: Що означає `@trace` безпосередньо над `def greet():`?
+  reference_answer: greet = trace(greet)
+  explanation: Декоратор отримує функцію та повертає об'єкт, який записується під її ім'ям.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-12
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-12
+  options:
+  - option_id: pc-12-decorator-b-0
+    text: trace = greet(trace)
+    misconception: Напрям застосування декоратора зворотний.
+  - option_id: pc-12-decorator-b-1
+    text: greet = trace(greet)
+    misconception: null
+  - option_id: pc-12-decorator-b-2
+    text: greet() = trace()
+    misconception: Виклик функції не є лівою частиною присвоєння.
+  correct_option_id: pc-12-decorator-b-1
+- item_id: pc-12-wraps-a
+  version: 1
+  objective_id: pc-12-wraps
+  kind: predict_output
+  variant_family_id: pc-12-wraps
+  prompt_markdown: "Що надрукує код?\n```python\nfrom functools import wraps\ndef trace(fn):\n    @wraps(fn)\n\
+    \    def wrapper():\n        return fn()\n    return wrapper\n@trace\ndef greet():\n    return 'hi'\n\
+    print(greet.__name__)\n```"
+  reference_answer: greet
+  explanation: functools.wraps переносить метадані оригінальної greet на wrapper.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-12
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-12
+  expected_stdout: 'greet
+
+    '
+- item_id: pc-12-wraps-b
+  version: 1
+  objective_id: pc-12-wraps
+  kind: choice
+  variant_family_id: pc-12-wraps
+  prompt_markdown: Що допомагає зберегти ім'я та docstring оригінальної функції в декораторі?
+  reference_answer: functools.wraps
+  explanation: Декоруйте wrapper через @wraps(original), щоб зберегти метадані.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-12
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-12
+  options:
+  - option_id: pc-12-wraps-b-0
+    text: functools.wraps
+    misconception: null
+  - option_id: pc-12-wraps-b-1
+    text: yield from
+    misconception: yield from делегує генерацію, не копіює метадані.
+  - option_id: pc-12-wraps-b-2
+    text: staticmethod
+    misconception: staticmethod змінює прив'язку методу, не копіює метадані.
+  correct_option_id: pc-12-wraps-b-0
+- item_id: pc-12-generator-a
+  version: 1
+  objective_id: pc-12-generator
+  kind: predict_output
+  variant_family_id: pc-12-generator
+  prompt_markdown: "Що надрукує код?\n```python\ndef numbers():\n    print('start')\n    yield 1\ng =\
+    \ numbers()\nprint('created')\nprint(next(g))\n```"
+  reference_answer: 'created
+
+    start
+
+    1'
+  explanation: Тіло генератора не виконується при створенні; воно починає роботу на next(g).
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-12
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-12
+  expected_stdout: 'created
+
+    start
+
+    1
+
+    '
+- item_id: pc-12-generator-b
+  version: 1
+  objective_id: pc-12-generator
+  kind: choice
+  variant_family_id: pc-12-generator
+  prompt_markdown: Після `g = (n for n in range(2)); list(g)` що дасть повторний `list(g)`?
+  reference_answer: '[]'
+  explanation: Одноразовий генератор не перемотується; друга конвертація дає порожній список.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-12
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-12
+  options:
+  - option_id: pc-12-generator-b-0
+    text: '[0, 1]'
+    misconception: Генератор уже вичерпано першим list(g).
+  - option_id: pc-12-generator-b-1
+    text: '[]'
+    misconception: null
+  - option_id: pc-12-generator-b-2
+    text: StopIteration як неперехоплений виняток
+    misconception: list обробляє StopIteration як нормальне завершення ітерації.
+  correct_option_id: pc-12-generator-b-1
+- item_id: pc-13-instance-a
+  version: 1
+  objective_id: pc-13-instance
+  kind: predict_output
+  variant_family_id: pc-13-instance
+  prompt_markdown: "Що надрукує код?\n```python\nclass Box:\n    def __init__(self, value):\n        self.value\
+    \ = value\na = Box(2)\nb = Box(5)\na.value = 3\nprint(a.value, b.value)\n```"
+  reference_answer: 3 5
+  explanation: self.value зберігається в кожному екземплярі окремо.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-13
+  expected_stdout: '3 5
+
+    '
+- item_id: pc-13-instance-b
+  version: 1
+  objective_id: pc-13-instance
+  kind: choice
+  variant_family_id: pc-13-instance
+  prompt_markdown: Що означає `self` у звичайному методі екземпляра?
+  reference_answer: Поточний екземпляр
+  explanation: Python передає поточний об'єкт як перший аргумент при виклику методу.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-13
+  options:
+  - option_id: pc-13-instance-b-0
+    text: Поточний екземпляр
+    misconception: null
+  - option_id: pc-13-instance-b-1
+    text: Клас як об'єкт
+    misconception: Клас як об'єкт типовий перший аргумент classmethod (cls).
+  - option_id: pc-13-instance-b-2
+    text: Глобальна змінна
+    misconception: self є параметром методу, не глобальною змінною.
+  correct_option_id: pc-13-instance-b-0
+- item_id: pc-13-attributes-a
+  version: 1
+  objective_id: pc-13-attributes
+  kind: predict_output
+  variant_family_id: pc-13-attributes
+  prompt_markdown: "Що надрукує код?\n```python\nclass Counter:\n    total = 0\na = Counter()\nb = Counter()\n\
+    a.total = 5\nprint(a.total, b.total, Counter.total)\n```"
+  reference_answer: 5 0 0
+  explanation: Присвоєння a.total створює атрибут екземпляра, який затіняє атрибут класу.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-13
+  expected_stdout: '5 0 0
+
+    '
+- item_id: pc-13-attributes-b
+  version: 1
+  objective_id: pc-13-attributes
+  kind: choice
+  variant_family_id: pc-13-attributes
+  prompt_markdown: Клас має `kind = 'base'`, а один об'єкт отримує `obj.kind = 'local'`. Що бачить інший
+    об'єкт без власного kind?
+  reference_answer: '''base'''
+  explanation: Пошук атрибута переходить від екземпляра до класу, якщо локального немає.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-13
+  options:
+  - option_id: pc-13-attributes-b-0
+    text: '''local'''
+    misconception: Атрибут obj не змінює клас і решту екземплярів.
+  - option_id: pc-13-attributes-b-1
+    text: '''base'''
+    misconception: null
+  - option_id: pc-13-attributes-b-2
+    text: AttributeError
+    misconception: Інший об'єкт читає kind з класу.
+  correct_option_id: pc-13-attributes-b-1
+- item_id: pc-13-methods-a
+  version: 1
+  objective_id: pc-13-methods
+  kind: predict_output
+  variant_family_id: pc-13-methods
+  prompt_markdown: "Що надрукує код?\n```python\nclass Box:\n    def __init__(self, value):\n        self.value\
+    \ = value\n    @classmethod\n    def empty(cls):\n        return cls(0)\nprint(Box.empty().value)\n\
+    ```"
+  reference_answer: '0'
+  explanation: classmethod отримує cls і може побудувати екземпляр через cls(0).
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-13
+  expected_stdout: '0
+
+    '
+- item_id: pc-13-methods-b
+  version: 1
+  objective_id: pc-13-methods
+  kind: choice
+  variant_family_id: pc-13-methods
+  prompt_markdown: Допоміжний метод не читає ані стан екземпляра, ані стан класу. Який декоратор доречний?
+  reference_answer: '@staticmethod'
+  explanation: staticmethod не додає автоматичний self або cls.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-13
+  options:
+  - option_id: pc-13-methods-b-0
+    text: '@property'
+    misconception: property створює властивість екземпляра.
+  - option_id: pc-13-methods-b-1
+    text: '@classmethod'
+    misconception: classmethod отримує клас як cls, хоча тут клас не потрібен.
+  - option_id: pc-13-methods-b-2
+    text: '@staticmethod'
+    misconception: null
+  correct_option_id: pc-13-methods-b-2
+- item_id: pc-14-inherit-a
+  version: 1
+  objective_id: pc-14-inherit
+  kind: predict_output
+  variant_family_id: pc-14-inherit
+  prompt_markdown: "Що надрукує код?\n```python\nclass Base:\n    def label(self):\n        return 'base'\n\
+    class Child(Base):\n    pass\nprint(Child().label())\n```"
+  reference_answer: base
+  explanation: Child успадковує label від Base без перевизначення.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-14
+  expected_stdout: 'base
+
+    '
+- item_id: pc-14-inherit-b
+  version: 1
+  objective_id: pc-14-inherit
+  kind: choice
+  variant_family_id: pc-14-inherit
+  prompt_markdown: 'Для `class Child(Base): pass` що поверне `isinstance(Child(), Base)`?'
+  reference_answer: 'True'
+  explanation: Наслідування утворює відношення is-a між Child та Base.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-14
+  options:
+  - option_id: pc-14-inherit-b-0
+    text: 'True'
+    misconception: null
+  - option_id: pc-14-inherit-b-1
+    text: 'False'
+    misconception: Екземпляр дочірнього класу також є екземпляром базового.
+  - option_id: pc-14-inherit-b-2
+    text: TypeError
+    misconception: isinstance приймає екземпляр і клас та повертає bool.
+  correct_option_id: pc-14-inherit-b-0
+- item_id: pc-14-super-a
+  version: 1
+  objective_id: pc-14-super
+  kind: predict_output
+  variant_family_id: pc-14-super
+  prompt_markdown: "Що надрукує код?\n```python\nclass Parent:\n    def label(self):\n        return 'Hi'\n\
+    class Child(Parent):\n    def label(self):\n        return super().label() + '!'\nprint(Child().label())\n\
+    ```"
+  reference_answer: Hi!
+  explanation: super викликає реалізацію Parent.label перед додаванням '!'.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-14
+  expected_stdout: 'Hi!
+
+    '
+- item_id: pc-14-super-b
+  version: 1
+  objective_id: pc-14-super
+  kind: choice
+  variant_family_id: pc-14-super
+  prompt_markdown: Навіщо викликати `super().__init__()` у дочірньому `__init__`, якщо базовий клас ініціалізує
+    потрібний стан?
+  reference_answer: Щоб виконати ініціалізацію базового класу
+  explanation: super дозволяє повторно використати ініціалізацію базового класу.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-14
+  options:
+  - option_id: pc-14-super-b-0
+    text: Щоб виконати ініціалізацію базового класу
+    misconception: null
+  - option_id: pc-14-super-b-1
+    text: Щоб створити другий екземпляр
+    misconception: super не створює другий екземпляр.
+  - option_id: pc-14-super-b-2
+    text: Щоб заборонити перевизначення
+    misconception: super не забороняє перевизначення методів.
+  correct_option_id: pc-14-super-b-0
+- item_id: pc-14-polymorphism-a
+  version: 1
+  objective_id: pc-14-polymorphism
+  kind: predict_output
+  variant_family_id: pc-14-polymorphism
+  prompt_markdown: "Що надрукує код?\n```python\nclass Cat:\n    def sound(self):\n        return 'meow'\n\
+    class Dog:\n    def sound(self):\n        return 'woof'\nprint(','.join(animal.sound() for animal\
+    \ in [Cat(), Dog()]))\n```"
+  reference_answer: meow,woof
+  explanation: Один виклик sound працює з двома реалізаціями спільної поведінки.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-14
+  expected_stdout: 'meow,woof
+
+    '
+- item_id: pc-14-polymorphism-b
+  version: 1
+  objective_id: pc-14-polymorphism
+  kind: choice
+  variant_family_id: pc-14-polymorphism
+  prompt_markdown: Клас успадковує `abc.ABC`, але не реалізує успадкований `@abstractmethod`. Що буде
+    під час створення екземпляра?
+  reference_answer: TypeError
+  explanation: Поки абстрактний контракт не реалізовано, ABC не дозволяє створити екземпляр.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-14
+  options:
+  - option_id: pc-14-polymorphism-b-0
+    text: Об'єкт створиться з методом pass
+    misconception: Абстрактний метод без реалізації блокує інстанціювання.
+  - option_id: pc-14-polymorphism-b-1
+    text: TypeError
+    misconception: null
+  - option_id: pc-14-polymorphism-b-2
+    text: Метод автоматично реалізує ABC
+    misconception: ABC не пише реалізацію методу за підклас.
+  correct_option_id: pc-14-polymorphism-b-1
+- item_id: pc-15-representation-a
+  version: 1
+  objective_id: pc-15-representation
+  kind: predict_output
+  variant_family_id: pc-15-representation
+  prompt_markdown: "Що надрукує код?\n```python\nclass Box:\n    def __str__(self):\n        return 'Box(3)'\n\
+    print(Box())\n```"
+  reference_answer: Box(3)
+  explanation: print використовує str(obj), тобто __str__.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  - lesson-python-core-15
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-15
+  expected_stdout: 'Box(3)
+
+    '
+- item_id: pc-15-representation-b
+  version: 1
+  objective_id: pc-15-representation
+  kind: choice
+  variant_family_id: pc-15-representation
+  prompt_markdown: Який магічний метод викликає `repr(obj)` для діагностичного представлення?
+  reference_answer: __repr__
+  explanation: repr(obj) звертається до obj.__repr__().
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  - lesson-python-core-15
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-15
+  options:
+  - option_id: pc-15-representation-b-0
+    text: __str__
+    misconception: __str__ використовує str(obj); repr шукає __repr__.
+  - option_id: pc-15-representation-b-1
+    text: __repr__
+    misconception: null
+  - option_id: pc-15-representation-b-2
+    text: __eq__
+    misconception: __eq__ відповідає за порівняння, не текстове представлення.
+  correct_option_id: pc-15-representation-b-1
+- item_id: pc-15-property-a
+  version: 1
+  objective_id: pc-15-property
+  kind: predict_output
+  variant_family_id: pc-15-property
+  prompt_markdown: "Що надрукує код?\n```python\nclass Box:\n    def __init__(self, value):\n        self.value\
+    \ = value\n    @property\n    def doubled(self):\n        return self.value * 2\nprint(Box(3).doubled)\n\
+    ```"
+  reference_answer: '6'
+  explanation: property дає доступ до обчисленого значення без явного виклику doubled().
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  - lesson-python-core-15
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-15
+  expected_stdout: '6
+
+    '
+- item_id: pc-15-property-b
+  version: 1
+  objective_id: pc-15-property
+  kind: choice
+  variant_family_id: pc-15-property
+  prompt_markdown: Є лише getter `@property def doubled(...)` без setter. Що буде при `obj.doubled = 4`?
+  reference_answer: AttributeError
+  explanation: Для присвоєння потрібен окремий @doubled.setter.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  - lesson-python-core-15
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-15
+  options:
+  - option_id: pc-15-property-b-0
+    text: Запише нове значення
+    misconception: Без setter властивість не приймає присвоєння.
+  - option_id: pc-15-property-b-1
+    text: AttributeError
+    misconception: null
+  - option_id: pc-15-property-b-2
+    text: Викличе getter з аргументом 4
+    misconception: Getter не приймає присвоєне значення.
+  correct_option_id: pc-15-property-b-1
+- item_id: pc-15-dataclass-a
+  version: 1
+  objective_id: pc-15-dataclass
+  kind: predict_output
+  variant_family_id: pc-15-dataclass
+  prompt_markdown: "Що надрукує код?\n```python\nfrom dataclasses import dataclass\n@dataclass\nclass\
+    \ Point:\n    x: int\n    y: int\nprint(Point(1, 2) == Point(1, 2))\n```"
+  reference_answer: 'True'
+  explanation: dataclass за замовчуванням генерує порівняння полів через __eq__.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  - lesson-python-core-15
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-15
+  expected_stdout: 'True
+
+    '
+- item_id: pc-15-dataclass-b
+  version: 1
+  objective_id: pc-15-dataclass
+  kind: choice
+  variant_family_id: pc-15-dataclass
+  prompt_markdown: Що `@dataclass` за замовчуванням створює для анотованих полів класу?
+  reference_answer: __init__ та __repr__
+  explanation: dataclass генерує службові методи, але не є повним runtime-валідатором типів.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-13
+  - lesson-python-core-14
+  - lesson-python-core-15
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-15
+  options:
+  - option_id: pc-15-dataclass-b-0
+    text: Лише SQL таблицю
+    misconception: dataclass не створює SQL таблицю.
+  - option_id: pc-15-dataclass-b-1
+    text: __init__ та __repr__
+    misconception: null
+  - option_id: pc-15-dataclass-b-2
+    text: Автоматичну валідацію всіх типів під час виконання
+    misconception: Анотації dataclass не забезпечують повну runtime-валідацію типів.
+  correct_option_id: pc-15-dataclass-b-1
+- item_id: pc-16-traceback-a
+  version: 1
+  objective_id: pc-16-traceback
+  kind: predict_output
+  variant_family_id: pc-16-traceback
+  prompt_markdown: "Що надрукує код?\n```python\ntry:\n    1 / 0\nexcept ZeroDivisionError as exc:\n \
+    \   print(type(exc).__name__)\n```"
+  reference_answer: ZeroDivisionError
+  explanation: Ділення на нуль породжує ZeroDivisionError, перехоплений відповідним except.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-10
+  - lesson-python-core-16
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-16
+  expected_stdout: 'ZeroDivisionError
+
+    '
+- item_id: pc-16-traceback-b
+  version: 1
+  objective_id: pc-16-traceback
+  kind: choice
+  variant_family_id: pc-16-traceback
+  prompt_markdown: 'У кінці traceback стоїть `KeyError: ''id''`. Який перший факт це дає?'
+  reference_answer: Відсутній ключ 'id'
+  explanation: Останній рядок traceback показує тип винятку й конкретний ключ, якого не знайдено.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-10
+  - lesson-python-core-16
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-16
+  options:
+  - option_id: pc-16-traceback-b-0
+    text: Помилка синтаксису в id
+    misconception: KeyError не означає SyntaxError.
+  - option_id: pc-16-traceback-b-1
+    text: Відсутній ключ 'id'
+    misconception: null
+  - option_id: pc-16-traceback-b-2
+    text: Усі значення id некоректні
+    misconception: Повідомлення стосується конкретного доступу до ключа, не всіх значень id.
+  correct_option_id: pc-16-traceback-b-1
+- item_id: pc-16-levels-a
+  version: 1
+  objective_id: pc-16-levels
+  kind: predict_output
+  variant_family_id: pc-16-levels
+  prompt_markdown: 'Що надрукує код?
+
+    ```python
+
+    import logging
+
+    print(logging.getLevelName(logging.WARNING))
+
+    ```'
+  reference_answer: WARNING
+  explanation: Стандартний рівень WARNING має це текстове ім'я.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-10
+  - lesson-python-core-16
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-16
+  expected_stdout: 'WARNING
+
+    '
+- item_id: pc-16-levels-b
+  version: 1
+  objective_id: pc-16-levels
+  kind: choice
+  variant_family_id: pc-16-levels
+  prompt_markdown: Запит успішний, але він повільніший за очікуване й потребує уваги. Який рівень доречний?
+  reference_answer: WARNING
+  explanation: WARNING сигналізує про потенційну проблему без оголошення повного збою.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-10
+  - lesson-python-core-16
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-16
+  options:
+  - option_id: pc-16-levels-b-0
+    text: DEBUG
+    misconception: DEBUG — деталі для діагностики, які часто відфільтровані у звичайному режимі.
+  - option_id: pc-16-levels-b-1
+    text: WARNING
+    misconception: null
+  - option_id: pc-16-levels-b-2
+    text: CRITICAL
+    misconception: CRITICAL означає серйозну відмову, а запит тут завершився успішно.
+  correct_option_id: pc-16-levels-b-1
+- item_id: pc-16-context-a
+  version: 1
+  objective_id: pc-16-context
+  kind: choice
+  variant_family_id: pc-16-context
+  prompt_markdown: Що записати для помилки запиту без витоку пароля користувача?
+  reference_answer: Тип помилки, request ID та безпечний контекст
+  explanation: Лог має допомагати діагностиці, але не містити секретів.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-10
+  - lesson-python-core-16
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-16
+  options:
+  - option_id: pc-16-context-a-0
+    text: Повний пароль і весь body
+    misconception: Пароль і весь body можуть містити секрети або приватні дані.
+  - option_id: pc-16-context-a-1
+    text: Тип помилки, request ID та безпечний контекст
+    misconception: null
+  - option_id: pc-16-context-a-2
+    text: Лише текст 'error' без деталей
+    misconception: Без кореляційного ID і типу помилки складно знайти причину.
+  correct_option_id: pc-16-context-a-1
+- item_id: pc-16-context-b
+  version: 1
+  objective_id: pc-16-context
+  kind: short_answer
+  variant_family_id: pc-16-context
+  prompt_markdown: Чому для обробленої помилки API корисні request ID і тип винятку, а пароль не слід
+    логувати?
+  reference_answer: Request ID пов'язує події одного запиту, тип винятку допомагає визначити причину;
+    пароль є секретом і не повинен потрапляти до журналу.
+  explanation: Логи мають містити діагностичний контекст без облікових даних.
+  rubric:
+  - criterion_id: diagnostic
+    description: Пояснено користь request ID і типу винятку для пошуку причини
+  - criterion_id: secret
+    description: Вказано, що пароль є секретом і його не можна записувати в лог
+  required_lesson_ids:
+  - lesson-python-core-10
+  - lesson-python-core-16
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-16
+- item_id: pc-17-naming-a
+  version: 1
+  objective_id: pc-17-naming
+  kind: choice
+  variant_family_id: pc-17-naming
+  prompt_markdown: Яке ім'я функції відповідає звичному стилю PEP 8 і описує дію?
+  reference_answer: load_user_profile
+  explanation: Функції зазвичай називають snake_case з описовими словами.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-9
+  - lesson-python-core-17
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-17
+  options:
+  - option_id: pc-17-naming-a-0
+    text: LoadUserProfile
+    misconception: CamelCase зазвичай застосовують до імен класів.
+  - option_id: pc-17-naming-a-1
+    text: load_user_profile
+    misconception: null
+  - option_id: pc-17-naming-a-2
+    text: lup
+    misconception: Незрозуміле скорочення приховує зміст функції.
+  correct_option_id: pc-17-naming-a-1
+- item_id: pc-17-naming-b
+  version: 1
+  objective_id: pc-17-naming
+  kind: choice
+  variant_family_id: pc-17-naming
+  prompt_markdown: Яке ім'я класу краще відповідає PEP 8?
+  reference_answer: UserProfile
+  explanation: Для імен класів PEP 8 рекомендує стиль CapWords.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-9
+  - lesson-python-core-17
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-17
+  options:
+  - option_id: pc-17-naming-b-0
+    text: user_profile
+    misconception: snake_case типовий для функцій та змінних, не класів.
+  - option_id: pc-17-naming-b-1
+    text: UserProfile
+    misconception: null
+  - option_id: pc-17-naming-b-2
+    text: profile_user
+    misconception: Імена класів у PEP 8 використовують CapWords.
+  correct_option_id: pc-17-naming-b-1
+- item_id: pc-17-docstring-a
+  version: 1
+  objective_id: pc-17-docstring
+  kind: predict_output
+  variant_family_id: pc-17-docstring
+  prompt_markdown: "Що надрукує код?\n```python\ndef total(values):\n    \"\"\"Return the sum of values.\"\
+    \"\"\n    return sum(values)\nprint(total.__doc__)\n```"
+  reference_answer: Return the sum of values.
+  explanation: Перший рядковий літерал у тілі функції доступний як __doc__.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-9
+  - lesson-python-core-17
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-17
+  expected_stdout: 'Return the sum of values.
+
+    '
+- item_id: pc-17-docstring-b
+  version: 1
+  objective_id: pc-17-docstring
+  kind: choice
+  variant_family_id: pc-17-docstring
+  prompt_markdown: Яка інформація найкорисніша у docstring функції `parse_amount(text)`?
+  reference_answer: Контракт входу, результат і можливі винятки
+  explanation: Docstring має допомагати викликачу зрозуміти поведінку, а не дублювати реалізацію.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-9
+  - lesson-python-core-17
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-17
+  options:
+  - option_id: pc-17-docstring-b-0
+    text: Переказ кожного рядка коду
+    misconception: Покрокове дублювання коду швидко застаріває і не описує контракт.
+  - option_id: pc-17-docstring-b-1
+    text: Контракт входу, результат і можливі винятки
+    misconception: null
+  - option_id: pc-17-docstring-b-2
+    text: Лише ім'я автора
+    misconception: Автор не пояснює поведінку функції.
+  correct_option_id: pc-17-docstring-b-1
+- item_id: pc-17-typing-a
+  version: 1
+  objective_id: pc-17-typing
+  kind: predict_output
+  variant_family_id: pc-17-typing
+  prompt_markdown: "Що надрукує код?\n```python\ndef identity(value: int) -> int:\n    return value\n\
+    print(identity('x'))\n```"
+  reference_answer: x
+  explanation: Анотації не примушують Python перевіряти типи під час цього виклику.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-9
+  - lesson-python-core-17
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-17
+  expected_stdout: 'x
+
+    '
+- item_id: pc-17-typing-b
+  version: 1
+  objective_id: pc-17-typing
+  kind: choice
+  variant_family_id: pc-17-typing
+  prompt_markdown: 'Що гарантує сама анотація `value: int` без додаткової перевірки?'
+  reference_answer: Підказку для інструментів і читача, не runtime-валидацію
+  explanation: Статичний аналізатор може знайти помилку; для runtime-перевірки потрібен окремий механізм.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-9
+  - lesson-python-core-17
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-17
+  options:
+  - option_id: pc-17-typing-b-0
+    text: Автоматичний TypeError на кожному str
+    misconception: Python за замовчуванням не перевіряє цю анотацію під час виклику.
+  - option_id: pc-17-typing-b-1
+    text: Підказку для інструментів і читача, не runtime-валидацію
+    misconception: null
+  - option_id: pc-17-typing-b-2
+    text: Перетворення str на int
+    misconception: Анотація не виконує автоматичного перетворення значень.
+  correct_option_id: pc-17-typing-b-1
+- item_id: pc-18-literal-a
+  version: 1
+  objective_id: pc-18-literal
+  kind: predict_output
+  variant_family_id: pc-18-literal
+  prompt_markdown: "Що надрукує код?\n```python\nstatus = 201\nmatch status:\n    case 200:\n        print('ok')\n\
+    \    case 201:\n        print('created')\n    case _:\n        print('other')\n```"
+  reference_answer: created
+  explanation: Виконується перший pattern, що збігається з 201.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-3
+  - lesson-python-core-18
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-18
+  expected_stdout: 'created
+
+    '
+- item_id: pc-18-literal-b
+  version: 1
+  objective_id: pc-18-literal
+  kind: choice
+  variant_family_id: pc-18-literal
+  prompt_markdown: Що означає `case _:` наприкінці match?
+  reference_answer: Запасний випадок для решти значень
+  explanation: Wildcard pattern підходить будь-якому значенню, яке не обробили раніше.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-3
+  - lesson-python-core-18
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-18
+  options:
+  - option_id: pc-18-literal-b-0
+    text: Порівняння зі строкою '_'
+    misconception: _ є wildcard pattern, а не рядковим літералом.
+  - option_id: pc-18-literal-b-1
+    text: Запасний випадок для решти значень
+    misconception: null
+  - option_id: pc-18-literal-b-2
+    text: Повторення попереднього case
+    misconception: case _ не запускає попередню гілку повторно.
+  correct_option_id: pc-18-literal-b-1
+- item_id: pc-18-guard-a
+  version: 1
+  objective_id: pc-18-guard
+  kind: predict_output
+  variant_family_id: pc-18-guard
+  prompt_markdown: "Що надрукує код?\n```python\nvalue = 3\nmatch value:\n    case n if n > 5:\n     \
+    \   print('large')\n    case n:\n        print('other', n)\n```"
+  reference_answer: other 3
+  explanation: Перший pattern захоплює n, але guard n>5 хибний; спрацьовує друга гілка.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-3
+  - lesson-python-core-18
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-18
+  expected_stdout: 'other 3
+
+    '
+- item_id: pc-18-guard-b
+  version: 1
+  objective_id: pc-18-guard
+  kind: choice
+  variant_family_id: pc-18-guard
+  prompt_markdown: Коли виконується тіло `case n if n > 0:`?
+  reference_answer: Коли pattern збігся та guard істинний
+  explanation: Після успішного pattern Python перевіряє guard перед виконанням тіла.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-3
+  - lesson-python-core-18
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-18
+  options:
+  - option_id: pc-18-guard-b-0
+    text: Для будь-якого n
+    misconception: Guard додає умову n > 0.
+  - option_id: pc-18-guard-b-1
+    text: Коли pattern збігся та guard істинний
+    misconception: null
+  - option_id: pc-18-guard-b-2
+    text: Лише коли n дорівнює нулю
+    misconception: Нуль не проходить перевірку > 0.
+  correct_option_id: pc-18-guard-b-1
+- item_id: pc-18-sequence-a
+  version: 1
+  objective_id: pc-18-sequence
+  kind: predict_output
+  variant_family_id: pc-18-sequence
+  prompt_markdown: "Що надрукує код?\n```python\ncommand = ['move', 4, 5]\nmatch command:\n    case ['move',\
+    \ x, y]:\n        print(x + y)\n    case _:\n        print('invalid')\n```"
+  reference_answer: '9'
+  explanation: Sequence pattern перевіряє форму та захоплює x=4, y=5.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-3
+  - lesson-python-core-18
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-18
+  expected_stdout: '9
+
+    '
+- item_id: pc-18-sequence-b
+  version: 1
+  objective_id: pc-18-sequence
+  kind: choice
+  variant_family_id: pc-18-sequence
+  prompt_markdown: Чи збігається `['move', x, y]` зі списком `['move', 4]`?
+  reference_answer: Ні, потрібні три елементи
+  explanation: Pattern без зірочки вимагає відповідної довжини послідовності.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-3
+  - lesson-python-core-18
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-18
+  options:
+  - option_id: pc-18-sequence-b-0
+    text: Так, y стане None
+    misconception: Sequence pattern не доповнює відсутній елемент None.
+  - option_id: pc-18-sequence-b-1
+    text: Ні, потрібні три елементи
+    misconception: null
+  - option_id: pc-18-sequence-b-2
+    text: Так, x стане [4]
+    misconception: Pattern має три позиції, а вхід лише дві.
+  correct_option_id: pc-18-sequence-b-1
+- item_id: pc-18-sequence-c
+  version: 1
+  objective_id: pc-18-sequence
+  kind: code
+  variant_family_id: pc-18-sequence
+  prompt_markdown: 'Реалізуйте `route(command: list) -> str`. Для `[''move'', x, y]`, де `type(x) is int`
+    і `type(y) is int` (bool не приймати), поверніть `f''{x},{y}''`; для будь-якого іншого входу поверніть
+    `''invalid''`. Не друкуйте результат. Можете використати match/case.'
+  reference_answer: "def route(command: list) -> str:\n    match command:\n        case ['move', x, y]\
+    \ if type(x) is int and type(y) is int:\n            return f'{x},{y}'\n        case _:\n        \
+    \    return 'invalid'"
+  explanation: Sequence pattern перевіряє довжину й форму; guard із type(x) is int відкидає рядки та bool.
+  rubric:
+  - criterion_id: behavior
+    description: Приймає лише трійку move з двома значеннями exact int і повертає координати; інше — invalid
+  required_lesson_ids:
+  - lesson-python-core-3
+  - lesson-python-core-18
+  estimated_seconds: 300
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-18
+  practice_only: true
+  runtime_version: '3.12'
+  function_name: route
+  private_tests:
+  - label: valid
+    args:
+    - - move
+      - 4
+      - 5
+    expected: 4,5
+  - label: short
+    args:
+    - - move
+      - 4
+    expected: invalid
+  - label: wrong_type
+    args:
+    - - move
+      - '4'
+      - 5
+    expected: invalid
+  - label: bool
+    args:
+    - - move
+      - true
+      - 5
+    expected: invalid
+  - label: wrong_action
+    args:
+    - - stop
+      - 4
+      - 5
+    expected: invalid
+  starter_code: "def route(command: list) -> str:\n    # Поверніть координати або 'invalid'\n    pass"
+- item_id: pc-19-firstprinciples-a
+  version: 1
+  objective_id: pc-19-firstprinciples
+  kind: choice
+  variant_family_id: pc-19-firstprinciples
+  prompt_markdown: Сервіс повільний. Який крок найкраще відокремлює факт від припущення?
+  reference_answer: Виміряти час DB, мережі та обробки окремо
+  explanation: Спочатку розкладіть затримку на вимірювані складники.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-19
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-19
+  options:
+  - option_id: pc-19-firstprinciples-a-0
+    text: Одразу переписати весь сервіс
+    misconception: Без вимірювання переписування може не торкнутися вузького місця.
+  - option_id: pc-19-firstprinciples-a-1
+    text: Виміряти час DB, мережі та обробки окремо
+    misconception: null
+  - option_id: pc-19-firstprinciples-a-2
+    text: Припустити, що винна мова Python
+    misconception: Висновок про мову не випливає з одного спостереження повільності.
+  correct_option_id: pc-19-firstprinciples-a-1
+- item_id: pc-19-firstprinciples-b
+  version: 1
+  objective_id: pc-19-firstprinciples
+  kind: short_answer
+  variant_family_id: pc-19-firstprinciples
+  prompt_markdown: API-запит став повільним. Назвіть дві вимірювані частини затримки й один спосіб перевірити
+    гіпотезу про вузьке місце.
+  reference_answer: Можна окремо виміряти час запиту до БД і час зовнішнього HTTP; розмітити запит таймерами
+    або трасуванням та порівняти частки затримки.
+  explanation: Гіпотеза стає корисною, коли її можна перевірити вимірюванням.
+  rubric:
+  - criterion_id: parts
+    description: Названо щонайменше дві вимірювані частини затримки
+  - criterion_id: check
+    description: Запропоновано вимірювання або трасування для перевірки гіпотези
+  required_lesson_ids:
+  - lesson-python-core-19
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-19
+- item_id: pc-19-fermi-a
+  version: 1
+  objective_id: pc-19-fermi
+  kind: choice
+  variant_family_id: pc-19-fermi
+  prompt_markdown: Є 1 000 користувачів, кожен робить 2 запити на день. Яка оцінка середньої кількості
+    запитів на день?
+  reference_answer: 2 000 запитів/день
+  explanation: 1 000 × 2 = 2 000 запитів на день; це середня оцінка, не пікове навантаження.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-19
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-19
+  options:
+  - option_id: pc-19-fermi-a-0
+    text: 500 запитів/день
+    misconception: Потрібно множити користувачів на запити кожного, а не ділити.
+  - option_id: pc-19-fermi-a-1
+    text: 2 000 запитів/день
+    misconception: null
+  - option_id: pc-19-fermi-a-2
+    text: 2 000 запитів/секунду
+    misconception: Дані задані на день; одиниці не можна замінити на секунди без перерахунку.
+  correct_option_id: pc-19-fermi-a-1
+- item_id: pc-19-fermi-b
+  version: 1
+  objective_id: pc-19-fermi
+  kind: short_answer
+  variant_family_id: pc-19-fermi
+  prompt_markdown: Оцініть середнє число запитів на день для 300 користувачів, які роблять приблизно 4
+    запити на день кожен. Вкажіть формулу й одиниці.
+  reference_answer: 300 користувачів × 4 запити/(користувач·день) ≈ 1 200 запитів/день.
+  explanation: Одиниці показують, що це середня добова оцінка; пік може бути іншим.
+  rubric:
+  - criterion_id: calculation
+    description: Наведено множення 300 × 4 та оцінку 1 200
+  - criterion_id: unit
+    description: Результат позначено як запити на день, а не на секунду
+  required_lesson_ids:
+  - lesson-python-core-19
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-19
+- item_id: pc-19-validation-a
+  version: 1
+  objective_id: pc-19-validation
+  kind: choice
+  variant_family_id: pc-19-validation
+  prompt_markdown: Якщо оцінка трафіку залежить від 2–10 запитів на користувача щодня, що корисно повідомити?
+  reference_answer: Діапазон оцінок і припущення
+  explanation: Чутливість до ключового припущення показує діапазон, а не фальшиву точність.
+  rubric:
+  - criterion_id: result
+    description: Точний результат для наведеного прикладу
+  required_lesson_ids:
+  - lesson-python-core-19
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-19
+  options:
+  - option_id: pc-19-validation-a-0
+    text: Лише одну точну цифру без пояснень
+    misconception: Невизначеність входу робить удавану точність оманливою.
+  - option_id: pc-19-validation-a-1
+    text: Діапазон оцінок і припущення
+    misconception: null
+  - option_id: pc-19-validation-a-2
+    text: Оголосити нижню межу гарантованим піком
+    misconception: Нижня межа середнього не є гарантованим піком.
+  correct_option_id: pc-19-validation-a-1
+- item_id: pc-19-validation-b
+  version: 1
+  objective_id: pc-19-validation
+  kind: short_answer
+  variant_family_id: pc-19-validation
+  prompt_markdown: Ви оцінили 1 200 запитів/день за припущенням 4 запити на користувача. Що зміниться,
+    якщо реальна частота 8, і як перевірити припущення?
+  reference_answer: Оцінка подвоїться до 2 400 запитів/день; перевірити частоту можна на вибірці фактичних
+    подій або метрик.
+  explanation: Зміна ключового параметра вдвічі змінює цю лінійну оцінку вдвічі.
+  rubric:
+  - criterion_id: sensitivity
+    description: Вказано подвоєння оцінки до 2 400 запитів/день
+  - criterion_id: evidence
+    description: Запропоновано перевірку частоти за фактичними даними
+  required_lesson_ids:
+  - lesson-python-core-19
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-python-core-19

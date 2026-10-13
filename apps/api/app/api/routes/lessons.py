@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,8 +16,6 @@ from app.db.models import (
 )
 from app.services.card_generator import sync_user_cards
 from app.services.xp import award_xp
-
-from pydantic import BaseModel
 
 
 class StepProgressPayload(BaseModel):
@@ -211,8 +210,15 @@ async def complete_lesson(
         source_id=lesson_id,
     )
 
-    # Sync memory cards for newly completed lesson concepts
-    await sync_user_cards(session=session, user_id=user_id)
+    # Canonical mode enrols authored objectives; legacy mode preserves its
+    # historical card flow until the rollout flag is enabled.
+    from app.core.config import get_settings
+    if get_settings().retention_enabled:
+        from app.services.review_catalog import enrol_user
+        await session.flush()
+        await enrol_user(session=session, user_id=user_id)
+    else:
+        await sync_user_cards(session=session, user_id=user_id)
 
     await session.commit()
     return {"status": "ok", "is_completed": True}

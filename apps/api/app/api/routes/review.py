@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, HTTPException, Query
-from sqlalchemy import func, select
+from fastapi import APIRouter, Header, HTTPException, Query
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import DBSession, UserId
@@ -13,13 +13,144 @@ from app.api.schemas.learning import (
     ReviewSubmitResult,
     ReviewSyncOut,
 )
-from app.db.models import LearningTask, QuizQuestion, ReviewCard, ReviewLog, UserActivity
-from app.services.card_generator import sanitize_legacy_cards, sync_user_cards
+from app.api.schemas.retention import (
+    AttemptCreate,
+    DailySessionCreate,
+    DisputeInput,
+    DraftUpdate,
+    PracticeRunInput,
+    PracticeSessionCreate,
+    ReevaluateInput,
+    SelfCheckInput,
+    SessionAction,
+)
+from app.core.config import get_settings
+from app.db.models import ReviewCard, ReviewLog, UserActivity
+from app.services.card_generator import sync_user_cards
+from app.services.review_session import (
+    change_session,
+    dispute_attempt,
+    retention_home,
+    recheck_code_attempt,
+    reevaluate_attempt,
+    run_code_for_step,
+    save_draft,
+    self_check_attempt,
+    snapshot,
+    start_daily,
+    start_practice,
+    submit_attempt,
+)
+from app.services.review_session import (
+    feedback as retention_feedback,
+)
 from app.services.spaced_repetition import calculate_schedule
 from app.services.xp import award_xp
-from sqlalchemy import case, func, select
 
 router = APIRouter(tags=["review"])
+
+
+def _require_retention() -> None:
+    if not get_settings().retention_enabled:
+        raise HTTPException(status_code=503, detail={"code": "retention_not_enabled", "retryable": False})
+
+
+@router.get("/retention/home")
+async def get_retention_home(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await retention_home(session, user_id)
+
+
+@router.get("/retention/metrics")
+async def get_retention_metrics(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    from app.services.review_metrics import retention_metrics
+
+    return await retention_metrics(session, user_id)
+
+
+@router.post("/retention/sessions")
+async def create_retention_session(payload: DailySessionCreate | PracticeSessionCreate,
+                                   user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    if isinstance(payload, DailySessionCreate):
+        result, created = await start_daily(session, user_id, payload.budget_seconds)
+    else:
+        result, created = await start_practice(session, user_id, payload)
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse(result, status_code=201 if created else 200)
+
+
+@router.get("/retention/sessions/{session_id}")
+async def get_retention_session(session_id: str, user_id: str = UserId,
+                                session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await snapshot(session, user_id, session_id)
+
+
+@router.patch("/retention/sessions/{session_id}")
+async def patch_retention_session(session_id: str, payload: SessionAction,
+                                  user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await change_session(session, user_id, session_id, payload.action, payload.expected_version)
+
+
+@router.patch("/retention/sessions/{session_id}/steps/{step_id}/draft")
+async def patch_retention_draft(session_id: str, step_id: str, payload: DraftUpdate,
+                                user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await save_draft(session, user_id, session_id, step_id, payload)
+
+
+@router.post("/retention/sessions/{session_id}/steps/{step_id}/attempts")
+async def create_retention_attempt(session_id: str, step_id: str, payload: AttemptCreate,
+                                   idempotency_key: str = Header(alias="Idempotency-Key"),
+                                   user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await submit_attempt(session, user_id, session_id, step_id, idempotency_key, payload)
+
+
+@router.post("/retention/sessions/{session_id}/steps/{step_id}/run")
+async def run_retention_code(session_id: str, step_id: str, payload: PracticeRunInput,
+                             user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await run_code_for_step(session, user_id, session_id, step_id, payload)
+
+
+@router.get("/retention/attempts/{attempt_id}/feedback")
+async def get_retention_feedback(attempt_id: str, user_id: str = UserId,
+                                 session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await retention_feedback(session, user_id, attempt_id)
+
+
+@router.post("/retention/attempts/{attempt_id}/recheck")
+async def post_retention_code_recheck(attempt_id: str, user_id: str = UserId,
+                                      session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await recheck_code_attempt(session, user_id, attempt_id)
+
+
+@router.post("/retention/attempts/{attempt_id}/self-check")
+async def post_retention_self_check(attempt_id: str, payload: SelfCheckInput,
+                                    user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await self_check_attempt(session, user_id, attempt_id, payload)
+
+
+@router.post("/retention/attempts/{attempt_id}/dispute")
+async def post_retention_dispute(attempt_id: str, payload: DisputeInput,
+                                 user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await dispute_attempt(session, user_id, attempt_id, payload)
+
+
+@router.post("/retention/attempts/{attempt_id}/reevaluate")
+async def post_retention_reevaluate(attempt_id: str, payload: ReevaluateInput,
+                                    user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await reevaluate_attempt(session, user_id, attempt_id, payload)
 
 
 def _format_card_dict(card: ReviewCard) -> dict:
@@ -71,16 +202,6 @@ async def get_review_session(
     """
     now = datetime.now(UTC)
 
-    # Sanitize any legacy cards
-    await sanitize_legacy_cards(session)
-
-    # First trigger card sync if user has 0 cards
-    total_count = await session.scalar(
-        select(func.count(ReviewCard.id)).where(ReviewCard.user_id == user_id)
-    )
-    if total_count == 0:
-        await sync_user_cards(session, user_id)
-
     query = select(ReviewCard).where(
         ReviewCard.user_id == user_id,
         ReviewCard.due_at <= now,
@@ -119,15 +240,6 @@ async def get_today_reviews(
     """Backwards-compatible endpoint returning cards due for review."""
     now = datetime.now(UTC)
 
-    await sanitize_legacy_cards(session)
-
-    # Trigger sync if empty
-    total_count = await session.scalar(
-        select(func.count(ReviewCard.id)).where(ReviewCard.user_id == user_id)
-    )
-    if total_count == 0:
-        await sync_user_cards(session, user_id)
-
     kind_priority = case(
         (ReviewCard.card_kind == "theory", 1),
         (ReviewCard.card_kind == "quiz", 2),
@@ -156,6 +268,16 @@ async def sync_reviews(
     session: AsyncSession = DBSession,
 ) -> ReviewSyncOut:
     """Synchronizes review cards from completed lessons, quizzes, and tasks."""
+    if get_settings().retention_enabled:
+        from app.db.models import ReviewState
+        from app.services.review_catalog import enrol_user
+
+        new_count = await enrol_user(session, user_id)
+        total = await session.scalar(
+            select(func.count(ReviewState.id)).where(ReviewState.user_id == user_id)
+        ) or 0
+        await session.commit()
+        return ReviewSyncOut(new_cards_created=new_count, total_cards=total)
     new_count = await sync_user_cards(session, user_id)
     total = await session.scalar(
         select(func.count(ReviewCard.id)).where(ReviewCard.user_id == user_id)
@@ -170,6 +292,8 @@ async def submit_review(
     session: AsyncSession = DBSession,
 ) -> ReviewSubmitResult:
     """Processes 4-tier cognitive rating (Again=1, Hard=2, Good=3, Easy=4) or legacy 0-5."""
+    if get_settings().retention_enabled:
+        raise HTTPException(status_code=409, detail="use_new_attempt_flow")
     card = await session.get(ReviewCard, payload.card_id)
     if not card or card.user_id != user_id:
         raise HTTPException(status_code=404, detail="Картку не знайдено")

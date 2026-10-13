@@ -9,11 +9,25 @@ from app.api.schemas.notes import (
     NoteInput,
     NoteQuizQuestion,
     NoteQuizResponse,
+    NoteRecallDraftInput,
+    NoteRecallGenerateInput,
+    NoteTopicQuizInput,
     NoteUpdateInput,
 )
+from app.core.config import get_settings
 from app.core.security import current_user_id
-from app.db.models import Note
+from app.db.models import Note, NoteRecallDraft
 from app.db.session import get_session
+from app.services.note_recall import (
+    create_manual_draft,
+    edit_draft,
+    generate_drafts,
+    publish_draft,
+    retention_schema_available,
+    serialize_draft,
+    suspend_note_questions,
+)
+from app.services.note_topic_quiz import generate_topic_quiz
 
 router = APIRouter(prefix="/notes", tags=["notes"])
 
@@ -126,6 +140,10 @@ async def update_note(
         note.tags = payload.tags
     if payload.is_pinned is not None:
         note.is_pinned = payload.is_pinned
+    if any(value is not None for value in (
+        payload.title, payload.content_markdown, payload.lesson_id, payload.node_id,
+    )) and await retention_schema_available(session):
+        await suspend_note_questions(session, user_id, note_id, deleted=False)
     await session.commit()
     await session.refresh(note)
     return {
@@ -150,9 +168,70 @@ async def delete_note(
     note = await session.get(Note, note_id)
     if not note or note.user_id != user_id:
         raise HTTPException(status_code=404, detail="Нотатку не знайдено")
+    if await retention_schema_available(session):
+        await suspend_note_questions(session, user_id, note_id, deleted=True)
     await session.delete(note)
     await session.commit()
     return {"status": "ok"}
+
+
+def _require_retention() -> None:
+    if not get_settings().retention_enabled:
+        raise HTTPException(status_code=503, detail={"code": "retention_not_enabled"})
+
+
+@router.get("/{note_id}/recall-drafts")
+async def list_recall_drafts(note_id: str, user_id: str = Depends(current_user_id),
+                             session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    from app.services.note_recall import owned_note
+    await owned_note(session, user_id, note_id)
+    drafts = list((await session.scalars(select(NoteRecallDraft).where(
+        NoteRecallDraft.owner_user_id == user_id, NoteRecallDraft.note_id == note_id
+    ).order_by(NoteRecallDraft.created_at.desc()))).all())
+    return {"drafts": [serialize_draft(draft) for draft in drafts]}
+
+
+@router.post("/{note_id}/recall-drafts/manual")
+async def post_manual_recall_draft(note_id: str, payload: NoteRecallDraftInput,
+                                    user_id: str = Depends(current_user_id),
+                                    session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    return await create_manual_draft(session, user_id, note_id, payload)
+
+
+@router.post("/{note_id}/recall-drafts/generate")
+async def post_generate_recall_drafts(note_id: str, payload: NoteRecallGenerateInput,
+                                      user_id: str = Depends(current_user_id),
+                                      session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    return {"drafts": await generate_drafts(session, user_id, note_id, payload.count, payload.ai_connection)}
+
+
+@router.put("/recall-drafts/{draft_id}")
+async def put_recall_draft(draft_id: str, payload: NoteRecallDraftInput,
+                           user_id: str = Depends(current_user_id),
+                           session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    return await edit_draft(session, user_id, draft_id, payload)
+
+
+@router.post("/recall-drafts/{draft_id}/publish")
+async def post_publish_recall_draft(draft_id: str,
+                                     user_id: str = Depends(current_user_id),
+                                     session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    return await publish_draft(session, user_id, draft_id)
+
+
+@router.post("/topic-quiz")
+async def post_topic_quiz(payload: NoteTopicQuizInput,
+                          user_id: str = Depends(current_user_id),
+                          session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    return await generate_topic_quiz(session, user_id, node_id=payload.node_id,
+                                     lesson_id=payload.lesson_id,
+                                     connection=payload.ai_connection)
 
 
 @router.post("/quiz", response_model=NoteQuizResponse)
@@ -163,6 +242,8 @@ async def generate_notes_quiz(
     session: AsyncSession = Depends(get_session),
 ) -> NoteQuizResponse:
     """Generates an Active Recall quiz directly from the user's notes."""
+    if get_settings().retention_enabled:
+        raise HTTPException(status_code=410, detail={"code": "use_recall_drafts"})
     query = select(Note).where(Note.user_id == user_id)
     if note_id:
         query = query.where(Note.id == note_id)

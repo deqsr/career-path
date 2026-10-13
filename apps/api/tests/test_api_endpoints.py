@@ -1,8 +1,11 @@
+import httpx
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from app.core.config import get_settings
 from app.core.security import create_access_token
 from app.main import app
+from app.services import sandbox_transport
 
 
 @pytest.mark.asyncio
@@ -56,6 +59,85 @@ async def test_run_code_execution_and_safety() -> None:
         data_syntax = res_syntax.json()
         assert data_syntax["status"] == "error"
         assert "Синтаксична помилка" in data_syntax["stderr"]
+
+
+@pytest.mark.asyncio
+async def test_course_runner_falls_back_with_retention_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "retention_enabled", True)
+
+    def unavailable_sandbox(*args, **kwargs):
+        raise httpx.ConnectError("sandbox offline")
+
+    monkeypatch.setattr(sandbox_transport, "sandbox_client", unavailable_sandbox)
+    code = (
+        "def safe_divide(a, b):\n"
+        "    try:\n"
+        "        return a / b\n"
+        "    except ZeroDivisionError:\n"
+        "        return None\n"
+        "res = safe_divide(10, 0)\n"
+        "assert safe_divide(10, 2) == 5.0\n"
+        "assert res is None\n"
+        "print('tests passed')"
+    )
+    token = create_access_token("test-student-course")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(
+            "/api/v1/mentor/run-code",
+            json={"code": code},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    assert response.status_code == 200
+    assert response.json()["status"] == "success"
+    assert response.json()["exit_code"] == 0
+    assert "tests passed" in response.json()["stdout"]
+
+
+@pytest.mark.asyncio
+async def test_course_runner_normalizes_isolated_sandbox_success(monkeypatch: pytest.MonkeyPatch) -> None:
+    def sandbox_client(*args, **kwargs):
+        return httpx.AsyncClient(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(
+                    200, json={"status": "ok", "stdout": "5\n", "stderr": "", "exit_code": 0}
+                )
+            ),
+            base_url="http://sandbox",
+        )
+
+    monkeypatch.setattr(sandbox_transport, "sandbox_client", sandbox_client)
+    token = create_access_token("test-student-course-sandbox")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(
+            "/api/v1/mentor/run-code",
+            json={"code": "print(5)"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    assert response.status_code == 200
+    assert response.json() == {"status": "success", "stdout": "5\n", "stderr": "", "exit_code": 0}
+
+
+@pytest.mark.asyncio
+async def test_course_runner_never_uses_local_fallback_in_production(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = get_settings()
+    monkeypatch.setattr(settings, "environment", "production")
+
+    def unavailable_sandbox(*args, **kwargs):
+        raise httpx.ConnectError("sandbox offline")
+
+    monkeypatch.setattr(sandbox_transport, "sandbox_client", unavailable_sandbox)
+    token = create_access_token("test-student-production")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(
+            "/api/v1/mentor/run-code",
+            json={"code": "print(5)"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    assert response.status_code == 200
+    assert response.json()["status"] == "runner_unavailable"
 
 
 @pytest.mark.asyncio

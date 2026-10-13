@@ -1,6 +1,5 @@
 from datetime import UTC, datetime
 
-import httpx
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -121,19 +120,33 @@ async def reindex_course(
 async def run_code(payload: RunCodeInput, user_id: str = Depends(current_user_id)) -> dict:
     enforce_rate_limit(f"sandbox:{user_id}", maximum=20, window_seconds=60)
     try:
-        async with httpx.AsyncClient(timeout=4.0) as client:
+        from app.services.sandbox_transport import sandbox_client
+
+        async with sandbox_client(get_settings(), timeout_seconds=4.0) as client:
             response = await client.post(
-                f"{get_settings().sandbox_url.rstrip('/')}/run",
+                "/run",
                 json=payload.model_dump(),
                 headers={"X-Sandbox-Token": get_settings().sandbox_shared_token},
             )
             response.raise_for_status()
-            return response.json()
+            result = response.json()
+            # The course UI expects "success"; the isolated runner calls the
+            # same successful outcome "ok".
+            if result.get("status") == "ok":
+                result["status"] = "success"
+            return result
     except Exception:
+        # Course lessons and module tasks used this local runner before the
+        # retention workflow existed. Retention code checks have their own
+        # isolated path and must never use this fallback.
+        if get_settings().environment not in {"development", "test"}:
+            return {"status": "runner_unavailable", "stdout": "", "stderr": "Sandbox тимчасово недоступний.", "exit_code": None}
         # Fallback to local controlled execution if sandbox container is not reachable
         import ast
+        import os
         import subprocess
         import sys
+        import tempfile
 
         try:
             tree = ast.parse(payload.code)
@@ -157,13 +170,16 @@ async def run_code(payload: RunCodeInput, user_id: str = Depends(current_user_id
             }
 
         try:
-            proc = subprocess.run(
-                [sys.executable, "-c", payload.code],
-                input=payload.stdin,
-                capture_output=True,
-                text=True,
-                timeout=5,
-            )
+            with tempfile.TemporaryDirectory(prefix="career-course-run-") as directory:
+                proc = subprocess.run(
+                    [sys.executable, "-I", "-B", "-c", payload.code],
+                    cwd=directory,
+                    env={"PYTHONIOENCODING": "utf-8", "PATH": os.environ.get("PATH", "")},
+                    input=payload.stdin,
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                )
             return {
                 "status": "success" if proc.returncode == 0 else "error",
                 "stdout": proc.stdout[:8000],

@@ -19,6 +19,7 @@ def calculate_schedule(
     repetitions: int = 0,
     lapses: int = 0,
     session_failures: int = 0,
+    now: datetime | None = None,
 ) -> CognitiveSchedule:
     """Calculates updated spaced repetition interval and ease based on a 4-tier cognitive scale.
 
@@ -29,12 +30,12 @@ def calculate_schedule(
       4: Easy (Immediate, effortless recall)
     """
     safe_rating = min(4, max(1, int(rating)))
-    safe_ease = max(1.3, float(ease_factor if ease_factor is not None else 2.5))
+    safe_ease = min(3.0, max(1.3, float(ease_factor if ease_factor is not None else 2.5)))
     safe_interval = max(0, int(interval_days if interval_days is not None else 0))
     safe_repetitions = max(0, int(repetitions if repetitions is not None else 0))
     safe_lapses = max(0, int(lapses if lapses is not None else 0))
 
-    now = datetime.now(UTC)
+    now = now or datetime.now(UTC)
 
     if safe_rating == 1:  # Again
         # Relearn in session if under safety cap (3 attempts per card)
