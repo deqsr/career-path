@@ -4,8 +4,10 @@ import * as React from "react";
 import { api } from "@/lib/api";
 import { LessonDetail, LessonStep, StepMicroTask } from "@/lib/types";
 
+const EMPTY_LESSON_STEPS: LessonStep[] = [];
+
 export function useLessonProgression(lesson: LessonDetail | null) {
-  const steps = lesson?.steps || [];
+  const steps = lesson?.steps ?? EMPTY_LESSON_STEPS;
   const lessonId = lesson?.id || "";
 
   const [currentStep, setCurrentStep] = React.useState(0);
@@ -25,7 +27,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     stdout: string;
     stderr: string;
     status: string;
-    exit_code?: number;
+    exit_code?: number | null;
     isVerification?: boolean;
     verificationSuccess?: boolean;
   } | null>(null);
@@ -118,7 +120,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
 
     // Default if no storage found
     setUserCodePerStep(currentStarterCodes);
-  }, [lessonId, lesson, storageKey]);
+  }, [lessonId, lesson, steps, storageKey]);
 
   // Persist state to local storage with starterCode version tracking
   React.useEffect(() => {
@@ -293,13 +295,14 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     if (!currentStepCode.trim()) return;
     setIsRunningCode(true);
     setCodeOutput(null);
-    setAttemptsPerStep((prev) => ({
-      ...prev,
-      [currentStep]: (prev[currentStep] || 0) + 1,
-    }));
-
     try {
       const res = await api.runCode(currentStepCode);
+      if (res.status === "success" || res.status === "error" || res.status === "timeout") {
+        setAttemptsPerStep((prev) => ({
+          ...prev,
+          [currentStep]: (prev[currentStep] || 0) + 1,
+        }));
+      }
       setCodeOutput({
         ...res,
         isVerification: false,
@@ -309,8 +312,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
       setCodeOutput({
         stdout: "",
         stderr: error.message || "Помилка виконання коду",
-        status: "error",
-        exit_code: 1,
+        status: "runner_unavailable",
         isVerification: false,
       });
     } finally {
@@ -324,17 +326,18 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     setIsRunningCode(true);
     setCodeOutput(null);
 
-    setAttemptsPerStep((prev) => ({
-      ...prev,
-      [currentStep]: (prev[currentStep] || 0) + 1,
-    }));
-
     const codeToExecute = activeMicroTask?.test_code
       ? `${currentStepCode}\n\n# --- Вбудовані автоматичні тести перевірки ---\n${activeMicroTask.test_code}`
       : currentStepCode;
 
     try {
       const res = await api.runCode(codeToExecute);
+      if (res.status === "success" || res.status === "error" || res.status === "timeout") {
+        setAttemptsPerStep((prev) => ({
+          ...prev,
+          [currentStep]: (prev[currentStep] || 0) + 1,
+        }));
+      }
       const isSuccess = res.status === "success" && (!res.exit_code || res.exit_code === 0);
 
       setCodeOutput({
@@ -366,15 +369,14 @@ export function useLessonProgression(lesson: LessonDetail | null) {
       setCodeOutput({
         stdout: "",
         stderr: error.message || "Помилка перевірки розв'язку",
-        status: "error",
-        exit_code: 1,
+        status: "runner_unavailable",
         isVerification: true,
         verificationSuccess: false,
       });
     } finally {
       setIsRunningCode(false);
     }
-  }, [activeMicroTask?.test_code, currentStep, currentStepCode, lessonId, microTaskPassedPerStep, theoryReadPerStep, userCodePerStep, attemptsPerStep]);
+  }, [activeMicroTask, currentStep, currentStepCode, lessonId, microTaskPassedPerStep, theoryReadPerStep, userCodePerStep, attemptsPerStep]);
 
   const toggleHints = React.useCallback(() => {
     setShowHintsPerStep((prev) => ({
@@ -388,7 +390,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
         [currentStep]: [1],
       }));
     }
-  }, [activeMicroTask?.hints, currentStep, revealedHintsPerStep]);
+  }, [activeMicroTask, currentStep, revealedHintsPerStep]);
 
   const revealNextHint = React.useCallback(() => {
     if (!activeMicroTask?.hints) return;
@@ -400,7 +402,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
         [currentStep]: [...currentRevealed, nextLevel],
       }));
     }
-  }, [activeMicroTask?.hints, currentStep, revealedHintsPerStep]);
+  }, [activeMicroTask, currentStep, revealedHintsPerStep]);
 
   const toggleSolution = React.useCallback(() => {
     const attempts = attemptsPerStep[currentStep] || 0;

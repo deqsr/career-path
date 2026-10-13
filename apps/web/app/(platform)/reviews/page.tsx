@@ -1,305 +1,324 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { api } from "@/lib/api";
-import { ReviewCard, ReviewStats } from "@/lib/types";
-import { ProgressBar } from "@/components/ui/ProgressBar";
-import { ActiveRecallCard } from "@/components/review/ActiveRecallCard";
+import { api, ApiError } from "@/lib/api";
+import type { RetentionAnswer, RetentionFeedback, RetentionSnapshot, RetentionStep, RetentionQuiz } from "@/lib/types";
+import { useMentorStore } from "@/lib/store";
+import LegacyReviewsPage from "@/components/review/LegacyReviewsPage";
+import { SessionStart } from "@/components/review/SessionStart";
+import { SessionPlayer } from "@/components/review/SessionPlayer";
+import { ReviewFeedback } from "@/components/review/ReviewFeedback";
 import { SessionSummary } from "@/components/review/SessionSummary";
-import {
-  RotateCcw,
-  Award,
-  Layers,
-  Sparkles,
-  RefreshCw,
-  Brain,
-  HelpCircle,
-  Code,
-  UserCheck,
-  CheckCircle2,
-  Bug,
-} from "lucide-react";
+import { MarkdownView } from "@/components/ui/MarkdownView";
+
+type Home = Awaited<ReturnType<typeof api.retentionHome>>;
 
 export default function ReviewsPage() {
-  const [cards, setCards] = React.useState<ReviewCard[]>([]);
-  const [stats, setStats] = React.useState<ReviewStats | null>(null);
-  const [currentIndex, setCurrentIndex] = React.useState(0);
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [isSyncing, setIsSyncing] = React.useState(false);
+  const [home, setHome] = React.useState<Home | null>(null);
+  const [snapshot, setSnapshot] = React.useState<RetentionSnapshot | null>(null);
+  const [answer, setAnswer] = React.useState<RetentionAnswer | null>(null);
+  const [effort, setEffort] = React.useState<"hard" | "good" | "easy">("good");
+  const [feedback, setFeedback] = React.useState<RetentionFeedback | null>(null);
+  const [lastStep, setLastStep] = React.useState<RetentionStep | null>(null);
+  const [legacy, setLegacy] = React.useState(false);
+  const [quiz, setQuiz] = React.useState<RetentionQuiz | null>(null);
+  const [quizAnswers, setQuizAnswers] = React.useState<Record<string, string>>({});
+  const [busy, setBusy] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
+  const [conflictAnswer, setConflictAnswer] = React.useState<RetentionAnswer | null>(null);
+  const keyRef = React.useRef<string | null>(null);
+  const stepStartedRef = React.useRef<number>(0);
+  const lastStepIdRef = React.useRef<string | null>(null);
+  const hydrateMentor = useMentorStore((state) => state.hydrate);
+  const mentor = useMentorStore();
 
-  // Session stats tracking
-  const [completedCount, setCompletedCount] = React.useState(0);
-  const [successCount, setSuccessCount] = React.useState(0);
-  const [totalSessionXp, setTotalSessionXp] = React.useState(0);
-  const [isSessionFinished, setIsSessionFinished] = React.useState(false);
-
-  // Filters
-  const [selectedKind, setSelectedKind] = React.useState<string>("all");
-
-  const loadData = React.useCallback(async (kind: string = "all") => {
-    setIsLoading(true);
-    try {
-      const [sessionData, statsData] = await Promise.all([
-        api.getReviewSession(undefined, kind === "all" ? undefined : kind).catch(() => ({
-          cards: [],
-          total_due: 0,
-          in_session_relearning: 0,
-        })),
-        api.getReviewStats().catch(() => null),
-      ]);
-
-      setCards(sessionData.cards || []);
-      setCurrentIndex(0);
-      setCompletedCount(0);
-      setSuccessCount(0);
-      setTotalSessionXp(0);
-      setIsSessionFinished(false);
-
-      if (statsData) setStats(statsData);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
+  React.useEffect(() => { hydrateMentor(); }, [hydrateMentor]);
   React.useEffect(() => {
-    loadData(selectedKind);
-  }, [loadData, selectedKind]);
+    let cancelled = false;
+    api.retentionHome().then((result) => { if (!cancelled) setHome(result); })
+      .catch((failure: unknown) => {
+        if (cancelled) return;
+        if (failure instanceof ApiError && failure.code === "retention_not_enabled") setLegacy(true);
+        else setError(failure instanceof Error ? failure.message : "Не вдалося завантажити повторення.");
+      }).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+  React.useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("practice") !== "1") return;
+    let cancelled = false;
+    api.startRetentionPractice().then((result) => { if (!cancelled) setSnapshot(result); })
+      .catch((failure: unknown) => { if (!cancelled) setError(failure instanceof Error ? failure.message : "Не вдалося почати практику."); });
+    return () => { cancelled = true; };
+  }, []);
+  React.useEffect(() => {
+    if (!snapshot?.next_step || lastStepIdRef.current === snapshot.next_step.id) return;
+    lastStepIdRef.current = snapshot.next_step.id;
+    stepStartedRef.current = Date.now();
+    setAnswer(snapshot.next_step.draft ?? (snapshot.next_step.kind === "code" && snapshot.next_step.starter_code
+      ? { kind: "code", code: snapshot.next_step.starter_code } : null));
+    setEffort("good");
+    keyRef.current = null;
+  }, [snapshot?.next_step]);
 
-  const handleSync = async () => {
-    setIsSyncing(true);
-    try {
-      await api.syncReviewCards();
-      await loadData(selectedKind);
-    } catch (err) {
-      console.error("Помилка синхронізації карток:", err);
-    } finally {
-      setIsSyncing(false);
+  const handleError = React.useCallback(async (failure: unknown, sessionId?: string) => {
+    if (failure instanceof ApiError && ["version_conflict", "step_out_of_order", "step_already_answered", "step_not_answerable"].includes(failure.code ?? "") && sessionId) {
+      try {
+        setConflictAnswer(answer);
+        keyRef.current = null;
+        setSnapshot(await api.getRetentionSession(sessionId));
+        setError(answer
+          ? "Сесія змінилася в іншій вкладці. Перевірте завдання; вашу локальну відповідь збережено нижче."
+          : "Сесія змінилася в іншій вкладці. Перевірте поточне завдання.");
+        return;
+      } catch { /* show the original error */ }
     }
+    if (failure instanceof ApiError && failure.code === "attempt_not_saved") {
+      setError("Спробу не збережено. Відповідь залишилася тут; повторіть надсилання.");
+      return;
+    }
+    setError(failure instanceof Error ? failure.message : "Тимчасова помилка. Спробуйте ще раз.");
+  }, [answer]);
+
+  const start = async (budget: 600 | 900) => {
+    setBusy(true); setError(null);
+    try { setSnapshot(await api.startRetentionSession(budget)); }
+    catch (failure) { await handleError(failure); }
+    finally { setBusy(false); }
+  };
+  const startPractice = async () => {
+    setBusy(true); setError(null);
+    try { setSnapshot(await api.startRetentionPractice()); }
+    catch (failure) { await handleError(failure); }
+    finally { setBusy(false); }
+  };
+  const resume = async (practice = false) => {
+    const sessionId = snapshot?.id ?? (practice ? home?.active_practice_session_id : home?.active_session_id);
+    if (!sessionId) return;
+    setBusy(true); setError(null);
+    try {
+      let current = await api.getRetentionSession(sessionId);
+      if (current.status === "paused") current = await api.changeRetentionSession(current.id, "resume", current.version);
+      setSnapshot(current);
+    } catch (failure) { await handleError(failure, sessionId); }
+    finally { setBusy(false); }
+  };
+  const openHistory = async () => {
+    if (!home?.recent_completed_session_id) return;
+    setBusy(true); setError(null);
+    try { setSnapshot(await api.getRetentionSession(home.recent_completed_session_id)); }
+    catch (failure) { await handleError(failure, home.recent_completed_session_id); }
+    finally { setBusy(false); }
+  };
+  const openAttempt = async (attemptId: string) => {
+    setBusy(true); setError(null);
+    try { setFeedback(await api.getRetentionFeedback(attemptId)); }
+    catch (failure) { await handleError(failure, snapshot?.id); }
+    finally { setBusy(false); }
+  };
+  const submit = async (kind: "answer" | "dont_remember" | "skip") => {
+    const current = snapshot;
+    const step = current?.next_step;
+    if (!current || !step || busy) return;
+    setBusy(true); setError(null);
+    const key = keyRef.current ?? crypto.randomUUID();
+    keyRef.current = key;
+    const duration = Math.max(0, Math.min(3600, Math.floor((Date.now() - stepStartedRef.current) / 1000)));
+    const configured = mentor.apiKey.trim() && mentor.apiBaseUrl.trim() && mentor.model.trim();
+    const ai_connection = kind === "answer" && step.kind === "short_answer" && configured
+      ? { api_base_url: mentor.apiBaseUrl, model: mentor.model, api_key: mentor.apiKey,
+          fallback_models: mentor.fallbacks.split(",").map((value) => value.trim()).filter(Boolean).slice(0, 1) }
+      : undefined;
+    try {
+      const result = await api.submitRetentionAttempt(current.id, step.id, key, {
+        expected_version: current.version, attempt_kind: kind,
+        answer_payload: kind === "answer" ? answer ?? undefined : undefined,
+        active_duration_seconds: duration, ai_connection,
+        effort,
+      });
+      keyRef.current = null;
+      setConflictAnswer(null);
+      setLastStep(step);
+      setSnapshot(result.snapshot);
+      if (kind === "skip") { setFeedback(null); setAnswer(null); return; }
+      setFeedback(await api.getRetentionFeedback(result.attempt_id));
+    } catch (failure) { await handleError(failure, current.id); }
+    finally { setBusy(false); }
+  };
+  const pause = async () => {
+    if (!snapshot) return;
+    setBusy(true); setError(null);
+    try {
+      let current = snapshot;
+      if (current.next_step && answer && (
+        answer.kind === "choice" || ("no_output" in answer && answer.no_output === true) ||
+        ("text" in answer && answer.text.trim().length > 0) ||
+        ("stdout" in answer && !!answer.stdout?.trim()) ||
+        ("code" in answer && answer.code.trim().length > 0)
+      )) {
+        current = await api.saveRetentionDraft(current.id, current.next_step.id,
+          current.version, answer, Math.min(3600, Math.floor((Date.now() - stepStartedRef.current) / 1000)));
+      }
+      setSnapshot(await api.changeRetentionSession(current.id, "pause", current.version));
+    } catch (failure) { await handleError(failure, snapshot.id); }
+    finally { setBusy(false); }
+  };
+  const finish = async () => {
+    if (!snapshot) return;
+    setBusy(true); setError(null);
+    try { setSnapshot(await api.changeRetentionSession(snapshot.id, "finish", snapshot.version)); }
+    catch (failure) { await handleError(failure, snapshot.id); }
+    finally { setBusy(false); }
+  };
+  const selfCheck = async (decisions: { criterion_id: string; status: "met" | "partial" | "missed" }[]) => {
+    if (!snapshot || !feedback) return;
+    setBusy(true); setError(null);
+    try {
+      const result = await api.selfCheckRetentionAttempt(feedback.attempt_id, snapshot.version, decisions);
+      setSnapshot(result.snapshot);
+      setFeedback(await api.getRetentionFeedback(feedback.attempt_id));
+    } catch (failure) { await handleError(failure, snapshot.id); }
+    finally { setBusy(false); }
+  };
+  const recheck = async () => {
+    if (!feedback || !snapshot) return;
+    setBusy(true); setError(null);
+    try {
+      const result = await api.recheckRetentionCode(feedback.attempt_id);
+      setSnapshot(result.snapshot);
+      setFeedback(await api.getRetentionFeedback(feedback.attempt_id));
+    } catch (failure) { await handleError(failure, snapshot.id); }
+    finally { setBusy(false); }
+  };
+  const dispute = async (reason: string) => {
+    if (!feedback || !snapshot) return;
+    setBusy(true); setError(null);
+    try {
+      const result = await api.disputeRetentionAttempt(feedback.attempt_id, snapshot.version, reason);
+      setSnapshot(result.snapshot);
+      setFeedback(await api.getRetentionFeedback(feedback.attempt_id));
+    } catch (failure) { await handleError(failure, snapshot.id); }
+    finally { setBusy(false); }
+  };
+  const reevaluate = async () => {
+    if (!feedback || !snapshot) return;
+    const configured = mentor.apiKey.trim() && mentor.apiBaseUrl.trim() && mentor.model.trim();
+    if (!configured) { setError("Для повторної AI-перевірки налаштуйте модель у меню ментора."); return; }
+    setBusy(true); setError(null);
+    try {
+      const result = await api.reevaluateRetentionAttempt(feedback.attempt_id, snapshot.version, {
+        api_base_url: mentor.apiBaseUrl, model: mentor.model, api_key: mentor.apiKey,
+        fallback_models: mentor.fallbacks.split(",").map((value) => value.trim()).filter(Boolean).slice(0, 1),
+      });
+      setSnapshot(result.snapshot);
+      setFeedback(await api.getRetentionFeedback(feedback.attempt_id));
+      if (["disputed", "unavailable"].includes(result.evaluation_status))
+        setError("AI-перевірка поки недоступна. Ваша відповідь збережена.");
+    } catch (failure) { await handleError(failure, snapshot.id); }
+    finally { setBusy(false); }
   };
 
-  const handleGrade = async (rating: number, durationSeconds: number) => {
-    const activeCard = cards[currentIndex];
-    if (!activeCard || isSubmitting) return;
-
-    setIsSubmitting(true);
+  const startQuiz = async (moduleId: string) => {
+    setBusy(true); setError(null);
+    try { setQuiz(await api.startRetentionQuiz(moduleId)); setQuizAnswers({}); }
+    catch (failure) { setError(failure instanceof Error ? failure.message : "Не вдалося відкрити квіз."); }
+    finally { setBusy(false); }
+  };
+  const submitQuiz = async () => {
+    if (!quiz) return;
+    setBusy(true); setError(null);
     try {
-      const result = await api.submitReview(activeCard.id, rating, durationSeconds);
-      setCompletedCount((prev) => prev + 1);
-
-      if (rating >= 2) {
-        setSuccessCount((prev) => prev + 1);
-        if (result.xp_awarded) {
-          setTotalSessionXp((prev) => prev + result.xp_awarded);
-        }
-      }
-
-      // In-session relearning: if rating was Again (1) and relearn_in_session is true, cycle card
-      if (rating === 1 && result.relearn_in_session) {
-        setCards((prev) => [...prev, activeCard]);
-      }
-
-      if (currentIndex + 1 < cards.length) {
-        setCurrentIndex((prev) => prev + 1);
-      } else {
-        setIsSessionFinished(true);
-        // Refresh overall stats
-        api.getReviewStats().then((s) => s && setStats(s)).catch(() => {});
-      }
-    } catch (err) {
-      console.error("Помилка оцінювання картки:", err);
-    } finally {
-      setIsSubmitting(false);
-    }
+      setQuiz(await api.submitRetentionQuiz(quiz.id, Object.entries(quizAnswers).map(([item_id, option_id]) => ({ item_id, option_id }))));
+    } catch (failure) { setError(failure instanceof Error ? failure.message : "Не вдалося перевірити квіз."); }
+    finally { setBusy(false); }
   };
 
-  const activeCard = cards[currentIndex];
-  const totalDeck = cards.length;
-  const progressPercent =
-    totalDeck > 0 ? (completedCount / Math.max(completedCount + 1, totalDeck)) * 100 : 100;
-  const accuracy =
-    completedCount > 0 ? Math.round((successCount / completedCount) * 100) : 100;
-
-  if (isLoading) {
-    return (
-      <div className="max-w-4xl mx-auto space-y-6 animate-pulse p-4">
-        <div className="h-8 w-64 bg-stone-200 rounded-lg"></div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="h-24 bg-stone-100 rounded-2xl border border-stone-200/80"></div>
-          <div className="h-24 bg-stone-100 rounded-2xl border border-stone-200/80"></div>
-          <div className="h-24 bg-stone-100 rounded-2xl border border-stone-200/80"></div>
-        </div>
-        <div className="h-96 bg-stone-100 rounded-3xl border border-stone-200/80"></div>
-      </div>
-    );
-  }
-
+  if (loading) return <p className="p-6 text-stone-600" role="status">Завантажуємо повторення…</p>;
+  if (legacy) return <LegacyReviewsPage />;
   return (
-    <div className="max-w-4xl mx-auto space-y-8 pb-12">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-200/70 mb-2">
-            <Brain className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Науковий Active Recall & Інтервальні повторення</span>
+    <main className="mx-auto max-w-4xl space-y-5 pb-12">
+      {error && <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-rose-900">{error}</div>}
+      {conflictAnswer && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+        <p className="font-semibold">Локальна відповідь до зміни сесії</p>
+        <pre className="mt-2 whitespace-pre-wrap break-words">{
+          "text" in conflictAnswer ? conflictAnswer.text : "stdout" in conflictAnswer ? conflictAnswer.stdout :
+            "code" in conflictAnswer ? conflictAnswer.code : "option_id" in conflictAnswer ? conflictAnswer.option_id : "Немає виводу"
+        }</pre>
+        <button type="button" onClick={() => setConflictAnswer(null)} className="mt-2 text-indigo-700 underline">Приховати</button>
+      </div>}
+      {!snapshot && home && <SessionStart home={home} busy={busy} onStart={start}
+        onResume={() => resume()} onPractice={startPractice} onResumePractice={() => resume(true)} onHistory={openHistory} />}
+      {!snapshot && home && <section className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
+        <h2 className="text-xl font-bold text-stone-900">Квізи за пройденими темами</h2>
+        <p className="mt-1 text-sm text-stone-600">Конкретні питання з опублікованого банку. Новий запуск змінює порядок відповідей.</p>
+        {!quiz && <div className="mt-4 flex flex-wrap gap-2">{home.quiz_modules.length > 0 ? home.quiz_modules.map((module) =>
+          <button key={module.module_id} type="button" disabled={busy} onClick={() => startQuiz(module.module_id)}
+            className="rounded-lg border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 disabled:opacity-50">
+            {module.title} · {module.question_count} у банку · до 10 у квізі
+          </button>) : <p className="text-sm text-stone-500">Для пройдених тем ще немає опублікованих квізів.</p>}</div>}
+        {quiz && <div className="mt-5 space-y-5">
+          <p className="font-semibold">{quiz.status === "completed" ? `Результат: ${quiz.correct_count} з ${quiz.assigned_count}` : `${quiz.assigned_count} питань`}</p>
+          {quiz.questions.map((question, questionIndex) => {
+            const result = quiz.feedback?.find((item) => item.item_id === question.item_id);
+            return <article key={question.item_id} className="space-y-2 rounded-xl border border-stone-200 p-4">
+              <div className="flex gap-2 font-semibold text-stone-900"><span>{questionIndex + 1}.</span>
+                <MarkdownView content={question.prompt_markdown} className="review-prompt min-w-0" />
+              </div>
+              {question.options.map((option) => <button key={option.option_id} type="button"
+                disabled={quiz.status === "completed"}
+                onClick={() => setQuizAnswers((current) => ({ ...current, [question.item_id]: option.option_id }))}
+                className={`block w-full rounded-lg border p-2 text-left ${quizAnswers[question.item_id] === option.option_id
+                  ? "border-indigo-500 bg-indigo-50" : "border-stone-200"}`}>
+                {option.text}
+              </button>)}
+              {result && <p className={`rounded-lg p-2 text-sm ${result.correct ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
+                {result.correct ? "Правильно. " : "Помилка. "}{result.explanation}
+              </p>}
+            </article>;
+          })}
+          <div className="flex gap-2">{quiz.status === "active" && <button type="button" disabled={busy} onClick={submitQuiz}
+            className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white disabled:opacity-50">Перевірити відповіді</button>}
+            <button type="button" onClick={() => { setQuiz(null); setQuizAnswers({}); }} className="rounded-lg border px-4 py-2">До списку тем</button>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
-            Картки пам'яті та розбір матеріалу
-          </h1>
-          <p className="text-stone-600 text-sm mt-1 max-w-2xl leading-relaxed">
-            Повторення за когнітивною ієрархією: спочатку фундаментальна теорія та ментальні моделі, потім квізи та співбесіда, а на завершення — практичні код-виклики та дебагінг.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          disabled={isSyncing}
-          onClick={handleSync}
-          className="self-start sm:self-auto px-4 py-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-xs font-semibold text-stone-700 flex items-center gap-2 transition-all shadow-2xs disabled:opacity-50 cursor-pointer"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${isSyncing ? "animate-spin" : ""}`} />
-          <span>{isSyncing ? "Синхронізація..." : "Синхронізувати з курсом"}</span>
-        </button>
-      </div>
-
-      {/* Top Stats Overview */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-white border border-stone-200/80 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-amber-200/80">
-            <RotateCcw className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-              До повторення сьогодні
-            </p>
-            <p className="text-2xl font-black text-stone-900 mt-0.5">
-              {stats?.due_today ?? cards.length}
-            </p>
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-white border border-stone-200/80 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-200/80">
-            <Award className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-              Міцно засвоєно
-            </p>
-            <p className="text-2xl font-black text-stone-900 mt-0.5">{stats?.mastered ?? 0}</p>
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-white border border-stone-200/80 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 border border-indigo-200/80">
-            <Layers className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-              Всього карток у базі
-            </p>
-            <p className="text-2xl font-black text-stone-900 mt-0.5">{stats?.total_cards ?? 0}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter Tabs by Card Kind */}
-      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-stone-100/80 border border-stone-200/80">
-        {[
-          { id: "all", label: "Всі картки", icon: Layers },
-          { id: "theory", label: "Теорія", icon: Brain },
-          { id: "quiz", label: "Квізи", icon: HelpCircle },
-          { id: "interview", label: "Співбесіда", icon: UserCheck },
-          { id: "micro_task", label: "Практика & Дебаг", icon: Code },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = selectedKind === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setSelectedKind(tab.id)}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
-                isActive
-                  ? "bg-white text-stone-900 font-semibold shadow-xs border border-stone-200/80"
-                  : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/50"
-              }`}
-            >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? "text-indigo-600" : "text-stone-500"}`} />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Main Review Area */}
-      {isSessionFinished ? (
-        <SessionSummary
-          cardsReviewed={completedCount}
-          xpEarned={totalSessionXp}
-          accuracyPercent={accuracy}
-          onRestartSession={() => loadData(selectedKind)}
-        />
-      ) : activeCard ? (
-        <div className="space-y-6">
-          {/* Queue Progress Bar */}
-          <div className="space-y-2">
-            <div className="flex justify-between items-center text-xs font-medium text-stone-500">
-              <span>
-                Картка <strong className="text-stone-900">{currentIndex + 1}</strong> з{" "}
-                <strong className="text-stone-900">{cards.length}</strong>
-              </span>
-              <span>
-                Успішність: <strong className="text-emerald-600">{accuracy}%</strong>
-              </span>
-            </div>
-            <ProgressBar progress={progressPercent} />
-          </div>
-
-          {/* Active Recall Card Component */}
-          <ActiveRecallCard
-            key={activeCard.id}
-            card={activeCard}
-            onGrade={handleGrade}
-            isSubmitting={isSubmitting}
-          />
-        </div>
-      ) : (
-        /* Empty State: All cards done for today or no completed lessons yet */
-        <div className="bg-white border border-stone-200/90 rounded-3xl p-8 sm:p-12 text-center max-w-xl mx-auto shadow-xs space-y-6">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200/70 flex items-center justify-center text-emerald-600">
-            <CheckCircle2 className="w-8 h-8" />
-          </div>
-
-          <div className="space-y-2">
-            <h2 className="text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">
-              Всі картки на сьогодні опрацьовано!
-            </h2>
-            <p className="text-sm text-stone-600 leading-relaxed">
-              Ви пройшли всі заплановані повторення для завершених матеріалів. Картки генеруються за темами, які ви успішно завершили в курсі.
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={handleSync}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Оновити картки з нових уроків</span>
-            </button>
-
-            <Link
-              href="/current"
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 font-medium text-xs flex items-center justify-center gap-2 transition-all shadow-2xs"
-            >
-              <span>Перейти до вивчення уроків</span>
-            </Link>
-          </div>
+        </div>}
+      </section>}
+      {snapshot?.status === "paused" && <section className="rounded-2xl border bg-white p-6">
+        <h1 className="text-xl font-bold">Сесію призупинено</h1>
+        <button type="button" disabled={busy} onClick={() => resume()} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-white">Продовжити</button>
+      </section>}
+      {snapshot && feedback && (
+        <div className="space-y-4">
+          {lastStep && <p className="text-sm font-semibold text-stone-700">{lastStep.source_label}</p>}
+          <ReviewFeedback result={feedback} busy={busy} onNext={() => setFeedback(null)} onSelfCheck={selfCheck} onRecheck={recheck}
+            onDispute={dispute} onReevaluate={reevaluate} />
         </div>
       )}
-    </div>
+      {snapshot?.status === "active" && !feedback && snapshot.next_step && (
+        <SessionPlayer snapshot={snapshot} step={snapshot.next_step} answer={answer} busy={busy} effort={effort} onEffortChange={setEffort}
+          onChange={setAnswer} onSubmit={() => submit("answer")}
+          onDontRemember={() => submit("dont_remember")} onSkip={() => submit("skip")} onPause={pause} />
+      )}
+      {snapshot?.status === "active" && !feedback && !snapshot.next_step && (
+        <section className="rounded-2xl border bg-white p-6">
+          <p className="text-stone-700">Початковий маршрут завершено. Завершіть сесію, щоб побачити збережені результати.</p>
+          <button type="button" disabled={busy} onClick={finish} className="mt-4 rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white disabled:opacity-50">Завершити сесію</button>
+        </section>
+      )}
+      {snapshot?.status === "completed" && snapshot.summary &&
+        <SessionSummary retention={snapshot.summary} initialCount={snapshot.initial_count} />}
+      {snapshot?.status === "completed" && snapshot.attempt_history && snapshot.attempt_history.length > 0 && (
+        <section className="rounded-2xl border bg-white p-5">
+          <h2 className="font-bold text-stone-900">Відповіді цієї сесії</h2>
+          <div className="mt-3 flex flex-wrap gap-2">{snapshot.attempt_history.map((attempt, index) => (
+            <button key={attempt.attempt_id} type="button" disabled={busy} onClick={() => openAttempt(attempt.attempt_id)}
+              className="rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-800 disabled:opacity-50">
+              Відповідь {index + 1} · {attempt.evaluation_status}
+            </button>
+          ))}</div>
+        </section>
+      )}
+      {snapshot?.status === "completed" && !snapshot.summary &&
+        <p className="rounded-xl bg-white p-5 text-stone-600">Сесію завершено. Підсумок можна переглянути в історії.</p>}
+    </main>
   );
 }

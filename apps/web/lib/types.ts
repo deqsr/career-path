@@ -1,5 +1,116 @@
 export type TaskStatus = "not_started" | "in_progress" | "completed";
 
+export type RetentionAnswer =
+  | { kind: "short_answer"; text: string }
+  | { kind: "predict_output"; stdout: string; no_output?: never }
+  | { kind: "predict_output"; no_output: true; stdout?: never }
+  | { kind: "choice"; option_id: string }
+  | { kind: "code"; code: string };
+
+export type RetentionAIConnection = {
+  api_base_url: string;
+  model: string;
+  api_key: string;
+  fallback_models?: string[];
+};
+
+export type RetentionStep = {
+  id: string;
+  item_id: string;
+  version: number;
+  kind: RetentionAnswer["kind"];
+  prompt_markdown: string;
+  options?: { option_id: string; text: string }[];
+  starter_code?: string | null;
+  estimated_seconds: number;
+  selection_reason: string;
+  source_label: string;
+  draft?: RetentionAnswer | null;
+};
+
+export type RetentionSnapshot = {
+  id: string;
+  mode: "daily" | "practice";
+  status: "active" | "paused" | "completed" | "abandoned";
+  version: number;
+  budget_seconds: number;
+  initial_count: number;
+  unique_answered_count: number;
+  retry_count: number;
+  predicted_seconds: number;
+  next_step: RetentionStep | null;
+  pending_attempts: number;
+  attempt_history?: { attempt_id: string; evaluation_status: string; item_id: string }[];
+  summary?: RetentionSummary;
+};
+
+export type RetentionSummary = {
+  finalized: number;
+  pending: number;
+  xp_awarded: number;
+  independent: number;
+  assisted: number;
+  failed: number;
+  deferred: number;
+};
+
+export type RetentionAttemptResult = {
+  attempt_id: string;
+  evaluation_status: "correct" | "partial" | "incorrect" | "unavailable" | "skipped" | "pending" | "disputed";
+  snapshot: RetentionSnapshot;
+};
+
+export type RetentionFeedback = {
+  attempt_id: string;
+  item_kind?: RetentionAnswer["kind"];
+  answer_payload: RetentionAnswer | null;
+    selected_option_text: string | null;
+  evaluation_status: string;
+  can_dispute: boolean;
+  feedback: string | null;
+  rubric: { criterion_id: string; description: string }[];
+  reference_answer: string | null;
+  explanation: string | null;
+  source_id: string | null;
+  source_type?: "lesson" | "note" | null;
+  schedule_preview: unknown;
+  xp_pending: number;
+};
+
+export type RetentionAttemptRequest = {
+  expected_version: number;
+  attempt_kind: "answer" | "dont_remember" | "skip";
+  answer_payload?: RetentionAnswer;
+  active_duration_seconds: number;
+  effort?: "hard" | "good" | "easy";
+  ai_connection?: RetentionAIConnection;
+};
+
+export type NoteRecallDraft = {
+  id: string; note_id: string | null; source_revision: string;
+  source_excerpt: string | null; prompt: string | null; reference: string | null;
+  rubric: { criterion_id: string; description: string }[];
+  status: "draft" | "published" | "stale" | "deleted_source";
+};
+
+export type RetentionQuiz = {
+  id: string; mode: "learning"; assigned_count: number;
+  status: "active" | "completed";
+  questions: { item_id: string; prompt_markdown: string;
+    options: { option_id: string; text: string }[] }[];
+  correct_count?: number; score?: number;
+  feedback?: { item_id: string; selected_option_id: string | null;
+    correct: boolean; explanation: string }[];
+};
+
+export type RetentionMetrics = {
+  unit: "attempts"; sample_count: number; verified_independent: number;
+  assisted_or_partial: number; self_checked: number; transfer_on_new_variant: number;
+  delayed_verified: number; pending: number; active_seconds: number;
+  due_objectives: number; quiz_assigned: number; quiz_correct: number;
+  quiz_percent: number | null; verified_percent: number | null;
+};
+
 export type Task = {
   id: string;
   title: string;
@@ -327,6 +438,20 @@ export type NoteQuizResponse = {
   questions: NoteQuizQuestion[];
   active_recall_rationale: string;
   note_id?: string | null;
+};
+
+export type NoteTopicQuiz = {
+  topic_id: string;
+  source_count: number;
+  skipped_empty_count: number;
+  questions: {
+    source_note_id: string;
+    source_title: string;
+    prompt: string;
+    options: string[];
+    correct_index: number;
+    explanation: string;
+  }[];
 };
 
 export type XPProfile = {

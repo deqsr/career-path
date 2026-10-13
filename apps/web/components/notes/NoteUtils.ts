@@ -248,7 +248,9 @@ export function extractNoteIcon(title: string): string {
  */
 export function stripLeadingEmoji(title: string): string {
   if (!title) return "";
-  return title.replace(/^(\p{Extended_Pictographic}|\p{Emoji_Presentation})\s*/u, "").trim();
+  // This also drives a controlled text input. Trimming here consumes each
+  // trailing space as it is typed, so the learner cannot separate words.
+  return title.replace(/^(\p{Extended_Pictographic}|\p{Emoji_Presentation})\s*/u, "");
 }
 
 /**

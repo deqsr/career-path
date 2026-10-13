@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { Award, RotateCw, ArrowRight } from "lucide-react";
+import type { RetentionSummary } from "@/lib/types";
 
 interface SessionSummaryProps {
-  cardsReviewed: number;
-  xpEarned: number;
-  accuracyPercent: number;
+  cardsReviewed?: number;
+  xpEarned?: number;
+  accuracyPercent?: number;
+  retention?: RetentionSummary;
+  initialCount?: number;
   onRestartSession?: () => void;
 }
 
@@ -14,8 +17,34 @@ export function SessionSummary({
   cardsReviewed,
   xpEarned,
   accuracyPercent,
+  retention,
+  initialCount,
   onRestartSession,
 }: SessionSummaryProps) {
+  if (retention) {
+    return (
+      <section className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-stone-200 bg-white p-6 sm:p-8">
+        <h2 className="text-2xl font-bold text-stone-900">Сесію завершено</h2>
+        <p className="text-stone-600">У початковому маршруті було {initialCount ?? 0} різних завдань. Повтори не збільшують це число.</p>
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {([
+            ["Самостійно перевірено", retention.independent],
+            ["Із допомогою або частково", retention.assisted],
+            ["Поки не згадав", retention.failed],
+            ["Очікують перевірки", retention.pending],
+            ["Відкладено", retention.deferred],
+            ["Нараховано XP", retention.xp_awarded],
+          ] as const).map(([label, value]) => (
+            <div key={label} className="rounded-xl bg-stone-50 p-3">
+              <dt className="text-xs text-stone-600">{label}</dt><dd className="text-2xl font-bold text-stone-900">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-sm text-stone-600">Наступні терміни визначені за результатами збережених спроб. Недоступна перевірка не зарахована як успіх.</p>
+        <Link href="/current" className="inline-flex rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white">До навчання</Link>
+      </section>
+    );
+  }
   return (
     <div className="bg-white border border-stone-200/90 rounded-3xl p-8 sm:p-12 text-center max-w-xl mx-auto shadow-xs space-y-8 animate-in zoom-in-95 duration-200">
       {/* Trophy / Success Icon */}
@@ -35,15 +64,15 @@ export function SessionSummary({
       {/* Metrics Grid */}
       <div className="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-stone-50 border border-stone-200/80">
         <div className="space-y-1">
-          <div className="text-2xl font-black text-stone-900">{cardsReviewed}</div>
+          <div className="text-2xl font-black text-stone-900">{cardsReviewed ?? 0}</div>
           <div className="text-xs text-stone-500 font-medium">Опрацьовано</div>
         </div>
         <div className="space-y-1 border-x border-stone-200">
-          <div className="text-2xl font-black text-emerald-600">{accuracyPercent}%</div>
+          <div className="text-2xl font-black text-emerald-600">{accuracyPercent ?? 0}%</div>
           <div className="text-xs text-stone-500 font-medium">Точність recall</div>
         </div>
         <div className="space-y-1">
-          <div className="text-2xl font-black text-amber-600">+{xpEarned}</div>
+          <div className="text-2xl font-black text-amber-600">+{xpEarned ?? 0}</div>
           <div className="text-xs text-stone-500 font-medium">Балів XP</div>
         </div>
       </div>

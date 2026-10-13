@@ -95,7 +95,7 @@ export default function TaskPage() {
     stdout: string;
     stderr: string;
     status: string;
-    exit_code?: number;
+    exit_code?: number | null;
   } | null>(null);
 
   // Hints state
@@ -188,11 +188,11 @@ export default function TaskPage() {
     try {
       const res = await api.runCode(code);
       setOutput(res);
-      const isFailed =
-        res.status !== "success" ||
-        (res.exit_code !== undefined && res.exit_code !== 0) ||
-        Boolean(res.stderr && res.stderr.trim());
-      if (isFailed) {
+      const isCodeFailure =
+        res.status === "error" ||
+        res.status === "timeout" ||
+        (typeof res.exit_code === "number" && res.exit_code !== 0);
+      if (isCodeFailure) {
         setFailedAttempts((prev) => {
           const next = prev + 1;
           try {
@@ -200,35 +200,18 @@ export default function TaskPage() {
           } catch {}
           return next;
         });
-      } else {
-        // Automatically check all criteria on clean run
-        if (task?.acceptance_criteria && task.acceptance_criteria.length > 0) {
-          const allChecked: Record<number, boolean> = {};
-          task.acceptance_criteria.forEach((_, idx) => {
-            allChecked[idx] = true;
-          });
-          setCheckedCriteria(allChecked);
-        }
       }
 
-      // Silently persist progress and current code to server on every run
-      if (task) {
-        api.updateTask(task.id, isCompleted ? "completed" : "in_progress", undefined, code).catch(() => {});
+      // A runner outage must not create an attempt or advance task progress.
+      if (task && (res.status === "success" || isCodeFailure)) {
+        api.updateTask(task.id, "in_progress", undefined, code).catch(() => {});
       }
     } catch (err: unknown) {
       const error = err as Error;
       setOutput({
         stdout: "",
         stderr: error.message || "Помилка виклику середовища виконання.",
-        status: "error",
-        exit_code: 1,
-      });
-      setFailedAttempts((prev) => {
-        const next = prev + 1;
-        try {
-          localStorage.setItem(`cp_task_failed_${id}`, String(next));
-        } catch {}
-        return next;
+        status: "runner_unavailable",
       });
     } finally {
       setIsRunning(false);
@@ -719,7 +702,7 @@ export default function TaskPage() {
                   <Terminal className="w-4 h-4" />
                   <span className="font-semibold uppercase tracking-wider text-[11px]">Термінал / Вивід</span>
                 </div>
-                {output && (
+                {output && output.status !== "runner_unavailable" && (
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                       output.exit_code === 0 || output.status === "success"
@@ -756,8 +739,8 @@ export default function TaskPage() {
                   <div className="flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span>
-                      <strong className="text-emerald-100">Код виконано успішно!</strong>{" "}
-                      Перевірте вивід та натисніть «Завершити завдання», щоб зафіксувати результат.
+                      <strong className="text-emerald-100">Код запущено без помилок.</strong>{" "}
+                      Звірте результат із критеріями зліва. Запуск не перевіряє їх автоматично.
                     </span>
                   </div>
                   <button
@@ -770,7 +753,7 @@ export default function TaskPage() {
                 </div>
               )}
               {/* Failed attempt feedback */}
-              {output && !isCompleted && output.exit_code !== 0 && failedAttempts > 0 && (
+              {output && !isCompleted && (output.status === "error" || output.status === "timeout") && failedAttempts > 0 && (
                 <div className="mt-3 p-2.5 bg-rose-900/40 border border-rose-600/40 rounded-xl text-xs text-rose-200 flex items-center gap-2">
                   <span className="text-rose-400 font-mono text-[11px]">×{failedAttempts}</span>
                   <span>
