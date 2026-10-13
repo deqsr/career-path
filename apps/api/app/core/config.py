@@ -13,9 +13,13 @@ class Settings(BaseSettings):
     allow_demo_user: bool = True
     cors_origins: str = "http://localhost:3000"
     sandbox_url: str = "http://localhost:8001"
+    sandbox_uds_path: str | None = None
     sandbox_shared_token: str = "local-development-sandbox-token"
     embedding_model: str = "intfloat/multilingual-e5-small"
     ai_allow_private_endpoints: bool = True
+    retention_enabled: bool = False
+    retention_ai_grading_enabled: bool = False
+    retention_code_enabled: bool = False
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

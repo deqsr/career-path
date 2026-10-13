@@ -16,7 +16,9 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute("CREATE EXTENSION IF NOT EXISTS vector")
+    is_postgresql = op.get_bind().dialect.name == "postgresql"
+    if is_postgresql:
+        op.execute("CREATE EXTENSION IF NOT EXISTS vector")
     op.create_table(
         "users",
         sa.Column("id", sa.String(length=36), primary_key=True),
@@ -25,7 +27,7 @@ def upgrade() -> None:
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
-            server_default=sa.text("now()"),
+            server_default=sa.func.now(),
             nullable=False,
         ),
     )
@@ -104,7 +106,7 @@ def upgrade() -> None:
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
-            server_default=sa.text("now()"),
+            server_default=sa.func.now(),
             nullable=False,
         ),
     )
@@ -119,7 +121,7 @@ def upgrade() -> None:
         sa.Column("interval_days", sa.Integer(), nullable=False),
         sa.Column("repetitions", sa.Integer(), nullable=False),
         sa.Column(
-            "due_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
+            "due_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
         ),
         sa.UniqueConstraint("user_id", "source_id", name="uq_user_review_source"),
     )
@@ -135,7 +137,7 @@ def upgrade() -> None:
         sa.Column(
             "updated_at",
             sa.DateTime(timezone=True),
-            server_default=sa.text("now()"),
+            server_default=sa.func.now(),
             nullable=False,
         ),
     )
@@ -146,7 +148,7 @@ def upgrade() -> None:
         sa.Column("source_type", sa.String(length=32), nullable=False),
         sa.Column("source_id", sa.String(length=64), nullable=False),
         sa.Column("content", sa.Text(), nullable=False),
-        sa.Column("embedding", Vector(dim=384)),
+        sa.Column("embedding", Vector(dim=384) if is_postgresql else sa.JSON()),
         sa.Column("metadata_json", sa.JSON(), nullable=False),
     )
     op.create_index("ix_knowledge_chunks_source_id", "knowledge_chunks", ["source_id"])

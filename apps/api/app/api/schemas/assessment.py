@@ -14,6 +14,15 @@ class QuizSubmissionInput(BaseModel):
     answers: list[DiagnosticAnswer] = Field(min_length=1, max_length=50)
 
 
+class RetentionQuizAnswer(BaseModel):
+    item_id: str = Field(min_length=1, max_length=64)
+    option_id: str = Field(min_length=1, max_length=64)
+
+
+class RetentionQuizSubmit(BaseModel):
+    answers: list[RetentionQuizAnswer] = Field(default_factory=list, max_length=50)
+
+
 class InterviewQuestionOut(BaseModel):
     id: str
     category: str

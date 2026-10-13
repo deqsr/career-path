@@ -6,6 +6,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import DBSession, UserId
+from app.core.config import get_settings
 from app.db.models import (
     LearningTask,
     ReinforcementTask,
@@ -114,6 +115,8 @@ async def submit_reinforcement(
     session: AsyncSession = DBSession,
 ) -> dict:
     """Submits solution for reinforcement task, awards bonus XP."""
+    if get_settings().retention_enabled:
+        raise HTTPException(status_code=409, detail="use_new_attempt_flow")
     task = await session.get(ReinforcementTask, task_id)
     if not task:
         raise HTTPException(status_code=404, detail="Закріплююче завдання не знайдено")

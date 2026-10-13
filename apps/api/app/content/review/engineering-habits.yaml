@@ -1,0 +1,1511 @@
+module_id: engineering-habits
+catalog_revision: 1
+objectives:
+- id: habits-1-pyproject
+  lesson_id: lesson-habits-1
+  title: Знаходити конфігурацію проєкту в pyproject.toml
+  priority: 1
+  prerequisite_lesson_ids: &id001
+  - lesson-habits-1
+- id: habits-1-uv
+  lesson_id: lesson-habits-1
+  title: Розрізняти додавання та синхронізацію залежностей uv
+  priority: 1
+  prerequisite_lesson_ids: &id002
+  - lesson-habits-1
+- id: habits-1-ruff
+  lesson_id: lesson-habits-1
+  title: Використовувати Ruff і pre-commit для ранньої перевірки
+  priority: 1
+  prerequisite_lesson_ids: &id003
+  - lesson-habits-1
+- id: habits-2-venv
+  lesson_id: lesson-habits-2
+  title: Ізолювати залежності проєкту у віртуальному середовищі
+  priority: 1
+  prerequisite_lesson_ids: &id004
+  - lesson-habits-2
+- id: habits-2-groups
+  lesson_id: lesson-habits-2
+  title: Відокремлювати інструменти розробки від runtime-залежностей
+  priority: 1
+  prerequisite_lesson_ids: &id005
+  - lesson-habits-2
+- id: habits-2-locking
+  lesson_id: lesson-habits-2
+  title: Пояснювати роль lock-файла й аудиту залежностей
+  priority: 1
+  prerequisite_lesson_ids: &id006
+  - lesson-habits-2
+- id: habits-3-ignore
+  lesson_id: lesson-habits-3
+  title: Не комітити секрети та локальні артефакти
+  priority: 1
+  prerequisite_lesson_ids: &id007
+  - lesson-habits-3
+- id: habits-3-staging
+  lesson_id: lesson-habits-3
+  title: Розрізняти робочі зміни, staging і коміт
+  priority: 1
+  prerequisite_lesson_ids: &id008
+  - lesson-habits-3
+- id: habits-3-branch
+  lesson_id: lesson-habits-3
+  title: Ізолювати нову роботу в гілці Git
+  priority: 1
+  prerequisite_lesson_ids: &id009
+  - lesson-habits-3
+- id: habits-4-history
+  lesson_id: lesson-habits-4
+  title: Обирати merge або rebase з урахуванням спільної історії
+  priority: 1
+  prerequisite_lesson_ids: &id010
+  - lesson-habits-3
+  - lesson-habits-4
+- id: habits-4-cherrypick
+  lesson_id: lesson-habits-4
+  title: Переносити окремий коміт без усієї гілки
+  priority: 1
+  prerequisite_lesson_ids: &id011
+  - lesson-habits-3
+  - lesson-habits-4
+- id: habits-4-commits
+  lesson_id: lesson-habits-4
+  title: Формулювати зрозумілі Conventional Commit повідомлення
+  priority: 1
+  prerequisite_lesson_ids: &id012
+  - lesson-habits-3
+  - lesson-habits-4
+- id: habits-5-parametrize
+  lesson_id: lesson-habits-5
+  title: Покривати варіанти однієї поведінки параметризацією
+  priority: 1
+  prerequisite_lesson_ids: &id013
+  - lesson-habits-5
+- id: habits-5-fixture
+  lesson_id: lesson-habits-5
+  title: Готувати незалежні тестові дані через fixture
+  priority: 1
+  prerequisite_lesson_ids: &id014
+  - lesson-habits-5
+- id: habits-5-scope
+  lesson_id: lesson-habits-5
+  title: Обирати scope fixture за життєвим циклом ресурсу
+  priority: 1
+  prerequisite_lesson_ids: &id015
+  - lesson-habits-5
+- id: habits-6-async
+  lesson_id: lesson-habits-6
+  title: Тестувати асинхронну поведінку з явним очікуванням
+  priority: 1
+  prerequisite_lesson_ids: &id016
+  - lesson-habits-5
+  - lesson-habits-6
+- id: habits-6-api
+  lesson_id: lesson-habits-6
+  title: Перевіряти контракт API через httpx клієнт
+  priority: 1
+  prerequisite_lesson_ids: &id017
+  - lesson-habits-5
+  - lesson-habits-6
+- id: habits-6-mocks
+  lesson_id: lesson-habits-6
+  title: Підміняти зовнішню залежність і тлумачити coverage
+  priority: 1
+  prerequisite_lesson_ids: &id018
+  - lesson-habits-5
+  - lesson-habits-6
+- id: habits-7-pipeline
+  lesson_id: lesson-habits-7
+  title: Пояснювати роль CI та послідовність перевірок
+  priority: 1
+  prerequisite_lesson_ids: &id019
+  - lesson-habits-5
+  - lesson-habits-7
+- id: habits-7-workflow
+  lesson_id: lesson-habits-7
+  title: Прив'язувати GitHub Actions workflow до подій PR
+  priority: 1
+  prerequisite_lesson_ids: &id020
+  - lesson-habits-5
+  - lesson-habits-7
+- id: habits-7-reproducible
+  lesson_id: lesson-habits-7
+  title: Відтворювати залежності в CI та захищати гілку
+  priority: 1
+  prerequisite_lesson_ids: &id021
+  - lesson-habits-5
+  - lesson-habits-7
+- id: habits-8-purpose
+  lesson_id: lesson-habits-8
+  title: Використовувати code review для виявлення дефектів
+  priority: 1
+  prerequisite_lesson_ids: &id022
+  - lesson-habits-3
+  - lesson-habits-8
+- id: habits-8-description
+  lesson_id: lesson-habits-8
+  title: Писати PR-опис із ризиком і перевіркою
+  priority: 1
+  prerequisite_lesson_ids: &id023
+  - lesson-habits-3
+  - lesson-habits-8
+- id: habits-8-feedback
+  lesson_id: lesson-habits-8
+  title: Формулювати конкретний і поважний відгук у review
+  priority: 1
+  prerequisite_lesson_ids: &id024
+  - lesson-habits-3
+  - lesson-habits-8
+- id: habits-9-docs
+  lesson_id: lesson-habits-9
+  title: Описувати поведінку функції в docstring
+  priority: 1
+  prerequisite_lesson_ids: &id025
+  - lesson-habits-9
+- id: habits-9-typing
+  lesson_id: lesson-habits-9
+  title: Розрізняти type hints і runtime-валідацію
+  priority: 1
+  prerequisite_lesson_ids: &id026
+  - lesson-habits-9
+- id: habits-9-refactor
+  lesson_id: lesson-habits-9
+  title: Відокремлювати рефакторинг від зміни поведінки
+  priority: 1
+  prerequisite_lesson_ids: &id027
+  - lesson-habits-9
+items:
+- item_id: habits-1-pyproject-a
+  version: 1
+  objective_id: habits-1-pyproject
+  kind: choice
+  variant_family_id: habits-1-pyproject
+  prompt_markdown: Де в сучасному Python-проєкті описати прямі залежності пакета?
+  reference_answer: У [project] dependencies в pyproject.toml
+  explanation: 'Почати з pyproject.toml, секції [project] dependencies: вона оголошує прямі залежності
+    пакета для інструментів встановлення.'
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id001
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-1
+  options:
+  - option_id: habits-1-pyproject-a-0
+    text: У [project] dependencies в pyproject.toml
+    misconception: null
+  - option_id: habits-1-pyproject-a-1
+    text: У .gitignore
+    misconception: .gitignore керує відстеженням файлів, не залежностями пакета.
+  - option_id: habits-1-pyproject-a-2
+    text: У stdout команди pytest
+    misconception: Вивід тестів не є декларацією залежностей.
+  correct_option_id: habits-1-pyproject-a-0
+- item_id: habits-1-pyproject-b
+  version: 1
+  objective_id: habits-1-pyproject
+  kind: short_answer
+  variant_family_id: habits-1-pyproject
+  prompt_markdown: Новий учасник команди шукає залежності застосунку. Назвіть файл і секцію, з яких почати,
+    та поясніть їхню роль.
+  reference_answer: 'Почати з pyproject.toml, секції [project] dependencies: вона оголошує прямі залежності
+    пакета для інструментів встановлення.'
+  explanation: 'Почати з pyproject.toml, секції [project] dependencies: вона оголошує прямі залежності
+    пакета для інструментів встановлення.'
+  rubric:
+  - criterion_id: location
+    description: Названо pyproject.toml і [project] dependencies
+  - criterion_id: purpose
+    description: Пояснено, що це декларація прямих залежностей пакета
+  required_lesson_ids: *id001
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-1
+- item_id: habits-1-uv-a
+  version: 1
+  objective_id: habits-1-uv
+  kind: choice
+  variant_family_id: habits-1-uv
+  prompt_markdown: Потрібно додати нову пряму залежність до проєкту. Яка дія відповідає цьому наміру?
+  reference_answer: uv add <package>
+  explanation: Запустити uv sync для встановлення за декларацією й lock-файлом; зберігати pyproject.toml
+    та uv.lock у репозиторії.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id002
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-1
+  options:
+  - option_id: habits-1-uv-a-0
+    text: uv add <package>
+    misconception: null
+  - option_id: habits-1-uv-a-1
+    text: uv sync
+    misconception: uv sync встановлює вже оголошені залежності; воно саме не описує нову пряму залежність.
+  - option_id: habits-1-uv-a-2
+    text: uv run pytest
+    misconception: Запуск тестів не змінює оголошені залежності.
+  correct_option_id: habits-1-uv-a-0
+- item_id: habits-1-uv-b
+  version: 1
+  objective_id: habits-1-uv
+  kind: short_answer
+  variant_family_id: habits-1-uv
+  prompt_markdown: Колега отримав репозиторій із pyproject.toml та lock-файлом. Як відтворити середовище
+    без ручного встановлення кожного пакета і що слід комітити для відтворюваності?
+  reference_answer: Запустити uv sync для встановлення за декларацією й lock-файлом; зберігати pyproject.toml
+    та uv.lock у репозиторії.
+  explanation: Запустити uv sync для встановлення за декларацією й lock-файлом; зберігати pyproject.toml
+    та uv.lock у репозиторії.
+  rubric:
+  - criterion_id: command
+    description: Вказано uv sync для відтворення середовища
+  - criterion_id: files
+    description: Вказано pyproject.toml та uv.lock як відстежувані файли
+  required_lesson_ids: *id002
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-1
+- item_id: habits-1-ruff-a
+  version: 1
+  objective_id: habits-1-ruff
+  kind: choice
+  variant_family_id: habits-1-ruff
+  prompt_markdown: Який інструмент перевіряє стиль і типові помилки Python-коду перед комітом?
+  reference_answer: Ruff
+  explanation: 'Налаштувати Ruff check/format і pre-commit hook, який їх запускає: це дає ранній відгук
+    до CI і зменшує повторювані помилки стилю.'
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id003
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-1
+  options:
+  - option_id: habits-1-ruff-a-0
+    text: Ruff
+    misconception: null
+  - option_id: habits-1-ruff-a-1
+    text: uv.lock
+    misconception: uv.lock фіксує розв'язок залежностей, а не аналізує код.
+  - option_id: habits-1-ruff-a-2
+    text: .gitignore
+    misconception: .gitignore визначає невідстежувані файли, а не виконує lint.
+  correct_option_id: habits-1-ruff-a-0
+- item_id: habits-1-ruff-b
+  version: 1
+  objective_id: habits-1-ruff
+  kind: short_answer
+  variant_family_id: habits-1-ruff
+  prompt_markdown: Команда регулярно знаходить однакові стилістичні помилки лише в CI. Які дві локальні
+    перевірки можна додати перед комітом і навіщо?
+  reference_answer: 'Налаштувати Ruff check/format і pre-commit hook, який їх запускає: це дає ранній
+    відгук до CI і зменшує повторювані помилки стилю.'
+  explanation: 'Налаштувати Ruff check/format і pre-commit hook, який їх запускає: це дає ранній відгук
+    до CI і зменшує повторювані помилки стилю.'
+  rubric:
+  - criterion_id: tools
+    description: Названо Ruff та pre-commit hook
+  - criterion_id: benefit
+    description: Пояснено ранній відгук до CI
+  required_lesson_ids: *id003
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-1
+- item_id: habits-2-venv-a
+  version: 1
+  objective_id: habits-2-venv
+  kind: choice
+  variant_family_id: habits-2-venv
+  prompt_markdown: Два проєкти потребують різних версій однієї бібліотеки. Що допомагає уникнути конфлікту
+    локальних встановлень?
+  reference_answer: Окреме віртуальне середовище для кожного проєкту
+  explanation: Віртуальне середовище відділяє версії залежностей цього проєкту від глобальних і від інших
+    проєктів, тому встановлення одного не змінює середовище іншого.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id004
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-2
+  options:
+  - option_id: habits-2-venv-a-0
+    text: Окреме віртуальне середовище для кожного проєкту
+    misconception: null
+  - option_id: habits-2-venv-a-1
+    text: Один глобальний site-packages для обох
+    misconception: Спільне глобальне встановлення зіштовхує вимоги різних проєктів.
+  - option_id: habits-2-venv-a-2
+    text: Видалення тестів одного проєкту
+    misconception: Тести не керують ізоляцією встановлених пакетів.
+  correct_option_id: habits-2-venv-a-0
+- item_id: habits-2-venv-b
+  version: 1
+  objective_id: habits-2-venv
+  kind: short_answer
+  variant_family_id: habits-2-venv
+  prompt_markdown: Поясніть, чому ізольоване середовище потрібне навіть тоді, коли на машині вже встановлено
+    Python і потрібні пакети глобально.
+  reference_answer: Віртуальне середовище відділяє версії залежностей цього проєкту від глобальних і від
+    інших проєктів, тому встановлення одного не змінює середовище іншого.
+  explanation: Віртуальне середовище відділяє версії залежностей цього проєкту від глобальних і від інших
+    проєктів, тому встановлення одного не змінює середовище іншого.
+  rubric:
+  - criterion_id: isolation
+    description: Пояснено відокремлення залежностей проєкту від глобальних
+  - criterion_id: conflict
+    description: Пояснено уникнення конфліктів версій між проєктами
+  required_lesson_ids: *id004
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-2
+- item_id: habits-2-groups-a
+  version: 1
+  objective_id: habits-2-groups
+  kind: choice
+  variant_family_id: habits-2-groups
+  prompt_markdown: Куди логічно віднести pytest, якщо застосунок не потребує його для роботи в production?
+  reference_answer: У групу залежностей розробки
+  explanation: Бібліотеки, які імпортує запущений API, належать до runtime-залежностей; pytest і Ruff
+    — до dev-групи, бо потрібні для тестів та перевірки коду.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id005
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-2
+  options:
+  - option_id: habits-2-groups-a-0
+    text: У групу залежностей розробки
+    misconception: null
+  - option_id: habits-2-groups-a-1
+    text: У runtime-залежності застосунку
+    misconception: Runtime-оточення не повинно вимагати тестовий інструмент без потреби.
+  - option_id: habits-2-groups-a-2
+    text: У .gitignore замість залежностей
+    misconception: .gitignore не встановлює і не оголошує пакети.
+  correct_option_id: habits-2-groups-a-0
+- item_id: habits-2-groups-b
+  version: 1
+  objective_id: habits-2-groups
+  kind: short_answer
+  variant_family_id: habits-2-groups
+  prompt_markdown: Є API, pytest і Ruff. Які пакети потрібні під час запуску API, а які краще тримати
+    в dev-групі? Поясніть принцип.
+  reference_answer: Бібліотеки, які імпортує запущений API, належать до runtime-залежностей; pytest і
+    Ruff — до dev-групи, бо потрібні для тестів та перевірки коду.
+  explanation: Бібліотеки, які імпортує запущений API, належать до runtime-залежностей; pytest і Ruff
+    — до dev-групи, бо потрібні для тестів та перевірки коду.
+  rubric:
+  - criterion_id: runtime
+    description: Розрізнено бібліотеки, потрібні запущеному API
+  - criterion_id: dev
+    description: pytest і Ruff віднесено до інструментів розробки
+  required_lesson_ids: *id005
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-2
+- item_id: habits-2-locking-a
+  version: 1
+  objective_id: habits-2-locking
+  kind: choice
+  variant_family_id: habits-2-locking
+  prompt_markdown: Що насамперед дає закомічений uv.lock у командному проєкті?
+  reference_answer: Відтворюваний розв'язок конкретних версій залежностей
+  explanation: Перевірити залежності інструментом аудиту або advisory; оновити обмеження й lock-файл до
+    виправленої версії, потім прогнати тести.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id006
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-2
+  options:
+  - option_id: habits-2-locking-a-0
+    text: Відтворюваний розв'язок конкретних версій залежностей
+    misconception: null
+  - option_id: habits-2-locking-a-1
+    text: Гарантію відсутності вразливостей
+    misconception: Lock-файл не замінює перевірку на відомі вразливості.
+  - option_id: habits-2-locking-a-2
+    text: Автоматичні unit-тести
+    misconception: Список версій не виконує unit-тести.
+  correct_option_id: habits-2-locking-a-0
+- item_id: habits-2-locking-b
+  version: 1
+  objective_id: habits-2-locking
+  kind: short_answer
+  variant_family_id: habits-2-locking
+  prompt_markdown: 'У lock-файлі зафіксована версія пакета з відомою вразливістю. Назвіть дві дії: як
+    виявити ризик і як безпечно оновити залежність.'
+  reference_answer: Перевірити залежності інструментом аудиту або advisory; оновити обмеження й lock-файл
+    до виправленої версії, потім прогнати тести.
+  explanation: Перевірити залежності інструментом аудиту або advisory; оновити обмеження й lock-файл до
+    виправленої версії, потім прогнати тести.
+  rubric:
+  - criterion_id: detect
+    description: Названо аудит або перевірку advisory для виявлення вразливості
+  - criterion_id: update
+    description: Описано оновлення версії й lock-файла з повторними тестами
+  required_lesson_ids: *id006
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-2
+- item_id: habits-3-ignore-a
+  version: 1
+  objective_id: habits-3-ignore
+  kind: choice
+  variant_family_id: habits-3-ignore
+  prompt_markdown: Який файл описує, які локальні файли Git не повинен починати відстежувати?
+  reference_answer: .gitignore
+  explanation: Додати .venv і .env до .gitignore до відстеження; якщо секрет уже в Git, прибрати його
+    з індексу/історії за процедурою та ротувати токен — .gitignore не стирає минулі коміти.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id007
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-3
+  options:
+  - option_id: habits-3-ignore-a-0
+    text: .gitignore
+    misconception: null
+  - option_id: habits-3-ignore-a-1
+    text: pyproject.toml
+    misconception: pyproject.toml описує метадані й залежності Python-проєкту.
+  - option_id: habits-3-ignore-a-2
+    text: README.md
+    misconception: README пояснює проєкт людям, але не керує відстеженням Git.
+  correct_option_id: habits-3-ignore-a-0
+- item_id: habits-3-ignore-b
+  version: 1
+  objective_id: habits-3-ignore
+  kind: short_answer
+  variant_family_id: habits-3-ignore
+  prompt_markdown: У каталозі з'явилися .venv і .env з токеном. Що зробити перед першим комітом і чому
+    одного .gitignore недостатньо, якщо секрет уже відстежується?
+  reference_answer: Додати .venv і .env до .gitignore до відстеження; якщо секрет уже в Git, прибрати
+    його з індексу/історії за процедурою та ротувати токен — .gitignore не стирає минулі коміти.
+  explanation: Додати .venv і .env до .gitignore до відстеження; якщо секрет уже в Git, прибрати його
+    з індексу/історії за процедурою та ротувати токен — .gitignore не стирає минулі коміти.
+  rubric:
+  - criterion_id: prevent
+    description: Названо виключення .venv і .env до відстеження
+  - criterion_id: already_tracked
+    description: Пояснено, що .gitignore не прибирає старий секрет, потрібна ротація
+  required_lesson_ids: *id007
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-3
+- item_id: habits-3-staging-a
+  version: 1
+  objective_id: habits-3-staging
+  kind: choice
+  variant_family_id: habits-3-staging
+  prompt_markdown: Що робить `git add file.py` перед `git commit`?
+  reference_answer: Додає поточну версію file.py до staging area
+  explanation: Перевірити git status і diff, виконати git add для потрібного файла, переглянути git diff
+    --staged та створити коміт; другий файл залишиться у робочому дереві.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id008
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-3
+  options:
+  - option_id: habits-3-staging-a-0
+    text: Додає поточну версію file.py до staging area
+    misconception: null
+  - option_id: habits-3-staging-a-1
+    text: Створює коміт негайно
+    misconception: Коміт створює окрема команда git commit.
+  - option_id: habits-3-staging-a-2
+    text: Відправляє файл на remote
+    misconception: Публікація на remote потребує push після коміту.
+  correct_option_id: habits-3-staging-a-0
+- item_id: habits-3-staging-b
+  version: 1
+  objective_id: habits-3-staging
+  kind: short_answer
+  variant_family_id: habits-3-staging
+  prompt_markdown: Ви змінили два файли, але в коміт має потрапити лише один. Як перевірити й підготувати
+    саме його?
+  reference_answer: Перевірити git status і diff, виконати git add для потрібного файла, переглянути git
+    diff --staged та створити коміт; другий файл залишиться у робочому дереві.
+  explanation: Перевірити git status і diff, виконати git add для потрібного файла, переглянути git diff
+    --staged та створити коміт; другий файл залишиться у робочому дереві.
+  rubric:
+  - criterion_id: select
+    description: Названо вибірковий git add потрібного файла
+  - criterion_id: verify
+    description: Названо перевірку staged diff або status перед комітом
+  required_lesson_ids: *id008
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-3
+- item_id: habits-3-branch-a
+  version: 1
+  objective_id: habits-3-branch
+  kind: choice
+  variant_family_id: habits-3-branch
+  prompt_markdown: Що представляє Git-гілка в типовому локальному репозиторії?
+  reference_answer: Рухомий вказівник на коміт
+  explanation: Створити й перейти в окрему гілку, зробити там осмислені коміти, відправити гілку на remote
+    і відкрити pull request для огляду.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id009
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-3
+  options:
+  - option_id: habits-3-branch-a-0
+    text: Рухомий вказівник на коміт
+    misconception: null
+  - option_id: habits-3-branch-a-1
+    text: Копію всього репозиторію поза Git
+    misconception: Гілка є посиланням у Git, не окремою зовнішньою копією.
+  - option_id: habits-3-branch-a-2
+    text: Лише файл README
+    misconception: Гілка стосується історії комітів, не одного README.
+  correct_option_id: habits-3-branch-a-0
+- item_id: habits-3-branch-b
+  version: 1
+  objective_id: habits-3-branch
+  kind: short_answer
+  variant_family_id: habits-3-branch
+  prompt_markdown: Ви починаєте окрему функцію й не хочете змішати її коміти з основною гілкою. Який робочий
+    крок зробити і як потім передати зміни на огляд?
+  reference_answer: Створити й перейти в окрему гілку, зробити там осмислені коміти, відправити гілку
+    на remote і відкрити pull request для огляду.
+  explanation: Створити й перейти в окрему гілку, зробити там осмислені коміти, відправити гілку на remote
+    і відкрити pull request для огляду.
+  rubric:
+  - criterion_id: isolate
+    description: Названо окрему гілку для функції
+  - criterion_id: review
+    description: Описано передачу комітів через remote і pull request
+  required_lesson_ids: *id009
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-3
+- item_id: habits-4-history-a
+  version: 1
+  objective_id: habits-4-history
+  kind: choice
+  variant_family_id: habits-4-history
+  prompt_markdown: Командна гілка вже опублікована і її використовують інші. Який спосіб інтеграції не
+    переписує її коміти?
+  reference_answer: merge
+  explanation: Merge зберігає наявні коміти й додає інтеграційний коміт; rebase переписує коміти на нову
+    базу. Rebase опублікованої спільної гілки змінює commit IDs і може зламати роботу колег.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id010
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-4
+  options:
+  - option_id: habits-4-history-a-0
+    text: merge
+    misconception: null
+  - option_id: habits-4-history-a-1
+    text: rebase цієї спільної гілки з force-push
+    misconception: Rebase змінює ідентичності комітів; force-push спільної гілки порушує роботу інших.
+  - option_id: habits-4-history-a-2
+    text: видалити remote
+    misconception: Видалення remote не інтегрує зміни.
+  correct_option_id: habits-4-history-a-0
+- item_id: habits-4-history-b
+  version: 1
+  objective_id: habits-4-history
+  kind: short_answer
+  variant_family_id: habits-4-history
+  prompt_markdown: Поясніть різницю між merge і rebase для історії та назвіть ризик rebase уже спільної
+    гілки.
+  reference_answer: Merge зберігає наявні коміти й додає інтеграційний коміт; rebase переписує коміти
+    на нову базу. Rebase опублікованої спільної гілки змінює commit IDs і може зламати роботу колег.
+  explanation: Merge зберігає наявні коміти й додає інтеграційний коміт; rebase переписує коміти на нову
+    базу. Rebase опублікованої спільної гілки змінює commit IDs і може зламати роботу колег.
+  rubric:
+  - criterion_id: history
+    description: Пояснено збереження комітів merge і переписування rebase
+  - criterion_id: shared
+    description: Названо ризик переписування опублікованої спільної історії
+  required_lesson_ids: *id010
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-4
+- item_id: habits-4-cherrypick-a
+  version: 1
+  objective_id: habits-4-cherrypick
+  kind: choice
+  variant_family_id: habits-4-cherrypick
+  prompt_markdown: У hotfix-гілку потрібен лише один виправний коміт із довгої feature-гілки. Що обрати?
+  reference_answer: git cherry-pick <commit>
+  explanation: Cherry-pick створює новий коміт із тим самим патчем на іншому батьківському коміті; метадані
+    історії змінюються, тому commit ID інший.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id011
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-4
+  options:
+  - option_id: habits-4-cherrypick-a-0
+    text: git cherry-pick <commit>
+    misconception: null
+  - option_id: habits-4-cherrypick-a-1
+    text: git merge feature
+    misconception: Merge може перенести й інші, ще не готові коміти feature-гілки.
+  - option_id: habits-4-cherrypick-a-2
+    text: git reset --hard feature
+    misconception: reset --hard пересуне гілку й може відкинути потрібну історію.
+  correct_option_id: habits-4-cherrypick-a-0
+- item_id: habits-4-cherrypick-b
+  version: 1
+  objective_id: habits-4-cherrypick
+  kind: short_answer
+  variant_family_id: habits-4-cherrypick
+  prompt_markdown: Після вибіркового перенесення коміту через cherry-pick чому новий commit ID може відрізнятися
+    від початкового?
+  reference_answer: Cherry-pick створює новий коміт із тим самим патчем на іншому батьківському коміті;
+    метадані історії змінюються, тому commit ID інший.
+  explanation: Cherry-pick створює новий коміт із тим самим патчем на іншому батьківському коміті; метадані
+    історії змінюються, тому commit ID інший.
+  rubric:
+  - criterion_id: new_commit
+    description: Вказано, що cherry-pick створює новий коміт з вибраним патчем
+  - criterion_id: parent
+    description: Пояснено вплив іншої батьківської історії на commit ID
+  required_lesson_ids: *id011
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-4
+- item_id: habits-4-commits-a
+  version: 1
+  objective_id: habits-4-commits
+  kind: choice
+  variant_family_id: habits-4-commits
+  prompt_markdown: Яке повідомлення описує виправлення помилки за Conventional Commits?
+  reference_answer: 'fix: handle empty invoice'
+  explanation: 'Наприклад: `fix: handle empty item list`. Тип fix позначає виправлення дефекту, опис називає
+    конкретний випадок.'
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id012
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-4
+  options:
+  - option_id: habits-4-commits-a-0
+    text: 'fix: handle empty invoice'
+    misconception: null
+  - option_id: habits-4-commits-a-1
+    text: stuff changed
+    misconception: Повідомлення без типу й змісту не пояснює зміну.
+  - option_id: habits-4-commits-a-2
+    text: 'feat: typo in existing error'
+    misconception: feat означає нову можливість, а не виправлення наявної помилки.
+  correct_option_id: habits-4-commits-a-0
+- item_id: habits-4-commits-b
+  version: 1
+  objective_id: habits-4-commits
+  kind: short_answer
+  variant_family_id: habits-4-commits
+  prompt_markdown: Для виправлення падіння на порожньому списку напишіть осмислене повідомлення коміту
+    й поясніть, що означає його тип.
+  reference_answer: 'Наприклад: `fix: handle empty item list`. Тип fix позначає виправлення дефекту, опис
+    називає конкретний випадок.'
+  explanation: 'Наприклад: `fix: handle empty item list`. Тип fix позначає виправлення дефекту, опис називає
+    конкретний випадок.'
+  rubric:
+  - criterion_id: message
+    description: Наведено повідомлення з типом fix і конкретним описом
+  - criterion_id: meaning
+    description: Пояснено, що fix означає виправлення дефекту
+  required_lesson_ids: *id012
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-4
+- item_id: habits-5-parametrize-a
+  version: 1
+  objective_id: habits-5-parametrize
+  kind: choice
+  variant_family_id: habits-5-parametrize
+  prompt_markdown: Є одна функція parse_int і п'ять пар input→expected. Що зменшить дублювання однотипних
+    тестів у pytest?
+  reference_answer: '@pytest.mark.parametrize'
+  explanation: Використати pytest.mark.parametrize для таблиці входів і очікуваних результатів або винятків;
+    кожен випадок залишиться окремо видимим у звіті.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id013
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-5
+  options:
+  - option_id: habits-5-parametrize-a-0
+    text: '@pytest.mark.parametrize'
+    misconception: null
+  - option_id: habits-5-parametrize-a-1
+    text: П'ять копій реалізації parse_int
+    misconception: Копії реалізації не є тестами й підвищують ризик розходження.
+  - option_id: habits-5-parametrize-a-2
+    text: Видалення граничних випадків
+    misconception: Видалення граничних випадків послаблює перевірку.
+  correct_option_id: habits-5-parametrize-a-0
+- item_id: habits-5-parametrize-b
+  version: 1
+  objective_id: habits-5-parametrize
+  kind: short_answer
+  variant_family_id: habits-5-parametrize
+  prompt_markdown: Як перевірити `parse_int` на `'2'`, `'0'` та невалідний рядок без трьох майже однакових
+    тестів?
+  reference_answer: Використати pytest.mark.parametrize для таблиці входів і очікуваних результатів або
+    винятків; кожен випадок залишиться окремо видимим у звіті.
+  explanation: Використати pytest.mark.parametrize для таблиці входів і очікуваних результатів або винятків;
+    кожен випадок залишиться окремо видимим у звіті.
+  rubric:
+  - criterion_id: table
+    description: Запропоновано таблицю випадків через pytest.mark.parametrize
+  - criterion_id: cases
+    description: Згадано успішні та помилковий випадки
+  required_lesson_ids: *id013
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-5
+- item_id: habits-5-fixture-a
+  version: 1
+  objective_id: habits-5-fixture
+  kind: choice
+  variant_family_id: habits-5-fixture
+  prompt_markdown: Три тести потребують нового тимчасового каталогу. Що зручно використати в pytest?
+  reference_answer: fixture tmp_path
+  explanation: Свіжа fixture ізолює стани тестів, тому зміна в одному тесті не впливає на інші; результат
+    не залежить від порядку запуску.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id014
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-5
+  options:
+  - option_id: habits-5-fixture-a-0
+    text: fixture tmp_path
+    misconception: null
+  - option_id: habits-5-fixture-a-1
+    text: Один спільний робочий каталог користувача
+    misconception: Спільний робочий каталог робить тести залежними та може зачепити дані користувача.
+  - option_id: habits-5-fixture-a-2
+    text: Порядок запуску тестів
+    misconception: Покладання на порядок тестів створює нестабільність.
+  correct_option_id: habits-5-fixture-a-0
+- item_id: habits-5-fixture-b
+  version: 1
+  objective_id: habits-5-fixture
+  kind: short_answer
+  variant_family_id: habits-5-fixture
+  prompt_markdown: Чому fixture, яка створює свіжі дані для кожного тесту, краща за один змінюваний глобальний
+    список?
+  reference_answer: Свіжа fixture ізолює стани тестів, тому зміна в одному тесті не впливає на інші; результат
+    не залежить від порядку запуску.
+  explanation: Свіжа fixture ізолює стани тестів, тому зміна в одному тесті не впливає на інші; результат
+    не залежить від порядку запуску.
+  rubric:
+  - criterion_id: isolation
+    description: Названо ізоляцію стану між тестами
+  - criterion_id: order
+    description: Пояснено незалежність результату від порядку запуску
+  required_lesson_ids: *id014
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-5
+- item_id: habits-5-scope-a
+  version: 1
+  objective_id: habits-5-scope
+  kind: choice
+  variant_family_id: habits-5-scope
+  prompt_markdown: Fixture повертає змінюваний список, який кожен тест змінює. Який scope найменше ризикує
+    витоком стану між тестами?
+  reference_answer: function
+  explanation: Function-scope доречний для змінюваних даних кожного тесту; session-scope — для дорогого
+    незмінного ресурсу або ресурсу з контрольованим очищенням. Спільний mutable стан може зробити тести
+    залежними від порядку.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id015
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-5
+  options:
+  - option_id: habits-5-scope-a-0
+    text: function
+    misconception: null
+  - option_id: habits-5-scope-a-1
+    text: session
+    misconception: session повторно використовує один список між тестами.
+  - option_id: habits-5-scope-a-2
+    text: module без очищення
+    misconception: module без очищення теж дає спільний змінюваний стан.
+  correct_option_id: habits-5-scope-a-0
+- item_id: habits-5-scope-b
+  version: 1
+  objective_id: habits-5-scope
+  kind: short_answer
+  variant_family_id: habits-5-scope
+  prompt_markdown: Коли доречний function-scope, а коли може бути session-scope fixture? Вкажіть ризик
+    спільного стану.
+  reference_answer: Function-scope доречний для змінюваних даних кожного тесту; session-scope — для дорогого
+    незмінного ресурсу або ресурсу з контрольованим очищенням. Спільний mutable стан може зробити тести
+    залежними від порядку.
+  explanation: Function-scope доречний для змінюваних даних кожного тесту; session-scope — для дорогого
+    незмінного ресурсу або ресурсу з контрольованим очищенням. Спільний mutable стан може зробити тести
+    залежними від порядку.
+  rubric:
+  - criterion_id: choice
+    description: Розрізнено function для ізольованих даних і session для контрольованого спільного ресурсу
+  - criterion_id: risk
+    description: Названо ризик витоку mutable стану між тестами
+  required_lesson_ids: *id015
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-5
+- item_id: habits-6-async-a
+  version: 1
+  objective_id: habits-6-async
+  kind: choice
+  variant_family_id: habits-6-async
+  prompt_markdown: Функція `async def fetch()` повертає coroutine. Що потрібно зробити у тесті, щоб перевірити
+    результат виконання?
+  reference_answer: await fetch() в async тесті
+  explanation: Перевірити, чи тест лише створює coroutine без await; зробити тест асинхронним з відповідним
+    pytest async plugin і дочекатися `await fetch()` перед assert.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id016
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-6
+  options:
+  - option_id: habits-6-async-a-0
+    text: await fetch() в async тесті
+    misconception: null
+  - option_id: habits-6-async-a-1
+    text: Порівняти сам coroutine з очікуваним dict
+    misconception: Coroutine-об'єкт не є результатом завершеного fetch.
+  - option_id: habits-6-async-a-2
+    text: Викликати fetch() без await і вважати успіхом
+    misconception: Без await тіло асинхронної функції може не виконатися.
+  correct_option_id: habits-6-async-a-0
+- item_id: habits-6-async-b
+  version: 1
+  objective_id: habits-6-async
+  kind: short_answer
+  variant_family_id: habits-6-async
+  prompt_markdown: Тест асинхронної функції проходить, хоча код fetch не виконується. Яку типову помилку
+    перевірити і як її виправити?
+  reference_answer: Перевірити, чи тест лише створює coroutine без await; зробити тест асинхронним з відповідним
+    pytest async plugin і дочекатися `await fetch()` перед assert.
+  explanation: Перевірити, чи тест лише створює coroutine без await; зробити тест асинхронним з відповідним
+    pytest async plugin і дочекатися `await fetch()` перед assert.
+  rubric:
+  - criterion_id: error
+    description: Названо створення coroutine без виконання через await
+  - criterion_id: fix
+    description: Запропоновано async тест з await перед перевіркою
+  required_lesson_ids: *id016
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-6
+- item_id: habits-6-api-a
+  version: 1
+  objective_id: habits-6-api
+  kind: choice
+  variant_family_id: habits-6-api
+  prompt_markdown: Що варто перевірити в API-тесті після POST з невалідним body?
+  reference_answer: HTTP status і структурований error body
+  explanation: Надіслати невалідний запит через AsyncClient, перевірити status_code == 422 та очікувану
+    структуру відповіді/код помилки; не запускати живу робочу БД для такого тесту.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id017
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-6
+  options:
+  - option_id: habits-6-api-a-0
+    text: HTTP status і структурований error body
+    misconception: null
+  - option_id: habits-6-api-a-1
+    text: Лише факт, що сервер відповів
+    misconception: Будь-яка відповідь може містити 500 або неправильний контракт.
+  - option_id: habits-6-api-a-2
+    text: Тільки вміст логу розробника
+    misconception: Логи не є контрактом для API-клієнта.
+  correct_option_id: habits-6-api-a-0
+- item_id: habits-6-api-b
+  version: 1
+  objective_id: habits-6-api
+  kind: short_answer
+  variant_family_id: habits-6-api
+  prompt_markdown: Опишіть мінімальну перевірку `httpx.AsyncClient` для endpoint, що повертає 422 на некоректний
+    запит.
+  reference_answer: Надіслати невалідний запит через AsyncClient, перевірити status_code == 422 та очікувану
+    структуру відповіді/код помилки; не запускати живу робочу БД для такого тесту.
+  explanation: Надіслати невалідний запит через AsyncClient, перевірити status_code == 422 та очікувану
+    структуру відповіді/код помилки; не запускати живу робочу БД для такого тесту.
+  rubric:
+  - criterion_id: status
+    description: Перевірено статус 422
+  - criterion_id: body
+    description: Перевірено контракт структури помилки
+  required_lesson_ids: *id017
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-6
+- item_id: habits-6-mocks-a
+  version: 1
+  objective_id: habits-6-mocks
+  kind: choice
+  variant_family_id: habits-6-mocks
+  prompt_markdown: API викликає платний сторонній сервіс. Що підмінити в unit-тесті, щоб перевірити власну
+    логіку без реального запиту?
+  reference_answer: Межу виклику стороннього сервісу
+  explanation: Покриття рядків не доводить правильність поведінки; додати тест, де mock зовнішнього сервісу
+    викликає timeout, і перевірити очікувану відповідь endpoint.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id018
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-6
+  options:
+  - option_id: habits-6-mocks-a-0
+    text: Межу виклику стороннього сервісу
+    misconception: null
+  - option_id: habits-6-mocks-a-1
+    text: Усі assert у тесті
+    misconception: Видалення assert прибирає перевірку поведінки.
+  - option_id: habits-6-mocks-a-2
+    text: Весь код endpoint без перевірки
+    misconception: Повна підміна коду під тестом не перевіряє його логіку.
+  correct_option_id: habits-6-mocks-a-0
+- item_id: habits-6-mocks-b
+  version: 1
+  objective_id: habits-6-mocks
+  kind: short_answer
+  variant_family_id: habits-6-mocks
+  prompt_markdown: Coverage дорівнює 100%, але endpoint неправильно обробляє timeout. Що це говорить про
+    coverage і який тест додати?
+  reference_answer: Покриття рядків не доводить правильність поведінки; додати тест, де mock зовнішнього
+    сервісу викликає timeout, і перевірити очікувану відповідь endpoint.
+  explanation: Покриття рядків не доводить правильність поведінки; додати тест, де mock зовнішнього сервісу
+    викликає timeout, і перевірити очікувану відповідь endpoint.
+  rubric:
+  - criterion_id: limit
+    description: Вказано, що 100% line coverage не гарантує правильність
+  - criterion_id: test
+    description: Запропоновано timeout-сценарій із mock і assert контракту
+  required_lesson_ids: *id018
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-6
+- item_id: habits-7-pipeline-a
+  version: 1
+  objective_id: habits-7-pipeline
+  kind: choice
+  variant_family_id: habits-7-pipeline
+  prompt_markdown: Що корисно запускати у CI для кожного pull request до злиття?
+  reference_answer: Встановлення залежностей, lint і тести
+  explanation: Відтворити залежності, запустити lint і тести; при падінні зупинити merge, виправити причину
+    й повторити pipeline.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id019
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-7
+  options:
+  - option_id: habits-7-pipeline-a-0
+    text: Встановлення залежностей, lint і тести
+    misconception: null
+  - option_id: habits-7-pipeline-a-1
+    text: Лише автоматичний merge без перевірок
+    misconception: Автоматичне злиття без перевірок не виявить регресії.
+  - option_id: habits-7-pipeline-a-2
+    text: Збереження секретів у логах
+    misconception: Секрети не слід виводити в журнали CI.
+  correct_option_id: habits-7-pipeline-a-0
+- item_id: habits-7-pipeline-b
+  version: 1
+  objective_id: habits-7-pipeline
+  kind: short_answer
+  variant_family_id: habits-7-pipeline
+  prompt_markdown: 'Опишіть короткий CI маршрут для Python PR: які дві перевірки потрібні до merge і що
+    робити, якщо одна з них падає?'
+  reference_answer: Відтворити залежності, запустити lint і тести; при падінні зупинити merge, виправити
+    причину й повторити pipeline.
+  explanation: Відтворити залежності, запустити lint і тести; при падінні зупинити merge, виправити причину
+    й повторити pipeline.
+  rubric:
+  - criterion_id: checks
+    description: Названо lint і тести перед merge
+  - criterion_id: gate
+    description: Пояснено, що невдала перевірка блокує merge до виправлення
+  required_lesson_ids: *id019
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-7
+- item_id: habits-7-workflow-a
+  version: 1
+  objective_id: habits-7-workflow
+  kind: choice
+  variant_family_id: habits-7-workflow
+  prompt_markdown: Що в GitHub Actions визначає подію запуску workflow?
+  reference_answer: 'on: pull_request'
+  explanation: У YAML у .github/workflows налаштувати trigger pull_request; jobs/steps визначають команди
+    перевірки, які запускаються для цієї події.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id020
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-7
+  options:
+  - option_id: habits-7-workflow-a-0
+    text: 'on: pull_request'
+    misconception: null
+  - option_id: habits-7-workflow-a-1
+    text: 'jobs: build'
+    misconception: jobs описує роботи, не подію запуску.
+  - option_id: habits-7-workflow-a-2
+    text: 'steps: checkout'
+    misconception: steps описує дії всередині роботи, не trigger.
+  correct_option_id: habits-7-workflow-a-0
+- item_id: habits-7-workflow-b
+  version: 1
+  objective_id: habits-7-workflow
+  kind: short_answer
+  variant_family_id: habits-7-workflow
+  prompt_markdown: Workflow має перевіряти pull request до основної гілки. Яку подію налаштувати і де
+    розмістити YAML файл?
+  reference_answer: У YAML у .github/workflows налаштувати trigger pull_request; jobs/steps визначають
+    команди перевірки, які запускаються для цієї події.
+  explanation: У YAML у .github/workflows налаштувати trigger pull_request; jobs/steps визначають команди
+    перевірки, які запускаються для цієї події.
+  rubric:
+  - criterion_id: location
+    description: Названо каталог .github/workflows
+  - criterion_id: trigger
+    description: Вказано подію pull_request
+  required_lesson_ids: *id020
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-7
+- item_id: habits-7-reproducible-a
+  version: 1
+  objective_id: habits-7-reproducible
+  kind: choice
+  variant_family_id: habits-7-reproducible
+  prompt_markdown: CI має отримати ті самі залежності, що й розробник. Який артефакт особливо важливо
+    комітити?
+  reference_answer: uv.lock разом із pyproject.toml
+  explanation: Налаштувати захист гілки з required status check для CI job, який запускає тести; невдала
+    job блокує merge.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id021
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-7
+  options:
+  - option_id: habits-7-reproducible-a-0
+    text: uv.lock разом із pyproject.toml
+    misconception: null
+  - option_id: habits-7-reproducible-a-1
+    text: .venv з ноутбука
+    misconception: Локальне середовище залежить від платформи й не замінює lock-файл.
+  - option_id: habits-7-reproducible-a-2
+    text: Локальний .env з токеном
+    misconception: Секретний .env не можна публікувати для відтворення залежностей.
+  correct_option_id: habits-7-reproducible-a-0
+- item_id: habits-7-reproducible-b
+  version: 1
+  objective_id: habits-7-reproducible
+  kind: short_answer
+  variant_family_id: habits-7-reproducible
+  prompt_markdown: Як зробити так, щоб основну гілку не можна було злити з PR, у якому впали тести? Назвіть
+    налаштування репозиторію й потрібну CI-перевірку.
+  reference_answer: Налаштувати захист гілки з required status check для CI job, який запускає тести;
+    невдала job блокує merge.
+  explanation: Налаштувати захист гілки з required status check для CI job, який запускає тести; невдала
+    job блокує merge.
+  rubric:
+  - criterion_id: protection
+    description: Названо branch protection або ruleset з required check
+  - criterion_id: test
+    description: Вказано CI job із тестами як обов'язковий статус
+  required_lesson_ids: *id021
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-7
+- item_id: habits-8-purpose-a
+  version: 1
+  objective_id: habits-8-purpose
+  kind: choice
+  variant_family_id: habits-8-purpose
+  prompt_markdown: Що є найкориснішим питанням під час review зміни API-контракту?
+  reference_answer: Чи збережено поведінку помилок і клієнтську сумісність?
+  explanation: Перевірити новий статус і body помилки проти контракту клієнта та наявність тесту на невалідний
+    запит/старий сценарій сумісності.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id022
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-8
+  options:
+  - option_id: habits-8-purpose-a-0
+    text: Чи збережено поведінку помилок і клієнтську сумісність?
+    misconception: null
+  - option_id: habits-8-purpose-a-1
+    text: Чи автор працював достатньо довго?
+    misconception: Тривалість роботи автора не доводить якість зміни.
+  - option_id: habits-8-purpose-a-2
+    text: Чи файл має найдовшу назву?
+    misconception: Назва файлу не перевіряє поведінку API.
+  correct_option_id: habits-8-purpose-a-0
+- item_id: habits-8-purpose-b
+  version: 1
+  objective_id: habits-8-purpose
+  kind: short_answer
+  variant_family_id: habits-8-purpose
+  prompt_markdown: У PR змінився формат помилки API. Які два аспекти перевірити в review, щоб виявити
+    можливу регресію?
+  reference_answer: Перевірити новий статус і body помилки проти контракту клієнта та наявність тесту
+    на невалідний запит/старий сценарій сумісності.
+  explanation: Перевірити новий статус і body помилки проти контракту клієнта та наявність тесту на невалідний
+    запит/старий сценарій сумісності.
+  rubric:
+  - criterion_id: contract
+    description: Названо статус і body або сумісність клієнта
+  - criterion_id: evidence
+    description: Запропоновано тест відповідного сценарію
+  required_lesson_ids: *id022
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-8
+- item_id: habits-8-description-a
+  version: 1
+  objective_id: habits-8-description
+  kind: choice
+  variant_family_id: habits-8-description
+  prompt_markdown: Що має допомогти рев'юеру в описі PR, який змінює міграцію БД?
+  reference_answer: Мета, вплив на дані, спосіб перевірки та rollback
+  explanation: Описати ціль і зміну схеми, команду/результат перевірки на копії БД та ризик для існуючих
+    даних із планом відкату.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id023
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-8
+  options:
+  - option_id: habits-8-description-a-0
+    text: Мета, вплив на дані, спосіб перевірки та rollback
+    misconception: null
+  - option_id: habits-8-description-a-1
+    text: Лише 'done'
+    misconception: Одне слово не дає контексту чи інструкцій перевірки.
+  - option_id: habits-8-description-a-2
+    text: Копія всього diff без пояснення
+    misconception: Diff показує рядки, але не пояснює вплив на дані та процедуру відкату.
+  correct_option_id: habits-8-description-a-0
+- item_id: habits-8-description-b
+  version: 1
+  objective_id: habits-8-description
+  kind: short_answer
+  variant_family_id: habits-8-description
+  prompt_markdown: 'Напишіть структуру короткого PR-опису для зміни міграції: що змінилось, як це перевірити
+    й який ризик вказати?'
+  reference_answer: Описати ціль і зміну схеми, команду/результат перевірки на копії БД та ризик для існуючих
+    даних із планом відкату.
+  explanation: Описати ціль і зміну схеми, команду/результат перевірки на копії БД та ризик для існуючих
+    даних із планом відкату.
+  rubric:
+  - criterion_id: change
+    description: Названо ціль і зміну схеми
+  - criterion_id: verification
+    description: Наведено перевірку на копії БД та ризик/відкат
+  required_lesson_ids: *id023
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-8
+- item_id: habits-8-feedback-a
+  version: 1
+  objective_id: habits-8-feedback
+  kind: choice
+  variant_family_id: habits-8-feedback
+  prompt_markdown: Який коментар до PR найкраще допомагає виправити дефект?
+  reference_answer: '''Тут порожній список дає IndexError; додайте тест і обробку цього випадку'''
+  explanation: 'Вказати конкретний рядок/вхід: порожній список викликає IndexError; попросити тест на
+    цей випадок і запропонувати обробку порожнього входу без оцінки автора.'
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id024
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-8
+  options:
+  - option_id: habits-8-feedback-a-0
+    text: '''Тут порожній список дає IndexError; додайте тест і обробку цього випадку'''
+    misconception: null
+  - option_id: habits-8-feedback-a-1
+    text: '''Код поганий'''
+    misconception: Загальна оцінка без прикладу не дає дії для виправлення.
+  - option_id: habits-8-feedback-a-2
+    text: '''Зробіть як я, бо так краще'''
+    misconception: Особисте уподобання без технічної причини не пояснює ризик.
+  correct_option_id: habits-8-feedback-a-0
+- item_id: habits-8-feedback-b
+  version: 1
+  objective_id: habits-8-feedback
+  kind: short_answer
+  variant_family_id: habits-8-feedback
+  prompt_markdown: Ви знайшли в PR можливий IndexError для порожнього списку. Як повідомити це автору,
+    щоб коментар був перевірюваним і корисним?
+  reference_answer: 'Вказати конкретний рядок/вхід: порожній список викликає IndexError; попросити тест
+    на цей випадок і запропонувати обробку порожнього входу без оцінки автора.'
+  explanation: 'Вказати конкретний рядок/вхід: порожній список викликає IndexError; попросити тест на
+    цей випадок і запропонувати обробку порожнього входу без оцінки автора.'
+  rubric:
+  - criterion_id: specific
+    description: Описано конкретний вхід і наслідок IndexError
+  - criterion_id: action
+    description: Запропоновано тест та виправлення без особистої оцінки
+  required_lesson_ids: *id024
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-8
+- item_id: habits-9-docs-a
+  version: 1
+  objective_id: habits-9-docs
+  kind: choice
+  variant_family_id: habits-9-docs
+  prompt_markdown: Який docstring найкраще допомагає викликачу функції `parse_date(text)`?
+  reference_answer: Опис входу, результату й помилки для некоректного text
+  explanation: Описати очікуваний формат вхідного text, тип/значення результату й виняток або поведінку
+    на невалідному форматі.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id025
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-9
+  options:
+  - option_id: habits-9-docs-a-0
+    text: Опис входу, результату й помилки для некоректного text
+    misconception: null
+  - option_id: habits-9-docs-a-1
+    text: Переказ кожного рядка тіла
+    misconception: Переказ тіла не визначає контракт для викликача.
+  - option_id: habits-9-docs-a-2
+    text: Лише ім'я автора
+    misconception: Ім'я автора не пояснює вхід або помилки.
+  correct_option_id: habits-9-docs-a-0
+- item_id: habits-9-docs-b
+  version: 1
+  objective_id: habits-9-docs
+  kind: short_answer
+  variant_family_id: habits-9-docs
+  prompt_markdown: Функція читає дату з рядка та може відхилити невалідний формат. Які три частини контракту
+    варто вказати в docstring?
+  reference_answer: Описати очікуваний формат вхідного text, тип/значення результату й виняток або поведінку
+    на невалідному форматі.
+  explanation: Описати очікуваний формат вхідного text, тип/значення результату й виняток або поведінку
+    на невалідному форматі.
+  rubric:
+  - criterion_id: input
+    description: Описано формат вхідного рядка
+  - criterion_id: output_error
+    description: Описано результат і помилку для невалідного входу
+  required_lesson_ids: *id025
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-9
+- item_id: habits-9-typing-a
+  version: 1
+  objective_id: habits-9-typing
+  kind: choice
+  variant_family_id: habits-9-typing
+  prompt_markdown: 'Що гарантує сама анотація `def f(x: int) -> int` під час виклику без додаткового коду?'
+  reference_answer: Підказку для читача та статичних інструментів
+  explanation: Анотації не забезпечують автоматичну runtime-перевірку; статичний аналізатор типів (наприклад,
+    mypy) може виявити невідповідність до запуску, якщо типи відомі.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id026
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-9
+  options:
+  - option_id: habits-9-typing-a-0
+    text: Підказку для читача та статичних інструментів
+    misconception: null
+  - option_id: habits-9-typing-a-1
+    text: Автоматичний TypeError для кожного str
+    misconception: Python за замовчуванням не перевіряє анотації при виклику.
+  - option_id: habits-9-typing-a-2
+    text: Автоматичне int(x)
+    misconception: Анотація не перетворює рядок на int.
+  correct_option_id: habits-9-typing-a-0
+- item_id: habits-9-typing-b
+  version: 1
+  objective_id: habits-9-typing
+  kind: short_answer
+  variant_family_id: habits-9-typing
+  prompt_markdown: 'У функцію з параметром `x: int` передали рядок, і вона все одно виконалась. Чому це
+    можливо та що допоможе виявити помилку раніше?'
+  reference_answer: Анотації не забезпечують автоматичну runtime-перевірку; статичний аналізатор типів
+    (наприклад, mypy) може виявити невідповідність до запуску, якщо типи відомі.
+  explanation: Анотації не забезпечують автоматичну runtime-перевірку; статичний аналізатор типів (наприклад,
+    mypy) може виявити невідповідність до запуску, якщо типи відомі.
+  rubric:
+  - criterion_id: runtime
+    description: Пояснено відсутність автоматичної runtime-перевірки
+  - criterion_id: static
+    description: Названо статичну перевірку типів як ранній засіб
+  required_lesson_ids: *id026
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-9
+- item_id: habits-9-refactor-a
+  version: 1
+  objective_id: habits-9-refactor
+  kind: choice
+  variant_family_id: habits-9-refactor
+  prompt_markdown: Що найкраще описує рефакторинг?
+  reference_answer: Зміна структури коду зі збереженням зовнішньої поведінки
+  explanation: Зафіксувати поточну поведінку тестами, виділити спільне перетворення в одну функцію, повторно
+    запустити тести та перевірити edge cases.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильну дію для заданого випадку
+  required_lesson_ids: *id027
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-9
+  options:
+  - option_id: habits-9-refactor-a-0
+    text: Зміна структури коду зі збереженням зовнішньої поведінки
+    misconception: null
+  - option_id: habits-9-refactor-a-1
+    text: Видалення тестів заради швидкості
+    misconception: Видалення тестів не є метою рефакторингу.
+  - option_id: habits-9-refactor-a-2
+    text: Обов'язкове додавання нової функції
+    misconception: Нова функція змінює поведінку й не є визначенням рефакторингу.
+  correct_option_id: habits-9-refactor-a-0
+- item_id: habits-9-refactor-b
+  version: 1
+  objective_id: habits-9-refactor
+  kind: short_answer
+  variant_family_id: habits-9-refactor
+  prompt_markdown: Дві функції дублюють однакове перетворення даних. Яка послідовність дозволяє прибрати
+    дублювання без непоміченої зміни поведінки?
+  reference_answer: Зафіксувати поточну поведінку тестами, виділити спільне перетворення в одну функцію,
+    повторно запустити тести та перевірити edge cases.
+  explanation: Зафіксувати поточну поведінку тестами, виділити спільне перетворення в одну функцію, повторно
+    запустити тести та перевірити edge cases.
+  rubric:
+  - criterion_id: tests
+    description: Названо перевірку існуючої поведінки тестами до/після
+  - criterion_id: extraction
+    description: Запропоновано виділити спільну логіку без зміни контракту
+  required_lesson_ids: *id027
+  estimated_seconds: 90
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-habits-9

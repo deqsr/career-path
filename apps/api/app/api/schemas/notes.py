@@ -1,6 +1,8 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+from app.api.schemas.retention import AIConnection
 
 
 class NoteInput(BaseModel):
@@ -47,3 +49,30 @@ class NoteQuizResponse(BaseModel):
     questions: list[NoteQuizQuestion]
     active_recall_rationale: str
     note_id: str | None = None
+
+
+class NoteRecallGenerateInput(BaseModel):
+    count: int = Field(default=3, ge=1, le=5)
+    ai_connection: AIConnection
+
+
+class NoteTopicQuizInput(BaseModel):
+    node_id: str | None = Field(default=None, max_length=64)
+    lesson_id: str | None = Field(default=None, max_length=64)
+    ai_connection: AIConnection
+
+
+class NoteRecallDraftInput(BaseModel):
+    prompt: str = Field(min_length=1, max_length=8000)
+    reference: str = Field(min_length=1, max_length=8000)
+    rubric: list[dict] = Field(min_length=1, max_length=5)
+
+    @model_validator(mode="after")
+    def valid_rubric(self) -> "NoteRecallDraftInput":
+        ids = [entry.get("criterion_id") for entry in self.rubric]
+        if any(not isinstance(value, str) or not value.strip() for value in ids) or len(ids) != len(set(ids)):
+            raise ValueError("Rubric criterion IDs must be unique and nonempty")
+        if any(not isinstance(entry.get("description"), str) or not entry["description"].strip()
+               for entry in self.rubric):
+            raise ValueError("Each rubric criterion needs a description")
+        return self

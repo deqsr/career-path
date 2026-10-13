@@ -3,6 +3,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import DiagnosticInput, QuizSubmissionInput
+from app.api.schemas.assessment import RetentionQuizSubmit
+from app.core.config import get_settings
 from app.core.security import current_user_id
 from app.db.models import QuizAttempt, QuizQuestion, RoadmapNode
 from app.db.session import get_session
@@ -10,6 +12,39 @@ from app.services.card_generator import sync_user_cards
 from app.services.xp import award_xp
 
 router = APIRouter(prefix="/assessment", tags=["assessment"])
+
+
+def _require_retention() -> None:
+    if not get_settings().retention_enabled:
+        raise HTTPException(status_code=503, detail={"code": "retention_not_enabled"})
+
+
+@router.post("/retention/modules/{module_id}/quiz")
+async def create_retention_quiz(module_id: str, user_id: str = Depends(current_user_id),
+                                 session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    from app.services.review_quiz import start_quiz
+
+    return await start_quiz(session, user_id, module_id)
+
+
+@router.get("/retention/quizzes/{run_id}")
+async def get_retention_quiz(run_id: str, user_id: str = Depends(current_user_id),
+                              session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    from app.services.review_quiz import quiz_snapshot
+
+    return await quiz_snapshot(session, user_id, run_id)
+
+
+@router.post("/retention/quizzes/{run_id}/submit")
+async def post_retention_quiz(run_id: str, payload: RetentionQuizSubmit,
+                               user_id: str = Depends(current_user_id),
+                               session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    from app.services.review_quiz import submit_quiz
+
+    return await submit_quiz(session, user_id, run_id, payload)
 
 
 def serialize_question(question: QuizQuestion) -> dict:
@@ -131,7 +166,9 @@ async def submit_node_quiz(
         )
 
     # Sync memory cards for attempted quiz questions
-    await sync_user_cards(session=session, user_id=user_id)
+    from app.core.config import get_settings
+    if not get_settings().retention_enabled:
+        await sync_user_cards(session=session, user_id=user_id)
 
     await session.commit()
 
