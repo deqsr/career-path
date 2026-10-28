@@ -231,9 +231,15 @@ test("a reviewed note question enters repetition only after publication", async 
   await page.getByRole("textbox", { name: "Питання" }).fill("Чому індекс має ціну для запису?");
   await page.getByRole("textbox", { name: "Еталон відповіді" }).fill("Новий запис потребує оновлення індексу.");
   await page.getByRole("textbox", { name: "Що має бути у відповіді?" }).fill("Згадано оновлення індексу");
+  await page.getByRole("button", { name: "Додати критерій" }).click();
+  await page.getByRole("textbox", { name: "Критерій 2" }).fill("Пояснено ціну запису");
   await page.getByRole("button", { name: "Зберегти чернетку" }).click();
   await expect(page.getByText("Чому індекс має ціну для запису?")).toBeVisible();
+  await expect(page.getByText("Індекс допомагає знаходити записи за ключем, але уповільнює запис.").first()).toBeVisible();
+  await expect(page.getByText("Пояснено ціну запису")).toBeVisible();
   await page.getByRole("button", { name: "Підтвердити й додати в повторення" }).click();
+  await expect(page.getByRole("button", { name: "Так, додати в повторення" })).toBeVisible();
+  await page.getByRole("button", { name: "Так, додати в повторення" }).click();
   await expect(page.getByText("Стан: Опубліковано")).toBeVisible();
   await page.goto("/reviews");
   await expect(page.getByText(/1 нових у вивчених уроках/)).toBeVisible();
@@ -261,6 +267,7 @@ test("editing and deleting a note suspend its published recall question", async 
   await page.getByRole("textbox", { name: "Що має бути у відповіді?" }).fill("Оновлення індексу");
   await page.getByRole("button", { name: "Зберегти чернетку" }).click();
   await page.getByRole("button", { name: "Підтвердити й додати в повторення" }).click();
+  await page.getByRole("button", { name: "Так, додати в повторення" }).click();
   await expect(page.getByText("Стан: Опубліковано")).toBeVisible();
   await page.getByRole("button", { name: "Закрити" }).click();
 
@@ -276,6 +283,7 @@ test("editing and deleting a note suspend its published recall question", async 
   await page.getByRole("button", { name: "Зберегти чернетку" }).click();
   await expect(page.getByText("Стан: Чернетка")).toBeVisible();
   await page.getByRole("button", { name: "Підтвердити й додати в повторення" }).click();
+  await page.getByRole("button", { name: "Так, додати в повторення" }).click();
   await expect(page.getByText("Стан: Опубліковано")).toBeVisible();
   await page.getByRole("button", { name: "Закрити" }).click();
 

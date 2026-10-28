@@ -5,6 +5,8 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 from sqlalchemy import event, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas.retention import AttemptCreate, DailySessionCreate, DraftUpdate
 from app.core.config import get_settings
@@ -21,6 +23,7 @@ from app.db.models import (
 )
 from app.db.session import SessionLocal, engine
 from app.main import app
+from app.services.recall_grader import GradingUnavailable
 from app.services.review_catalog import enrol_user, publish_module
 
 
@@ -67,6 +70,95 @@ def test_valid_no_output_and_unicode_limit() -> None:
          "active_duration_seconds": 10}
     )
     assert result.answer_payload.kind == "predict_output"
+
+
+@pytest.mark.parametrize("payload", [
+    {"kind": "short_answer", "text": "x" * 4000},
+    {"kind": "code", "code": "😀" * 3000},
+])
+def test_answer_contract_accepts_exact_upper_limits(payload: dict) -> None:
+    result = AttemptCreate.model_validate({
+        "expected_version": 1, "attempt_kind": "answer", "answer_payload": payload,
+        "active_duration_seconds": 3600,
+    })
+    assert result.answer_payload.kind == payload["kind"]
+
+
+@pytest.mark.asyncio
+async def test_attempt_save_failure_is_distinct_from_ai_outage_and_can_retry(monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "retention_enabled", True)
+    monkeypatch.setattr(get_settings(), "retention_ai_grading_enabled", True)
+    user_id = f"retention-save-{uuid.uuid4()}"
+    headers = {"Authorization": f"Bearer {create_access_token(user_id)}"}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        note = (await client.post("/api/v1/notes", headers=headers, json={
+            "title": "Списки", "content_markdown": "Метод append змінює наявний список.",
+        })).json()
+        draft = await client.post(f"/api/v1/notes/{note['id']}/recall-drafts/manual",
+                                  headers=headers, json={
+            "prompt": "Що зміниться після виклику append для списку?",
+            "reference": "Метод append змінить наявний список.",
+            "rubric": [{"criterion_id": "mutation", "description": "Названо зміну наявного списку"}],
+        })
+        assert draft.status_code == 200, draft.text
+        published = await client.post(
+            f"/api/v1/notes/recall-drafts/{draft.json()['id']}/publish", headers=headers)
+        assert published.status_code == 200, published.text
+        started = await client.post("/api/v1/retention/sessions", headers=headers,
+                                    json={"mode": "daily", "budget_seconds": 600})
+        assert started.status_code == 201, started.text
+        snap = started.json()
+        step = snap["next_step"]
+        assert step["kind"] == "short_answer"
+        path = f"/api/v1/retention/sessions/{snap['id']}/steps/{step['id']}/attempts"
+        key = str(uuid.uuid4())
+        payload = {
+            "expected_version": snap["version"], "attempt_kind": "answer",
+            "answer_payload": {"kind": "short_answer", "text": "append змінює той самий список"},
+            "active_duration_seconds": 23,
+            "ai_connection": {"api_base_url": "https://example.com/v1", "model": "stub-model",
+                              "api_key": "secret-key"},
+        }
+
+        original_commit = AsyncSession.commit
+        failed_once = False
+
+        async def fail_first_commit(self: AsyncSession) -> None:
+            nonlocal failed_once
+            if not failed_once:
+                failed_once = True
+                raise SQLAlchemyError("simulated write failure")
+            await original_commit(self)
+
+        with monkeypatch.context() as patcher:
+            patcher.setattr(AsyncSession, "commit", fail_first_commit)
+            unsaved = await client.post(path, headers={**headers, "Idempotency-Key": key}, json=payload)
+        assert unsaved.status_code == 503, unsaved.text
+        assert unsaved.json()["detail"] == {"code": "attempt_not_saved", "retryable": True}
+        async with SessionLocal() as db:
+            attempts = list((await db.scalars(select(RetentionAttempt).where(
+                RetentionAttempt.user_id == user_id))).all())
+            assert attempts == []
+
+        async def unavailable_grader(*_args, **_kwargs):
+            raise GradingUnavailable()
+
+        monkeypatch.setattr("app.services.recall_grader.grade_short_answer", unavailable_grader)
+        saved = await client.post(path, headers={**headers, "Idempotency-Key": key}, json=payload)
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["evaluation_status"] == "unavailable"
+        attempt_id = saved.json()["attempt_id"]
+        repeated = await client.post(path, headers={**headers, "Idempotency-Key": key}, json=payload)
+        assert repeated.status_code == 200
+        assert repeated.json()["attempt_id"] == attempt_id
+        feedback = await client.get(f"/api/v1/retention/attempts/{attempt_id}/feedback", headers=headers)
+        assert feedback.status_code == 200
+        assert feedback.json()["answer_payload"]["text"] == payload["answer_payload"]["text"]
+        async with SessionLocal() as db:
+            attempts = list((await db.scalars(select(RetentionAttempt).where(
+                RetentionAttempt.user_id == user_id))).all())
+            assert len(attempts) == 1
+            assert attempts[0].evaluation_status == "unavailable"
 
 
 @pytest.mark.asyncio

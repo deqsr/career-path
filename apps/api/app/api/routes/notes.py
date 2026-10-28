@@ -11,6 +11,7 @@ from app.api.schemas.notes import (
     NoteQuizResponse,
     NoteRecallDraftInput,
     NoteRecallGenerateInput,
+    NoteRecallReconcileInput,
     NoteTopicQuizInput,
     NoteUpdateInput,
 )
@@ -24,6 +25,7 @@ from app.services.note_recall import (
     generate_drafts,
     note_revision,
     publish_draft,
+    reconcile_item,
     retention_schema_available,
     serialize_draft,
     suspend_note_questions,
@@ -185,11 +187,12 @@ async def list_recall_drafts(note_id: str, user_id: str = Depends(current_user_i
                              session: AsyncSession = Depends(get_session)) -> dict:
     _require_retention()
     from app.services.note_recall import owned_note
-    await owned_note(session, user_id, note_id)
+    note = await owned_note(session, user_id, note_id)
     drafts = list((await session.scalars(select(NoteRecallDraft).where(
         NoteRecallDraft.owner_user_id == user_id, NoteRecallDraft.note_id == note_id
     ).order_by(NoteRecallDraft.created_at.desc()))).all())
-    return {"drafts": [serialize_draft(draft) for draft in drafts]}
+    return {"source_revision": note_revision(note),
+            "drafts": [serialize_draft(draft) for draft in drafts]}
 
 
 @router.post("/{note_id}/recall-drafts/manual")
@@ -222,6 +225,15 @@ async def post_publish_recall_draft(draft_id: str,
                                      session: AsyncSession = Depends(get_session)) -> dict:
     _require_retention()
     return await publish_draft(session, user_id, draft_id)
+
+
+@router.post("/{note_id}/recall-items/{item_id}/reconcile")
+async def post_reconcile_recall_item(note_id: str, item_id: str,
+                                     payload: NoteRecallReconcileInput,
+                                     user_id: str = Depends(current_user_id),
+                                     session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    return await reconcile_item(session, user_id, note_id, item_id, payload)
 
 
 @router.post("/topic-quiz")
