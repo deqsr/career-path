@@ -89,6 +89,20 @@ test("completed lessons expose a working topic quiz", async ({ page, request }) 
   await expect(page.getByText(/Помилка\./).first()).toBeVisible();
 });
 
+test("module diagnostic quiz labels new topics and explains skipped answers", async ({ page, request }) => {
+  await learner(request, page, false);
+  await page.goto("/modules/python-core");
+  await expect(page.getByRole("button", { name: "Пройти квіз модуля" })).toBeDisabled();
+  await page.getByRole("button", { name: "Діагностичний квіз" }).click();
+  await expect(page.getByText(/Діагностика: частина питань/)).toBeVisible();
+  await expect(page.getByText(/Нова тема/).first()).toBeVisible();
+  await expect(page.locator("code").first()).toBeVisible();
+  await page.getByRole("button", { name: "Надіслати відповіді (пропущені = 0)" }).click();
+  await expect(page.getByRole("heading", { name: /Результат: 0 із/ })).toBeVisible();
+  await expect(page.getByText(/Правильна відповідь:/).first()).toBeVisible();
+  await expect(page.getByText(/не відкриває нові теми в повторенні/)).toBeVisible();
+});
+
 test("unlearned topics show a clear empty state", async ({ page, request }) => {
   await learner(request, page, false);
   await page.goto("/reviews");

@@ -11,10 +11,13 @@ from app.core.security import create_access_token
 from app.db.models import (
     CatalogLessonPublication,
     LearningObjective,
+    QuizAttempt,
     QuizRun,
     RetentionAttempt,
     ReviewItemVersion,
+    ReviewState,
     UserLessonProgress,
+    XPTransaction,
 )
 from app.db.session import SessionLocal, engine
 from app.main import app
@@ -82,6 +85,103 @@ async def test_assigned_quiz_uses_fixed_denominator_and_rejects_invalid_answers(
         async with SessionLocal() as db:
             stored = await db.get(QuizRun, run["id"])
             assert stored.correct_count == 1
+
+
+@pytest.mark.asyncio
+async def test_canonical_quiz_modes_limit_version_and_diagnostic_do_not_enrol(monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "retention_enabled", True)
+
+    class ReverseOrder:
+        def shuffle(self, values):
+            values.reverse()
+
+    monkeypatch.setattr("app.services.review_quiz.random.SystemRandom", ReverseOrder)
+    user_id = f"quiz-canonical-{uuid.uuid4()}"
+    headers = {"Authorization": f"Bearer {create_access_token(user_id)}"}
+    async with SessionLocal() as db:
+        await publish_module(db, "python-core", lesson_numbers={1, 2, 3})
+        db.add(UserLessonProgress(user_id=user_id, lesson_id="lesson-python-core-1",
+                                  is_completed=True, completed_at=datetime.now(UTC)))
+        await db.commit()
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        for bad_limit in (0, 51):
+            invalid = await client.post("/api/v1/retention/quizzes", headers=headers,
+                                        json={"mode": "learning", "module_id": "python-core",
+                                              "limit": bad_limit})
+            assert invalid.status_code == 422
+        learning = await client.post("/api/v1/retention/quizzes", headers=headers,
+                                     json={"mode": "learning", "module_id": "python-core",
+                                           "limit": 1})
+        assert learning.status_code == 201, learning.text
+        learned = learning.json()
+        assert learned["mode"] == "learning" and learned["assigned_count"] == 1
+        assert learned["version"] == 1
+        assert "correct_option_id" not in str(learned)
+        reopened = await client.get(f"/api/v1/retention/quizzes/{learned['id']}", headers=headers)
+        assert reopened.status_code == 200
+        assert reopened.json()["questions"] == learned["questions"]
+
+        first = learned["questions"][0]
+        async with SessionLocal() as db:
+            item = await db.scalar(select(ReviewItemVersion).where(
+                ReviewItemVersion.item_id == first["item_id"]))
+            correct_id = item.response_spec["correct_option_id"]
+            assert {option["option_id"] for option in first["options"]} == {
+                option["option_id"] for option in item.response_spec["options"]}
+            assert [option["option_id"] for option in first["options"]] == [
+                option["option_id"] for option in reversed(item.response_spec["options"])]
+        submit_path = f"/api/v1/retention/quizzes/{learned['id']}/submit"
+        conflict = await client.post(submit_path, headers=headers, json={
+            "expected_version": 2, "answers": [{"item_id": first["item_id"],
+                                                   "option_id": correct_id}]})
+        assert conflict.status_code == 409
+        submitted = await client.post(submit_path, headers=headers, json={
+            "expected_version": 1, "answers": [{"item_id": first["item_id"],
+                                                   "option_id": correct_id}]})
+        assert submitted.status_code == 200, submitted.text
+        assert submitted.json()["score"] == 1.0
+        assert submitted.json()["version"] == 2
+        assert submitted.json()["feedback_per_item"][0]["correct_option_id"] == correct_id
+        repeated = await client.post(submit_path, headers=headers, json={
+            "expected_version": 1, "answers": [{"item_id": first["item_id"],
+                                                   "option_id": correct_id}]})
+        assert repeated.status_code == 200
+        assert repeated.json()["score"] == submitted.json()["score"]
+        async with SessionLocal() as db:
+            aggregates = list((await db.scalars(select(QuizAttempt).where(
+                QuizAttempt.user_id == user_id, QuizAttempt.node_id == "python-core"))).all())
+            assert len(aggregates) == 1 and aggregates[0].score == 1.0
+            xp_count = await db.scalar(select(func.count(XPTransaction.id)).where(
+                XPTransaction.user_id == user_id))
+            assert xp_count == 0
+
+        upper_limit = await client.post("/api/v1/retention/quizzes", headers=headers,
+                                        json={"mode": "learning", "module_id": "python-core",
+                                              "limit": 50})
+        assert upper_limit.status_code == 201
+        assert 1 <= upper_limit.json()["assigned_count"] <= 50
+
+        diagnostic = await client.post("/api/v1/retention/quizzes", headers=headers,
+                                       json={"mode": "diagnostic", "module_id": "python-core",
+                                             "limit": 10})
+        assert diagnostic.status_code == 201, diagnostic.text
+        run = diagnostic.json()
+        assert run["mode"] == "diagnostic"
+        assert 1 <= run["assigned_count"] <= 10
+        assert any(question["item_id"].startswith("pc-2-") or
+                   question["item_id"].startswith("pc-3-") for question in run["questions"])
+        diagnostic_submit = await client.post(
+            f"/api/v1/retention/quizzes/{run['id']}/submit", headers=headers,
+            json={"expected_version": run["version"], "answers": []})
+        assert diagnostic_submit.status_code == 200, diagnostic_submit.text
+        assert diagnostic_submit.json()["score"] == 0
+        async with SessionLocal() as db:
+            states = list((await db.scalars(select(ReviewState).where(
+                ReviewState.user_id == user_id))).all())
+            assert states == []
+            aggregates = list((await db.scalars(select(QuizAttempt).where(
+                QuizAttempt.user_id == user_id))).all())
+            assert len(aggregates) == 1  # diagnostic is excluded from course quiz progress
 
 
 @pytest.mark.asyncio

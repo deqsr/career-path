@@ -3,7 +3,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import DiagnosticInput, QuizSubmissionInput
-from app.api.schemas.assessment import RetentionQuizSubmit
+from app.api.schemas.assessment import (
+    CanonicalQuizSubmit,
+    RetentionQuizCreate,
+    RetentionQuizSubmit,
+)
 from app.core.config import get_settings
 from app.core.security import current_user_id
 from app.db.models import QuizAttempt, QuizQuestion, RoadmapNode
@@ -12,11 +16,41 @@ from app.services.card_generator import sync_user_cards
 from app.services.xp import award_xp
 
 router = APIRouter(prefix="/assessment", tags=["assessment"])
+canonical_router = APIRouter(prefix="/retention/quizzes", tags=["assessment"])
 
 
 def _require_retention() -> None:
     if not get_settings().retention_enabled:
         raise HTTPException(status_code=503, detail={"code": "retention_not_enabled"})
+
+
+@canonical_router.post("", status_code=201)
+async def create_canonical_quiz(payload: RetentionQuizCreate,
+                                user_id: str = Depends(current_user_id),
+                                session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    from app.services.review_quiz import create_quiz
+
+    return await create_quiz(session, user_id, payload)
+
+
+@canonical_router.get("/{run_id}")
+async def get_canonical_quiz(run_id: str, user_id: str = Depends(current_user_id),
+                             session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    from app.services.review_quiz import quiz_snapshot
+
+    return await quiz_snapshot(session, user_id, run_id)
+
+
+@canonical_router.post("/{run_id}/submit")
+async def post_canonical_quiz(run_id: str, payload: CanonicalQuizSubmit,
+                              user_id: str = Depends(current_user_id),
+                              session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    from app.services.review_quiz import submit_quiz
+
+    return await submit_quiz(session, user_id, run_id, payload)
 
 
 @router.post("/retention/modules/{module_id}/quiz")

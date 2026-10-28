@@ -175,11 +175,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ answers }),
     }),
-  startRetentionQuiz: (moduleId: string) => request<RetentionQuiz>(
-    `/assessment/retention/modules/${moduleId}/quiz`, { method: "POST" }),
-  submitRetentionQuiz: (runId: string, answers: { item_id: string; option_id: string }[]) =>
-    request<RetentionQuiz>(`/assessment/retention/quizzes/${runId}/submit`, {
-      method: "POST", body: JSON.stringify({ answers }),
+  startRetentionQuiz: (moduleId: string, mode: "learning" | "diagnostic" = "learning", limit = 10) =>
+    request<RetentionQuiz>("/retention/quizzes", {
+      method: "POST", body: JSON.stringify({ mode, module_id: moduleId, limit }),
+    }),
+  submitRetentionQuiz: (runId: string, version: number,
+                        answers: { item_id: string; option_id: string }[]) =>
+    request<RetentionQuiz>(`/retention/quizzes/${runId}/submit`, {
+      method: "POST", body: JSON.stringify({ expected_version: version, answers }),
     }),
   register: (email: string, password: string) => authRequest("/auth/register", { email, password }),
   login: (email: string, password: string) => authRequest("/auth/login", { email, password }),
