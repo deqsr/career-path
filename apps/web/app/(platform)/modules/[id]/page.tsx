@@ -3,13 +3,14 @@
 import * as React from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { RoadmapNode, RetentionQuiz } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { MarkdownView } from "@/components/ui/MarkdownView";
 import {
   BookOpen,
   Code,
@@ -62,7 +63,7 @@ export default function ModulePage() {
     fetchModule();
   }, [fetchModule]);
 
-  const handleOpenQuiz = async () => {
+  const handleOpenQuiz = async (mode: "learning" | "diagnostic") => {
     setQuizOpen(true);
     setQuizResult(null);
     setQuizRun(null);
@@ -70,9 +71,13 @@ export default function ModulePage() {
     setQuizAnswers({});
     setQuizLoading(true);
     try {
-      setQuizRun(await api.startRetentionQuiz(id));
+      setQuizRun(await api.startRetentionQuiz(id, mode));
     } catch (err) {
-      setQuizError(err instanceof Error ? err.message : "Не вдалося створити квіз.");
+      setQuizError(err instanceof ApiError && err.code === "no_learned_quiz_content"
+        ? "Спочатку завершіть урок цього модуля або відкрийте діагностичний квіз."
+        : err instanceof ApiError && err.code === "no_published_quiz_items"
+          ? "Для цієї теми ще немає перевірених питань з вибором відповіді."
+          : err instanceof Error ? err.message : "Не вдалося створити квіз.");
     } finally {
       setQuizLoading(false);
     }
@@ -80,12 +85,12 @@ export default function ModulePage() {
 
   const handleSubmitQuiz = async () => {
     if (!quizRun) return;
-    setQuizSubmitting(true);
+    setQuizSubmitting(true); setQuizError(null);
     try {
       const answers = Object.entries(quizAnswers).map(([item_id, option_id]) => ({ item_id, option_id }));
-      const res = await api.submitRetentionQuiz(quizRun.id, answers);
+      const res = await api.submitRetentionQuiz(quizRun.id, quizRun.version, answers);
       setQuizResult(res);
-      fetchModule();
+      if (quizRun.mode === "learning") fetchModule();
     } catch (err) {
       setQuizError(err instanceof Error ? err.message : "Не вдалося перевірити квіз.");
     } finally {
@@ -589,13 +594,19 @@ export default function ModulePage() {
               <h3 className="font-bold text-stone-900">Перевірка знань</h3>
             </div>
             <p className="text-sm text-stone-600 mb-6 leading-relaxed">
-              Пройдіть тематичний квіз з вибором відповідей. Результат безпосередньо впливає на показник готовності кандидата.
+              Навчальний квіз перевіряє пройдені уроки. Діагностика може показати нові теми, але не додає їх у повторення.
             </p>
             <Button
-              onClick={handleOpenQuiz}
+              onClick={() => handleOpenQuiz("learning")}
+              disabled={doneLessons === 0}
               className="w-full bg-amber-500 hover:bg-amber-600 text-white border-none font-semibold shadow-xs"
             >
               Пройти квіз модуля
+            </Button>
+            {doneLessons === 0 && <p className="mt-2 text-xs text-stone-500">Навчальний квіз відкриється після першого пройденого уроку.</p>}
+            <Button variant="secondary" onClick={() => handleOpenQuiz("diagnostic")}
+              className="mt-2 w-full border-amber-200 text-amber-900">
+              Діагностичний квіз
             </Button>
           </Card>
 
@@ -615,23 +626,32 @@ export default function ModulePage() {
             <div className="text-center py-12 text-stone-500">Завантаження запитань...</div>
           ) : quizResult ? (
             <div className="space-y-6 text-center">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                <CheckCircle className="w-8 h-8" />
+              <div className="w-16 h-16 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto">
+                <Brain className="w-8 h-8" />
               </div>
               <h3 className="text-2xl font-bold text-stone-900">Результат: {quizResult.correct_count} із {quizResult.assigned_count}</h3>
-              <p className="text-stone-600 text-sm max-w-md mx-auto">Пропущені питання враховано як неправильні. Поверніться до їхнього пояснення.</p>
+              <p className="text-stone-600 text-sm max-w-md mx-auto">
+                {quizResult.mode === "diagnostic"
+                  ? "Діагностика показує прогалини й не відкриває нові теми в повторенні."
+                  : "Пропущені питання враховано як неправильні. Перегляньте пояснення кожної помилки."}
+              </p>
               
               <div className="space-y-3 text-left mt-6">
-                {quizResult.feedback?.map((fb) => (
-                  <div key={fb.item_id} className={`p-4 rounded-xl border text-sm ${fb.correct ? "bg-emerald-50/60 border-emerald-200" : "bg-rose-50/60 border-rose-200"}`}>
+                {quizResult.feedback?.map((fb) => {
+                  const question = quizResult.questions.find((item) => item.item_id === fb.item_id);
+                  const selectedText = question?.options.find((option) => option.option_id === fb.selected_option_id)?.text;
+                  return <div key={fb.item_id} className={`p-4 rounded-xl border text-sm ${fb.correct ? "bg-emerald-50/60 border-emerald-200" : "bg-rose-50/60 border-rose-200"}`}>
                     <div className="flex items-center gap-2 font-semibold mb-1">
                       <span className={fb.correct ? "text-emerald-700" : "text-rose-700"}>
                         {fb.correct ? "✓ Правильно" : "✕ Неправильно"}
                       </span>
                     </div>
-                    <p className="text-stone-700 text-xs">{fb.explanation}</p>
-                  </div>
-                ))}
+                    {question && <MarkdownView content={question.prompt_markdown} className="my-2 font-medium" />}
+                    <p className="text-stone-600 text-xs">Ваша відповідь: {selectedText || "Пропущено"}</p>
+                    {!fb.correct && <p className="mt-1 text-stone-800 text-xs font-semibold">Правильна відповідь: {fb.correct_option_text}</p>}
+                    <p className="mt-2 text-stone-700 text-xs">{fb.explanation}</p>
+                  </div>;
+                })}
               </div>
 
               <div className="pt-4">
@@ -642,11 +662,19 @@ export default function ModulePage() {
             </div>
           ) : quizRun && quizRun.questions.length > 0 ? (
             <div className="space-y-6">
+              <p className="rounded-xl bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
+                {quizRun.mode === "diagnostic"
+                  ? "Діагностика: частина питань може бути з уроків, які ви ще не проходили."
+                  : "Навчальний квіз: питання тільки з пройдених уроків."}
+              </p>
               {quizRun.questions.map((q, qIndex) => (
                 <div key={q.item_id} className="p-4 bg-stone-50 rounded-xl border border-stone-200">
-                  <p className="font-semibold text-stone-900 text-sm mb-3">
-                    {qIndex + 1}. {q.prompt_markdown}
+                  <p className="mb-2 text-xs font-semibold text-indigo-700">
+                    Питання {qIndex + 1} з {quizRun.assigned_count} · {q.lesson_title || "Урок"} · {q.learned
+                      ? q.prerequisites_learned ? "Пройдені передумови" : "Потрібні інші уроки"
+                      : "Нова тема"}
                   </p>
+                  <MarkdownView content={q.prompt_markdown} className="mb-4 font-semibold text-stone-900" />
                   <div className="space-y-2">
                     {q.options.map((opt) => {
                       const isSelected = quizAnswers[q.item_id] === opt.option_id;
@@ -654,6 +682,7 @@ export default function ModulePage() {
                         <button
                           key={opt.option_id}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => setQuizAnswers((prev) => ({ ...prev, [q.item_id]: opt.option_id }))}
                           className={`w-full text-left p-3 rounded-lg border text-sm transition-all ${
                             isSelected

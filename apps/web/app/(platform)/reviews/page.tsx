@@ -235,7 +235,8 @@ export default function ReviewsPage() {
     if (!quiz) return;
     setBusy(true); setError(null);
     try {
-      setQuiz(await api.submitRetentionQuiz(quiz.id, Object.entries(quizAnswers).map(([item_id, option_id]) => ({ item_id, option_id }))));
+      setQuiz(await api.submitRetentionQuiz(quiz.id, quiz.version,
+        Object.entries(quizAnswers).map(([item_id, option_id]) => ({ item_id, option_id }))));
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Не вдалося перевірити квіз."); }
     finally { setBusy(false); }
   };

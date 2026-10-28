@@ -101,13 +101,17 @@ export type NoteRecallDraft = {
 };
 
 export type RetentionQuiz = {
-  id: string; mode: "learning"; assigned_count: number;
+  id: string; quiz_run_id: string; mode: "learning" | "diagnostic";
+  version: number; assigned_count: number;
   status: "active" | "completed";
   questions: { item_id: string; prompt_markdown: string;
+    lesson_id?: string; lesson_title?: string; learned?: boolean;
+    prerequisites_learned?: boolean;
     options: { option_id: string; text: string }[] }[];
   correct_count?: number; score?: number;
   feedback?: { item_id: string; selected_option_id: string | null;
-    correct: boolean; explanation: string }[];
+    correct: boolean; correct_option_id: string; correct_option_text: string;
+    explanation: string }[];
 };
 
 export type RetentionMetrics = {
