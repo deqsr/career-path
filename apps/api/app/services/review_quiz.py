@@ -5,11 +5,12 @@ from datetime import UTC, datetime
 from uuid import NAMESPACE_URL, uuid5
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas.assessment import RetentionQuizSubmit
 from app.db.models import (
+    CatalogLessonPublication,
     LearningObjective,
     Lesson,
     QuizRun,
@@ -34,9 +35,14 @@ async def start_quiz(db: AsyncSession, user_id: str, module_id: str) -> dict:
         raise HTTPException(status_code=409, detail={"code": "no_learned_quiz_content"})
     items = list((await db.scalars(select(ReviewItemVersion).join(
         LearningObjective, ReviewItemVersion.objective_id == LearningObjective.id,
+    ).join(
+        CatalogLessonPublication, CatalogLessonPublication.lesson_id == LearningObjective.lesson_id,
     ).where(
         LearningObjective.lesson_id.in_(eligible),
+        LearningObjective.owner_user_id.is_(None),
+        CatalogLessonPublication.editorial_status == "published",
         ReviewItemVersion.kind == "choice",
+        ReviewItemVersion.owner_user_id.is_(None),
         ReviewItemVersion.publication_status == "published",
     ).order_by(ReviewItemVersion.item_id, ReviewItemVersion.version.desc()))).all())
     rng = random.SystemRandom()
@@ -89,13 +95,16 @@ async def quiz_snapshot(db: AsyncSession, user_id: str, run_id: str) -> dict:
     run = await db.get(QuizRun, run_id)
     if run is None or run.user_id != user_id:
         raise HTTPException(status_code=404, detail={"code": "quiz_not_found"})
+    item_keys = [(assignment["item_id"], assignment["version"]) for assignment in run.assignments]
+    items = { (item.item_id, item.version): item for item in (await db.scalars(
+        select(ReviewItemVersion).where(
+            tuple_(ReviewItemVersion.item_id, ReviewItemVersion.version).in_(item_keys)
+        )
+    )).all()}
     questions = []
     feedback = []
     for assignment in run.assignments:
-        item = await db.scalar(select(ReviewItemVersion).where(
-            ReviewItemVersion.item_id == assignment["item_id"],
-            ReviewItemVersion.version == assignment["version"],
-        ))
+        item = items.get((assignment["item_id"], assignment["version"]))
         if item is None:
             raise HTTPException(status_code=409, detail={"code": "quiz_item_missing"})
         options = {option["option_id"]: option for option in item.response_spec["options"]}
@@ -120,31 +129,45 @@ async def quiz_snapshot(db: AsyncSession, user_id: str, run_id: str) -> dict:
 
 async def submit_quiz(db: AsyncSession, user_id: str, run_id: str,
                       payload: RetentionQuizSubmit) -> dict:
+    answers = payload.answers
+    now = datetime.now(UTC)
+    # Claim the run before reading it. Two tabs then serialize on the same row,
+    # including on SQLite where SELECT FOR UPDATE has no locking effect.
+    claimed = await db.scalar(update(QuizRun).where(
+        QuizRun.id == run_id, QuizRun.user_id == user_id, QuizRun.submitted_at.is_(None),
+    ).values(submitted_at=now, version=QuizRun.version + 1).returning(QuizRun.id))
     run = await db.get(QuizRun, run_id)
     if run is None or run.user_id != user_id:
         raise HTTPException(status_code=404, detail={"code": "quiz_not_found"})
-    answers = payload.answers
     ids = [answer.item_id for answer in answers]
     if len(ids) != len(set(ids)):
         raise HTTPException(status_code=422, detail={"code": "duplicate_quiz_item"})
+    submitted = {answer.item_id: answer.option_id for answer in answers}
     assigned = {assignment["item_id"]: assignment for assignment in run.assignments}
     if not set(ids) <= set(assigned):
         raise HTTPException(status_code=422, detail={"code": "unassigned_quiz_item"})
-    submitted = {answer.item_id: answer.option_id for answer in answers}
-    if run.submitted_at is not None:
+    if claimed is None:
         previous = {assignment["item_id"]: assignment.get("selected_option_id")
                     for assignment in run.assignments if assignment.get("selected_option_id") is not None}
-        if submitted != previous:
+        if run.submitted_at is None or submitted != previous:
             raise HTTPException(status_code=409, detail={"code": "quiz_already_submitted"})
         return await quiz_snapshot(db, user_id, run_id)
     updated = []
     correct_count = 0
-    now = datetime.now(UTC)
+    item_keys = [(assignment["item_id"], assignment["version"]) for assignment in run.assignments]
+    items = { (item.item_id, item.version): item for item in (await db.scalars(
+        select(ReviewItemVersion).where(
+            tuple_(ReviewItemVersion.item_id, ReviewItemVersion.version).in_(item_keys)
+        )
+    )).all()}
+    steps = {step.id: step for step in (await db.scalars(select(SessionStep).where(
+        SessionStep.id.in_([assignment["step_id"] for assignment in run.assignments])
+    ))).all()}
+    attempts = []
     for assignment in run.assignments:
-        item = await db.scalar(select(ReviewItemVersion).where(
-            ReviewItemVersion.item_id == assignment["item_id"],
-            ReviewItemVersion.version == assignment["version"],
-        ))
+        item = items.get((assignment["item_id"], assignment["version"]))
+        if item is None:
+            raise HTTPException(status_code=409, detail={"code": "quiz_item_missing"})
         option_id = submitted.get(item.item_id)
         if option_id is not None and option_id not in assignment["option_order"]:
             raise HTTPException(status_code=422, detail={"code": "unknown_option_id", "item_id": item.item_id})
@@ -162,20 +185,21 @@ async def submit_quiz(db: AsyncSession, user_id: str, run_id: str,
             evaluation_status="correct" if correct else "incorrect",
             submitted_at=now,
         )
-        db.add(attempt)
-        await db.flush()
-        db.add(RetentionEvaluation(
-            attempt_id=attempt.id, revision=1, method="deterministic",
-            status="correct" if correct else "incorrect",
-            feedback=item.explanation if correct else "Відповідь потребує повторення.",
-            rubric_version=item.version, criteria_results=[],
-        ))
-        step = await db.get(SessionStep, assignment["step_id"])
+        attempts.append((attempt, item, correct))
+        step = steps.get(assignment["step_id"])
+        if step is None:
+            raise HTTPException(status_code=409, detail={"code": "quiz_step_missing"})
         step.status = "finished"
+    db.add_all(attempt for attempt, _, _ in attempts)
+    await db.flush()
+    db.add_all(RetentionEvaluation(
+        attempt_id=attempt.id, revision=1, method="deterministic",
+        status="correct" if correct else "incorrect",
+        feedback=item.explanation if correct else "Відповідь потребує повторення.",
+        rubric_version=item.version, criteria_results=[],
+    ) for attempt, item, correct in attempts)
     run.assignments = updated
     run.correct_count = correct_count
-    run.submitted_at = now
-    run.version += 1
     session = await db.get(ReviewSession, run.session_id)
     session.status = "completed"
     session.finished_at = now

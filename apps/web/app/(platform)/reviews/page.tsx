@@ -17,7 +17,6 @@ export default function ReviewsPage() {
   const [home, setHome] = React.useState<Home | null>(null);
   const [snapshot, setSnapshot] = React.useState<RetentionSnapshot | null>(null);
   const [answer, setAnswer] = React.useState<RetentionAnswer | null>(null);
-  const [effort, setEffort] = React.useState<"hard" | "good" | "easy">("good");
   const [feedback, setFeedback] = React.useState<RetentionFeedback | null>(null);
   const [lastStep, setLastStep] = React.useState<RetentionStep | null>(null);
   const [legacy, setLegacy] = React.useState(false);
@@ -57,7 +56,6 @@ export default function ReviewsPage() {
     stepStartedRef.current = Date.now();
     setAnswer(snapshot.next_step.draft ?? (snapshot.next_step.kind === "code" && snapshot.next_step.starter_code
       ? { kind: "code", code: snapshot.next_step.starter_code } : null));
-    setEffort("good");
     keyRef.current = null;
   }, [snapshot?.next_step]);
 
@@ -134,7 +132,6 @@ export default function ReviewsPage() {
         expected_version: current.version, attempt_kind: kind,
         answer_payload: kind === "answer" ? answer ?? undefined : undefined,
         active_duration_seconds: duration, ai_connection,
-        effort,
       });
       keyRef.current = null;
       setConflictAnswer(null);
@@ -175,6 +172,16 @@ export default function ReviewsPage() {
     setBusy(true); setError(null);
     try {
       const result = await api.selfCheckRetentionAttempt(feedback.attempt_id, snapshot.version, decisions);
+      setSnapshot(result.snapshot);
+      setFeedback(await api.getRetentionFeedback(feedback.attempt_id));
+    } catch (failure) { await handleError(failure, snapshot.id); }
+    finally { setBusy(false); }
+  };
+  const setReviewedEffort = async (value: "hard" | "good" | "easy") => {
+    if (!snapshot || !feedback) return;
+    setBusy(true); setError(null);
+    try {
+      const result = await api.setRetentionEffort(feedback.attempt_id, snapshot.version, value);
       setSnapshot(result.snapshot);
       setFeedback(await api.getRetentionFeedback(feedback.attempt_id));
     } catch (failure) { await handleError(failure, snapshot.id); }
@@ -290,11 +297,11 @@ export default function ReviewsPage() {
         <div className="space-y-4">
           {lastStep && <p className="text-sm font-semibold text-stone-700">{lastStep.source_label}</p>}
           <ReviewFeedback result={feedback} busy={busy} onNext={() => setFeedback(null)} onSelfCheck={selfCheck} onRecheck={recheck}
-            onDispute={dispute} onReevaluate={reevaluate} />
+            onDispute={dispute} onReevaluate={reevaluate} onEffortChange={setReviewedEffort} />
         </div>
       )}
       {snapshot?.status === "active" && !feedback && snapshot.next_step && (
-        <SessionPlayer snapshot={snapshot} step={snapshot.next_step} answer={answer} busy={busy} effort={effort} onEffortChange={setEffort}
+        <SessionPlayer snapshot={snapshot} step={snapshot.next_step} answer={answer} busy={busy}
           onChange={setAnswer} onSubmit={() => submit("answer")}
           onDontRemember={() => submit("dont_remember")} onSkip={() => submit("skip")} onPause={pause} />
       )}
@@ -305,7 +312,7 @@ export default function ReviewsPage() {
         </section>
       )}
       {snapshot?.status === "completed" && snapshot.summary &&
-        <SessionSummary retention={snapshot.summary} initialCount={snapshot.initial_count} />}
+        <SessionSummary retention={snapshot.summary} />}
       {snapshot?.status === "completed" && snapshot.attempt_history && snapshot.attempt_history.length > 0 && (
         <section className="rounded-2xl border bg-white p-5">
           <h2 className="font-bold text-stone-900">Відповіді цієї сесії</h2>

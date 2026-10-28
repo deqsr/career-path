@@ -64,6 +64,9 @@ export default function NotesPage() {
   const [alertInfo, setAlertInfo] = React.useState<{ title: string; message: string } | null>(null);
 
   const autoSaveTimerRef = React.useRef<NodeJS.Timeout | null>(null);
+  const autoSaveRequestRef = React.useRef<Promise<void> | null>(null);
+  const selectedNoteIdRef = React.useRef(selectedNoteId);
+  React.useEffect(() => { selectedNoteIdRef.current = selectedNoteId; }, [selectedNoteId]);
 
   const populateEditor = React.useCallback((note: NoteDetail) => {
     setTitle(note.title || "");
@@ -114,25 +117,33 @@ export default function NotesPage() {
     setSaveStatus("unsaved");
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
 
-    autoSaveTimerRef.current = setTimeout(async () => {
-      setSaveStatus("saving");
-      try {
-        const updated = await api.updateNote(selectedNoteId, {
-          title: title || "Без назви",
-          content_markdown: contentMarkdown,
-          node_id: nodeId || null,
-          tags,
-          is_pinned: isPinned,
-        });
-
-        setNotes((prev) =>
-          prev.map((n) => (n.id === selectedNoteId ? { ...n, ...updated } : n))
-        );
-        setSaveStatus("saved");
-      } catch (err) {
-        console.warn("Autosave notification:", err);
-        setSaveStatus("unsaved");
-      }
+    autoSaveTimerRef.current = setTimeout(() => {
+      autoSaveTimerRef.current = null;
+      const previous = autoSaveRequestRef.current;
+      const request = (async () => {
+        if (previous) await previous;
+        setSaveStatus("saving");
+        try {
+          const updated = await api.updateNote(selectedNoteId, {
+            title: title || "Без назви",
+            content_markdown: contentMarkdown,
+            node_id: nodeId || null,
+            tags,
+            is_pinned: isPinned,
+          });
+          setNotes((prev) =>
+            prev.map((n) => (n.id === selectedNoteId ? { ...n, ...updated } : n))
+          );
+          setSaveStatus("saved");
+        } catch (err) {
+          console.warn("Autosave notification:", err);
+          setSaveStatus("unsaved");
+        }
+      })();
+      autoSaveRequestRef.current = request;
+      void request.finally(() => {
+        if (autoSaveRequestRef.current === request) autoSaveRequestRef.current = null;
+      });
     }, 400);
 
     return () => {
@@ -141,7 +152,16 @@ export default function NotesPage() {
   }, [title, contentMarkdown, nodeId, tags, isPinned, selectedNoteId, notes]);
 
   const handleManualSave = React.useCallback(async () => {
-    if (!selectedNoteId) return;
+    if (!selectedNoteId) return false;
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = null;
+    if (autoSaveRequestRef.current) await autoSaveRequestRef.current;
+    const currentNote = notes.find((note) => note.id === selectedNoteId);
+    if (saveStatus === "saved" && currentNote &&
+        title === currentNote.title && contentMarkdown === currentNote.content_markdown &&
+        nodeId === (currentNote.node_id || "") &&
+        JSON.stringify(tags) === JSON.stringify(currentNote.tags || []) &&
+        isPinned === Boolean(currentNote.is_pinned)) return true;
     setSaveStatus("saving");
     try {
       const updated = await api.updateNote(selectedNoteId, {
@@ -156,11 +176,14 @@ export default function NotesPage() {
         prev.map((n) => (n.id === selectedNoteId ? { ...n, ...updated } : n))
       );
       setSaveStatus("saved");
+      return true;
     } catch (err) {
       console.warn("Manual save error:", err);
       setSaveStatus("unsaved");
+      setAlertInfo({ title: "Нотатку не збережено", message: "Спробуйте ще раз перед створенням питань." });
+      return false;
     }
-  }, [selectedNoteId, title, contentMarkdown, nodeId, tags, isPinned]);
+  }, [selectedNoteId, title, contentMarkdown, nodeId, tags, isPinned, notes, saveStatus]);
 
   const handleSelectNote = (note: NoteDetail) => {
     setSelectedNoteId(note.id);
@@ -273,8 +296,13 @@ export default function NotesPage() {
   };
 
   const handleOpenQuiz = async () => {
-    if (saveStatus !== "saved") await handleManualSave();
-    setIsQuizOpen(true);
+    const noteId = selectedNoteId;
+    if (await handleManualSave() && selectedNoteIdRef.current === noteId) setIsQuizOpen(true);
+  };
+
+  const handleOpenRecallDraft = async () => {
+    const noteId = selectedNoteId;
+    if (await handleManualSave() && selectedNoteIdRef.current === noteId) setIsRecallDraftOpen(true);
   };
 
   // Filter notes
@@ -321,7 +349,7 @@ export default function NotesPage() {
             <Brain className="w-4 h-4 mr-1.5 text-purple-600" />
             Квіз за всіма нотатками теми
           </Button>
-          <Button onClick={() => setIsRecallDraftOpen(true)} disabled={!selectedNoteId}
+          <Button onClick={handleOpenRecallDraft} disabled={!selectedNoteId}
             variant="secondary" className="text-xs sm:text-sm">Власне питання</Button>
         </div>
       </div>

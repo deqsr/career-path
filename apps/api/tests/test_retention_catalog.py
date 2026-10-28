@@ -1,6 +1,8 @@
 import re
+import uuid
 from contextlib import redirect_stdout
 from copy import deepcopy
+from datetime import UTC, datetime
 from io import StringIO
 from pathlib import Path
 
@@ -9,9 +11,15 @@ import yaml
 from sqlalchemy import select
 
 from app.content.review_schema import validate_catalog
-from app.db.models import CatalogLessonPublication
+from app.db.models import (
+    CatalogLessonPublication,
+    LearningObjective,
+    ReviewItemVersion,
+    UserLessonProgress,
+)
 from app.db.session import SessionLocal
-from app.services.review_catalog import publish_module
+from app.services.review_catalog import enrol_user, publish_module
+from app.services.review_session import retention_home
 
 
 @pytest.fixture
@@ -43,6 +51,50 @@ def catalog() -> dict:
 def test_valid_catalog(catalog: dict) -> None:
     validated = validate_catalog(catalog, {"lesson-python-core-1"})
     assert len(validated.items) == 6
+
+
+@pytest.mark.asyncio
+async def test_quarantined_items_do_not_enrol_or_advertise_review() -> None:
+    user_id = f"quarantined-bank-{uuid.uuid4()}"
+    async with SessionLocal() as db:
+        await publish_module(db, "python-core", lesson_numbers={1})
+        db.add(UserLessonProgress(user_id=user_id, lesson_id="lesson-python-core-1",
+                                  is_completed=True, completed_at=datetime.now(UTC)))
+        objective_ids = select(LearningObjective.id).where(
+            LearningObjective.lesson_id == "lesson-python-core-1")
+        items = list((await db.scalars(select(ReviewItemVersion).where(
+            ReviewItemVersion.objective_id.in_(objective_ids)
+        ))).all())
+        assert items
+        for item in items:
+            item.publication_status = "quarantined"
+        await db.flush()
+        home = await retention_home(db, user_id)
+        created = await enrol_user(db, user_id)
+        assert home["new_count"] == 0
+        assert created == 0
+        await db.rollback()
+
+
+def test_every_curriculum_lesson_has_an_authored_review_bank() -> None:
+    content_dir = Path(__file__).parents[1] / "app/content"
+    matrix = (Path(__file__).parents[3] / "docs/retention-content-matrix.md").read_text(encoding="utf-8")
+    curriculum = {}
+    for file in (content_dir / "modules").glob("*.yaml"):
+        module = yaml.safe_load(file.read_text(encoding="utf-8"))
+        curriculum[module["id"]] = {lesson["id"] for lesson in module["lessons"]}
+    banks = {}
+    for file in (content_dir / "review").glob("*.yaml"):
+        bank = yaml.safe_load(file.read_text(encoding="utf-8"))
+        banks[bank["module_id"]] = bank
+    assert len(curriculum) == 9
+    assert set(banks) == set(curriculum)
+    assert sum(map(len, curriculum.values())) == 91
+    for module_id, known in curriculum.items():
+        parsed = validate_catalog(banks[module_id], known)
+        assert {objective.lesson_id for objective in parsed.objectives} == known
+        for objective in parsed.objectives:
+            assert re.search(rf"`{re.escape(objective.id)}-a/b(?:/c)?`", matrix), objective.id
 
 
 def test_authored_bank_covers_all_nineteen_python_lessons() -> None:
@@ -168,6 +220,158 @@ def test_engineering_habits_nine_lessons_have_authored_pairs() -> None:
         assert objective.lesson_id in objective.prerequisite_lesson_ids
         variants = [item for item in parsed.items if item.objective_id == objective.id]
         assert {item.kind for item in variants} == {"choice", "short_answer"}
+        assert all(item.source_id == objective.lesson_id for item in variants)
+        assert all(set(item.required_lesson_ids) == set(objective.prerequisite_lesson_ids)
+                   for item in variants)
+        choice = next(item for item in variants if item.kind == "choice")
+        assert all(option.misconception for option in choice.options
+                   if option.option_id != choice.correct_option_id)
+
+
+def test_problem_solving_nine_lessons_have_concrete_choice_and_recall_pairs() -> None:
+    file = Path(__file__).parents[1] / "app/content/review/problem-solving.yaml"
+    bank = yaml.safe_load(file.read_text(encoding="utf-8"))
+    parsed = validate_catalog(bank, {f"lesson-algo-{number}" for number in range(1, 10)})
+    assert len(parsed.objectives) == 27
+    assert len(parsed.items) == 54
+    assert {objective.lesson_id for objective in parsed.objectives} == {
+        f"lesson-algo-{number}" for number in range(1, 10)
+    }
+    assert {item.publication_status for item in parsed.items} == {"validated"}
+    for objective in parsed.objectives:
+        variants = [item for item in parsed.items if item.objective_id == objective.id]
+        assert {item.kind for item in variants} == {"choice", "short_answer"}
+        assert all(item.source_id == objective.lesson_id for item in variants)
+        assert all(set(item.required_lesson_ids) == set(objective.prerequisite_lesson_ids)
+                   for item in variants)
+        choice = next(item for item in variants if item.kind == "choice")
+        assert all(option.misconception for option in choice.options
+                   if option.option_id != choice.correct_option_id)
+
+
+def test_web_api_nine_lessons_have_offline_choice_and_recall_pairs() -> None:
+    file = Path(__file__).parents[1] / "app/content/review/web-api.yaml"
+    bank = yaml.safe_load(file.read_text(encoding="utf-8"))
+    parsed = validate_catalog(bank, {f"lesson-webapi-{number}" for number in range(1, 10)})
+    assert len(parsed.objectives) == 29
+    assert len(parsed.items) == 58
+    assert {objective.lesson_id for objective in parsed.objectives} == {
+        f"lesson-webapi-{number}" for number in range(1, 10)
+    }
+    assert {item.publication_status for item in parsed.items} == {"validated"}
+    for objective in parsed.objectives:
+        variants = [item for item in parsed.items if item.objective_id == objective.id]
+        assert {item.kind for item in variants} == {"choice", "short_answer"}
+        assert all(item.source_id == objective.lesson_id for item in variants)
+        assert all(set(item.required_lesson_ids) == set(objective.prerequisite_lesson_ids)
+                   for item in variants)
+        choice = next(item for item in variants if item.kind == "choice")
+        assert all(option.misconception for option in choice.options
+                   if option.option_id != choice.correct_option_id)
+
+
+def test_postgresql_nine_lessons_use_authored_sql_questions_without_sql_runner() -> None:
+    file = Path(__file__).parents[1] / "app/content/review/postgresql.yaml"
+    bank = yaml.safe_load(file.read_text(encoding="utf-8"))
+    parsed = validate_catalog(bank, {f"lesson-pg-{number}" for number in range(1, 10)})
+    assert len(parsed.objectives) == 30
+    assert len(parsed.items) == 60
+    assert {objective.lesson_id for objective in parsed.objectives} == {
+        f"lesson-pg-{number}" for number in range(1, 10)
+    }
+    assert {item.publication_status for item in parsed.items} == {"validated"}
+    for objective in parsed.objectives:
+        variants = [item for item in parsed.items if item.objective_id == objective.id]
+        assert {item.kind for item in variants} == {"choice", "short_answer"}
+        assert objective.lesson_id in objective.prerequisite_lesson_ids
+        assert all(item.source_id == objective.lesson_id for item in variants)
+        assert all(set(item.required_lesson_ids) == set(objective.prerequisite_lesson_ids)
+                   for item in variants)
+        choice = next(item for item in variants if item.kind == "choice")
+        assert all(option.misconception for option in choice.options
+                   if option.option_id != choice.correct_option_id)
+
+
+def test_async_architecture_nine_lessons_have_offline_scenario_pairs() -> None:
+    file = Path(__file__).parents[1] / "app/content/review/async-architecture.yaml"
+    bank = yaml.safe_load(file.read_text(encoding="utf-8"))
+    parsed = validate_catalog(bank, {f"lesson-async-{number}" for number in range(1, 10)})
+    assert len(parsed.objectives) == 27
+    assert len(parsed.items) == 54
+    assert {objective.lesson_id for objective in parsed.objectives} == {
+        f"lesson-async-{number}" for number in range(1, 10)
+    }
+    assert {item.publication_status for item in parsed.items} == {"validated"}
+    for objective in parsed.objectives:
+        variants = [item for item in parsed.items if item.objective_id == objective.id]
+        assert {item.kind for item in variants} == {"choice", "short_answer"}
+        assert objective.lesson_id in objective.prerequisite_lesson_ids
+        assert all(item.source_id == objective.lesson_id for item in variants)
+        assert all(set(item.required_lesson_ids) == set(objective.prerequisite_lesson_ids)
+                   for item in variants)
+        choice = next(item for item in variants if item.kind == "choice")
+        assert all(option.misconception for option in choice.options
+                   if option.option_id != choice.correct_option_id)
+
+
+def test_delivery_security_nine_lessons_have_safe_offline_scenario_pairs() -> None:
+    file = Path(__file__).parents[1] / "app/content/review/delivery-security.yaml"
+    bank = yaml.safe_load(file.read_text(encoding="utf-8"))
+    parsed = validate_catalog(bank, {f"lesson-delivery-{number}" for number in range(1, 10)})
+    assert len(parsed.objectives) == 27
+    assert len(parsed.items) == 54
+    assert {objective.lesson_id for objective in parsed.objectives} == {
+        f"lesson-delivery-{number}" for number in range(1, 10)
+    }
+    assert {item.publication_status for item in parsed.items} == {"validated"}
+    for objective in parsed.objectives:
+        variants = [item for item in parsed.items if item.objective_id == objective.id]
+        assert {item.kind for item in variants} == {"choice", "short_answer"}
+        assert objective.lesson_id in objective.prerequisite_lesson_ids
+        assert all(item.source_id == objective.lesson_id for item in variants)
+        assert all(set(item.required_lesson_ids) == set(objective.prerequisite_lesson_ids)
+                   for item in variants)
+        choice = next(item for item in variants if item.kind == "choice")
+        assert all(option.misconception for option in choice.options
+                   if option.option_id != choice.correct_option_id)
+
+
+def test_ai_backend_nine_lessons_have_offline_reference_pairs() -> None:
+    file = Path(__file__).parents[1] / "app/content/review/ai-backend.yaml"
+    bank = yaml.safe_load(file.read_text(encoding="utf-8"))
+    parsed = validate_catalog(bank, {f"lesson-ai-{number}" for number in range(1, 10)})
+    assert len(parsed.objectives) == 27
+    assert len(parsed.items) == 54
+    assert {objective.lesson_id for objective in parsed.objectives} == {
+        f"lesson-ai-{number}" for number in range(1, 10)
+    }
+    assert {item.publication_status for item in parsed.items} == {"validated"}
+    for objective in parsed.objectives:
+        variants = [item for item in parsed.items if item.objective_id == objective.id]
+        assert {item.kind for item in variants} == {"choice", "short_answer"}
+        assert objective.lesson_id in objective.prerequisite_lesson_ids
+        assert all(item.source_id == objective.lesson_id for item in variants)
+        assert all(set(item.required_lesson_ids) == set(objective.prerequisite_lesson_ids)
+                   for item in variants)
+        choice = next(item for item in variants if item.kind == "choice")
+        assert all(option.misconception for option in choice.options
+                   if option.option_id != choice.correct_option_id)
+
+
+def test_portfolio_job_nine_lessons_have_evidence_based_scenario_pairs() -> None:
+    file = Path(__file__).parents[1] / "app/content/review/portfolio-job.yaml"
+    bank = yaml.safe_load(file.read_text(encoding="utf-8"))
+    parsed = validate_catalog(bank, {f"lesson-portfolio-{number}" for number in range(1, 10)})
+    assert len(parsed.objectives) == 27
+    assert len(parsed.items) == 54
+    assert {objective.lesson_id for objective in parsed.objectives} == {
+        f"lesson-portfolio-{number}" for number in range(1, 10)
+    }
+    assert {item.publication_status for item in parsed.items} == {"validated"}
+    for objective in parsed.objectives:
+        variants = [item for item in parsed.items if item.objective_id == objective.id]
+        assert {item.kind for item in variants} == {"choice", "short_answer"}
+        assert objective.lesson_id in objective.prerequisite_lesson_ids
         assert all(item.source_id == objective.lesson_id for item in variants)
         assert all(set(item.required_lesson_ids) == set(objective.prerequisite_lesson_ids)
                    for item in variants)

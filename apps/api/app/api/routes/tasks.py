@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import DBSession, UserId
 from app.api.schemas import ProgressInput
+from app.core.config import get_settings
 from app.db.models import (
     LearningTask,
     Lesson,
@@ -158,6 +159,7 @@ async def set_task_progress(
         session.add(progress)
 
     was_completed = progress.status == "completed"
+    new_completion = payload.status == "completed" and not was_completed
     if was_completed and payload.status != "completed":
         # Keep completed status, but save updated code
         if payload.submitted_code is not None:
@@ -171,15 +173,16 @@ async def set_task_progress(
             progress.submitted_code = payload.submitted_code
 
     # Track activity
-    activity = UserActivity(
-        user_id=user_id,
-        activity_type="task_attempt" if payload.status != "completed" else "task_completion",
-        reference_id=task_id,
-        duration_seconds=task.estimated_minutes * 60 if payload.status == "completed" else 300,
-    )
-    session.add(activity)
+    if payload.status != "completed" or new_completion:
+        activity = UserActivity(
+            user_id=user_id,
+            activity_type="task_completion" if new_completion else "task_attempt",
+            reference_id=task_id,
+            duration_seconds=task.estimated_minutes * 60 if new_completion else 300,
+        )
+        session.add(activity)
 
-    if payload.status == "completed":
+    if new_completion and not get_settings().retention_enabled:
         card = await session.scalar(
             select(ReviewCard).where(
                 ReviewCard.user_id == user_id,
@@ -222,6 +225,7 @@ async def set_task_progress(
         card.repetitions = schedule.repetitions
         card.due_at = schedule.due_at
 
+    if new_completion:
         # Award XP for task completion (bonus_xp is configurable per task, defaults to 50)
         xp_amount = getattr(task, 'bonus_xp', 50) or 50
         await award_xp(
@@ -265,7 +269,7 @@ async def set_task_progress(
         next_t = sibling_tasks[curr_idx + 1]
         next_task = {"id": next_t.id, "title": next_t.title}
 
-    xp_awarded = (getattr(task, 'bonus_xp', 50) or 50) if payload.status == "completed" else 0
+    xp_awarded = (getattr(task, 'bonus_xp', 50) or 50) if new_completion else 0
     await session.commit()
     return {
         "task_id": task_id,

@@ -46,21 +46,22 @@ async def mentor_message(
         settings.embedding_model,
     )
 
-    student_profile = None
-    try:
-        readiness_data = await calculate_readiness(user_id, session)
-        student_profile = {
-            "readiness_percent": readiness_data.get("overall_percent", 0),
-            "practice_percent": readiness_data.get("practice_percent", 0),
-            "quiz_percent": readiness_data.get("quiz_percent", 0),
-            "weakest_module": readiness_data.get("weakest_module_id"),
-            "strongest_module": readiness_data.get("strongest_module_id"),
-            "current_module_id": payload.node_id
-            or readiness_data.get("weakest_module_id")
-            or "python-core",
-        }
-    except Exception:
-        pass
+    student_profile = {"current_module_id": payload.node_id} if payload.node_id else None
+    if not settings.retention_enabled:
+        try:
+            readiness_data = await calculate_readiness(user_id, session)
+            student_profile = {
+                "readiness_percent": readiness_data.get("overall_percent", 0),
+                "practice_percent": readiness_data.get("practice_percent", 0),
+                "quiz_percent": readiness_data.get("quiz_percent", 0),
+                "weakest_module": readiness_data.get("weakest_module_id"),
+                "strongest_module": readiness_data.get("strongest_module_id"),
+                "current_module_id": payload.node_id
+                or readiness_data.get("weakest_module_id")
+                or "python-core",
+            }
+        except Exception:
+            pass
 
     res = await ask_mentor(payload, context, settings, student_profile=student_profile)
 

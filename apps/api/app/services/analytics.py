@@ -16,6 +16,19 @@ from app.db.models import (
 )
 
 
+async def _task_counts_by_module(user_id: str, session: AsyncSession) -> tuple[dict[str, int], dict[str, int]]:
+    total_rows = await session.execute(
+        select(LearningTask.node_id, func.count(LearningTask.id)).group_by(LearningTask.node_id)
+    )
+    done_rows = await session.execute(
+        select(LearningTask.node_id, func.count(UserTaskProgress.id))
+        .join(LearningTask, UserTaskProgress.task_id == LearningTask.id)
+        .where(UserTaskProgress.user_id == user_id, UserTaskProgress.status == "completed")
+        .group_by(LearningTask.node_id)
+    )
+    return dict(total_rows.all()), dict(done_rows.all())
+
+
 async def calculate_readiness(user_id: str, session: AsyncSession) -> dict:
     """
     Computes real candidate readiness score:
@@ -38,14 +51,10 @@ async def calculate_readiness(user_id: str, session: AsyncSession) -> dict:
     practice_percent = min(100, round((completed_tasks / total_tasks) * 100))
 
     # 2. Quiz performance + Theory (lesson completion) — combined as "Квізи & Теорія"
-    attempts = list(
-        (
-            await session.scalars(select(QuizAttempt.score).where(QuizAttempt.user_id == user_id))
-        ).all()
+    average_quiz = await session.scalar(
+        select(func.avg(QuizAttempt.score)).where(QuizAttempt.user_id == user_id)
     )
-    raw_quiz_percent = 0
-    if attempts:
-        raw_quiz_percent = min(100, round(sum(attempts) / len(attempts)))
+    raw_quiz_percent = min(100, round(average_quiz * 100)) if average_quiz is not None else 0
 
     # Theory: percentage of lessons completed
     total_lessons = await session.scalar(select(func.count(Lesson.id))) or 1
@@ -61,7 +70,7 @@ async def calculate_readiness(user_id: str, session: AsyncSession) -> dict:
     theory_percent = min(100, round((completed_lessons / total_lessons) * 100))
 
     # Blend: if user has quiz attempts, 50/50 quiz + theory; otherwise theory only
-    if attempts:
+    if average_quiz is not None:
         quiz_percent = min(100, round((raw_quiz_percent + theory_percent) / 2))
     else:
         quiz_percent = theory_percent
@@ -125,26 +134,9 @@ async def calculate_readiness(user_id: str, session: AsyncSession) -> dict:
     best_mastery = -1
     lowest_mastery = 101
 
+    total_by_module, done_by_module = await _task_counts_by_module(user_id, session)
     for node in nodes:
-        node_tasks = (
-            await session.scalar(
-                select(func.count(LearningTask.id)).where(LearningTask.node_id == node.id)
-            )
-            or 1
-        )
-        node_done = (
-            await session.scalar(
-                select(func.count(UserTaskProgress.id))
-                .join(LearningTask, UserTaskProgress.task_id == LearningTask.id)
-                .where(
-                    UserTaskProgress.user_id == user_id,
-                    UserTaskProgress.status == "completed",
-                    LearningTask.node_id == node.id,
-                )
-            )
-            or 0
-        )
-        mastery = (node_done / node_tasks) * 100
+        mastery = (done_by_module.get(node.id, 0) / max(1, total_by_module.get(node.id, 0))) * 100
         if mastery > best_mastery:
             best_mastery = mastery
             strongest_module_id = node.id
@@ -167,52 +159,53 @@ async def weekly_stats(user_id: str, session: AsyncSession) -> list[dict]:
     """Aggregate actual study activities and tasks for the last 7 calendar days."""
     now = datetime.now(UTC)
     days = []
+    first_day = (now - timedelta(days=6)).date()
+    first_start = datetime.combine(first_day, datetime.min.time(), tzinfo=UTC)
+    end_exclusive = datetime.combine(now.date() + timedelta(days=1), datetime.min.time(), tzinfo=UTC)
+
+    task_day = func.date(UserTaskProgress.completed_at)
+    task_rows = await session.execute(
+        select(task_day, func.count(UserTaskProgress.id))
+        .where(
+            UserTaskProgress.user_id == user_id,
+            UserTaskProgress.completed_at >= first_start,
+            UserTaskProgress.completed_at < end_exclusive,
+        )
+        .group_by(task_day)
+    )
+    tasks_by_day = {str(day): count for day, count in task_rows.all()}
+
+    quiz_day = func.date(QuizAttempt.created_at)
+    quiz_rows = await session.execute(
+        select(quiz_day, func.avg(QuizAttempt.score), func.count(QuizAttempt.id))
+        .where(
+            QuizAttempt.user_id == user_id,
+            QuizAttempt.created_at >= first_start,
+            QuizAttempt.created_at < end_exclusive,
+        )
+        .group_by(quiz_day)
+    )
+    quizzes_by_day = {str(day): (average, count) for day, average, count in quiz_rows.all()}
+
+    activity_day = func.date(UserActivity.created_at)
+    activity_rows = await session.execute(
+        select(activity_day, func.sum(UserActivity.duration_seconds))
+        .where(
+            UserActivity.user_id == user_id,
+            UserActivity.created_at >= first_start,
+            UserActivity.created_at < end_exclusive,
+        )
+        .group_by(activity_day)
+    )
+    seconds_by_day = {str(day): seconds or 0 for day, seconds in activity_rows.all()}
 
     for i in range(7):
-        day_date = (now - timedelta(days=6 - i)).date()
-        day_start = datetime.combine(day_date, datetime.min.time(), tzinfo=UTC)
-        day_end = datetime.combine(day_date, datetime.max.time(), tzinfo=UTC)
-
-        # Tasks completed on this day
-        tasks_done = (
-            await session.scalar(
-                select(func.count(UserTaskProgress.id)).where(
-                    UserTaskProgress.user_id == user_id,
-                    UserTaskProgress.completed_at >= day_start,
-                    UserTaskProgress.completed_at <= day_end,
-                )
-            )
-            or 0
-        )
-
-        # Quizzes taken on this day
-        quiz_scores = list(
-            (
-                await session.scalars(
-                    select(QuizAttempt.score).where(
-                        QuizAttempt.user_id == user_id,
-                        QuizAttempt.created_at >= day_start,
-                        QuizAttempt.created_at <= day_end,
-                    )
-                )
-            ).all()
-        )
-        avg_score = round(sum(quiz_scores) / len(quiz_scores)) if quiz_scores else 0
-
-        # Estimated study minutes from activities
-        duration_sum = (
-            await session.scalar(
-                select(func.sum(UserActivity.duration_seconds)).where(
-                    UserActivity.user_id == user_id,
-                    UserActivity.created_at >= day_start,
-                    UserActivity.created_at <= day_end,
-                )
-            )
-            or 0
-        )
-
-        # Default minimum minutes if tasks or quizzes were completed
-        minutes = max(round(duration_sum / 60), (tasks_done * 25) + (len(quiz_scores) * 10))
+        day_date = first_day + timedelta(days=i)
+        day_key = day_date.isoformat()
+        tasks_done = tasks_by_day.get(day_key, 0)
+        quiz_average, quiz_count = quizzes_by_day.get(day_key, (0, 0))
+        avg_score = round(quiz_average * 100)
+        minutes = max(round(seconds_by_day.get(day_key, 0) / 60), (tasks_done * 25) + (quiz_count * 10))
 
         days.append(
             {
@@ -229,37 +222,22 @@ async def weekly_stats(user_id: str, session: AsyncSession) -> list[dict]:
 async def module_progress(user_id: str, session: AsyncSession) -> list[dict]:
     """Per-module breakdown with tasks done, quiz scores, and mastery percentages."""
     nodes = list((await session.scalars(select(RoadmapNode).order_by(RoadmapNode.sequence))).all())
+    total_by_module, done_by_module = await _task_counts_by_module(user_id, session)
+    quiz_rows = await session.execute(
+        select(QuizAttempt.node_id, func.max(QuizAttempt.score))
+        .where(QuizAttempt.user_id == user_id)
+        .group_by(QuizAttempt.node_id)
+    )
+    best_quiz_by_module = dict(quiz_rows.all())
     result = []
 
     for node in nodes:
-        total = (
-            await session.scalar(
-                select(func.count(LearningTask.id)).where(LearningTask.node_id == node.id)
-            )
-            or 0
-        )
-        done = (
-            await session.scalar(
-                select(func.count(UserTaskProgress.id))
-                .join(LearningTask, UserTaskProgress.task_id == LearningTask.id)
-                .where(
-                    UserTaskProgress.user_id == user_id,
-                    UserTaskProgress.status == "completed",
-                    LearningTask.node_id == node.id,
-                )
-            )
-            or 0
-        )
-
-        best_quiz = await session.scalar(
-            select(func.max(QuizAttempt.score)).where(
-                QuizAttempt.user_id == user_id,
-                QuizAttempt.node_id == node.id,
-            )
-        )
+        total = total_by_module.get(node.id, 0)
+        done = done_by_module.get(node.id, 0)
+        best_quiz = best_quiz_by_module.get(node.id)
 
         task_ratio = (done / total) if total > 0 else 0
-        quiz_ratio = (best_quiz / 100) if best_quiz is not None else 0
+        quiz_ratio = best_quiz if best_quiz is not None else 0
         mastery = round(((task_ratio * 0.6) + (quiz_ratio * 0.4)) * 100)
 
         result.append(
@@ -268,7 +246,7 @@ async def module_progress(user_id: str, session: AsyncSession) -> list[dict]:
                 "title": node.title,
                 "tasks_done": done,
                 "tasks_total": total,
-                "quiz_best_score": round(best_quiz) if best_quiz is not None else None,
+                "quiz_best_score": round(best_quiz * 100) if best_quiz is not None else None,
                 "mastery_percent": mastery,
             }
         )

@@ -1,0 +1,1644 @@
+module_id: web-api
+catalog_revision: 1
+objectives:
+- id: web-1-method
+  lesson_id: lesson-webapi-1
+  title: Обирати HTTP-метод для читання й створення ресурсу
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-1
+- id: web-1-status
+  lesson_id: lesson-webapi-1
+  title: Добирати HTTP-статус до результату запиту
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-1
+- id: web-1-request
+  lesson_id: lesson-webapi-1
+  title: Розрізняти path, query, header і body запиту
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-1
+- id: web-2-params
+  lesson_id: lesson-webapi-2
+  title: Розрізняти path і query параметри FastAPI
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-1
+  - lesson-webapi-2
+- id: web-2-order
+  lesson_id: lesson-webapi-2
+  title: Упорядковувати статичні й параметризовані маршрути
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-2
+- id: web-2-validation
+  lesson_id: lesson-webapi-2
+  title: Пояснювати типізацію параметрів маршруту
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-2
+- id: web-3-field
+  lesson_id: lesson-webapi-3
+  title: Обмежувати поля вхідної моделі через Field
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-3
+- id: web-3-default
+  lesson_id: lesson-webapi-3
+  title: Відрізняти необов'язкове поле з default від обов'язкового
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-3
+- id: web-3-response
+  lesson_id: lesson-webapi-3
+  title: Прибирати приватні поля через response_model
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-3
+- id: web-4-router
+  lesson_id: lesson-webapi-4
+  title: Складати шлях маршруту з префіксом APIRouter
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-2
+  - lesson-webapi-4
+- id: web-4-crud
+  lesson_id: lesson-webapi-4
+  title: Розрізняти часткове оновлення та видалення ресурсу
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-1
+  - lesson-webapi-4
+- id: web-4-depends
+  lesson_id: lesson-webapi-4
+  title: Отримувати ресурс запиту через Depends
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-2
+  - lesson-webapi-4
+- id: web-5-http-error
+  lesson_id: lesson-webapi-5
+  title: Повернути 404 для відсутнього ресурсу через HTTPException
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-1
+  - lesson-webapi-5
+- id: web-5-handler
+  lesson_id: lesson-webapi-5
+  title: Відрізняти обробник винятку від middleware
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-5
+- id: web-5-cors
+  lesson_id: lesson-webapi-5
+  title: Налаштовувати дозволений origin для браузера
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-1
+  - lesson-webapi-5
+- id: web-6-jwt
+  lesson_id: lesson-webapi-6
+  title: Перевіряти підпис і строк дії JWT
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-6
+- id: web-6-password
+  lesson_id: lesson-webapi-6
+  title: Зберігати пароль як стійкий хеш і перевіряти його
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-6
+- id: web-6-rbac
+  lesson_id: lesson-webapi-6
+  title: Розрізняти відсутність автентифікації й недостатню роль
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-6
+- id: web-7-background
+  lesson_id: lesson-webapi-7
+  title: Відрізняти BackgroundTasks від надійної черги задач
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-7
+- id: web-7-lifespan
+  lesson_id: lesson-webapi-7
+  title: Розміщувати створення й очищення ресурсу в lifespan
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-7
+- id: web-7-override
+  lesson_id: lesson-webapi-7
+  title: Підміняти Depends-залежність у тесті
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-4
+  - lesson-webapi-7
+- id: web-8-offset
+  lesson_id: lesson-webapi-8
+  title: Обчислювати offset і розуміти зсув сторінок
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-8
+- id: web-8-cursor
+  lesson_id: lesson-webapi-8
+  title: Продовжувати сторінку за стабільним cursor
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-8
+- id: web-8-filter
+  lesson_id: lesson-webapi-8
+  title: Застосовувати query-фільтр перед пагінацією
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-2
+  - lesson-webapi-8
+- id: web-8-sort
+  lesson_id: lesson-webapi-8
+  title: Обмежувати поле динамічного сортування allowlist
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-8
+- id: web-9-upload
+  lesson_id: lesson-webapi-9
+  title: Обробляти UploadFile без читання всього файла в RAM
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-9
+- id: web-9-response
+  lesson_id: lesson-webapi-9
+  title: Обирати FileResponse або StreamingResponse
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-9
+- id: web-9-websocket
+  lesson_id: lesson-webapi-9
+  title: Обробляти прийняття й закриття WebSocket-з'єднання
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-9
+- id: web-9-openapi
+  lesson_id: lesson-webapi-9
+  title: Змінювати згенеровану OpenAPI-схему окремо від runtime
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-webapi-9
+items:
+- item_id: web-1-method-a
+  version: 1
+  objective_id: web-1-method
+  kind: choice
+  variant_family_id: web-1-method
+  prompt_markdown: Клієнт надсилає дані нової заявки, а сервер має створити ресурс `/orders`. Який HTTP-метод відповідає
+    цьому контракту?
+  reference_answer: POST
+  explanation: POST до колекції `/orders` передає дані для створення нової заявки.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного HTTP/API випадку
+  required_lesson_ids:
+  - lesson-webapi-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-1
+  options:
+  - option_id: web-1-method-a-0
+    text: POST
+    misconception: null
+  - option_id: web-1-method-a-1
+    text: GET
+    misconception: GET призначений для читання й не має створювати заявку як побічний ефект.
+  - option_id: web-1-method-a-2
+    text: DELETE
+    misconception: DELETE означає видалення наявного ресурсу, а не створення.
+  correct_option_id: web-1-method-a-0
+- item_id: web-1-method-b
+  version: 1
+  objective_id: web-1-method
+  kind: short_answer
+  variant_family_id: web-1-method
+  prompt_markdown: 'API має `/orders/42`: клієнту треба спочатку прочитати заявку, а потім частково змінити лише
+    поле `status`. Назвіть метод для кожної дії за таким контрактом.'
+  reference_answer: Для читання — GET /orders/42; для часткового оновлення поля status — PATCH /orders/42 з новим
+    status у body.
+  explanation: GET читає ресурс; PATCH у цьому контракті передає часткову зміну без заміни всього подання.
+  rubric:
+  - criterion_id: read
+    description: Названо GET для читання
+  - criterion_id: update
+    description: Названо PATCH для часткового оновлення
+  required_lesson_ids:
+  - lesson-webapi-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-1
+- item_id: web-1-status-a
+  version: 1
+  objective_id: web-1-status
+  kind: choice
+  variant_family_id: web-1-status
+  prompt_markdown: POST `/orders` успішно створив нову заявку з ID 42. Який статус найкраще повідомляє саме про
+    створення?
+  reference_answer: 201 Created
+  explanation: 201 Created позначає створення ресурсу; зазвичай відповідь може містити його подання або Location.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного HTTP/API випадку
+  required_lesson_ids:
+  - lesson-webapi-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-1
+  options:
+  - option_id: web-1-status-a-0
+    text: 201 Created
+    misconception: null
+  - option_id: web-1-status-a-1
+    text: 200 OK
+    misconception: 200 означає загальний успіх, але 201 точніше повідомляє про створений ресурс.
+  - option_id: web-1-status-a-2
+    text: 204 No Content
+    misconception: 204 не передає тіло; тут потрібно явно позначити створення нової заявки.
+  correct_option_id: web-1-status-a-0
+- item_id: web-1-status-b
+  version: 1
+  objective_id: web-1-status
+  kind: short_answer
+  variant_family_id: web-1-status
+  prompt_markdown: GET `/orders/42` не знайшов заявку, а POST `/orders` створив нову. Які статуси повернути в цих
+    двох випадках і чому?
+  reference_answer: Для відсутньої заявки — 404 Not Found; для успішно створеної — 201 Created.
+  explanation: 404 означає, що запитуваного ресурсу не знайдено; 201 позначає новостворений ресурс.
+  rubric:
+  - criterion_id: missing
+    description: Названо 404 для відсутньої заявки
+  - criterion_id: created
+    description: Названо 201 для створення
+  required_lesson_ids:
+  - lesson-webapi-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-1
+- item_id: web-1-request-a
+  version: 1
+  objective_id: web-1-request
+  kind: choice
+  variant_family_id: web-1-request
+  prompt_markdown: У `GET /orders/42?include_items=true` де передано `include_items`?
+  reference_answer: У query-параметрі
+  explanation: Частина після `?` — query string; `/orders/42` — шлях.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного HTTP/API випадку
+  required_lesson_ids:
+  - lesson-webapi-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-1
+  options:
+  - option_id: web-1-request-a-0
+    text: У query-параметрі
+    misconception: null
+  - option_id: web-1-request-a-1
+    text: У path-параметрі
+    misconception: 42 є частиною шляху, а include_items стоїть після знака ?.
+  - option_id: web-1-request-a-2
+    text: У тілі запиту
+    misconception: У наведеному URL include_items уже задано в query, незалежно від body.
+  correct_option_id: web-1-request-a-0
+- item_id: web-1-request-b
+  version: 1
+  objective_id: web-1-request
+  kind: short_answer
+  variant_family_id: web-1-request
+  prompt_markdown: 'Запит `POST /orders/42?notify=true` має заголовок `Authorization: Bearer ...` і JSON `{"status":"ready"}`.
+    Де розташовані ID 42, notify, токен і status?'
+  reference_answer: 42 — у path, notify — у query, Bearer токен — у заголовку Authorization, status — у JSON body.
+  explanation: Шлях і query містяться в URL, Authorization — HTTP header, JSON-документ — body.
+  rubric:
+  - criterion_id: url
+    description: Правильно віднесено 42 до path і notify до query
+  - criterion_id: other
+    description: Правильно віднесено токен до header і status до body
+  required_lesson_ids:
+  - lesson-webapi-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-1
+- item_id: web-2-params-a
+  version: 1
+  objective_id: web-2-params
+  kind: choice
+  variant_family_id: web-2-params
+  prompt_markdown: 'Маршрут FastAPI оголошено `@app.get(''/orders/{order_id}'')`, а функція має `order_id: int`.
+    У `GET /orders/42?verbose=true` звідки береться `order_id`?'
+  reference_answer: Із сегмента шляху `42`
+  explanation: Ім'я в `{order_id}` пов'язується з відповідним аргументом функції та значенням сегмента шляху.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного HTTP/API випадку
+  required_lesson_ids:
+  - lesson-webapi-1
+  - lesson-webapi-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-2
+  options:
+  - option_id: web-2-params-a-0
+    text: Із сегмента шляху `42`
+    misconception: null
+  - option_id: web-2-params-a-1
+    text: Із query-параметра `verbose`
+    misconception: verbose є окремим query-параметром після знака ?.
+  - option_id: web-2-params-a-2
+    text: Із JSON body
+    misconception: order_id задано динамічним сегментом URL, а не body.
+  correct_option_id: web-2-params-a-0
+- item_id: web-2-params-b
+  version: 1
+  objective_id: web-2-params
+  kind: short_answer
+  variant_family_id: web-2-params
+  prompt_markdown: Для `GET /products/17?limit=5` потрібні ID товару і максимальна кількість пов'язаних записів.
+    Який аргумент FastAPI буде path-параметром, а який query-параметром?
+  reference_answer: '`product_id` береться з `/products/{product_id}` і дорівнює 17; `limit` оголошується окремим
+    параметром функції й береться з query, дорівнює 5.'
+  explanation: Параметр, названий у шаблоні шляху, заповнюється сегментом URL; решта простих аргументів можуть надходити
+    з query.
+  rubric:
+  - criterion_id: path
+    description: product_id=17 пов'язано із сегментом шляху
+  - criterion_id: query
+    description: limit=5 пов'язано з query
+  required_lesson_ids:
+  - lesson-webapi-1
+  - lesson-webapi-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-2
+- item_id: web-2-order-a
+  version: 1
+  objective_id: web-2-order
+  kind: choice
+  variant_family_id: web-2-order
+  prompt_markdown: У FastAPI є `GET /users/me` та `GET /users/{user_id}`. Що оголосити раніше, щоб `me` не потрапило
+    до динамічного маршруту?
+  reference_answer: '`/users/me` перед `/users/{user_id}`'
+  explanation: Статичний шлях потрібно оголосити перед ширшим параметризованим шляхом.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного HTTP/API випадку
+  required_lesson_ids:
+  - lesson-webapi-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-2
+  options:
+  - option_id: web-2-order-a-0
+    text: '`/users/me` перед `/users/{user_id}`'
+    misconception: null
+  - option_id: web-2-order-a-1
+    text: '`/users/{user_id}` перед `/users/me`'
+    misconception: Перший параметризований маршрут може перехопити сегмент me.
+  - option_id: web-2-order-a-2
+    text: Порядок не має значення
+    misconception: FastAPI/Starlette зіставляє маршрути в порядку їх оголошення.
+  correct_option_id: web-2-order-a-0
+- item_id: web-2-order-b
+  version: 1
+  objective_id: web-2-order
+  kind: short_answer
+  variant_family_id: web-2-order
+  prompt_markdown: Сервіс має `GET /reports/latest` і `GET /reports/{report_id}`. Після додавання другого маршруту
+    першим запит `/reports/latest` іде не туди. Що змінити в реєстрації?
+  reference_answer: Зареєструвати статичний маршрут `/reports/latest` перед параметризованим `/reports/{report_id}`.
+  explanation: Ширший шаблон `{report_id}` може зіставити слово latest; порядок реєстрації визначає перше співпадіння.
+  rubric:
+  - criterion_id: order
+    description: Названо статичний маршрут перед параметризованим
+  - criterion_id: reason
+    description: Пояснено перехоплення latest шаблоном
+  required_lesson_ids:
+  - lesson-webapi-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-2
+- item_id: web-2-validation-a
+  version: 1
+  objective_id: web-2-validation
+  kind: choice
+  variant_family_id: web-2-validation
+  prompt_markdown: 'Маршрут очікує `limit: int`, але клієнт надсилає `GET /items?limit=abc`. Яку стандартну відповідь
+    FastAPI слід очікувати за відсутності власного handler?'
+  reference_answer: 422 із деталями помилки валідації
+  explanation: Тип int вимагає ціле значення; FastAPI повертає validation error для `abc`.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного HTTP/API випадку
+  required_lesson_ids:
+  - lesson-webapi-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-2
+  options:
+  - option_id: web-2-validation-a-0
+    text: 422 із деталями помилки валідації
+    misconception: null
+  - option_id: web-2-validation-a-1
+    text: 200 зі значенням limit=0
+    misconception: Некоректний рядок не перетворюється на ціле число автоматично.
+  - option_id: web-2-validation-a-2
+    text: 404, бо endpoint не знайдено
+    misconception: Маршрут існує; помилка стосується значення параметра.
+  correct_option_id: web-2-validation-a-0
+- item_id: web-2-validation-b
+  version: 1
+  objective_id: web-2-validation
+  kind: short_answer
+  variant_family_id: web-2-validation
+  prompt_markdown: 'У `@app.get(''/products/{product_id}'')` аргумент `product_id: int`. Що отримує handler для
+    `/products/7` і що відбудеться до виклику handler для `/products/abc` за типової валідації FastAPI?'
+  reference_answer: Для `/products/7` функція отримує int 7; `/products/abc` не проходить перетворення і повертає
+    422 із деталями валідації до виклику функції.
+  explanation: FastAPI перевіряє тип path-параметра до виконання handler.
+  rubric:
+  - criterion_id: valid
+    description: Названо int 7 для першого запиту
+  - criterion_id: invalid
+    description: Названо 422 і відсутність виклику handler для другого
+  required_lesson_ids:
+  - lesson-webapi-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-2
+- item_id: web-3-field-a
+  version: 1
+  objective_id: web-3-field
+  kind: choice
+  variant_family_id: web-3-field
+  prompt_markdown: 'У моделі Pydantic `quantity: int = Field(gt=0)`. Яке значення quantity не пройде валідацію?'
+  reference_answer: '0'
+  explanation: gt=0 вимагає строго додатне значення; нуль не підходить.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного HTTP/API випадку
+  required_lesson_ids:
+  - lesson-webapi-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-3
+  options:
+  - option_id: web-3-field-a-0
+    text: '0'
+    misconception: null
+  - option_id: web-3-field-a-1
+    text: '1'
+    misconception: 1 більше за 0 і проходить обмеження gt=0.
+  - option_id: web-3-field-a-2
+    text: '8'
+    misconception: 8 більше за 0 і проходить обмеження gt=0.
+  correct_option_id: web-3-field-a-0
+- item_id: web-3-field-b
+  version: 1
+  objective_id: web-3-field
+  kind: short_answer
+  variant_family_id: web-3-field
+  prompt_markdown: Модель замовлення приймає `price` лише від 0 включно. Яке обмеження Field задати й що станеться
+    з `price=-1` у запиті FastAPI?
+  reference_answer: 'Оголосити `price: float = Field(ge=0)`; -1 не пройде валідацію, FastAPI поверне 422 до виконання
+    handler.'
+  explanation: ge=0 означає «більше або дорівнює нулю», тож від'ємна ціна неприйнятна.
+  rubric:
+  - criterion_id: constraint
+    description: Названо Field(ge=0) або еквівалентне обмеження
+  - criterion_id: effect
+    description: Названо помилку валідації/422 для -1
+  required_lesson_ids:
+  - lesson-webapi-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-3
+- item_id: web-3-default-a
+  version: 1
+  objective_id: web-3-default
+  kind: choice
+  variant_family_id: web-3-default
+  prompt_markdown: 'У Pydantic-моделі поле `comment: str | None = None`. Що буде, якщо JSON не містить `comment`?'
+  reference_answer: Модель отримає comment=None
+  explanation: Явне `= None` робить поле необов'язковим при створенні моделі й задає значення за замовчуванням.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного HTTP/API випадку
+  required_lesson_ids:
+  - lesson-webapi-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-3
+  options:
+  - option_id: web-3-default-a-0
+    text: Модель отримає comment=None
+    misconception: null
+  - option_id: web-3-default-a-1
+    text: Запит обов'язково поверне 422
+    misconception: Явний default None дозволяє пропустити поле.
+  - option_id: web-3-default-a-2
+    text: Pydantic вставить порожній рядок
+    misconception: Значення за замовчуванням — None, а не ''.
+  correct_option_id: web-3-default-a-0
+- item_id: web-3-default-b
+  version: 1
+  objective_id: web-3-default
+  kind: short_answer
+  variant_family_id: web-3-default
+  prompt_markdown: 'У Pydantic-моделі `name: str` і `note: str | None = None`. Клієнт надсилає `{ "name": "API"
+    }`. Які значення матимуть поля й чи потрібен ключ note?'
+  reference_answer: name дорівнює 'API', note дорівнює None; ключ note можна не надсилати через default None.
+  explanation: name без default є обов'язковим; note має явне значення за замовчуванням.
+  rubric:
+  - criterion_id: name
+    description: Названо name='API' як надане значення
+  - criterion_id: note
+    description: Названо note=None та необов'язковість ключа
+  required_lesson_ids:
+  - lesson-webapi-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-3
+- item_id: web-3-response-a
+  version: 1
+  objective_id: web-3-response
+  kind: choice
+  variant_family_id: web-3-response
+  prompt_markdown: Handler повертає об'єкт з `id`, `email`, `password_hash`, але `response_model=UserPublic` містить
+    тільки `id` і `email`. Яке поле не має з'явитися в JSON-відповіді?
+  reference_answer: password_hash
+  explanation: FastAPI фільтрує відповідь за UserPublic, тому password_hash поза публічною схемою не серіалізується.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного HTTP/API випадку
+  required_lesson_ids:
+  - lesson-webapi-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-3
+  options:
+  - option_id: web-3-response-a-0
+    text: password_hash
+    misconception: null
+  - option_id: web-3-response-a-1
+    text: id
+    misconception: id оголошено у публічній response_model.
+  - option_id: web-3-response-a-2
+    text: email
+    misconception: email оголошено у публічній response_model.
+  correct_option_id: web-3-response-a-0
+- item_id: web-3-response-b
+  version: 1
+  objective_id: web-3-response
+  kind: short_answer
+  variant_family_id: web-3-response
+  prompt_markdown: POST реєстрації повертає внутрішню модель із `id`, `email` і `password_hash`. Як налаштувати
+    FastAPI response_model, щоб клієнт бачив лише id та email?
+  reference_answer: Оголосити окрему вихідну Pydantic-модель з id та email і поставити її як `response_model` маршруту;
+    password_hash до неї не включати.
+  explanation: Вихідна модель задає дозволені поля відповіді й відсікає внутрішній хеш.
+  rubric:
+  - criterion_id: model
+    description: Запропоновано окрему модель тільки з id та email
+  - criterion_id: route
+    description: Названо використання цієї моделі в response_model
+  required_lesson_ids:
+  - lesson-webapi-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-3
+- item_id: web-4-router-a
+  version: 1
+  objective_id: web-4-router
+  kind: choice
+  variant_family_id: web-4-router
+  prompt_markdown: Створено `router = APIRouter(prefix='/orders')`, у ньому `@router.get('/{order_id}')`, а router
+    підключено до app без додаткового prefix. Який шлях обробляє деталь замовлення?
+  reference_answer: GET /orders/{order_id}
+  explanation: APIRouter поєднує свій prefix `/orders` зі шляхом `/{order_id}`.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-2
+  - lesson-webapi-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-4
+  options:
+  - option_id: web-4-router-a-0
+    text: GET /orders/{order_id}
+    misconception: null
+  - option_id: web-4-router-a-1
+    text: GET /{order_id}
+    misconception: Префікс router додається перед шляхом операції.
+  - option_id: web-4-router-a-2
+    text: GET /orders/orders/{order_id}
+    misconception: Префікс /orders додається один раз, а не дублюється.
+  correct_option_id: web-4-router-a-0
+- item_id: web-4-router-b
+  version: 1
+  objective_id: web-4-router
+  kind: short_answer
+  variant_family_id: web-4-router
+  prompt_markdown: Є `APIRouter(prefix='/users')` із `@router.get('/{user_id}')`. Під час `app.include_router(router,
+    prefix='/api/v1')` який повний шлях GET-користувача та звідки взялися його частини?
+  reference_answer: 'GET /api/v1/users/{user_id}: prefix include_router + prefix APIRouter + шлях операції.'
+  explanation: Префікси підключення й router додаються перед локальним шляхом.
+  rubric:
+  - criterion_id: path
+    description: Названо /api/v1/users/{user_id}
+  - criterion_id: parts
+    description: Пояснено обидва префікси та локальний шлях
+  required_lesson_ids:
+  - lesson-webapi-2
+  - lesson-webapi-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-4
+- item_id: web-4-crud-a
+  version: 1
+  objective_id: web-4-crud
+  kind: choice
+  variant_family_id: web-4-crud
+  prompt_markdown: За контрактом API часткова зміна `status` замовлення 42 не замінює решту полів. Який метод і
+    шлях відповідають цій дії?
+  reference_answer: PATCH /orders/42
+  explanation: PATCH надсилає часткову зміну конкретного ресурсу; решта полів зберігаються за контрактом.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-1
+  - lesson-webapi-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-4
+  options:
+  - option_id: web-4-crud-a-0
+    text: PATCH /orders/42
+    misconception: null
+  - option_id: web-4-crud-a-1
+    text: PUT /orders/42 з повним тілом
+    misconception: PUT у цьому контракті замінює повне подання, а потрібно лише часткове поле.
+  - option_id: web-4-crud-a-2
+    text: DELETE /orders/42
+    misconception: DELETE видалить ресурс, а не оновить status.
+  correct_option_id: web-4-crud-a-0
+- item_id: web-4-crud-b
+  version: 1
+  objective_id: web-4-crud
+  kind: short_answer
+  variant_family_id: web-4-crud
+  prompt_markdown: API для `/orders/42` підтримує PATCH лише для часткового оновлення й DELETE для видалення. Клієнт
+    має змінити status, а потім видалити замовлення. Назвіть два HTTP-запити в правильному порядку.
+  reference_answer: Спочатку PATCH /orders/42 із новим status у body; після цього DELETE /orders/42.
+  explanation: PATCH змінює частину стану, DELETE прибирає ресурс.
+  rubric:
+  - criterion_id: patch
+    description: Названо PATCH із body status
+  - criterion_id: delete
+    description: Названо DELETE для того самого ресурсу після оновлення
+  required_lesson_ids:
+  - lesson-webapi-1
+  - lesson-webapi-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-4
+- item_id: web-4-depends-a
+  version: 1
+  objective_id: web-4-depends
+  kind: choice
+  variant_family_id: web-4-depends
+  prompt_markdown: Кожен запит до FastAPI handler має отримати сесію БД із функції `get_db`, яка керує її життєвим
+    циклом. Який аргумент handler використати?
+  reference_answer: '`db = Depends(get_db)`'
+  explanation: Depends просить FastAPI розв'язати залежність get_db для handler й керувати її ресурсом за визначенням
+    get_db.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-2
+  - lesson-webapi-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-4
+  options:
+  - option_id: web-4-depends-a-0
+    text: '`db = Depends(get_db)`'
+    misconception: null
+  - option_id: web-4-depends-a-1
+    text: '`db = get_db()` у визначенні функції'
+    misconception: Це викличе get_db при визначенні handler, а не через механізм залежностей на запит.
+  - option_id: web-4-depends-a-2
+    text: '`db = None` і глобальна сесія'
+    misconception: Глобальна сесія не забезпечує потрібну ізоляцію й очищення для запитів.
+  correct_option_id: web-4-depends-a-0
+- item_id: web-4-depends-b
+  version: 1
+  objective_id: web-4-depends
+  kind: short_answer
+  variant_family_id: web-4-depends
+  prompt_markdown: Два endpoint використовують ту саму функцію `get_db` для створення сесії на запит. Як оголосити
+    її в параметрах handler і чому це краще за одну глобальну змінну session?
+  reference_answer: 'Оголосити `db: Session = Depends(get_db)` (або Annotated еквівалент); залежність дає контрольований
+    життєвий цикл сесії для запиту замість спільної глобальної сесії.'
+  explanation: Сесія має бути відкрита та закрита в межах роботи із запитом, а не спільно мутуватися всіма запитами.
+  rubric:
+  - criterion_id: depends
+    description: Згадано Depends(get_db) у параметрах
+  - criterion_id: lifecycle
+    description: Пояснено життєвий цикл/ізоляцію проти глобальної сесії
+  required_lesson_ids:
+  - lesson-webapi-2
+  - lesson-webapi-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-4
+- item_id: web-5-http-error-a
+  version: 1
+  objective_id: web-5-http-error
+  kind: choice
+  variant_family_id: web-5-http-error
+  prompt_markdown: GET `/orders/999` звертається до відсутнього замовлення. Як handler FastAPI має повідомити про
+    це за HTTP-контрактом?
+  reference_answer: '`raise HTTPException(status_code=404, detail=''Not found'')`'
+  explanation: HTTPException перериває handler і повертає вказаний статус 404 з detail.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-1
+  - lesson-webapi-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-5
+  options:
+  - option_id: web-5-http-error-a-0
+    text: '`raise HTTPException(status_code=404, detail=''Not found'')`'
+    misconception: null
+  - option_id: web-5-http-error-a-1
+    text: '`return {''error'': ''Not found''}` зі статусом 200'
+    misconception: Тіло з error при 200 хибно позначає запит успішним.
+  - option_id: web-5-http-error-a-2
+    text: '`raise ValueError(''Not found'')` без handler'
+    misconception: Звичайний необроблений виняток не задає клієнтові очікуваний 404.
+  correct_option_id: web-5-http-error-a-0
+- item_id: web-5-http-error-b
+  version: 1
+  objective_id: web-5-http-error
+  kind: short_answer
+  variant_family_id: web-5-http-error
+  prompt_markdown: 'Endpoint робить `return {''error'': ''missing order''}` для невідомого ID, і клієнт бачить 200
+    OK. Як змінити handler, щоб клієнт отримав коректний статус та пояснення?'
+  reference_answer: Підняти `HTTPException(status_code=404, detail='missing order')` замість звичайного return;
+    клієнт отримає 404 і detail.
+  explanation: Повідомлення в JSON саме по собі не змінює HTTP-статус відповіді.
+  rubric:
+  - criterion_id: exception
+    description: Запропоновано raise HTTPException із 404
+  - criterion_id: detail
+    description: Згадано detail у відповіді замість 200
+  required_lesson_ids:
+  - lesson-webapi-1
+  - lesson-webapi-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-5
+- item_id: web-5-handler-a
+  version: 1
+  objective_id: web-5-handler
+  kind: choice
+  variant_family_id: web-5-handler
+  prompt_markdown: Для всіх помилок `RequestValidationError` API має повертати власний формат JSON, зберігаючи статус
+    422. Де зареєструвати таку обробку?
+  reference_answer: '`@app.exception_handler(RequestValidationError)`'
+  explanation: Окремий exception handler перетворює RequestValidationError на узгоджену відповідь JSON із 422.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-5
+  options:
+  - option_id: web-5-handler-a-0
+    text: '`@app.exception_handler(RequestValidationError)`'
+    misconception: null
+  - option_id: web-5-handler-a-1
+    text: У кожному handler через `except ValueError`
+    misconception: FastAPI перевіряє запит до виклику handler; локальний except не охопить типову помилку запиту.
+  - option_id: web-5-handler-a-2
+    text: Лише в CORSMiddleware
+    misconception: CORS налаштовує доступ origin, а не формат помилки валідації.
+  correct_option_id: web-5-handler-a-0
+- item_id: web-5-handler-b
+  version: 1
+  objective_id: web-5-handler
+  kind: short_answer
+  variant_family_id: web-5-handler
+  prompt_markdown: Для всіх відповідей API треба додати `X-Request-ID`, а для помилок `RequestValidationError` —
+    своє тіло 422. Що належить middleware, а що exception handler?
+  reference_answer: Middleware додає X-Request-ID до кожної відповіді; exception handler для RequestValidationError
+    формує власне тіло та статус 422.
+  explanation: Middleware працює навколо звичайного оброблення запиту, а handler адресує конкретний тип винятку.
+  rubric:
+  - criterion_id: middleware
+    description: Заголовок для всіх відповідей віднесено до middleware
+  - criterion_id: handler
+    description: Тіло 422 для RequestValidationError віднесено до exception handler
+  required_lesson_ids:
+  - lesson-webapi-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-5
+- item_id: web-5-cors-a
+  version: 1
+  objective_id: web-5-cors
+  kind: choice
+  variant_family_id: web-5-cors
+  prompt_markdown: Сторінка відкрита з `http://localhost:3000`, а API працює на `http://localhost:8000`. Який origin
+    потрібно дозволити в CORS конфігурації API?
+  reference_answer: '`http://localhost:3000`'
+  explanation: Для браузера джерело запиту — http://localhost:3000; інший порт робить origin відмінним від API.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-1
+  - lesson-webapi-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-5
+  options:
+  - option_id: web-5-cors-a-0
+    text: '`http://localhost:3000`'
+    misconception: null
+  - option_id: web-5-cors-a-1
+    text: '`http://localhost:8000`'
+    misconception: У allow_origins задають origin сторінки-клієнта, а не власну адресу API.
+  - option_id: web-5-cors-a-2
+    text: '`localhost` без схеми й порту'
+    misconception: Origin включає схему, host і порт; неповний запис не збігається.
+  correct_option_id: web-5-cors-a-0
+- item_id: web-5-cors-b
+  version: 1
+  objective_id: web-5-cors
+  kind: short_answer
+  variant_family_id: web-5-cors
+  prompt_markdown: Браузерний клієнт з `https://app.example.test` надсилає до API POST із заголовком Authorization.
+    Які частини CORSMiddleware треба налаштувати, щоб браузер міг виконати preflight і запит?
+  reference_answer: Додати `https://app.example.test` до allow_origins, дозволити POST в allow_methods і Authorization
+    в allow_headers; налаштування має відповідати потрібним credentials, якщо вони використовуються.
+  explanation: Preflight перевіряє дозволені origin, метод і заголовки перед фактичним cross-origin запитом.
+  rubric:
+  - criterion_id: origin
+    description: Названо точний origin сторінки
+  - criterion_id: method_headers
+    description: Дозволено POST та Authorization для preflight
+  required_lesson_ids:
+  - lesson-webapi-1
+  - lesson-webapi-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-5
+- item_id: web-6-jwt-a
+  version: 1
+  objective_id: web-6-jwt
+  kind: choice
+  variant_family_id: web-6-jwt
+  prompt_markdown: Клієнт надіслав JWT із payload `role=admin`, але підпис токена змінено. Яка перевірка має відхилити
+    токен до використання role?
+  reference_answer: Перевірка підпису JWT дозволеним алгоритмом
+  explanation: Claims використовують тільки після криптографічної перевірки підпису та інших умов токена.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-6
+  options:
+  - option_id: web-6-jwt-a-0
+    text: Перевірка підпису JWT дозволеним алгоритмом
+    misconception: null
+  - option_id: web-6-jwt-a-1
+    text: Лише декодування Base64 payload
+    misconception: Payload можна прочитати або змінити без довіри до його підпису.
+  - option_id: web-6-jwt-a-2
+    text: Порівняння рядка role із `admin`
+    misconception: Неперевіреному role не можна довіряти, навіть якщо текст має правильне значення.
+  correct_option_id: web-6-jwt-a-0
+- item_id: web-6-jwt-b
+  version: 1
+  objective_id: web-6-jwt
+  kind: short_answer
+  variant_family_id: web-6-jwt
+  prompt_markdown: API декодує JWT і бачить `sub=user-7`, `exp` у минулому. Чи достатньо просто прочитати payload,
+    щоб допустити запит? Які перевірки потрібні?
+  reference_answer: Ні; перевірити підпис із дозволеним алгоритмом, строк дії exp і необхідні claims. Просте читання
+    payload не доводить автентичності, а протермінований токен відхиляють.
+  explanation: JWT підписаний, але payload не зашифрований; довіра виникає після верифікації, не декодування.
+  rubric:
+  - criterion_id: signature
+    description: Названо перевірку підпису/алгоритму
+  - criterion_id: expiry
+    description: Названо exp і відхилення протермінованого токена
+  required_lesson_ids:
+  - lesson-webapi-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-6
+- item_id: web-6-password-a
+  version: 1
+  objective_id: web-6-password
+  kind: choice
+  variant_family_id: web-6-password
+  prompt_markdown: База користувачів зберігає облікові дані для входу. Що зберігати замість відкритого пароля?
+  reference_answer: Хеш пароля зі спеціалізованого алгоритму на кшталт Argon2
+  explanation: Паролі перевіряють через стійкий password hashing алгоритм, не зберігаючи початковий текст.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-6
+  options:
+  - option_id: web-6-password-a-0
+    text: Хеш пароля зі спеціалізованого алгоритму на кшталт Argon2
+    misconception: null
+  - option_id: web-6-password-a-1
+    text: Той самий пароль у полі `password`
+    misconception: Витік БД одразу розкриє пароль у відкритому вигляді.
+  - option_id: web-6-password-a-2
+    text: Лише Base64 від пароля
+    misconception: Base64 оборотний і не є захистом пароля.
+  correct_option_id: web-6-password-a-0
+- item_id: web-6-password-b
+  version: 1
+  objective_id: web-6-password
+  kind: short_answer
+  variant_family_id: web-6-password
+  prompt_markdown: Користувач вводить пароль при вході; у БД є тільки password_hash. Як перевірити його без збереження
+    або порівняння відкритого пароля з текстом у БД?
+  reference_answer: Передати введений пароль і збережений хеш у verify-функцію password hashing бібліотеки; вона
+    перевірить відповідність з параметрами та salt хеша.
+  explanation: Для парольного хешування використовують спеціальну verify-операцію, а не оборотне кодування або зберігання
+    plaintext.
+  rubric:
+  - criterion_id: verify
+    description: Названо функцію перевірки введеного пароля проти хеша
+  - criterion_id: storage
+    description: Не пропонується зберігати або відновлювати plaintext пароль
+  required_lesson_ids:
+  - lesson-webapi-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-6
+- item_id: web-6-rbac-a
+  version: 1
+  objective_id: web-6-rbac
+  kind: choice
+  variant_family_id: web-6-rbac
+  prompt_markdown: Користувач має дійсний токен, але його роль viewer не дозволяє DELETE `/admin/users/7`. Який
+    статус відповідає відмові в доступі?
+  reference_answer: 403 Forbidden
+  explanation: 403 означає, що особу встановлено, але її права не дозволяють дію.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-6
+  options:
+  - option_id: web-6-rbac-a-0
+    text: 403 Forbidden
+    misconception: null
+  - option_id: web-6-rbac-a-1
+    text: 401 Unauthorized
+    misconception: Користувач уже автентифікований; бракує дозволу на дію.
+  - option_id: web-6-rbac-a-2
+    text: 404 Not Found завжди
+    misconception: 404 може приховувати ресурс за окремою політикою, але в заданому контракті причина — недостатня
+      роль.
+  correct_option_id: web-6-rbac-a-0
+- item_id: web-6-rbac-b
+  version: 1
+  objective_id: web-6-rbac
+  kind: short_answer
+  variant_family_id: web-6-rbac
+  prompt_markdown: 'Адмінський endpoint отримав два запити: перший без токена, другий із дійсним токеном ролі viewer.
+    Яку різницю між 401 і 403 слід показати за звичайним контрактом?'
+  reference_answer: Без автентифікації — 401; із дійсною автентифікацією, але недостатньою роллю — 403.
+  explanation: Спершу встановлюють особу, потім перевіряють її дозвіл на адміністративну дію.
+  rubric:
+  - criterion_id: unauthenticated
+    description: Названо 401 для запиту без токена
+  - criterion_id: forbidden
+    description: Названо 403 для viewer з дійсним токеном
+  required_lesson_ids:
+  - lesson-webapi-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-6
+- item_id: web-7-background-a
+  version: 1
+  objective_id: web-7-background
+  kind: choice
+  variant_family_id: web-7-background
+  prompt_markdown: Після відповіді на POST треба надіслати невелике необов'язкове повідомлення в тому самому застосунку.
+    Що в FastAPI можна додати до handler?
+  reference_answer: BackgroundTasks.add_task(...)
+  explanation: BackgroundTasks запускає додану невелику дію після формування відповіді; це не окрема стійка черга.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-7
+  options:
+  - option_id: web-7-background-a-0
+    text: BackgroundTasks.add_task(...)
+    misconception: null
+  - option_id: web-7-background-a-1
+    text: Виконати надсилання синхронно до відповіді
+    misconception: Клієнт чекатиме завершення другорядної роботи.
+  - option_id: web-7-background-a-2
+    text: Вважати, що сам HTTP-статус 202 запустить задачу
+    misconception: Статус повідомляє клієнта, але сам не реєструє виконання коду.
+  correct_option_id: web-7-background-a-0
+- item_id: web-7-background-b
+  version: 1
+  objective_id: web-7-background
+  kind: short_answer
+  variant_family_id: web-7-background
+  prompt_markdown: POST запускає фінансово важливу операцію, яку не можна загубити при перезапуску процесу. Чому
+    одного FastAPI BackgroundTasks недостатньо та що потрібне для надійного виконання?
+  reference_answer: BackgroundTasks виконується в процесі застосунку й не дає стійкої черги з підтвердженням та
+    повтором; операцію слід зберегти в надійному сховищі/черзі з окремим worker і контрольованими retry.
+  explanation: Другорядна невелика робота може йти в BackgroundTasks; критична операція потребує збереженого стану
+    та окремого виконання.
+  rubric:
+  - criterion_id: limit
+    description: Названо відсутність стійкості BackgroundTasks при зупинці процесу
+  - criterion_id: alternative
+    description: Запропоновано стійку чергу/сховище і worker/retry
+  required_lesson_ids:
+  - lesson-webapi-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-7
+- item_id: web-7-lifespan-a
+  version: 1
+  objective_id: web-7-lifespan
+  kind: choice
+  variant_family_id: web-7-lifespan
+  prompt_markdown: У `@asynccontextmanager`-функції lifespan треба відкрити пул БД при старті й закрити його при
+    зупинці. Де розмістити ці дії відносно `yield`?
+  reference_answer: Відкрити до yield, закрити після yield
+  explanation: Код до yield виконується на startup, а після yield — на shutdown.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-7
+  options:
+  - option_id: web-7-lifespan-a-0
+    text: Відкрити до yield, закрити після yield
+    misconception: null
+  - option_id: web-7-lifespan-a-1
+    text: Обидві дії до yield
+    misconception: Пул закрився б до оброблення запитів.
+  - option_id: web-7-lifespan-a-2
+    text: Обидві дії після yield
+    misconception: Пул не був би підготовлений під час роботи застосунку.
+  correct_option_id: web-7-lifespan-a-0
+- item_id: web-7-lifespan-b
+  version: 1
+  objective_id: web-7-lifespan
+  kind: short_answer
+  variant_family_id: web-7-lifespan
+  prompt_markdown: Сервіс ініціалізує HTTP-клієнт один раз на час роботи FastAPI. Як використати lifespan, щоб запити
+    бачили готовий клієнт і він гарантовано закривався при штатному shutdown?
+  reference_answer: Створити клієнт до yield, надати його застосунку/стану; після yield у finally закрити клієнт.
+  explanation: Lifespan обрамляє час роботи app, тому ресурс існує між створенням і очищенням.
+  rubric:
+  - criterion_id: startup
+    description: Клієнт створено до yield і доступний запитам
+  - criterion_id: shutdown
+    description: Закриття після yield, бажано в finally
+  required_lesson_ids:
+  - lesson-webapi-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-7
+- item_id: web-7-override-a
+  version: 1
+  objective_id: web-7-override
+  kind: choice
+  variant_family_id: web-7-override
+  prompt_markdown: Unit-тест endpoint не повинен звертатися до справжньої БД. Endpoint використовує `Depends(get_db)`.
+    Що дозволяє підставити тестову залежність?
+  reference_answer: '`app.dependency_overrides[get_db] = fake_db`'
+  explanation: FastAPI шукає override за оригінальною функцією-залежністю; після тесту override треба прибрати.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-4
+  - lesson-webapi-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-7
+  options:
+  - option_id: web-7-override-a-0
+    text: '`app.dependency_overrides[get_db] = fake_db`'
+    misconception: null
+  - option_id: web-7-override-a-1
+    text: Змінити назву функції get_db у тесті
+    misconception: Перейменування не змінює вже зареєстровану залежність endpoint.
+  - option_id: web-7-override-a-2
+    text: Прописати тестову URL у заголовку запиту
+    misconception: HTTP-заголовок сам не підміняє Depends-залежність.
+  correct_option_id: web-7-override-a-0
+- item_id: web-7-override-b
+  version: 1
+  objective_id: web-7-override
+  kind: short_answer
+  variant_family_id: web-7-override
+  prompt_markdown: Тест ставить `app.dependency_overrides[get_current_user] = fake_user`. Що потрібно зробити після
+    тесту і чому?
+  reference_answer: Прибрати цей ключ або очистити app.dependency_overrides, щоб наступні тести знову використовували
+    справжню залежність і не отримали fake_user.
+  explanation: Overrides зберігаються в об'єкті app між запитами й тестами, якщо їх не прибрати.
+  rubric:
+  - criterion_id: cleanup
+    description: Названо видалення/очищення override
+  - criterion_id: isolation
+    description: Пояснено запобігання витоку fake_user в інші тести
+  required_lesson_ids:
+  - lesson-webapi-4
+  - lesson-webapi-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-7
+- item_id: web-8-offset-a
+  version: 1
+  objective_id: web-8-offset
+  kind: choice
+  variant_family_id: web-8-offset
+  prompt_markdown: API повертає по 20 записів і використовує нульовий offset. Який offset потрібен для третьої сторінки?
+  reference_answer: '40'
+  explanation: Для сторінки 3 з розміром 20 offset=(3−1)×20=40.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-8
+  options:
+  - option_id: web-8-offset-a-0
+    text: '40'
+    misconception: null
+  - option_id: web-8-offset-a-1
+    text: '20'
+    misconception: 20 пропускає лише першу сторінку і починає другу.
+  - option_id: web-8-offset-a-2
+    text: '60'
+    misconception: 60 пропускає три повні сторінки і починає четверту.
+  correct_option_id: web-8-offset-a-0
+- item_id: web-8-offset-b
+  version: 1
+  objective_id: web-8-offset
+  kind: short_answer
+  variant_family_id: web-8-offset
+  prompt_markdown: Клієнт читає сторінки через `limit=10&offset=0`, потім `offset=10`. Між запитами на початок списку
+    вставили новий запис. Яка проблема можлива на другій сторінці?
+  reference_answer: 'Новий запис зсуває позиції: другий offset може повторити запис із першої сторінки, а за інших
+    змін — пропустити запис.'
+  explanation: Offset залежить від поточних позицій; вставка перед курсором змінює ці позиції.
+  rubric:
+  - criterion_id: shift
+    description: Пояснено зсув позицій після вставки
+  - criterion_id: effect
+    description: Названо дубль або пропуск між сторінками
+  required_lesson_ids:
+  - lesson-webapi-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-8
+- item_id: web-8-cursor-a
+  version: 1
+  objective_id: web-8-cursor
+  kind: choice
+  variant_family_id: web-8-cursor
+  prompt_markdown: Стрічка впорядкована за `(created_at, id)`. Що має містити cursor після останнього елемента першої
+    сторінки?
+  reference_answer: Його пару `(created_at, id)`
+  explanation: Cursor зберігає повний стабільний ключ останнього елемента, щоб продовжити після нього.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-8
+  options:
+  - option_id: web-8-cursor-a-0
+    text: Його пару `(created_at, id)`
+    misconception: null
+  - option_id: web-8-cursor-a-1
+    text: Лише номер сторінки 2
+    misconception: Номер сторінки повертає до offset-підходу й не фіксує останній побачений ключ.
+  - option_id: web-8-cursor-a-2
+    text: Лише created_at без id
+    misconception: Кілька записів можуть мати однаковий час, тоді межа буде неоднозначною.
+  correct_option_id: web-8-cursor-a-0
+- item_id: web-8-cursor-b
+  version: 1
+  objective_id: web-8-cursor
+  kind: short_answer
+  variant_family_id: web-8-cursor
+  prompt_markdown: У стрічці два записи мають однаковий `created_at`. Чому cursor тільки з часу може втратити або
+    повторити запис і який додатковий ключ потрібен?
+  reference_answer: Однаковий час не задає єдиної межі сторінки; додати у порядок і cursor унікальний id, тобто
+    використовувати пару `(created_at, id)`.
+  explanation: Стабільний повний порядок потрібен, щоб наступна сторінка почалася строго після останнього побаченого
+    елемента.
+  rubric:
+  - criterion_id: tie
+    description: Пояснено проблему однакових timestamp
+  - criterion_id: id
+    description: Названо унікальний id як tie-breaker в order і cursor
+  required_lesson_ids:
+  - lesson-webapi-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-8
+- item_id: web-8-filter-a
+  version: 1
+  objective_id: web-8-filter
+  kind: choice
+  variant_family_id: web-8-filter
+  prompt_markdown: Замовлення впорядковані за часом. GET `/orders?status=paid&limit=10` має повернути перші 10 саме
+    оплачених замовлень. У якому порядку застосувати операції?
+  reference_answer: Спочатку відфільтрувати paid, потім взяти 10
+  explanation: Фільтр визначає множину відповідних записів; пагінація бере сторінку саме з неї.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-2
+  - lesson-webapi-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-8
+  options:
+  - option_id: web-8-filter-a-0
+    text: Спочатку відфільтрувати paid, потім взяти 10
+    misconception: null
+  - option_id: web-8-filter-a-1
+    text: Спочатку взяти 10 довільних замовлень, потім фільтрувати
+    misconception: Так можна повернути менше 10 paid і пропустити інші оплачені замовлення.
+  - option_id: web-8-filter-a-2
+    text: Ігнорувати status, бо є limit
+    misconception: limit обмежує кількість, але не задає умову відбору.
+  correct_option_id: web-8-filter-a-0
+- item_id: web-8-filter-b
+  version: 1
+  objective_id: web-8-filter
+  kind: short_answer
+  variant_family_id: web-8-filter
+  prompt_markdown: У впорядкованій за часом колекції 100 замовлень лише 12 мають status=paid. Чому `records[:10]`
+    з подальшим відбором paid не є правильною першою сторінкою `?status=paid&limit=10`?
+  reference_answer: Перші 10 загальних записів можуть містити мало paid, хоча оплачено 12; треба спершу відфільтрувати
+    всі записи за status=paid, потім застосувати limit=10.
+  explanation: 'Порядок операцій змінює результат: limit до filter не гарантує перші десять відповідних записів.'
+  rubric:
+  - criterion_id: counterexample
+    description: Пояснено, що в перших 10 може бути менше 10 paid
+  - criterion_id: order
+    description: Названо filter перед limit
+  required_lesson_ids:
+  - lesson-webapi-2
+  - lesson-webapi-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-8
+- item_id: web-8-sort-a
+  version: 1
+  objective_id: web-8-sort
+  kind: choice
+  variant_family_id: web-8-sort
+  prompt_markdown: API приймає `sort` у query, а клієнт надсилає назву поля. Як безпечніше побудувати ORDER BY?
+  reference_answer: Вибрати колонку з явного allowlist полів
+  explanation: Клієнтський sort треба зіставити з дозволеними колонками, а сортування застосувати перед пагінацією.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-8
+  options:
+  - option_id: web-8-sort-a-0
+    text: Вибрати колонку з явного allowlist полів
+    misconception: null
+  - option_id: web-8-sort-a-1
+    text: Склеїти довільний sort безпосередньо в SQL
+    misconception: Довільний текст у SQL може змінити запит або звернутися до невідомих полів.
+  - option_id: web-8-sort-a-2
+    text: Сортувати лише після пагінації
+    misconception: Це змінює порядок всього набору й робить сторінки некоректними.
+  correct_option_id: web-8-sort-a-0
+- item_id: web-8-sort-b
+  version: 1
+  objective_id: web-8-sort
+  kind: short_answer
+  variant_family_id: web-8-sort
+  prompt_markdown: Endpoint дозволяє `sort=created_at` або `sort=total`. Як обробити `sort=internal_note` і чому
+    не можна просто вставити значення query в SQL-рядок?
+  reference_answer: Відхилити невідоме поле, наприклад 422/400, або застосувати документований default; sort зіставляти
+    з allowlist колонок, а не конкатенувати в SQL.
+  explanation: Дозволені поля — частина API-контракту; довільний SQL-фрагмент із query небезпечний і може ламати
+    запит.
+  rubric:
+  - criterion_id: unknown
+    description: Названо відмову або документований default для internal_note
+  - criterion_id: allowlist
+    description: Названо allowlist замість конкатенації SQL
+  required_lesson_ids:
+  - lesson-webapi-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-8
+- item_id: web-9-upload-a
+  version: 1
+  objective_id: web-9-upload
+  kind: choice
+  variant_family_id: web-9-upload
+  prompt_markdown: Endpoint отримує великий файл multipart/form-data і має читати його частинами. Який параметр
+    FastAPI підходить краще за приймання всіх bytes одразу?
+  reference_answer: UploadFile
+  explanation: UploadFile дає файловий інтерфейс зі spooled temporary storage; файл можна читати порціями.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-9
+  options:
+  - option_id: web-9-upload-a-0
+    text: UploadFile
+    misconception: null
+  - option_id: web-9-upload-a-1
+    text: '`bytes` із повним тілом файла'
+    misconception: Читання всіх bytes одразу тримає весь файл у пам'яті застосунку.
+  - option_id: web-9-upload-a-2
+    text: Query-параметр із шляхом файла на клієнті
+    misconception: Локальний шлях браузера не передає вміст файла серверу.
+  correct_option_id: web-9-upload-a-0
+- item_id: web-9-upload-b
+  version: 1
+  objective_id: web-9-upload
+  kind: short_answer
+  variant_family_id: web-9-upload
+  prompt_markdown: Клієнт надсилає великий CSV як UploadFile. Як рахувати рядки без `await file.read()` всього файла
+    одним викликом і що обмежити під час обробки?
+  reference_answer: Читати порціями через `await file.read(chunk_size)` у циклі, переносити незавершений рядок
+    між порціями й рахувати рядки поступово; контролювати сумарний розмір за політикою API.
+  explanation: UploadFile не змушує матеріалізувати весь вміст у Python bytes; ліміт розміру має перевіряти застосунок
+    або інфраструктура.
+  rubric:
+  - criterion_id: stream
+    description: Описано порційне/потокове читання
+  - criterion_id: limit
+    description: Згадано контроль сумарного розміру файла
+  required_lesson_ids:
+  - lesson-webapi-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-9
+- item_id: web-9-response-a
+  version: 1
+  objective_id: web-9-response
+  kind: choice
+  variant_family_id: web-9-response
+  prompt_markdown: Готовий PDF уже лежить у дозволеному каталозі сервера й клієнт має його завантажити. Який response
+    клас FastAPI підходить без власного генератора байтів?
+  reference_answer: FileResponse
+  explanation: FileResponse віддає наявний файл за серверним шляхом і встановлює файлові HTTP-заголовки.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-9
+  options:
+  - option_id: web-9-response-a-0
+    text: FileResponse
+    misconception: null
+  - option_id: web-9-response-a-1
+    text: StreamingResponse з вигаданим рядком
+    misconception: Для наявного файла FileResponse вже вміє віддати його за шляхом.
+  - option_id: web-9-response-a-2
+    text: JSONResponse з абсолютним шляхом
+    misconception: Шлях у JSON не передає байти PDF клієнту.
+  correct_option_id: web-9-response-a-0
+- item_id: web-9-response-b
+  version: 1
+  objective_id: web-9-response
+  kind: short_answer
+  variant_family_id: web-9-response
+  prompt_markdown: 'Звіт CSV формується поступово: генератор видає рядки, файла на диску немає. Який response клас
+    обрати і чим цей випадок відрізняється від готового файла?'
+  reference_answer: StreamingResponse для генератора рядків/байтів; FileResponse застосовують, коли існує файл за
+    серверним шляхом.
+  explanation: StreamingResponse передає частини з iterator, а FileResponse працює з готовим файлом.
+  rubric:
+  - criterion_id: streaming
+    description: Названо StreamingResponse для генератора
+  - criterion_id: file
+    description: Пояснено FileResponse для наявного файла
+  required_lesson_ids:
+  - lesson-webapi-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-9
+- item_id: web-9-websocket-a
+  version: 1
+  objective_id: web-9-websocket
+  kind: choice
+  variant_family_id: web-9-websocket
+  prompt_markdown: Handler WebSocket отримав об'єкт `websocket`. Який виклик потрібно зробити, перш ніж надсилати
+    повідомлення клієнту?
+  reference_answer: '`await websocket.accept()`'
+  explanation: Спершу прийняти WebSocket handshake через accept, далі можна receive/send.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-9
+  options:
+  - option_id: web-9-websocket-a-0
+    text: '`await websocket.accept()`'
+    misconception: null
+  - option_id: web-9-websocket-a-1
+    text: '`await websocket.close()`'
+    misconception: close завершить з'єднання, а не прийме його для обміну.
+  - option_id: web-9-websocket-a-2
+    text: Повернути JSONResponse
+    misconception: WebSocket handler використовує з'єднання, а не звичайну HTTP JSON-відповідь.
+  correct_option_id: web-9-websocket-a-0
+- item_id: web-9-websocket-b
+  version: 1
+  objective_id: web-9-websocket
+  kind: short_answer
+  variant_family_id: web-9-websocket
+  prompt_markdown: У chat endpoint після `await websocket.accept()` цикл читає `await websocket.receive_text()`.
+    Що треба врахувати, коли клієнт закриє вкладку?
+  reference_answer: receive_text може підняти WebSocketDisconnect; handler має вийти з циклу й прибрати з'єднання
+    з локального списку активних клієнтів.
+  explanation: Розрив з'єднання — штатна подія, інакше stale connection залишиться в менеджері.
+  rubric:
+  - criterion_id: disconnect
+    description: Названо WebSocketDisconnect або еквівалентне виявлення розриву
+  - criterion_id: cleanup
+    description: Названо вихід із циклу та видалення клієнта зі стану
+  required_lesson_ids:
+  - lesson-webapi-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-9
+- item_id: web-9-openapi-a
+  version: 1
+  objective_id: web-9-openapi
+  kind: choice
+  variant_family_id: web-9-openapi
+  prompt_markdown: Команда хоче додати `info.x-logo` до згенерованої OpenAPI-схеми FastAPI. Що змінюють у застосунку?
+  reference_answer: Визначають custom_openapi і призначають його `app.openapi`
+  explanation: Перевизначений app.openapi повертає змінену схему; її можна кешувати в app.openapi_schema.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для описаного API-випадку
+  required_lesson_ids:
+  - lesson-webapi-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-9
+  options:
+  - option_id: web-9-openapi-a-0
+    text: Визначають custom_openapi і призначають його `app.openapi`
+    misconception: null
+  - option_id: web-9-openapi-a-1
+    text: Змінюють HTML сторінки /docs вручну
+    misconception: /docs лише показує схему, а не визначає її JSON-вміст.
+  - option_id: web-9-openapi-a-2
+    text: Додають поле до кожної Pydantic response_model
+    misconception: x-logo належить до загальної info-секції OpenAPI, не до кожної відповіді.
+  correct_option_id: web-9-openapi-a-0
+- item_id: web-9-openapi-b
+  version: 1
+  objective_id: web-9-openapi
+  kind: short_answer
+  variant_family_id: web-9-openapi
+  prompt_markdown: У `custom_openapi()` згенерували схему, додали `info.x-logo` і повертають її. Навіщо зберегти
+    результат у `app.openapi_schema` перед повторними зверненнями до `/openapi.json`?
+  reference_answer: Щоб кешувати готову змінену схему й не генерувати та не змінювати її заново на кожному запиті.
+  explanation: Метод app.openapi викликається для схеми; app.openapi_schema зберігає вже підготовлений результат.
+  rubric:
+  - criterion_id: cache
+    description: Названо кешування готової схеми
+  - criterion_id: repeat
+    description: Пояснено уникнення повторної генерації при кожному запиті
+  required_lesson_ids:
+  - lesson-webapi-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-webapi-9

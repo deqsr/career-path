@@ -75,10 +75,10 @@ def generate_educational_fallback(payload: MentorInput) -> str:
     # 3. Requesting a hint / direction without spoiler
     if any(k in user_q for k in ["підказ", "напрям", "як зробити", "порадь", "іде"]):
         return (
-            f"### 🧭 Напрямок для розв'язку (без готового коду)\n\n"
-            f"1. **Вхідні дані:** ти маєш рядкові змінні. Перший крок — отримати з них числовий еквівалент через функцію приведення типів `int()`.\n"
-            f"2. **Розрахунок:** після того, як обидва значення стали числами, математична операція додавання спрацює як додавання чисел, а не конкатенація рядків.\n"
-            f"3. **Фіксація результату:** збережи підсумок у змінну, зазначену в умові, та виведи її через `print()`."
+            "### 🧭 Напрямок для розв'язку (без готового коду)\n\n"
+            "1. **Вхідні дані:** ти маєш рядкові змінні. Перший крок — отримати з них числовий еквівалент через функцію приведення типів `int()`.\n"
+            "2. **Розрахунок:** після того, як обидва значення стали числами, математична операція додавання спрацює як додавання чисел, а не конкатенація рядків.\n"
+            "3. **Фіксація результату:** збережи підсумок у змінну, зазначену в умові, та виведи її через `print()`."
         )
 
     # 4. General pedagogical guidance
@@ -103,15 +103,18 @@ async def ask_mentor(
 
     profile_text = ""
     if student_profile:
-        profile_text = (
-            f"\n\nПРОФІЛЬ ТА ПРОГРЕС СТУДЕНТА:\n"
-            f"- Загальний показник готовності до ринку (Readiness): {student_profile.get('readiness_percent', 0)}%\n"
-            f"- Прогрес у практичних завданнях: {student_profile.get('practice_percent', 0)}%\n"
-            f"- Середній бал квізів: {student_profile.get('quiz_percent', 0)}%\n"
-            f"- Поточний досліджуваний модуль: {student_profile.get('current_module_id', 'Загальний')}\n"
-            f"- Слабкі зони, що потребують уваги: {student_profile.get('weakest_module') or 'Ще не визначено'}\n"
-            f"- Ціль: Отримання оффера на позицію Junior / Strong Junior Python Backend розробника.\n"
-        )
+        profile_lines = ["\n\nПРОФІЛЬ ТА ПРОГРЕС СТУДЕНТА:"]
+        if student_profile.get("readiness_percent") is not None:
+            profile_lines.extend([
+                f"- Загальний показник готовності до ринку (Readiness): {student_profile['readiness_percent']}%",
+                f"- Прогрес у практичних завданнях: {student_profile.get('practice_percent', 0)}%",
+                f"- Середній бал квізів: {student_profile.get('quiz_percent', 0)}%",
+                f"- Слабкі зони, що потребують уваги: {student_profile.get('weakest_module') or 'Ще не визначено'}",
+            ])
+        if student_profile.get("current_module_id"):
+            profile_lines.append(f"- Поточний досліджуваний модуль: {student_profile['current_module_id']}")
+        profile_lines.append("- Ціль: Отримання оффера на позицію Junior / Strong Junior Python Backend розробника.")
+        profile_text = "\n".join(profile_lines) + "\n"
 
     system = (
         "Ти український Senior Python Backend Інженер та персональний AI-наставник на платформі Career Path. "

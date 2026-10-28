@@ -49,42 +49,63 @@ def inspect_legacy(database: str, apply: bool = False) -> dict:
                 raise ValueError("Retention migration 0003 must be applied to the copy first")
             report: dict = {"mode": "apply" if apply else "dry_run", "sources": {},
                             "mapped": 0, "quarantined": 0, "existing": 0}
+            card_owners = (
+                {str(row.id): row.user_id for row in connection.execute(
+                    text("SELECT id, user_id FROM review_cards")
+                )}
+                if "review_cards" in tables else {}
+            )
             for table in SOURCES:
                 if table not in tables:
                     report["sources"][table] = {"rows": 0, "missing_table": True}
                     continue
-                ids = [str(row[0]) for row in connection.execute(text(f'SELECT id FROM "{table}" ORDER BY id'))]
-                report["sources"][table] = {"rows": len(ids), "missing_table": False}
-                for legacy_id in ids:
+                columns = ("id, source_id" if table == "review_cards" else
+                           "id, card_id, user_id" if table == "review_logs" else "id")
+                rows = connection.execute(text(f'SELECT {columns} FROM "{table}" ORDER BY id')).mappings().all()
+                report["sources"][table] = {"rows": len(rows), "missing_table": False}
+                existing_ids = set(connection.execute(
+                    select(LegacyImportMap.legacy_id).where(
+                        LegacyImportMap.legacy_table == table,
+                        LegacyImportMap.target_type == "legacy_history",
+                    )
+                ).scalars())
+                pending: list[dict] = []
+                for row in rows:
+                    legacy_id = str(row["id"])
                     target_type = "legacy_history"
                     mapped_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"career-path:{table}:{legacy_id}:{target_type}"))
-                    existing = connection.execute(
-                        select(LegacyImportMap.id).where(
-                            LegacyImportMap.legacy_table == table,
-                            LegacyImportMap.legacy_id == legacy_id,
-                            LegacyImportMap.target_type == target_type,
-                        )
-                    ).scalar_one_or_none()
-                    if existing:
+                    if legacy_id in existing_ids:
                         report["existing"] += 1
                         continue
                     # Every legacy row remains historical. A rating without an
                     # answer cannot qualify as verified retention evidence.
                     resolution = "legacy_only"
+                    reason = "no verified answer in legacy record"
                     if table == "review_cards":
-                        source = connection.execute(
-                            text("SELECT source_id FROM review_cards WHERE id=:id"), {"id": legacy_id}
-                        ).scalar_one_or_none()
-                        if not source:
+                        if not row["source_id"]:
                             resolution = "quarantined"
+                            reason = "missing source_id"
+                    elif table == "review_logs":
+                        card_owner = card_owners.get(str(row["card_id"]))
+                        if card_owner is None:
+                            resolution = "quarantined"
+                            reason = "missing review card"
+                        elif card_owner != row["user_id"]:
+                            resolution = "quarantined"
+                            reason = "review card belongs to another user"
                     report["quarantined" if resolution == "quarantined" else "mapped"] += 1
                     if apply:
-                        connection.execute(LegacyImportMap.__table__.insert().values(
-                            id=mapped_id, legacy_table=table, legacy_id=legacy_id,
-                            target_type=target_type, target_id=legacy_id if resolution == "legacy_only" else None,
-                            resolution=resolution,
-                            reason="no verified answer in legacy record" if resolution == "legacy_only" else "missing source_id",
-                        ))
+                        pending.append({
+                            "id": mapped_id, "legacy_table": table, "legacy_id": legacy_id,
+                            "target_type": target_type,
+                            "target_id": legacy_id if resolution == "legacy_only" else None,
+                            "resolution": resolution, "reason": reason,
+                        })
+                        if len(pending) == 1000:
+                            connection.execute(LegacyImportMap.__table__.insert(), pending)
+                            pending.clear()
+                if pending:
+                    connection.execute(LegacyImportMap.__table__.insert(), pending)
             return report
     finally:
         engine.dispose()

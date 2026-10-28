@@ -137,6 +137,11 @@ class SelfCheckInput(StrictModel):
     effort: Literal["hard", "good", "easy"] = "good"
 
 
+class EffortInput(StrictModel):
+    expected_version: int = Field(ge=1)
+    effort: Literal["hard", "good", "easy"]
+
+
 class DisputeInput(StrictModel):
     expected_version: int = Field(ge=1)
     reason: Annotated[str, StringConstraints(min_length=5, max_length=2000, strip_whitespace=True)]

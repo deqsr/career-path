@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -74,7 +75,7 @@ class StudentStats(BaseModel):
     total_tasks_count: int
     completed_lessons_count: int
     total_lessons_count: int
-    readiness_percent: int
+    readiness_percent: int | None
     xp: int
     level: int
 

@@ -4,13 +4,22 @@ from datetime import UTC, datetime
 import pytest
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from app.api.schemas.retention import AttemptCreate, DailySessionCreate, DraftUpdate
 from app.core.config import get_settings
 from app.core.security import create_access_token
-from app.db.models import RetentionAttempt, ReviewState, UserLessonProgress
-from app.db.session import SessionLocal
+from app.db.models import (
+    RetentionAttempt,
+    RetentionEvaluation,
+    ReviewItemVersion,
+    ReviewSession,
+    ReviewState,
+    SessionStep,
+    User,
+    UserLessonProgress,
+)
+from app.db.session import SessionLocal, engine
 from app.main import app
 from app.services.review_catalog import enrol_user, publish_module
 
@@ -153,6 +162,54 @@ async def test_failed_item_retries_only_after_two_other_steps(monkeypatch) -> No
         assert snap["initial_count"] == 3
         assert snap["next_step"]["item_id"] != first_item
         assert snap["next_step"]["item_id"].startswith(first_objective)
+        retry_count = snap["retry_count"]
+        while snap["next_step"]:
+            step = snap["next_step"]
+            response = await client.post(
+                f"/api/v1/retention/sessions/{snap['id']}/steps/{step['id']}/attempts",
+                headers={**headers, "Idempotency-Key": str(uuid.uuid4())},
+                json={"expected_version": snap["version"], "attempt_kind": "dont_remember",
+                      "active_duration_seconds": 5},
+            )
+            assert response.status_code == 200, response.text
+            snap = response.json()["snapshot"]
+        finish_statements: list[str] = []
+
+        def record_finish(_connection, _cursor, statement, _parameters, _context, _executemany) -> None:
+            if statement.lstrip().lower().startswith("select"):
+                finish_statements.append(statement)
+
+        event.listen(engine.sync_engine, "before_cursor_execute", record_finish)
+        try:
+            finished = await client.patch(f"/api/v1/retention/sessions/{snap['id']}",
+                                          headers=headers,
+                                          json={"action": "finish", "expected_version": snap["version"]})
+        finally:
+            event.remove(engine.sync_engine, "before_cursor_execute", record_finish)
+        assert finished.status_code == 200, finished.text
+        assert len(finish_statements) <= 18
+        summary = finished.json()["summary"]
+        assert summary["unique_total"] == 3
+        assert summary["retry_count"] >= retry_count
+        assert summary["finalized"] == 3
+        assert summary["failed"] == 3
+        assert len(summary["scheduled"]) == 3
+        assert all(item["due_at"] and item["title"] for item in summary["scheduled"])
+
+        statements: list[str] = []
+
+        def record_select(_connection, _cursor, statement, _parameters, _context, _executemany) -> None:
+            if statement.lstrip().lower().startswith("select"):
+                statements.append(statement)
+
+        event.listen(engine.sync_engine, "before_cursor_execute", record_select)
+        try:
+            reopened = await client.get(f"/api/v1/retention/sessions/{snap['id']}", headers=headers)
+        finally:
+            event.remove(engine.sync_engine, "before_cursor_execute", record_select)
+        assert reopened.status_code == 200
+        assert reopened.json()["summary"] == summary
+        assert len(statements) <= 10
 
 
 @pytest.mark.asyncio
@@ -229,7 +286,93 @@ async def test_uncalibrated_ai_keeps_saved_short_answer_unverified(monkeypatch) 
         assert feedback.json()["can_dispute"] is False
         assert feedback.json()["answer_payload"]["text"] == "0 is falsy but not None"
         assert "transient-secret" not in submitted.text + feedback.text
+        pending_snapshot = submitted.json()["snapshot"]
+        finished = await client.patch(f"/api/v1/retention/sessions/{snap['id']}", headers=headers,
+                                      json={"action": "finish", "expected_version": pending_snapshot["version"]})
+        assert finished.status_code == 200
+        summary = finished.json()["summary"]
+        assert summary["unique_total"] == 1
+        assert summary["pending"] == 1
+        assert summary["finalized"] == 0
+        assert summary["independent"] == 0
+        assert summary["scheduled"] == []
+        self_checked = await client.post(
+            f"/api/v1/retention/attempts/{submitted.json()['attempt_id']}/self-check",
+            headers=headers,
+            json={"expected_version": finished.json()["version"],
+                  "decisions": [{"criterion_id": item["criterion_id"], "status": "met"}
+                                for item in feedback.json()["rubric"]]},
+        )
+        assert self_checked.status_code == 200, self_checked.text
+        checked_summary = self_checked.json()["snapshot"]["summary"]
+        assert checked_summary["self_checked"] == 1
+        assert checked_summary["independent"] == 0
+        assert checked_summary["pending"] == 0
+        assert checked_summary["xp_awarded"] == 0
         async with SessionLocal() as db:
             saved = await db.get(RetentionAttempt, submitted.json()["attempt_id"])
             assert saved.answer_payload == {"kind": "short_answer", "text": "0 is falsy but not None"}
             assert "transient-secret" not in str(saved.__dict__)
+
+
+@pytest.mark.asyncio
+async def test_feedback_previews_schedule_and_effort_changes_only_after_feedback(monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "retention_enabled", True)
+    user_id, session_id, step_id, attempt_id = (str(uuid.uuid4()) for _ in range(4))
+    now = datetime.now(UTC)
+    async with SessionLocal() as db:
+        await publish_module(db, "python-core", lesson_numbers={1, 2, 3})
+        item = await db.scalar(select(ReviewItemVersion).where(
+            ReviewItemVersion.item_id == "pc-1-conversion-a",
+        ))
+        assert item is not None
+        db.add(User(id=user_id, email=f"{user_id}@test.invalid", password_hash="unused", xp=0))
+        state = ReviewState(user_id=user_id, objective_id=item.objective_id,
+                            due_at=now, status="scheduled", active_content_revision=1)
+        db.add(state)
+        db.add(ReviewSession(id=session_id, user_id=user_id, mode="daily", budget_seconds=600,
+                             timezone="UTC", status="active", version=1))
+        await db.flush()
+        original_cycle = state.due_cycle
+        db.add(SessionStep(id=step_id, session_id=session_id, ordinal=0,
+                           review_state_id=state.id, item_id=item.item_id, item_version=item.version,
+                           due_cycle=original_cycle, expected_seconds=75, status="feedback"))
+        db.add(RetentionAttempt(id=attempt_id, user_id=user_id, session_id=session_id,
+                                step_id=step_id, item_id=item.item_id, item_version=item.version,
+                                attempt_kind="answer", answer_payload={"kind": "choice", "option_id":
+                                item.response_spec["correct_option_id"]},
+                                answer_hash="a", active_duration_seconds=10, effort="good",
+                                idempotency_key=str(uuid.uuid4()), request_hash="a", evaluation_status="correct"))
+        db.add(RetentionEvaluation(attempt_id=attempt_id, revision=1, method="deterministic",
+                                   status="correct", criteria_results=[], rubric_version=item.version))
+        await db.commit()
+
+    headers = {"Authorization": f"Bearer {create_access_token(user_id)}"}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        initial = await client.get(f"/api/v1/retention/attempts/{attempt_id}/feedback", headers=headers)
+        assert initial.status_code == 200
+        assert initial.json()["schedule_preview"]["rating"] == 3
+        assert initial.json()["schedule_preview"]["provisional"] is True
+        assert initial.json()["xp_pending"] == 10
+        changed = await client.post(f"/api/v1/retention/attempts/{attempt_id}/effort", headers=headers,
+                                    json={"expected_version": 1, "effort": "easy"})
+        assert changed.status_code == 200, changed.text
+        assert changed.json()["snapshot"]["version"] == 2
+        updated = await client.get(f"/api/v1/retention/attempts/{attempt_id}/feedback", headers=headers)
+        assert updated.json()["evaluation_status"] == "correct"
+        assert updated.json()["schedule_preview"]["rating"] == 4
+        assert updated.json()["schedule_preview"]["interval_days"] == 3
+        async with SessionLocal() as db:
+            state = await db.scalar(select(ReviewState).where(ReviewState.user_id == user_id))
+            assert state.due_cycle == original_cycle
+            assert state.due_at.replace(tzinfo=None) == now.replace(tzinfo=None)
+        finished = await client.patch(f"/api/v1/retention/sessions/{session_id}", headers=headers,
+                                      json={"action": "finish", "expected_version": 2})
+        assert finished.status_code == 200, finished.text
+        assert finished.json()["summary"]["xp_awarded"] == 10
+        final = await client.get(f"/api/v1/retention/attempts/{attempt_id}/feedback", headers=headers)
+        assert final.json()["schedule_preview"]["provisional"] is False
+        assert final.json()["schedule_preview"]["interval_days"] == 3
+        locked = await client.post(f"/api/v1/retention/attempts/{attempt_id}/effort", headers=headers,
+                                   json={"expected_version": finished.json()["version"], "effort": "hard"})
+        assert locked.status_code == 409

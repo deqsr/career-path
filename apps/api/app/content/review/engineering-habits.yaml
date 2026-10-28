@@ -181,7 +181,8 @@ items:
   objective_id: habits-1-pyproject
   kind: choice
   variant_family_id: habits-1-pyproject
-  prompt_markdown: Де в сучасному Python-проєкті описати прямі залежності пакета?
+  prompt_markdown: Команда пакує Python-бібліотеку з pyproject.toml. Де оголосити httpx як пряму
+    залежність, щоб інструмент встановлення побачив її?
   reference_answer: У [project] dependencies в pyproject.toml
   explanation: 'Почати з pyproject.toml, секції [project] dependencies: вона оголошує прямі залежності
     пакета для інструментів встановлення.'
@@ -198,11 +199,13 @@ items:
     text: У [project] dependencies в pyproject.toml
     misconception: null
   - option_id: habits-1-pyproject-a-1
-    text: У .gitignore
-    misconception: .gitignore керує відстеженням файлів, не залежностями пакета.
+    text: Лише у requirements.txt, не змінюючи pyproject.toml
+    misconception: Окремий requirements.txt може використовуватися для середовища, але не оголошує
+      залежність пакета в його [project] metadata.
   - option_id: habits-1-pyproject-a-2
-    text: У stdout команди pytest
-    misconception: Вивід тестів не є декларацією залежностей.
+    text: Лише у uv.lock, не змінюючи pyproject.toml
+    misconception: Lock-файл фіксує розв'язок залежностей, але нову пряму залежність оголошують
+      у pyproject.toml.
   correct_option_id: habits-1-pyproject-a-0
 - item_id: habits-1-pyproject-b
   version: 1
@@ -232,8 +235,8 @@ items:
   variant_family_id: habits-1-uv
   prompt_markdown: Потрібно додати нову пряму залежність до проєкту. Яка дія відповідає цьому наміру?
   reference_answer: uv add <package>
-  explanation: Запустити uv sync для встановлення за декларацією й lock-файлом; зберігати pyproject.toml
-    та uv.lock у репозиторії.
+  explanation: '`uv add <package>` додає пряму залежність до pyproject.toml та оновлює lock-файл.
+    `uv sync` лише встановлює вже оголошені залежності.'
   rubric:
   - criterion_id: choice
     description: Обрано правильну дію для заданого випадку
@@ -296,11 +299,11 @@ items:
     text: Ruff
     misconception: null
   - option_id: habits-1-ruff-a-1
-    text: uv.lock
-    misconception: uv.lock фіксує розв'язок залежностей, а не аналізує код.
+    text: pytest
+    misconception: pytest запускає тести поведінки, але сам по собі не виконує lint або форматування.
   - option_id: habits-1-ruff-a-2
-    text: .gitignore
-    misconception: .gitignore визначає невідстежувані файли, а не виконує lint.
+    text: mypy
+    misconception: mypy перевіряє типи, але не замінює Ruff для стилю й типових lint-помилок.
   correct_option_id: habits-1-ruff-a-0
 - item_id: habits-1-ruff-b
   version: 1
@@ -349,8 +352,8 @@ items:
     text: Один глобальний site-packages для обох
     misconception: Спільне глобальне встановлення зіштовхує вимоги різних проєктів.
   - option_id: habits-2-venv-a-2
-    text: Видалення тестів одного проєкту
-    misconception: Тести не керують ізоляцією встановлених пакетів.
+    text: Оновлювати одну глобальну версію бібліотеки для обох проєктів
+    misconception: Одна глобальна версія не задовольнить дві несумісні вимоги одночасно.
   correct_option_id: habits-2-venv-a-0
 - item_id: habits-2-venv-b
   version: 1
@@ -398,8 +401,8 @@ items:
     text: У runtime-залежності застосунку
     misconception: Runtime-оточення не повинно вимагати тестовий інструмент без потреби.
   - option_id: habits-2-groups-a-2
-    text: У .gitignore замість залежностей
-    misconception: .gitignore не встановлює і не оголошує пакети.
+    text: Одночасно в runtime і dev-групу без потреби
+    misconception: Дублювання тестового інструмента в runtime додає зайву залежність до production.
   correct_option_id: habits-2-groups-a-0
 - item_id: habits-2-groups-b
   version: 1
@@ -429,8 +432,8 @@ items:
   variant_family_id: habits-2-locking
   prompt_markdown: Що насамперед дає закомічений uv.lock у командному проєкті?
   reference_answer: Відтворюваний розв'язок конкретних версій залежностей
-  explanation: Перевірити залежності інструментом аудиту або advisory; оновити обмеження й lock-файл до
-    виправленої версії, потім прогнати тести.
+  explanation: Lock-файл фіксує розв'язані версії залежностей, тому команда й CI можуть встановити
+    однаковий набір пакетів. Сам по собі він не гарантує відсутність вразливостей.
   rubric:
   - criterion_id: choice
     description: Обрано правильну дію для заданого випадку
@@ -447,8 +450,8 @@ items:
     text: Гарантію відсутності вразливостей
     misconception: Lock-файл не замінює перевірку на відомі вразливості.
   - option_id: habits-2-locking-a-2
-    text: Автоматичні unit-тести
-    misconception: Список версій не виконує unit-тести.
+    text: Однакову версію Python та операційної системи у всіх розробників
+    misconception: Lock-файл фіксує залежності, але не встановлює однакову ОС чи інтерпретатор.
   correct_option_id: habits-2-locking-a-0
 - item_id: habits-2-locking-b
   version: 1
@@ -496,8 +499,8 @@ items:
     text: pyproject.toml
     misconception: pyproject.toml описує метадані й залежності Python-проєкту.
   - option_id: habits-3-ignore-a-2
-    text: README.md
-    misconception: README пояснює проєкт людям, але не керує відстеженням Git.
+    text: .env.example
+    misconception: Зразок змінних середовища документує налаштування, але не виключає локальний .env із Git.
   correct_option_id: habits-3-ignore-a-0
 - item_id: habits-3-ignore-b
   version: 1
@@ -527,8 +530,8 @@ items:
   variant_family_id: habits-3-staging
   prompt_markdown: Що робить `git add file.py` перед `git commit`?
   reference_answer: Додає поточну версію file.py до staging area
-  explanation: Перевірити git status і diff, виконати git add для потрібного файла, переглянути git diff
-    --staged та створити коміт; другий файл залишиться у робочому дереві.
+  explanation: '`git add file.py` записує поточний вміст файла до індексу для наступного коміту.
+    Пізніші зміни у робочому дереві не потраплять до нього без нового `git add`.'
   rubric:
   - criterion_id: choice
     description: Обрано правильну дію для заданого випадку
@@ -576,8 +579,8 @@ items:
   variant_family_id: habits-3-branch
   prompt_markdown: Що представляє Git-гілка в типовому локальному репозиторії?
   reference_answer: Рухомий вказівник на коміт
-  explanation: Створити й перейти в окрему гілку, зробити там осмислені коміти, відправити гілку на remote
-    і відкрити pull request для огляду.
+  explanation: Гілка є ім'ям, що вказує на коміт; коли в цій гілці створюють новий коміт, вказівник
+    пересувається на нього. Самі коміти не зберігаються «всередині» гілки.
   rubric:
   - criterion_id: choice
     description: Обрано правильну дію для заданого випадку
@@ -594,8 +597,8 @@ items:
     text: Копію всього репозиторію поза Git
     misconception: Гілка є посиланням у Git, не окремою зовнішньою копією.
   - option_id: habits-3-branch-a-2
-    text: Лише файл README
-    misconception: Гілка стосується історії комітів, не одного README.
+    text: Нерухомий вказівник на один випуск, як тег
+    misconception: На відміну від тега, вказівник гілки пересувається з новими комітами.
   correct_option_id: habits-3-branch-a-0
 - item_id: habits-3-branch-b
   version: 1
@@ -626,8 +629,8 @@ items:
   prompt_markdown: Командна гілка вже опублікована і її використовують інші. Який спосіб інтеграції не
     переписує її коміти?
   reference_answer: merge
-  explanation: Merge зберігає наявні коміти й додає інтеграційний коміт; rebase переписує коміти на нову
-    базу. Rebase опублікованої спільної гілки змінює commit IDs і може зламати роботу колег.
+  explanation: Merge зберігає ID наявних комітів; залежно від історії це буде fast-forward або новий
+    merge-коміт. Rebase переносить коміти на іншу базу й змінює їхні ID, що небезпечно для спільної гілки.
   rubric:
   - criterion_id: choice
     description: Обрано правильну дію для заданого випадку
@@ -644,8 +647,8 @@ items:
     text: rebase цієї спільної гілки з force-push
     misconception: Rebase змінює ідентичності комітів; force-push спільної гілки порушує роботу інших.
   - option_id: habits-4-history-a-2
-    text: видалити remote
-    misconception: Видалення remote не інтегрує зміни.
+    text: git reset --hard на main у спільній гілці
+    misconception: Reset пересуває спільну гілку і може втратити її коміти замість інтеграції.
   correct_option_id: habits-4-history-a-0
 - item_id: habits-4-history-b
   version: 1
@@ -654,10 +657,11 @@ items:
   variant_family_id: habits-4-history
   prompt_markdown: Поясніть різницю між merge і rebase для історії та назвіть ризик rebase уже спільної
     гілки.
-  reference_answer: Merge зберігає наявні коміти й додає інтеграційний коміт; rebase переписує коміти
-    на нову базу. Rebase опублікованої спільної гілки змінює commit IDs і може зламати роботу колег.
-  explanation: Merge зберігає наявні коміти й додає інтеграційний коміт; rebase переписує коміти на нову
-    базу. Rebase опублікованої спільної гілки змінює commit IDs і може зламати роботу колег.
+  reference_answer: Merge зберігає ідентичності наявних комітів (іноді створює merge-коміт,
+    а при fast-forward — ні); rebase відтворює коміти на новій базі з новими ID. Rebase спільної
+    опублікованої гілки може зламати роботу колег.
+  explanation: Merge не переписує наявні коміти і може бути fast-forward без окремого merge-коміту;
+    rebase створює нові коміти на іншій базі. Не переписуйте спільну опубліковану історію без узгодження.
   rubric:
   - criterion_id: history
     description: Пояснено збереження комітів merge і переписування rebase
@@ -739,8 +743,8 @@ items:
     text: 'fix: handle empty invoice'
     misconception: null
   - option_id: habits-4-commits-a-1
-    text: stuff changed
-    misconception: Повідомлення без типу й змісту не пояснює зміну.
+    text: 'update: handle empty invoice'
+    misconception: update не є стандартним типом Conventional Commits для виправлення дефекту.
   - option_id: habits-4-commits-a-2
     text: 'feat: typo in existing error'
     misconception: feat означає нову можливість, а не виправлення наявної помилки.
@@ -841,8 +845,8 @@ items:
     text: Один спільний робочий каталог користувача
     misconception: Спільний робочий каталог робить тести залежними та може зачепити дані користувача.
   - option_id: habits-5-fixture-a-2
-    text: Порядок запуску тестів
-    misconception: Покладання на порядок тестів створює нестабільність.
+    text: Один session-scoped каталог, який змінюють усі тести
+    misconception: Спільний каталог може зберігати файли між тестами й зробити їх залежними від порядку.
   correct_option_id: habits-5-fixture-a-0
 - item_id: habits-5-fixture-b
   version: 1
@@ -1025,8 +1029,8 @@ items:
   prompt_markdown: API викликає платний сторонній сервіс. Що підмінити в unit-тесті, щоб перевірити власну
     логіку без реального запиту?
   reference_answer: Межу виклику стороннього сервісу
-  explanation: Покриття рядків не доводить правильність поведінки; додати тест, де mock зовнішнього сервісу
-    викликає timeout, і перевірити очікувану відповідь endpoint.
+  explanation: Підмінити клієнт або адаптер на межі виклику стороннього сервісу. Тоді тест керує його
+    відповіддю чи помилкою та перевіряє поведінку власного коду без платного запиту.
   rubric:
   - criterion_id: choice
     description: Обрано правильну дію для заданого випадку
@@ -1092,8 +1096,8 @@ items:
     text: Лише автоматичний merge без перевірок
     misconception: Автоматичне злиття без перевірок не виявить регресії.
   - option_id: habits-7-pipeline-a-2
-    text: Збереження секретів у логах
-    misconception: Секрети не слід виводити в журнали CI.
+    text: Лише lint без запуску тестів
+    misconception: Lint не перевіряє поведінку Python-застосунку після зміни.
   correct_option_id: habits-7-pipeline-a-0
 - item_id: habits-7-pipeline-b
   version: 1
@@ -1173,8 +1177,8 @@ items:
   prompt_markdown: CI має отримати ті самі залежності, що й розробник. Який артефакт особливо важливо
     комітити?
   reference_answer: uv.lock разом із pyproject.toml
-  explanation: Налаштувати захист гілки з required status check для CI job, який запускає тести; невдала
-    job блокує merge.
+  explanation: pyproject.toml оголошує прямі залежності, а uv.lock фіксує їхній розв'язок з конкретними
+    версіями. CI має синхронізувати середовище за обома файлами.
   rubric:
   - criterion_id: choice
     description: Обрано правильну дію для заданого випадку
@@ -1237,11 +1241,11 @@ items:
     text: Чи збережено поведінку помилок і клієнтську сумісність?
     misconception: null
   - option_id: habits-8-purpose-a-1
-    text: Чи автор працював достатньо довго?
-    misconception: Тривалість роботи автора не доводить якість зміни.
+    text: Чи пройшов форматер для зміненого файла?
+    misconception: Форматування корисне, але не доводить сумісність нового API-контракту з клієнтом.
   - option_id: habits-8-purpose-a-2
-    text: Чи файл має найдовшу назву?
-    misconception: Назва файлу не перевіряє поведінку API.
+    text: Чи перейменовано всі внутрішні змінні в цьому endpoint?
+    misconception: Внутрішні імена не показують, чи клієнт обробить новий статус і тіло помилки.
   correct_option_id: habits-8-purpose-a-0
 - item_id: habits-8-purpose-b
   version: 1
@@ -1286,11 +1290,11 @@ items:
     text: Мета, вплив на дані, спосіб перевірки та rollback
     misconception: null
   - option_id: habits-8-description-a-1
-    text: Лише 'done'
-    misconception: Одне слово не дає контексту чи інструкцій перевірки.
+    text: Лише перелік змінених файлів
+    misconception: Перелік файлів не пояснює вплив міграції на дані або спосіб перевірки.
   - option_id: habits-8-description-a-2
-    text: Копія всього diff без пояснення
-    misconception: Diff показує рядки, але не пояснює вплив на дані та процедуру відкату.
+    text: Лише скріншот зеленого CI без плану відкату
+    misconception: Зелений CI не доводить безпечність зміни для існуючих даних і не описує rollback.
   correct_option_id: habits-8-description-a-0
 - item_id: habits-8-description-b
   version: 1
@@ -1387,8 +1391,8 @@ items:
     text: Переказ кожного рядка тіла
     misconception: Переказ тіла не визначає контракт для викликача.
   - option_id: habits-9-docs-a-2
-    text: Лише ім'я автора
-    misconception: Ім'я автора не пояснює вхід або помилки.
+    text: Лише тип параметра text без формату та опису помилок
+    misconception: Один тип не пояснює потрібний формат дати або поведінку на невалідному вході.
   correct_option_id: habits-9-docs-a-0
 - item_id: habits-9-docs-b
   version: 1
@@ -1482,8 +1486,8 @@ items:
     text: Зміна структури коду зі збереженням зовнішньої поведінки
     misconception: null
   - option_id: habits-9-refactor-a-1
-    text: Видалення тестів заради швидкості
-    misconception: Видалення тестів не є метою рефакторингу.
+    text: Одночасна зміна структури коду й зовнішнього API
+    misconception: Зміна контракту є новою поведінкою і не належить до чистого рефакторингу.
   - option_id: habits-9-refactor-a-2
     text: Обов'язкове додавання нової функції
     misconception: Нова функція змінює поведінку й не є визначенням рефакторингу.

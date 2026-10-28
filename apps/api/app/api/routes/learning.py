@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.security import current_user_id
 from app.db.models import (
     LearningTask,
@@ -74,6 +75,7 @@ async def daily_plan(
 async def dashboard(
     user_id: str = Depends(current_user_id), session: AsyncSession = Depends(get_session)
 ) -> dict:
+    canonical = get_settings().retention_enabled
     tasks = list((await session.scalars(select(LearningTask))).all())
     progress_rows = list(
         (
@@ -83,28 +85,30 @@ async def dashboard(
         ).all()
     )
     done = sum(1 for row in progress_rows if row.status == "completed")
-    attempts = list(
-        (
-            await session.scalars(
-                select(QuizAttempt)
-                .where(QuizAttempt.user_id == user_id)
-                .order_by(QuizAttempt.created_at.desc())
-            )
-        ).all()
-    )
     latest_scores: dict[str, float] = {}
-    for attempt in attempts:
-        latest_scores.setdefault(attempt.node_id, attempt.score)
-    quiz_average = (
-        round(sum(latest_scores.values()) / len(latest_scores) * 100) if latest_scores else None
-    )
-    practice_readiness = done / len(tasks) if tasks else 0
-    knowledge_readiness = (quiz_average or 0) / 100
-    readiness = (
-        round((practice_readiness * 0.7 + knowledge_readiness * 0.3) * 100)
-        if quiz_average is not None
-        else round(practice_readiness * 100)
-    )
+    quiz_average = readiness = None
+    if not canonical:
+        attempts = list(
+            (
+                await session.scalars(
+                    select(QuizAttempt)
+                    .where(QuizAttempt.user_id == user_id)
+                    .order_by(QuizAttempt.created_at.desc())
+                )
+            ).all()
+        )
+        for attempt in attempts:
+            latest_scores.setdefault(attempt.node_id, attempt.score)
+        quiz_average = (
+            round(sum(latest_scores.values()) / len(latest_scores) * 100) if latest_scores else None
+        )
+        practice_readiness = done / len(tasks) if tasks else 0
+        knowledge_readiness = (quiz_average or 0) / 100
+        readiness = (
+            round((practice_readiness * 0.7 + knowledge_readiness * 0.3) * 100)
+            if quiz_average is not None
+            else round(practice_readiness * 100)
+        )
     next_task = next(
         (
             task
@@ -113,16 +117,18 @@ async def dashboard(
         ),
         None,
     )
-    reviews_due = await session.scalar(
-        select(func.count())
-        .select_from(ReviewCard)
-        .where(ReviewCard.user_id == user_id, ReviewCard.due_at <= datetime.now(UTC))
-    )
+    reviews_due = None
+    if not canonical:
+        reviews_due = await session.scalar(
+            select(func.count())
+            .select_from(ReviewCard)
+            .where(ReviewCard.user_id == user_id, ReviewCard.due_at <= datetime.now(UTC))
+        )
     return {
         "completed_tasks": done,
         "total_tasks": len(tasks),
         "readiness_percent": readiness,
-        "reviews_due": reviews_due or 0,
+        "reviews_due": None if canonical else reviews_due or 0,
         "quiz_average_percent": quiz_average,
         "weakest_node_id": min(latest_scores, key=latest_scores.get) if latest_scores else None,
         "next_action": f"Наступне: {next_task.title}"

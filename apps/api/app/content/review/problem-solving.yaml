@@ -1,0 +1,1529 @@
+module_id: problem-solving
+catalog_revision: 1
+objectives:
+- id: algo-1-growth
+  lesson_id: lesson-algo-1
+  title: Оцінювати вкладені проходи як O(n²)
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-1
+- id: algo-1-lookup
+  lesson_id: lesson-algo-1
+  title: Відрізняти доступ за індексом від лінійного пошуку
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-1
+- id: algo-1-space
+  lesson_id: lesson-algo-1
+  title: Оцінювати додаткову пам'ять при копіюванні даних
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-1
+- id: algo-2-unsorted
+  lesson_id: lesson-algo-2
+  title: Обирати пошук для невідсортованого списку
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-1
+  - lesson-algo-2
+- id: algo-2-binary
+  lesson_id: lesson-algo-2
+  title: Звужувати відсортований діапазон бінарним пошуком
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-1
+  - lesson-algo-2
+- id: algo-2-bisect
+  lesson_id: lesson-algo-2
+  title: Розрізняти позиції bisect_left і bisect_right
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-2
+- id: algo-3-copy
+  lesson_id: lesson-algo-3
+  title: Розрізняти sorted і list.sort за зміною списку
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-3
+- id: algo-3-key
+  lesson_id: lesson-algo-3
+  title: Використовувати key для сортування записів
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-3
+- id: algo-3-stability
+  lesson_id: lesson-algo-3
+  title: Пояснювати стабільність сортування при однаковому ключі
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-3
+- id: algo-4-hash
+  lesson_id: lesson-algo-4
+  title: Вибирати хешовані ключі словника
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-4
+- id: algo-4-set
+  lesson_id: lesson-algo-4
+  title: Використовувати множину для унікальності та перетину
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-4
+- id: algo-4-collections
+  lesson_id: lesson-algo-4
+  title: Обирати Counter або defaultdict для підрахунку й групування
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-4
+- id: algo-5-stack
+  lesson_id: lesson-algo-5
+  title: Застосовувати LIFO стек для скасування останньої дії
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-5
+- id: algo-5-queue
+  lesson_id: lesson-algo-5
+  title: Застосовувати FIFO чергу для порядку задач
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-5
+- id: algo-5-deque
+  lesson_id: lesson-algo-5
+  title: Обирати deque для вилучення з початку черги
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-5
+- id: algo-6-base
+  lesson_id: lesson-algo-6
+  title: Визначати базовий випадок рекурсії
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-6
+- id: algo-6-tree
+  lesson_id: lesson-algo-6
+  title: Розкладати обхід вкладеної структури на піддерева
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-6
+- id: algo-6-memo
+  lesson_id: lesson-algo-6
+  title: Кешувати повторні виклики чистої функції
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-6
+- id: algo-7-greedy
+  lesson_id: lesson-algo-7
+  title: Розпізнавати обмеження жадібного вибору
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-7
+- id: algo-7-pointers
+  lesson_id: lesson-algo-7
+  title: Рухати два вказівники у відсортованому списку
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-2
+  - lesson-algo-7
+- id: algo-7-window
+  lesson_id: lesson-algo-7
+  title: Оновлювати суму ковзного вікна без повторного проходу
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-7
+- id: algo-8-graph
+  lesson_id: lesson-algo-8
+  title: Представляти сусідів вершини списком суміжності
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-8
+- id: algo-8-dfs
+  lesson_id: lesson-algo-8
+  title: Застосовувати DFS з обліком відвіданих вершин
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-8
+- id: algo-8-bfs
+  lesson_id: lesson-algo-8
+  title: Знаходити найкоротший шлях у незваженому графі через BFS
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-5
+  - lesson-algo-8
+- id: algo-9-robin
+  lesson_id: lesson-algo-9
+  title: Розподіляти послідовні запити round robin
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-9
+- id: algo-9-hashing
+  lesson_id: lesson-algo-9
+  title: Пояснювати перерозподіл ключів consistent hashing
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-4
+  - lesson-algo-9
+- id: algo-9-bloom
+  lesson_id: lesson-algo-9
+  title: Тлумачити відповіді стандартного Bloom filter
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-algo-9
+items:
+- item_id: algo-1-growth-a
+  version: 1
+  objective_id: algo-1-growth
+  kind: choice
+  variant_family_id: algo-1-growth
+  prompt_markdown: API для кожного з n користувачів переглядає всі n правил доступу у вкладеному циклі. Яка асимптотична
+    кількість перевірок?
+  reference_answer: O(n²)
+  explanation: n користувачів × n правил дають n² перевірок; при подвоєнні n їх приблизно вчетверо більше.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-1
+  options:
+  - option_id: algo-1-growth-a-0
+    text: O(n²)
+    misconception: null
+  - option_id: algo-1-growth-a-1
+    text: O(n)
+    misconception: Внутрішній цикл виконується для кожного користувача, а не один раз.
+  - option_id: algo-1-growth-a-2
+    text: O(log n)
+    misconception: Діапазон не ділиться навпіл; перевіряються всі пари користувач–правило.
+  correct_option_id: algo-1-growth-a-0
+- item_id: algo-1-growth-b
+  version: 1
+  objective_id: algo-1-growth
+  kind: short_answer
+  variant_family_id: algo-1-growth
+  prompt_markdown: Пошук дублікатів порівнює кожен із 1 000 записів журналу з кожним із 1 000 записів. Що станеться
+    з кількістю порівнянь для 2 000 записів і яка це складність?
+  reference_answer: 'Було 1 000 000, стане 4 000 000 перевірок: у чотири рази більше; складність O(n²), якщо обидва
+    розміри ростуть як n.'
+  explanation: Два вкладені проходи дають добуток розмірів списків; 2n × 2n = 4n².
+  rubric:
+  - criterion_id: count
+    description: Порівняно мільйон і чотири мільйони або пояснено чотирикратне зростання
+  - criterion_id: complexity
+    description: Названо O(n²) за умови, що обидва розміри дорівнюють n
+  required_lesson_ids:
+  - lesson-algo-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-1
+- item_id: algo-1-lookup-a
+  version: 1
+  objective_id: algo-1-lookup
+  kind: choice
+  variant_family_id: algo-1-lookup
+  prompt_markdown: У непорожньому списку `users` із n елементів яку операцію Python виконує за O(1) щодо n?
+  reference_answer: '`users[0]`'
+  explanation: Доступ до наявного індексу списку не проходить його елементи; `in` і копіювання списку можуть пройти
+    n елементів.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-1
+  options:
+  - option_id: algo-1-lookup-a-0
+    text: '`users[0]`'
+    misconception: null
+  - option_id: algo-1-lookup-a-1
+    text: '`target in users`'
+    misconception: Для списку membership може переглянути всі n елементів.
+  - option_id: algo-1-lookup-a-2
+    text: '`users.copy()`'
+    misconception: Копіювання створює новий список із n елементів.
+  correct_option_id: algo-1-lookup-a-0
+- item_id: algo-1-lookup-b
+  version: 1
+  objective_id: algo-1-lookup
+  kind: short_answer
+  variant_family_id: algo-1-lookup
+  prompt_markdown: 'Сервіс шукає user_id один раз у невідсортованому списку з n ID, а інша версія має словник `{id:
+    user}`. Порівняйте типову складність пошуку і назвіть важливу обмовку для словника.'
+  reference_answer: Лінійний пошук у списку має O(n) у гіршому випадку; доступ у dict за ключем зазвичай O(1) у
+    середньому, але не є безумовною гарантією для всіх колізій.
+  explanation: Список може перевірити всі ID; хеш-таблиця зазвичай одразу знаходить бакет, але патологічні колізії
+    погіршують оцінку.
+  rubric:
+  - criterion_id: list
+    description: Названо O(n) для невідсортованого списку
+  - criterion_id: dict
+    description: Названо середню O(1) для dict без твердження, що вона гарантована завжди
+  required_lesson_ids:
+  - lesson-algo-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-1
+- item_id: algo-1-space-a
+  version: 1
+  objective_id: algo-1-space
+  kind: choice
+  variant_family_id: algo-1-space
+  prompt_markdown: Функція створює `cleaned = [normalize(row) for row in rows]` і зберігає всі n результатів. Яка
+    додаткова пам'ять потрібна для результатів сталої довжини?
+  reference_answer: O(n)
+  explanation: Новий список містить n елементів, отже додаткова пам'ять зростає лінійно з n.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-1
+  options:
+  - option_id: algo-1-space-a-0
+    text: O(n)
+    misconception: null
+  - option_id: algo-1-space-a-1
+    text: O(1)
+    misconception: Новий список утримує n результатів одночасно.
+  - option_id: algo-1-space-a-2
+    text: O(log n)
+    misconception: Тут немає дерева або рекурсивного стеку логарифмічної глибини.
+  correct_option_id: algo-1-space-a-0
+- item_id: algo-1-space-b
+  version: 1
+  objective_id: algo-1-space
+  kind: short_answer
+  variant_family_id: algo-1-space
+  prompt_markdown: Обробка CSV може або зібрати всі n нормалізованих рядків у список, або видавати по одному рядку
+    через генератор без кешу. Порівняйте додаткову пам'ять обох підходів, якщо один рядок займає сталий обсяг.
+  reference_answer: Список тримає n рядків і потребує O(n) додаткової пам'яті; потоковий генератор без кешування
+    тримає один рядок і потребує O(1).
+  explanation: 'Оцінюйте одночасно утримувані дані: n результатів проти одного.'
+  rubric:
+  - criterion_id: list
+    description: Пояснено O(n) для матеріалізованого списку
+  - criterion_id: stream
+    description: Пояснено O(1) для генератора за умовою без кешу
+  required_lesson_ids:
+  - lesson-algo-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-1
+- item_id: algo-2-unsorted-a
+  version: 1
+  objective_id: algo-2-unsorted
+  kind: choice
+  variant_family_id: algo-2-unsorted
+  prompt_markdown: Потрібно один раз знайти ID у невідсортованому списку з 30 записів. Який пошук коректний без
+    попередньої підготовки?
+  reference_answer: Послідовно перевірити записи
+  explanation: Для невідсортованих даних лінійний пошук перевіряє записи без додаткових передумов.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-1
+  - lesson-algo-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-2
+  options:
+  - option_id: algo-2-unsorted-a-0
+    text: Послідовно перевірити записи
+    misconception: null
+  - option_id: algo-2-unsorted-a-1
+    text: Застосувати бінарний пошук до цього списку
+    misconception: Без сортування порівняння із серединою не дозволяє відкинути половину.
+  - option_id: algo-2-unsorted-a-2
+    text: Викликати bisect_left і вважати позицію знайденим ID
+    misconception: bisect_left припускає відсортований список і повертає позицію вставки, а не доказ наявності.
+  correct_option_id: algo-2-unsorted-a-0
+- item_id: algo-2-unsorted-b
+  version: 1
+  objective_id: algo-2-unsorted
+  kind: short_answer
+  variant_family_id: algo-2-unsorted
+  prompt_markdown: Артикули товарів збережено в порядку надходження, а не за значенням. Колега пропонує `bisect_left(codes,
+    target)` для одного пошуку. Чому це не доводить наявність товару і що зробити натомість?
+  reference_answer: bisect_left потребує відсортованого списку й дає позицію вставки, не підтвердження збігу; для
+    одного пошуку серед невідсортованих артикулів треба пройти елементи послідовно.
+  explanation: Бінарний пошук відкидає половину лише за відомого порядку; для невідсортованого списку це припущення
+    хибне.
+  rubric:
+  - criterion_id: precondition
+    description: Згадано відсортованість і позицію вставки
+  - criterion_id: action
+    description: Запропоновано лінійний пошук для одного запиту
+  required_lesson_ids:
+  - lesson-algo-1
+  - lesson-algo-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-2
+- item_id: algo-2-binary-a
+  version: 1
+  objective_id: algo-2-binary
+  kind: choice
+  variant_family_id: algo-2-binary
+  prompt_markdown: У відсортованих ID `[1, 3, 5, 7, 9, 11, 13]` шукаємо 9. Після порівняння із середнім елементом
+    7 де шукати далі?
+  reference_answer: У правій половині без 7
+  explanation: 9 > 7, тому всі значення ліворуч від 7 та саме 7 можна відкинути.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-1
+  - lesson-algo-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-2
+  options:
+  - option_id: algo-2-binary-a-0
+    text: У правій половині без 7
+    misconception: null
+  - option_id: algo-2-binary-a-1
+    text: У лівій половині без 7
+    misconception: 9 більше за 7; у відсортованому списку ліві елементи менші.
+  - option_id: algo-2-binary-a-2
+    text: У всьому списку з початку
+    misconception: Порядок дозволяє відкинути ліву половину разом із 7.
+  correct_option_id: algo-2-binary-a-0
+- item_id: algo-2-binary-b
+  version: 1
+  objective_id: algo-2-binary
+  kind: short_answer
+  variant_family_id: algo-2-binary
+  prompt_markdown: У відсортованому каталозі зі 128 цін бінарний пошук після кожного порівняння відкидає половину
+    можливих позицій. Чому його складність O(log n), а не O(n), і що буде без сортування?
+  reference_answer: Кількість кандидатів послідовно ділиться навпіл, тому число кроків зростає як log₂ n; без сортування
+    відкинута половина може містити шукану ціну, і алгоритм некоректний.
+  explanation: 128 → 64 → 32 → … → 1 за приблизно сім поділів; це працює завдяки порядку елементів.
+  rubric:
+  - criterion_id: halving
+    description: Пояснено зменшення кількості кандидатів удвічі й O(log n)
+  - criterion_id: sorted
+    description: Названо необхідність відсортованості для правильного відкидання половини
+  required_lesson_ids:
+  - lesson-algo-1
+  - lesson-algo-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-2
+- item_id: algo-2-bisect-a
+  version: 1
+  objective_id: algo-2-bisect
+  kind: choice
+  variant_family_id: algo-2-bisect
+  prompt_markdown: Для `[2, 4, 4, 7]` чому дорівнює `bisect_left(values, 4)`?
+  reference_answer: '1'
+  explanation: 'bisect_left повертає ліву межу рівних значень: індекс 1.'
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-2
+  options:
+  - option_id: algo-2-bisect-a-0
+    text: '1'
+    misconception: null
+  - option_id: algo-2-bisect-a-1
+    text: '2'
+    misconception: Позиція 2 є після першої четвірки, а bisect_left вставляє перед усіма рівними.
+  - option_id: algo-2-bisect-a-2
+    text: '3'
+    misconception: Позицію після обох четвірок повернув би bisect_right.
+  correct_option_id: algo-2-bisect-a-0
+- item_id: algo-2-bisect-b
+  version: 1
+  objective_id: algo-2-bisect
+  kind: short_answer
+  variant_family_id: algo-2-bisect
+  prompt_markdown: У відсортованому списку `[10, 20, 20, 30]` треба вставити ще одне 20 після наявних двадцяток.
+    Який виклик bisect дає позицію і який це індекс?
+  reference_answer: '`bisect_right(values, 20)` поверне індекс 3; вставка в позицію 3 поставить нове 20 після двох
+    наявних і збереже порядок.'
+  explanation: bisect_right шукає праву межу групи рівних двадцяток — індекс 3; bisect_left повернув би 1.
+  rubric:
+  - criterion_id: function
+    description: Названо bisect_right
+  - criterion_id: index
+    description: Названо індекс 3 і пояснено розміщення після рівних
+  required_lesson_ids:
+  - lesson-algo-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-2
+- item_id: algo-3-copy-a
+  version: 1
+  objective_id: algo-3-copy
+  kind: choice
+  variant_family_id: algo-3-copy
+  prompt_markdown: Після `values = [3, 1, 2]` потрібен новий відсортований список, а `values` треба залишити без
+    змін. Який рядок використати?
+  reference_answer: '`ordered = sorted(values)`'
+  explanation: sorted(values) створює новий список `[1, 2, 3]`, залишаючи values рівним `[3, 1, 2]`.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-3
+  options:
+  - option_id: algo-3-copy-a-0
+    text: '`ordered = sorted(values)`'
+    misconception: null
+  - option_id: algo-3-copy-a-1
+    text: '`ordered = values.sort()`'
+    misconception: list.sort змінює values на місці й повертає None.
+  - option_id: algo-3-copy-a-2
+    text: '`values.sort(); ordered = values`'
+    misconception: Це змінює початковий values на місці.
+  correct_option_id: algo-3-copy-a-0
+- item_id: algo-3-copy-b
+  version: 1
+  objective_id: algo-3-copy
+  kind: short_answer
+  variant_family_id: algo-3-copy
+  prompt_markdown: Після `values = [8, 2, 5]` виконано `result = values.sort()`. Назвіть `values` і `result` після
+    рядка та спосіб отримати копію у відсортованому порядку.
+  reference_answer: '`values` стане `[2, 5, 8]`, `result` дорівнюватиме `None`; для нової відсортованої копії слід
+    використати `sorted(values)` на початковому списку.'
+  explanation: Метод list.sort змінює сам список і повертає None; функція sorted повертає новий список.
+  rubric:
+  - criterion_id: mutation
+    description: Названо `[2, 5, 8]` і None після list.sort
+  - criterion_id: copy
+    description: Запропоновано sorted для нової копії
+  required_lesson_ids:
+  - lesson-algo-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-3
+- item_id: algo-3-key-a
+  version: 1
+  objective_id: algo-3-key
+  kind: choice
+  variant_family_id: algo-3-key
+  prompt_markdown: Є список словників `orders`, кожен має числове поле `total`. Як створити новий список за зростанням
+    total?
+  reference_answer: '`sorted(orders, key=lambda order: order[''total''])`'
+  explanation: Параметр key бере числове поле total для порівняння, а sorted повертає новий список.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-3
+  options:
+  - option_id: algo-3-key-a-0
+    text: '`sorted(orders, key=lambda order: order[''total''])`'
+    misconception: null
+  - option_id: algo-3-key-a-1
+    text: '`sorted(orders)`'
+    misconception: Словники не мають природного порядку для порівняння між собою.
+  - option_id: algo-3-key-a-2
+    text: '`orders.sort(key=lambda order: order[''total''])`'
+    misconception: Метод sort змінює orders на місці й не створює нового списку.
+  correct_option_id: algo-3-key-a-0
+- item_id: algo-3-key-b
+  version: 1
+  objective_id: algo-3-key
+  kind: short_answer
+  variant_family_id: algo-3-key
+  prompt_markdown: У списку `users` є словники з полем `age`. Напишіть один Python-вираз, який поверне новий список
+    за зростанням віку, не змінюючи `users`.
+  reference_answer: '`sorted(users, key=lambda user: user[''age''])`'
+  explanation: sorted створює новий список; key витягає числове поле age з кожного словника.
+  rubric:
+  - criterion_id: sorted
+    description: Використано sorted без мутації users
+  - criterion_id: key
+    description: key повертає user['age']
+  required_lesson_ids:
+  - lesson-algo-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-3
+- item_id: algo-3-stability-a
+  version: 1
+  objective_id: algo-3-stability
+  kind: choice
+  variant_family_id: algo-3-stability
+  prompt_markdown: Список заявок уже має порядок `A(priority=2), B(priority=1), C(priority=2)`. Яким буде порядок
+    після стабільного сортування за priority за зростанням?
+  reference_answer: B, A, C
+  explanation: B переходить уперед через менший ключ; A та C мають однаковий ключ і лишаються у початковому відносному
+    порядку.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-3
+  options:
+  - option_id: algo-3-stability-a-0
+    text: B, A, C
+    misconception: null
+  - option_id: algo-3-stability-a-1
+    text: B, C, A
+    misconception: Для однакової priority=2 стабільне сортування зберігає A перед C.
+  - option_id: algo-3-stability-a-2
+    text: A, C, B
+    misconception: Priority=1 у B має йти раніше за priority=2.
+  correct_option_id: algo-3-stability-a-0
+- item_id: algo-3-stability-b
+  version: 1
+  objective_id: algo-3-stability
+  kind: short_answer
+  variant_family_id: algo-3-stability
+  prompt_markdown: Журнал подій спочатку впорядкований за часом. Потім його стабільно сортують тільки за severity.
+    Що відбувається з часовим порядком подій однакової severity?
+  reference_answer: Події з однаковою severity зберігають початковий взаємний порядок за часом; події з різною severity
+    перегруповуються за ключем.
+  explanation: Стабільність гарантує збереження відносного порядку елементів, для яких ключ сортування рівний.
+  rubric:
+  - criterion_id: equal
+    description: Пояснено, що рівний severity зберігає початковий порядок
+  - criterion_id: scope
+    description: Не стверджується збереження глобального часового порядку між різними severity
+  required_lesson_ids:
+  - lesson-algo-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-3
+- item_id: algo-4-hash-a
+  version: 1
+  objective_id: algo-4-hash
+  kind: choice
+  variant_family_id: algo-4-hash
+  prompt_markdown: У словнику треба зберігати лічильник за парою `(tenant, status)`, де tenant — str, а status — int.
+    Який із цих ключів Python прийме?
+  reference_answer: '`(tenant, status)`'
+  explanation: Кортеж із хешованих елементів можна хешувати; list і set як ключ викличуть TypeError.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-4
+  options:
+  - option_id: algo-4-hash-a-0
+    text: '`(tenant, status)`'
+    misconception: null
+  - option_id: algo-4-hash-a-1
+    text: '`[tenant, status]`'
+    misconception: Список змінюваний і не є хешованим ключем dict.
+  - option_id: algo-4-hash-a-2
+    text: '`{tenant, status}`'
+    misconception: Множина змінювана й не може бути ключем dict.
+  correct_option_id: algo-4-hash-a-0
+- item_id: algo-4-hash-b
+  version: 1
+  objective_id: algo-4-hash
+  kind: short_answer
+  variant_family_id: algo-4-hash
+  prompt_markdown: 'Розробник написав `counts[["eu", 200]] = 1` і отримав `TypeError: unhashable type: ''list''`.
+    Чому це сталося та яким ключем представити пару регіон–статус?'
+  reference_answer: Ключі dict мають бути хешованими; list змінюваний і не хешується. Використати кортеж `("eu",
+    200)`, елементи якого хешовані.
+  explanation: Хеш таблиця має повторно знаходити той самий ключ; змінюваний список для цього непридатний.
+  rubric:
+  - criterion_id: reason
+    description: Пояснено вимогу хешованого ключа й непридатність list
+  - criterion_id: replacement
+    description: Запропоновано кортеж двох хешованих значень
+  required_lesson_ids:
+  - lesson-algo-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-4
+- item_id: algo-4-set-a
+  version: 1
+  objective_id: algo-4-set
+  kind: choice
+  variant_family_id: algo-4-set
+  prompt_markdown: Є активні ID `{2, 4, 6}` і ID з оплатою `{4, 5, 6}`. Який вираз дає ID, що є в обох множинах?
+  reference_answer: '`active & paid`'
+  explanation: Перетин `&` дає `{4, 6}` — лише спільні елементи.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-4
+  options:
+  - option_id: algo-4-set-a-0
+    text: '`active & paid`'
+    misconception: null
+  - option_id: algo-4-set-a-1
+    text: '`active | paid`'
+    misconception: Об'єднання включить також ID 2 і 5, які не є в обох.
+  - option_id: algo-4-set-a-2
+    text: '`active - paid`'
+    misconception: Різниця залишить ID, які активні, але не мають оплати.
+  correct_option_id: algo-4-set-a-0
+- item_id: algo-4-set-b
+  version: 1
+  objective_id: algo-4-set
+  kind: short_answer
+  variant_family_id: algo-4-set
+  prompt_markdown: API отримало ID `[7, 3, 7, 2, 3]`. Як швидко прибрати дублікати множиною і яку властивість початкового
+    списку такий спосіб не обіцяє зберегти?
+  reference_answer: '`set(ids)` дає унікальні ID `{2, 3, 7}`; порядок першої появи зі списку не гарантовано зберігається.'
+  explanation: Множина гарантує унікальність, але не є способом зберегти порядок першої появи.
+  rubric:
+  - criterion_id: unique
+    description: Використано set для унікальних ID
+  - criterion_id: order
+    description: Зазначено, що порядок початкового списку не гарантовано
+  required_lesson_ids:
+  - lesson-algo-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-4
+- item_id: algo-4-collections-a
+  version: 1
+  objective_id: algo-4-collections
+  kind: choice
+  variant_family_id: algo-4-collections
+  prompt_markdown: Що дає `Counter(["200", "500", "200"])["200"]` під час підрахунку HTTP-статусів?
+  reference_answer: '2'
+  explanation: 'Counter зберігає частоту значень: 200 з''явився двічі.'
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-4
+  options:
+  - option_id: algo-4-collections-a-0
+    text: '2'
+    misconception: null
+  - option_id: algo-4-collections-a-1
+    text: '1'
+    misconception: Статус 200 трапляється двічі, Counter рахує кількість входжень.
+  - option_id: algo-4-collections-a-2
+    text: '`["200", "200"]`'
+    misconception: Counter повертає число появ, а не список однакових статусів.
+  correct_option_id: algo-4-collections-a-0
+- item_id: algo-4-collections-b
+  version: 1
+  objective_id: algo-4-collections
+  kind: short_answer
+  variant_family_id: algo-4-collections
+  prompt_markdown: Треба групувати події за `user_id`, додаючи кожну подію до списку користувача без перевірки `if
+    user_id in groups`. Яку структуру з collections використати і як додати подію?
+  reference_answer: '`groups = defaultdict(list)`; для кожної події виконати `groups[user_id].append(event)`. Для
+    нового ключа автоматично створиться порожній список.'
+  explanation: defaultdict(list) створює список при першому зверненні до відсутнього ключа, тому append одразу працює.
+  rubric:
+  - criterion_id: structure
+    description: Названо defaultdict(list)
+  - criterion_id: append
+    description: Показано groups[user_id].append(event) або рівнозначну дію
+  required_lesson_ids:
+  - lesson-algo-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-4
+- item_id: algo-5-stack-a
+  version: 1
+  objective_id: algo-5-stack
+  kind: choice
+  variant_family_id: algo-5-stack
+  prompt_markdown: У стек історії послідовно додали `edit-A`, потім `edit-B`. Яку дію поверне `pop()` для першого
+    undo?
+  reference_answer: edit-B
+  explanation: 'Стек працює за LIFO: останній доданий edit-B скасовується першим.'
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-5
+  options:
+  - option_id: algo-5-stack-a-0
+    text: edit-B
+    misconception: null
+  - option_id: algo-5-stack-a-1
+    text: edit-A
+    misconception: Стек повертає останню додану дію, а не першу.
+  - option_id: algo-5-stack-a-2
+    text: Обидві дії
+    misconception: Один pop вилучає лише один верхній елемент.
+  correct_option_id: algo-5-stack-a-0
+- item_id: algo-5-stack-b
+  version: 1
+  objective_id: algo-5-stack
+  kind: short_answer
+  variant_family_id: algo-5-stack
+  prompt_markdown: У редакторі користувач зробив три зміни; останню треба скасувати першою. Які операції Python-списку
+    реалізують таку історію і який порядок це дає?
+  reference_answer: Додавати зміни через `history.append(change)`, скасовувати через `history.pop()`; це LIFO, тому
+    остання зміна виходить першою.
+  explanation: append додає на кінець, pop без індексу забирає останній елемент.
+  rubric:
+  - criterion_id: ops
+    description: Названо append і pop без індексу
+  - criterion_id: order
+    description: Пояснено LIFO та скасування останньої зміни
+  required_lesson_ids:
+  - lesson-algo-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-5
+- item_id: algo-5-queue-a
+  version: 1
+  objective_id: algo-5-queue
+  kind: choice
+  variant_family_id: algo-5-queue
+  prompt_markdown: У `deque` додали job-A, потім job-B. Яку задачу поверне перший `popleft()`?
+  reference_answer: job-A
+  explanation: Черга FIFO обслуговує job-A, додану раніше за job-B.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-5
+  options:
+  - option_id: algo-5-queue-a-0
+    text: job-A
+    misconception: null
+  - option_id: algo-5-queue-a-1
+    text: job-B
+    misconception: Це був би порядок LIFO, а popleft бере найстарішу задачу.
+  - option_id: algo-5-queue-a-2
+    text: Обидві задачі
+    misconception: Один popleft вилучає лише один елемент.
+  correct_option_id: algo-5-queue-a-0
+- item_id: algo-5-queue-b
+  version: 1
+  objective_id: algo-5-queue
+  kind: short_answer
+  variant_family_id: algo-5-queue
+  prompt_markdown: Черга повідомлень містить `first`, `second`, `third` у порядку надходження. Що має обробитися
+    першим за FIFO і з якого боку deque забрати цей елемент, якщо нові додають через append?
+  reference_answer: Спочатку `first`; якщо додавання виконується через `append`, вилучити його зліва через `popleft()`.
+  explanation: FIFO означає перший надійшов — перший вийшов; append справа й popleft зліва зберігають порядок.
+  rubric:
+  - criterion_id: first
+    description: Названо first як перше повідомлення
+  - criterion_id: operation
+    description: Названо popleft при append для нових повідомлень
+  required_lesson_ids:
+  - lesson-algo-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-5
+- item_id: algo-5-deque-a
+  version: 1
+  objective_id: algo-5-deque
+  kind: choice
+  variant_family_id: algo-5-deque
+  prompt_markdown: Черга з 100 000 заявок часто забирає першу заявку. Яку структуру обрати для цієї операції без
+    зсуву решти елементів?
+  reference_answer: '`collections.deque` з `popleft()`'
+  explanation: deque.popleft() забирає початок за O(1), а list.pop(0) зсуває до n−1 елементів.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-5
+  options:
+  - option_id: algo-5-deque-a-0
+    text: '`collections.deque` з `popleft()`'
+    misconception: null
+  - option_id: algo-5-deque-a-1
+    text: '`list` з `pop(0)`'
+    misconception: Вилучення першого елемента list зсуває наступні елементи.
+  - option_id: algo-5-deque-a-2
+    text: '`list` з `pop()`'
+    misconception: pop() без індексу забирає останній елемент, а потрібен перший.
+  correct_option_id: algo-5-deque-a-0
+- item_id: algo-5-deque-b
+  version: 1
+  objective_id: algo-5-deque
+  kind: short_answer
+  variant_family_id: algo-5-deque
+  prompt_markdown: У циклі обробки задач використано `jobs.pop(0)` для Python-list. Чому час одного вилучення зростає
+    з довжиною черги і яку заміну застосувати?
+  reference_answer: list.pop(0) зсуває решту n−1 елементів, тому займає O(n); використати collections.deque і popleft()
+    з O(1) для вилучення зліва.
+  explanation: У list після вилучення першого елемента індекси решти треба пересунути; deque призначений для операцій
+    з обох кінців.
+  rubric:
+  - criterion_id: shift
+    description: Пояснено зсув елементів і O(n) для list.pop(0)
+  - criterion_id: replacement
+    description: Названо deque.popleft() та O(1)
+  required_lesson_ids:
+  - lesson-algo-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-5
+- item_id: algo-6-base-a
+  version: 1
+  objective_id: algo-6-base
+  kind: choice
+  variant_family_id: algo-6-base
+  prompt_markdown: Функція `sum_down(n)` повертає `0`, коли `n == 0`, інакше `n + sum_down(n-1)`. Що дасть `sum_down(3)`?
+  reference_answer: '6'
+  explanation: Виклики 3 → 2 → 1 → 0 повертають 3 + 2 + 1 + 0 = 6.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-6
+  options:
+  - option_id: algo-6-base-a-0
+    text: '6'
+    misconception: null
+  - option_id: algo-6-base-a-1
+    text: '3'
+    misconception: Потрібно додати 3 + 2 + 1 до базового нуля.
+  - option_id: algo-6-base-a-2
+    text: Нескінченну рекурсію
+    misconception: Базовий випадок при n == 0 зупиняє виклики для n=3.
+  correct_option_id: algo-6-base-a-0
+- item_id: algo-6-base-b
+  version: 1
+  objective_id: algo-6-base
+  kind: short_answer
+  variant_family_id: algo-6-base
+  prompt_markdown: Рекурсивна функція зменшує невід'ємне `n` на 1, але не має умови зупинки. Який базовий випадок
+    додати для підрахунку суми від n до 1 і що станеться без нього?
+  reference_answer: При `n == 0` повернути 0; без базового випадку виклики триватимуть до RecursionError (або іншого
+    збою через необмежене поглиблення).
+  explanation: База зупиняє зменшення n, а повернені значення складаються під час розгортання рекурсії.
+  rubric:
+  - criterion_id: base
+    description: Названо n == 0 і return 0
+  - criterion_id: failure
+    description: Пояснено нескінченне поглиблення та RecursionError без бази
+  required_lesson_ids:
+  - lesson-algo-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-6
+- item_id: algo-6-tree-a
+  version: 1
+  objective_id: algo-6-tree
+  kind: choice
+  variant_family_id: algo-6-tree
+  prompt_markdown: Функція обходить дерево папок і рахує файли. Що вона має зробити для кожної вкладеної папки після
+    обробки файлів поточної?
+  reference_answer: Викликати той самий обхід для цієї вкладеної папки
+  explanation: Кожна вкладена папка є піддеревом тієї самої задачі; треба рекурсивно обійти кожну.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-6
+  options:
+  - option_id: algo-6-tree-a-0
+    text: Викликати той самий обхід для цієї вкладеної папки
+    misconception: null
+  - option_id: algo-6-tree-a-1
+    text: Пропустити її, бо файли поточної папки вже пораховані
+    misconception: У вкладеній папці можуть бути інші файли.
+  - option_id: algo-6-tree-a-2
+    text: Викликати обхід лише для першої вкладеної папки
+    misconception: Інші гілки дерева тоді залишаться не порахованими.
+  correct_option_id: algo-6-tree-a-0
+- item_id: algo-6-tree-b
+  version: 1
+  objective_id: algo-6-tree
+  kind: short_answer
+  variant_family_id: algo-6-tree
+  prompt_markdown: 'Є вкладена структура папок. Опишіть рекурсивний підрахунок усіх файлів: що повернути для папки
+    без вкладених папок і як врахувати дочірні папки?'
+  reference_answer: Почати з кількості файлів поточної папки (для листка це й є відповідь); для кожної дочірньої
+    папки рекурсивно додати її підрахунок до суми.
+  explanation: Задача для кожного піддерева має ту саму форму; папка без дітей завершує рекурсію.
+  rubric:
+  - criterion_id: base
+    description: Названо кількість файлів поточної папки як результат листка
+  - criterion_id: children
+    description: Пояснено сумування результатів рекурсивного обходу всіх дітей
+  required_lesson_ids:
+  - lesson-algo-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-6
+- item_id: algo-6-memo-a
+  version: 1
+  objective_id: algo-6-memo
+  kind: choice
+  variant_family_id: algo-6-memo
+  prompt_markdown: Для якої функції доречно застосувати `@lru_cache`, якщо ті самі аргументи часто повторюються?
+  reference_answer: Чиста функція `fib(n)` без зовнішнього стану
+  explanation: lru_cache перевикористовує результат для однакових аргументів; це коректно для чистої детермінованої
+    функції.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-6
+  options:
+  - option_id: algo-6-memo-a-0
+    text: Чиста функція `fib(n)` без зовнішнього стану
+    misconception: null
+  - option_id: algo-6-memo-a-1
+    text: Функція, що читає поточний час
+    misconception: Результат може змінитися при тих самих аргументах.
+  - option_id: algo-6-memo-a-2
+    text: Функція, що надсилає email
+    misconception: Кешування може пропустити потрібний побічний ефект.
+  correct_option_id: algo-6-memo-a-0
+- item_id: algo-6-memo-b
+  version: 1
+  objective_id: algo-6-memo
+  kind: short_answer
+  variant_family_id: algo-6-memo
+  prompt_markdown: Функція `price(product_id)` читає змінну ціну з бази. Чому `@lru_cache` без політики скидання
+    тут може повернути неправильну відповідь, навіть якщо product_id той самий?
+  reference_answer: Ціна для того самого product_id може змінитися, а кеш поверне старе значення; потрібна інвалідація/TTL
+    або відмова від такого кешу.
+  explanation: Однаковий аргумент не гарантує однаковий результат, коли функція залежить від зовнішнього стану.
+  rubric:
+  - criterion_id: stale
+    description: Пояснено застарілий результат при зміні ціни
+  - criterion_id: policy
+    description: Запропоновано інвалідацію, TTL або не кешувати
+  required_lesson_ids:
+  - lesson-algo-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-6
+- item_id: algo-7-greedy-a
+  version: 1
+  objective_id: algo-7-greedy
+  kind: choice
+  variant_family_id: algo-7-greedy
+  prompt_markdown: Монети мають номінали 1, 3, 4. Для суми 6 жадібний вибір найбільшої доступної монети дає 4+1+1.
+    Який висновок випливає?
+  reference_answer: Цей жадібний алгоритм не гарантує мінімум монет
+  explanation: Жадібний результат має 3 монети, але 3+3 — 2; потрібне доведення оптимальності для конкретної задачі.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-7
+  options:
+  - option_id: algo-7-greedy-a-0
+    text: Цей жадібний алгоритм не гарантує мінімум монет
+    misconception: null
+  - option_id: algo-7-greedy-a-1
+    text: 4+1+1 уже має мінімальну кількість монет
+    misconception: 3+3 дає ту саму суму лише двома монетами.
+  - option_id: algo-7-greedy-a-2
+    text: Жадібний алгоритм завжди знаходить глобальний оптимум
+    misconception: Локально найбільша монета тут дає гірше рішення за 3+3.
+  correct_option_id: algo-7-greedy-a-0
+- item_id: algo-7-greedy-b
+  version: 1
+  objective_id: algo-7-greedy
+  kind: short_answer
+  variant_family_id: algo-7-greedy
+  prompt_markdown: 'Планувальник бере доступну зустріч з найранішим початком: A=[1,4], B=[1,2], C=[2,4] (кінець
+    не перетинається з початком). Чому такий локальний вибір не максимізує кількість зустрічей?'
+  reference_answer: Вибір A залишає одну зустріч, тоді як B і C не перетинаються та дають дві. Найраніший початок
+    не гарантує глобальний максимум.
+  explanation: Контрприклад із конкретними інтервалами показує різницю між локальною та глобальною метою.
+  rubric:
+  - criterion_id: greedy
+    description: Показано, що вибір A дає лише одну зустріч
+  - criterion_id: counterexample
+    description: Показано B+C як дві сумісні зустрічі
+  required_lesson_ids:
+  - lesson-algo-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-7
+- item_id: algo-7-pointers-a
+  version: 1
+  objective_id: algo-7-pointers
+  kind: choice
+  variant_family_id: algo-7-pointers
+  prompt_markdown: У відсортованому списку `[1, 2, 4, 7, 11]` шукаємо пару із сумою 9. Лівий і правий вказівники
+    спочатку дають 1+11=12. Який рух коректний?
+  reference_answer: Зсунути правий вказівник ліворуч
+  explanation: Список відсортований; щоб зменшити 12 до 9, треба взяти менший елемент справа.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-2
+  - lesson-algo-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-7
+  options:
+  - option_id: algo-7-pointers-a-0
+    text: Зсунути правий вказівник ліворуч
+    misconception: null
+  - option_id: algo-7-pointers-a-1
+    text: Зсунути лівий вказівник праворуч
+    misconception: Це збільшить або збереже суму, яка вже завелика.
+  - option_id: algo-7-pointers-a-2
+    text: 'Зупинитися: пари немає'
+    misconception: У списку є 2+7=9; поточна завелика сума не доводить відсутність пари.
+  correct_option_id: algo-7-pointers-a-0
+- item_id: algo-7-pointers-b
+  version: 1
+  objective_id: algo-7-pointers
+  kind: short_answer
+  variant_family_id: algo-7-pointers
+  prompt_markdown: Для відсортованого `[1, 3, 8, 10]` знайдіть пару із сумою 11 методом двох вказівників і поясніть,
+    як рухати їх при надто великій чи малій сумі.
+  reference_answer: Крайні 1+10=11, отже пара (1,10). Якщо сума більша за ціль — зсунути правий вказівник ліворуч;
+    якщо менша — лівий праворуч.
+  explanation: На відсортованих даних рух крайніх вказівників відкидає непотрібні комбінації без вкладеного перебору.
+  rubric:
+  - criterion_id: pair
+    description: Названо пару (1,10)
+  - criterion_id: moves
+    description: Правий рухається при завеликій сумі, лівий — при замалій
+  required_lesson_ids:
+  - lesson-algo-2
+  - lesson-algo-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-7
+- item_id: algo-7-window-a
+  version: 1
+  objective_id: algo-7-window
+  kind: choice
+  variant_family_id: algo-7-window
+  prompt_markdown: Для `[2, 5, 1, 4]` знайдіть найбільшу суму двох сусідніх елементів (вікно довжини 2).
+  reference_answer: '7'
+  explanation: Максимум серед 2+5, 5+1 і 1+4 дорівнює 7.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-7
+  options:
+  - option_id: algo-7-window-a-0
+    text: '7'
+    misconception: null
+  - option_id: algo-7-window-a-1
+    text: '6'
+    misconception: 5+1 — це друге вікно, а перше 2+5=7.
+  - option_id: algo-7-window-a-2
+    text: '12'
+    misconception: 12 — сума всього списку, а вікно має лише два елементи.
+  correct_option_id: algo-7-window-a-0
+- item_id: algo-7-window-b
+  version: 1
+  objective_id: algo-7-window
+  kind: short_answer
+  variant_family_id: algo-7-window
+  prompt_markdown: Сервіс тримає суму останніх 100 значень. Після зсуву вікна на один запис як оновити суму без
+    нового проходу всіх 100 значень і яка вартість одного зсуву?
+  reference_answer: Відняти значення, що виходить з вікна, і додати нове значення; один зсув потребує O(1) арифметичних
+    дій.
+  explanation: Сусідні вікна різняться лише одним старим і одним новим елементом.
+  rubric:
+  - criterion_id: update
+    description: Названо віднімання старого й додавання нового
+  - criterion_id: cost
+    description: Названо O(1) на зсув за умови доступу до обох значень
+  required_lesson_ids:
+  - lesson-algo-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-7
+- item_id: algo-8-graph-a
+  version: 1
+  objective_id: algo-8-graph
+  kind: choice
+  variant_family_id: algo-8-graph
+  prompt_markdown: Граф залежностей має спрямовані ребра A→B, A→C, B→C. Що має містити `neighbors['A']` у списку
+    суміжності?
+  reference_answer: B і C
+  explanation: Список суміжності зберігає всі вершини, до яких ведуть вихідні ребра з A.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-8
+  options:
+  - option_id: algo-8-graph-a-0
+    text: B і C
+    misconception: null
+  - option_id: algo-8-graph-a-1
+    text: Лише B
+    misconception: 'З A виходять два ребра: і до B, і до C.'
+  - option_id: algo-8-graph-a-2
+    text: A, B і C
+    misconception: Самопетлі A→A у заданому графі немає.
+  correct_option_id: algo-8-graph-a-0
+- item_id: algo-8-graph-b
+  version: 1
+  objective_id: algo-8-graph
+  kind: short_answer
+  variant_family_id: algo-8-graph
+  prompt_markdown: У графі з V сервісів та E залежностей ребер небагато порівняно з V². Чому список суміжності зазвичай
+    економить пам'ять порівняно з повною матрицею суміжності?
+  reference_answer: Список суміжності зберігає вершини та наявні ребра, тобто O(V+E) пам'яті; матриця виділяє клітинку
+    для кожної пари вершин, O(V²).
+  explanation: Для розрідженого графа E значно менше V², тому зберігання тільки наявних ребер дешевше.
+  rubric:
+  - criterion_id: list
+    description: Названо O(V+E) для списку суміжності
+  - criterion_id: matrix
+    description: Названо O(V²) для матриці та зв'язок з розрідженістю
+  required_lesson_ids:
+  - lesson-algo-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-8
+- item_id: algo-8-dfs-a
+  version: 1
+  objective_id: algo-8-dfs
+  kind: choice
+  variant_family_id: algo-8-dfs
+  prompt_markdown: Під час обходу графа залежностей треба дослідити гілку вглиб перед переходом до сусідньої. Який
+    підхід відповідає цьому?
+  reference_answer: DFS зі стеком або рекурсією
+  explanation: DFS переходить до ще не відвіданого сусіда й продовжує глибше, використовуючи стек викликів або явний
+    стек.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-8
+  options:
+  - option_id: algo-8-dfs-a-0
+    text: DFS зі стеком або рекурсією
+    misconception: null
+  - option_id: algo-8-dfs-a-1
+    text: BFS із чергою
+    misconception: BFS спершу переглядає всі вершини найближчого рівня.
+  - option_id: algo-8-dfs-a-2
+    text: Сортування вершин за назвою
+    misconception: Лексичний порядок не задає спосіб обходу графа вглиб.
+  correct_option_id: algo-8-dfs-a-0
+- item_id: algo-8-dfs-b
+  version: 1
+  objective_id: algo-8-dfs
+  kind: short_answer
+  variant_family_id: algo-8-dfs
+  prompt_markdown: У графі модулів є цикл A→B→C→A. Що потрібно зберігати під час DFS, щоб обхід завершився, і коли
+    позначити вершину?
+  reference_answer: Зберігати множину відвіданих вершин; позначати вершину відвіданою до рекурсивного обходу її
+    сусідів, щоб цикл не повертався в A нескінченно.
+  explanation: Без visited шлях A→B→C→A повторюватиметься; рання позначка не дає повторно обійти вершину.
+  rubric:
+  - criterion_id: visited
+    description: Названо множину відвіданих вершин
+  - criterion_id: timing
+    description: Позначати до обходу сусідів або при додаванні у стек
+  required_lesson_ids:
+  - lesson-algo-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-8
+- item_id: algo-8-bfs-a
+  version: 1
+  objective_id: algo-8-bfs
+  kind: choice
+  variant_family_id: algo-8-bfs
+  prompt_markdown: У незваженому графі переходів між сторінками треба знайти маршрут з найменшою кількістю ребер
+    від A до D. Який обхід обрати?
+  reference_answer: BFS із чергою
+  explanation: BFS досліджує вершини рівень за рівнем, тож перше досягнення D дає мінімальну кількість ребер.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-5
+  - lesson-algo-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-8
+  options:
+  - option_id: algo-8-bfs-a-0
+    text: BFS із чергою
+    misconception: null
+  - option_id: algo-8-bfs-a-1
+    text: DFS без додаткового обліку відстаней
+    misconception: Перший знайдений DFS шлях може бути довшим за інший.
+  - option_id: algo-8-bfs-a-2
+    text: Сортування назв сторінок
+    misconception: Алфавітний порядок не визначає найкоротший шлях.
+  correct_option_id: algo-8-bfs-a-0
+- item_id: algo-8-bfs-b
+  version: 1
+  objective_id: algo-8-bfs
+  kind: short_answer
+  variant_family_id: algo-8-bfs
+  prompt_markdown: Є незважені ребра A–B, A–C, B–D, C–D. Скільки ребер у найкоротшому шляху A→D, і чому BFS може
+    це знайти без перебору всіх шляхів?
+  reference_answer: 'Найкоротший шлях має 2 ребра: A–B–D або A–C–D. BFS спочатку відвідує сусідів A на відстані
+    1, потім D на відстані 2.'
+  explanation: У незваженому графі рівні BFS відповідають кількості пройдених ребер.
+  rubric:
+  - criterion_id: distance
+    description: Названо два ребра й один коректний шлях
+  - criterion_id: levels
+    description: Пояснено обхід рівнями відстані
+  required_lesson_ids:
+  - lesson-algo-5
+  - lesson-algo-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-8
+- item_id: algo-9-robin-a
+  version: 1
+  objective_id: algo-9-robin
+  kind: choice
+  variant_family_id: algo-9-robin
+  prompt_markdown: Три здорові сервери A, B, C отримують п'ять послідовних запитів за round robin. Який порядок
+    серверів?
+  reference_answer: A, B, C, A, B
+  explanation: Алгоритм циклічно перебирає здорові сервери в заданому порядку.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-9
+  options:
+  - option_id: algo-9-robin-a-0
+    text: A, B, C, A, B
+    misconception: null
+  - option_id: algo-9-robin-a-1
+    text: A, A, B, B, C
+    misconception: Round robin переходить до наступного сервера після кожного запиту.
+  - option_id: algo-9-robin-a-2
+    text: A, B, C, C, C
+    misconception: Після C цикл повертається до A.
+  correct_option_id: algo-9-robin-a-0
+- item_id: algo-9-robin-b
+  version: 1
+  objective_id: algo-9-robin
+  kind: short_answer
+  variant_family_id: algo-9-robin
+  prompt_markdown: Балансувальник має два здорові воркери W1 і W2. Шість послідовних задач призначаються round robin,
+    починаючи з W1. Скільки задач отримає кожен і чи забезпечує це однаковий час роботи задач?
+  reference_answer: Кожен отримає по 3 задачі; round robin вирівнює кількість призначень, але не гарантує однакову
+    тривалість або навантаження задач.
+  explanation: Циклічний розподіл чергує W1 і W2, не знаючи наперед вартості кожної задачі.
+  rubric:
+  - criterion_id: counts
+    description: Названо 3 задачі для W1 і 3 для W2
+  - criterion_id: limit
+    description: Пояснено, що однакова кількість не означає однаковий час чи навантаження
+  required_lesson_ids:
+  - lesson-algo-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-9
+- item_id: algo-9-hashing-a
+  version: 1
+  objective_id: algo-9-hashing
+  kind: choice
+  variant_family_id: algo-9-hashing
+  prompt_markdown: До кластера кешу з N вузлів додали ще один вузол. Що є основною перевагою consistent hashing
+    порівняно з простим `hash(key) % N`?
+  reference_answer: Зазвичай переназначається лише частина ключів
+  explanation: На хеш-кільці новий вузол перебирає ключі свого діапазону; при зміні модуля N можуть змінитися багато
+    призначень.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-4
+  - lesson-algo-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-9
+  options:
+  - option_id: algo-9-hashing-a-0
+    text: Зазвичай переназначається лише частина ключів
+    misconception: null
+  - option_id: algo-9-hashing-a-1
+    text: Жоден ключ ніколи не змінить вузол
+    misconception: Новий вузол має отримати частину ключів.
+  - option_id: algo-9-hashing-a-2
+    text: Кожен ключ обов'язково змінить вузол
+    misconception: В кільці залишаються діапазони, власники яких не змінюються.
+  correct_option_id: algo-9-hashing-a-0
+- item_id: algo-9-hashing-b
+  version: 1
+  objective_id: algo-9-hashing
+  kind: short_answer
+  variant_family_id: algo-9-hashing
+  prompt_markdown: Кеш використовував `hash(key) % 4`, потім додали п'ятий вузол і перейшли на `% 5`. Чому це може
+    перемістити багато ключів і як хеш-кільце зменшує перерозподіл?
+  reference_answer: Зміна дільника змінює остачу для багатьох ключів; consistent hashing розміщує вузли на кільці,
+    і новий вузол забирає переважно ключі сусіднього діапазону.
+  explanation: На кільці більшість діапазонів зберігають попереднього власника, тому кеш менше перезаповнюється.
+  rubric:
+  - criterion_id: modulo
+    description: Пояснено масову зміну остачі при %4 → %5
+  - criterion_id: ring
+    description: Пояснено переміщення переважно ключів діапазону нового вузла
+  required_lesson_ids:
+  - lesson-algo-4
+  - lesson-algo-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-9
+- item_id: algo-9-bloom-a
+  version: 1
+  objective_id: algo-9-bloom
+  kind: choice
+  variant_family_id: algo-9-bloom
+  prompt_markdown: Стандартний Bloom filter без видалення каже, що user_id відсутній. Який висновок безпечний?
+  reference_answer: ID точно не додавався до фільтра
+  explanation: Негативна відповідь означає, що ключ не додавали; позитивна означала б лише «можливо є» через хибнопозитивні
+    результати.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведеного прикладу
+  required_lesson_ids:
+  - lesson-algo-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-9
+  options:
+  - option_id: algo-9-bloom-a-0
+    text: ID точно не додавався до фільтра
+    misconception: null
+  - option_id: algo-9-bloom-a-1
+    text: ID точно є у базі даних
+    misconception: Негативна відповідь фільтра свідчить про відсутність у фільтрі, а не про наявність у БД.
+  - option_id: algo-9-bloom-a-2
+    text: Фільтр може дати хибнонегативний результат
+    misconception: Стандартний Bloom filter без видалення не має хибнонегативних відповідей для доданих ключів.
+  correct_option_id: algo-9-bloom-a-0
+- item_id: algo-9-bloom-b
+  version: 1
+  objective_id: algo-9-bloom
+  kind: short_answer
+  variant_family_id: algo-9-bloom
+  prompt_markdown: Перед дорогим зверненням до БД Bloom filter відповів «можливо є» для товарного ID. Чи можна показати
+    товар як знайдений без перевірки БД, і чому?
+  reference_answer: Ні. Позитивна відповідь стандартного Bloom filter може бути хибнопозитивною; треба перевірити
+    БД, перш ніж стверджувати наявність товару.
+  explanation: Негативна відповідь означає, що ключ не додавався до фільтра. Позитивна може бути хибною,
+    тому наявність у БД треба підтвердити окремо.
+  rubric:
+  - criterion_id: decision
+    description: Потрібна перевірка БД перед підтвердженням
+  - criterion_id: reason
+    description: Згадано можливість хибнопозитивного результату
+  required_lesson_ids:
+  - lesson-algo-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-algo-9

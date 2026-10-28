@@ -1,0 +1,1537 @@
+module_id: portfolio-job
+catalog_revision: 1
+objectives:
+- id: portfolio-1-scope
+  lesson_id: lesson-portfolio-1
+  title: Визначати перевірюваний MVP портфоліо-проєкту
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-1
+- id: portfolio-1-readme
+  lesson_id: lesson-portfolio-1
+  title: Писати README з відтворюваним запуском
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-1
+- id: portfolio-1-milestone
+  lesson_id: lesson-portfolio-1
+  title: Розбивати проєкт на перевірювані milestones
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-1
+- id: portfolio-2-contract
+  lesson_id: lesson-portfolio-2
+  title: Вибирати HTTP-метод і статус для створення ресурсу
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-2
+- id: portfolio-2-errors
+  lesson_id: lesson-portfolio-2
+  title: Тестувати контракт помилки, а не тільки happy path
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-2
+- id: portfolio-2-openapi
+  lesson_id: lesson-portfolio-2
+  title: Звіряти OpenAPI-опис з реальною відповіддю
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-2
+- id: portfolio-3-erd
+  lesson_id: lesson-portfolio-3
+  title: Моделювати зв'язок замовлення й позицій у схемі БД
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-3
+- id: portfolio-3-migrate
+  lesson_id: lesson-portfolio-3
+  title: Планувати міграцію існуючої таблиці без втрати даних
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-3
+- id: portfolio-3-seed
+  lesson_id: lesson-portfolio-3
+  title: Використовувати відтворювані seed data для demo
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-3
+- id: portfolio-4-ci
+  lesson_id: lesson-portfolio-4
+  title: Запускати перевірки CI на pull request
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-4
+- id: portfolio-4-gate
+  lesson_id: lesson-portfolio-4
+  title: Не розгортати зміни після провалу перевірок
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-4
+- id: portfolio-4-artifact
+  lesson_id: lesson-portfolio-4
+  title: Прив'язувати релізний image до конкретної ревізії
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-4
+- id: portfolio-5-repo
+  lesson_id: lesson-portfolio-5
+  title: Показувати перевірювану роботу в репозиторії
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-1
+  - lesson-portfolio-5
+- id: portfolio-5-cv
+  lesson_id: lesson-portfolio-5
+  title: Описувати результат у CV без вигаданих метрик
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-5
+- id: portfolio-5-letter
+  lesson_id: lesson-portfolio-5
+  title: Пов'язувати заяву з конкретною вимогою вакансії
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-5
+- id: portfolio-6-clarify
+  lesson_id: lesson-portfolio-6
+  title: Уточнювати межі задачі перед алгоритмом
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-6
+- id: portfolio-6-edge
+  lesson_id: lesson-portfolio-6
+  title: Перевіряти крайові випадки після написання рішення
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-6
+- id: portfolio-6-design
+  lesson_id: lesson-portfolio-6
+  title: Називати вузьке місце та перевірку в system design
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-6
+- id: portfolio-7-star
+  lesson_id: lesson-portfolio-7
+  title: Розкладати поведінкову відповідь на STAR
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-7
+- id: portfolio-7-questions
+  lesson_id: lesson-portfolio-7
+  title: Ставити питання про реальну роботу команди
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-7
+- id: portfolio-7-onboard
+  lesson_id: lesson-portfolio-7
+  title: Узгоджувати цілі перших тижнів із наставником
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-7
+- id: portfolio-8-gap
+  lesson_id: lesson-portfolio-8
+  title: Зіставляти вимогу вакансії з доказом навички
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-8
+- id: portfolio-8-feedback
+  lesson_id: lesson-portfolio-8
+  title: Перетворювати feedback на наступну перевірювану вправу
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-8
+- id: portfolio-8-plan
+  lesson_id: lesson-portfolio-8
+  title: Оцінювати навчальний план за результатом, а не годинами
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-8
+- id: portfolio-9-30
+  lesson_id: lesson-portfolio-9
+  title: Формулювати цілі перших 30 днів як навчання системи
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-9
+- id: portfolio-9-60
+  lesson_id: lesson-portfolio-9
+  title: Пов'язувати середньострокову ціль із feedback команди
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-9
+- id: portfolio-9-growth
+  lesson_id: lesson-portfolio-9
+  title: Підтверджувати професійний ріст доказами, а не терміном
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-portfolio-9
+items:
+- item_id: portfolio-1-scope-a
+  version: 1
+  objective_id: portfolio-1-scope
+  kind: choice
+  variant_family_id: portfolio-1-scope
+  prompt_markdown: Є 2 тижні для demo API замовлень. Який scope дозволяє показати завершений шлях користувача?
+  reference_answer: Створити й прочитати замовлення з тестами та README запуску
+  explanation: MVP має містити невеликий наскрізний сценарій, який можна запустити й перевірити.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-1
+  options:
+  - option_id: portfolio-1-scope-a-0
+    text: Створити й прочитати замовлення з тестами та README запуску
+    misconception: null
+  - option_id: portfolio-1-scope-a-1
+    text: Одразу 12 мікросервісів без працюючого запиту
+    misconception: Обсяг не дає завершеного демонстраційного сценарію.
+  - option_id: portfolio-1-scope-a-2
+    text: Лише дизайн логотипа без API
+    misconception: Це не демонструє backend-поведінку.
+  correct_option_id: portfolio-1-scope-a-0
+- item_id: portfolio-1-scope-b
+  version: 1
+  objective_id: portfolio-1-scope
+  kind: short_answer
+  variant_family_id: portfolio-1-scope
+  prompt_markdown: Для двотижневого demo сервісу нотаток назвіть один наскрізний user flow, два перевірювані endpoint
+    і критерій готовності.
+  reference_answer: Користувач створює нотатку й читає її; POST /notes та GET /notes/{id}; готовність — обидва працюють
+    на чистому запуску з тестами й інструкцією.
+  explanation: Користувач створює нотатку й читає її; POST /notes та GET /notes/{id}; готовність — обидва працюють
+    на чистому запуску з тестами й інструкцією.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо наскрізний flow і два endpoint
+  - criterion_id: criterion-2
+    description: Є перевірюваний критерій готовності
+  required_lesson_ids:
+  - lesson-portfolio-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-1
+- item_id: portfolio-1-readme-a
+  version: 1
+  objective_id: portfolio-1-readme
+  kind: choice
+  variant_family_id: portfolio-1-readme
+  prompt_markdown: У README репозиторію є лише «класний API», але немає команд запуску. Який розділ найбільше допоможе
+    рев'юеру перевірити проєкт?
+  reference_answer: Передумови, команди встановлення/запуску й тестовий HTTP-запит
+  explanation: README має пояснити, що робить проєкт і як його запустити/перевірити.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-1
+  options:
+  - option_id: portfolio-1-readme-a-0
+    text: Передумови, команди встановлення/запуску й тестовий HTTP-запит
+    misconception: null
+  - option_id: portfolio-1-readme-a-1
+    text: Лише більше рекламних прикметників
+    misconception: Вони не дають змоги запустити API.
+  - option_id: portfolio-1-readme-a-2
+    text: Секретний production token у прикладі
+    misconception: Публікувати чинний ключ небезпечно і не потрібно для локального старту.
+  correct_option_id: portfolio-1-readme-a-0
+- item_id: portfolio-1-readme-b
+  version: 1
+  objective_id: portfolio-1-readme
+  kind: short_answer
+  variant_family_id: portfolio-1-readme
+  prompt_markdown: Рев'юер отримав порожню машину й Git-репозиторій API. Назвіть три частини README, потрібні для
+    повторення локального demo без реальних секретів.
+  reference_answer: Передумови/версії, покрокові команди встановлення й запуску, приклад тестового запиту/тестів
+    із placeholder конфігурації замість реального ключа.
+  explanation: Передумови/версії, покрокові команди встановлення й запуску, приклад тестового запиту/тестів із placeholder
+    конфігурації замість реального ключа.
+  rubric:
+  - criterion_id: criterion-1
+    description: Є передумови та команди запуску
+  - criterion_id: criterion-2
+    description: Є перевірка і безпечна конфігурація
+  required_lesson_ids:
+  - lesson-portfolio-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-1
+- item_id: portfolio-1-milestone-a
+  version: 1
+  objective_id: portfolio-1-milestone
+  kind: choice
+  variant_family_id: portfolio-1-milestone
+  prompt_markdown: План має пункт «зробити весь backend». Яке формулювання milestone краще дає змогу перевірити
+    прогрес?
+  reference_answer: «POST /orders зберігає замовлення, тест на успішне створення проходить»
+  explanation: Milestone описує конкретний результат і спосіб його перевірки.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-1
+  options:
+  - option_id: portfolio-1-milestone-a-0
+    text: «POST /orders зберігає замовлення, тест на успішне створення проходить»
+    misconception: null
+  - option_id: portfolio-1-milestone-a-1
+    text: «Працювати над архітектурою»
+    misconception: Без результату незрозуміло, чи пункт завершено.
+  - option_id: portfolio-1-milestone-a-2
+    text: «Написати багато коду»
+    misconception: Кількість коду не є перевіркою потрібної поведінки.
+  correct_option_id: portfolio-1-milestone-a-0
+- item_id: portfolio-1-milestone-b
+  version: 1
+  objective_id: portfolio-1-milestone
+  kind: short_answer
+  variant_family_id: portfolio-1-milestone
+  prompt_markdown: Загальна задача «додати авторизацію» занадто велика. Назвіть один менший milestone для login
+    API і його observable acceptance criterion.
+  reference_answer: Наприклад, POST /login з правильними тестовими даними повертає token, а з неправильним паролем
+    — 401; це покрито автоматичними тестами.
+  explanation: Наприклад, POST /login з правильними тестовими даними повертає token, а з неправильним паролем —
+    401; це покрито автоматичними тестами.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо конкретний login milestone
+  - criterion_id: criterion-2
+    description: Критерій перевіряється поведінкою/тестом
+  required_lesson_ids:
+  - lesson-portfolio-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-1
+- item_id: portfolio-2-contract-a
+  version: 1
+  objective_id: portfolio-2-contract
+  kind: choice
+  variant_family_id: portfolio-2-contract
+  prompt_markdown: Клієнт надсилає нове замовлення, сервер його створив і повертає ID. Яка пара метод/статус доречна
+    для цього сценарію?
+  reference_answer: POST /orders і 201 Created
+  explanation: POST створює ресурс, а 201 повідомляє про успішне створення.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-2
+  options:
+  - option_id: portfolio-2-contract-a-0
+    text: POST /orders і 201 Created
+    misconception: null
+  - option_id: portfolio-2-contract-a-1
+    text: GET /orders і 201 Created
+    misconception: GET призначений для читання, не створення ресурсу.
+  - option_id: portfolio-2-contract-a-2
+    text: DELETE /orders і 200 OK
+    misconception: DELETE не описує створення замовлення.
+  correct_option_id: portfolio-2-contract-a-0
+- item_id: portfolio-2-contract-b
+  version: 1
+  objective_id: portfolio-2-contract
+  kind: short_answer
+  variant_family_id: portfolio-2-contract
+  prompt_markdown: Для створення `notes` API приймає body й повертає ID; для читання існуючої note за ID використовує
+    інший endpoint. Запишіть метод/шлях та очікуваний успішний статус для обох.
+  reference_answer: 'Створення: POST /notes → 201; читання: GET /notes/{id} → 200, якщо запис знайдено.'
+  explanation: 'Створення: POST /notes → 201; читання: GET /notes/{id} → 200, якщо запис знайдено.'
+  rubric:
+  - criterion_id: criterion-1
+    description: POST /notes → 201
+  - criterion_id: criterion-2
+    description: GET /notes/{id} → 200
+  required_lesson_ids:
+  - lesson-portfolio-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-2
+- item_id: portfolio-2-errors-a
+  version: 1
+  objective_id: portfolio-2-errors
+  kind: choice
+  variant_family_id: portfolio-2-errors
+  prompt_markdown: GET `/notes/999` для відсутньої нотатки. Який тест найкраще показує поведінку API за контрактом?
+  reference_answer: Перевірити 404 і зрозуміле тіло помилки без даних чужої нотатки
+  explanation: Контракт API охоплює і помилки, зокрема 404 для відсутнього ресурсу.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-2
+  options:
+  - option_id: portfolio-2-errors-a-0
+    text: Перевірити 404 і зрозуміле тіло помилки без даних чужої нотатки
+    misconception: null
+  - option_id: portfolio-2-errors-a-1
+    text: Перевірити лише, що endpoint не впав із 500
+    misconception: Відсутній ресурс має очікуваний 404, не просто будь-яку відповідь.
+  - option_id: portfolio-2-errors-a-2
+    text: Перевірити тільки POST /notes з валідним body
+    misconception: Це інший сценарій і не покриває відсутній ID.
+  correct_option_id: portfolio-2-errors-a-0
+- item_id: portfolio-2-errors-b
+  version: 1
+  objective_id: portfolio-2-errors
+  kind: short_answer
+  variant_family_id: portfolio-2-errors
+  prompt_markdown: Для `GET /notes/{id}` є тест на 200. Додайте один негативний випадок із конкретним ID і двома
+    очікуваними властивостями відповіді.
+  reference_answer: Запитати неіснуючий id=999; очікувати 404 і тіло з чітким повідомленням про відсутню нотатку
+    без приватних даних.
+  explanation: Запитати неіснуючий id=999; очікувати 404 і тіло з чітким повідомленням про відсутню нотатку без
+    приватних даних.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо неіснуючий ID і 404
+  - criterion_id: criterion-2
+    description: Є зрозуміле безпечне тіло помилки
+  required_lesson_ids:
+  - lesson-portfolio-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-2
+- item_id: portfolio-2-openapi-a
+  version: 1
+  objective_id: portfolio-2-openapi
+  kind: choice
+  variant_family_id: portfolio-2-openapi
+  prompt_markdown: 'OpenAPI для `POST /notes` обіцяє 201 і поле `id: integer`, але API реально повертає 200 та `id`
+    як string. Яка проблема для клієнта?'
+  reference_answer: Документований контракт не збігається з реальною відповіддю
+  explanation: Документація й поведінка мають збігатися, інакше інтеграційний клієнт помилятиметься.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-2
+  options:
+  - option_id: portfolio-2-openapi-a-0
+    text: Документований контракт не збігається з реальною відповіддю
+    misconception: null
+  - option_id: portfolio-2-openapi-a-1
+    text: Проблеми немає, бо обидва ID схожі на текст
+    misconception: Клієнт орієнтується на статус і тип, описані в контракті.
+  - option_id: portfolio-2-openapi-a-2
+    text: Потрібно лише змінити колір сторінки документації
+    misconception: UI-стиль не виправляє статус і тип відповіді.
+  correct_option_id: portfolio-2-openapi-a-0
+- item_id: portfolio-2-openapi-b
+  version: 1
+  objective_id: portfolio-2-openapi
+  kind: short_answer
+  variant_family_id: portfolio-2-openapi
+  prompt_markdown: 'У схемі response_model `id: int`, а фактичний endpoint повертає `id=''abc''`. Назвіть дві дії
+    для відновлення контракту та перевірки, що проблема не повториться.'
+  reference_answer: Узгодити реалізацію та OpenAPI-схему щодо типу id (або виправити модель/дані) і додати контрактний
+    тест фактичної відповіді.
+  explanation: Узгодити реалізацію та OpenAPI-схему щодо типу id (або виправити модель/дані) і додати контрактний
+    тест фактичної відповіді.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо узгодження типу id
+  - criterion_id: criterion-2
+    description: Названо тест фактичної відповіді
+  required_lesson_ids:
+  - lesson-portfolio-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-2
+- item_id: portfolio-3-erd-a
+  version: 1
+  objective_id: portfolio-3-erd
+  kind: choice
+  variant_family_id: portfolio-3-erd
+  prompt_markdown: Одне замовлення має багато позицій, кожна позиція належить одному замовленню. Де розмістити FK?
+  reference_answer: '`order_items.order_id` посилається на `orders.id`'
+  explanation: У зв'язку один-до-багатьох FK зберігається на стороні багатьох.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-3
+  options:
+  - option_id: portfolio-3-erd-a-0
+    text: '`order_items.order_id` посилається на `orders.id`'
+    misconception: null
+  - option_id: portfolio-3-erd-a-1
+    text: '`orders.item_id` як єдине поле'
+    misconception: Одне поле не представляє багато позицій одного замовлення.
+  - option_id: portfolio-3-erd-a-2
+    text: Тільки список item IDs у текстовому полі orders
+    misconception: Текстовий список не забезпечує FK для кожної позиції.
+  correct_option_id: portfolio-3-erd-a-0
+- item_id: portfolio-3-erd-b
+  version: 1
+  objective_id: portfolio-3-erd
+  kind: short_answer
+  variant_family_id: portfolio-3-erd
+  prompt_markdown: У блог-проєкті один post має багато comments. Назвіть таблицю/поле FK і таблицю/поле, на яке
+    він посилається.
+  reference_answer: '`comments.post_id` є FK на `posts.id`; кожен comment посилається на свій post.'
+  explanation: '`comments.post_id` є FK на `posts.id`; кожен comment посилається на свій post.'
+  rubric:
+  - criterion_id: criterion-1
+    description: FK розміщено в comments
+  - criterion_id: criterion-2
+    description: Він посилається на posts.id
+  required_lesson_ids:
+  - lesson-portfolio-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-3
+- item_id: portfolio-3-migrate-a
+  version: 1
+  objective_id: portfolio-3-migrate
+  kind: choice
+  variant_family_id: portfolio-3-migrate
+  prompt_markdown: У таблиці users вже 100 записів. Новий обов'язковий `timezone` не має значення для старих рядків.
+    Який план підтримує існуючі дані?
+  reference_answer: Додати nullable/default, заповнити старі рядки, потім встановити NOT NULL
+  explanation: Старі записи мають отримати значення до введення обов'язкового обмеження.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-3
+  options:
+  - option_id: portfolio-3-migrate-a-0
+    text: Додати nullable/default, заповнити старі рядки, потім встановити NOT NULL
+    misconception: null
+  - option_id: portfolio-3-migrate-a-1
+    text: Одразу NOT NULL без default/backfill
+    misconception: Старі рядки не мають значення нового поля.
+  - option_id: portfolio-3-migrate-a-2
+    text: Видалити всі 100 записів і створити таблицю заново
+    misconception: Це руйнує дані замість міграції.
+  correct_option_id: portfolio-3-migrate-a-0
+- item_id: portfolio-3-migrate-b
+  version: 1
+  objective_id: portfolio-3-migrate
+  kind: short_answer
+  variant_family_id: portfolio-3-migrate
+  prompt_markdown: Портфоліо API вже має users без `timezone`. Опишіть три кроки міграції до `timezone TEXT NOT
+    NULL` із значенням `UTC` для існуючих рядків.
+  reference_answer: Додати поле з default UTC або тимчасово nullable; заповнити старі рядки UTC; перевірити їх і
+    застосувати NOT NULL.
+  explanation: Додати поле з default UTC або тимчасово nullable; заповнити старі рядки UTC; перевірити їх і застосувати
+    NOT NULL.
+  rubric:
+  - criterion_id: criterion-1
+    description: Старі рядки отримують UTC
+  - criterion_id: criterion-2
+    description: NOT NULL застосовано після/разом із заповненням
+  required_lesson_ids:
+  - lesson-portfolio-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-3
+- item_id: portfolio-3-seed-a
+  version: 1
+  objective_id: portfolio-3-seed
+  kind: choice
+  variant_family_id: portfolio-3-seed
+  prompt_markdown: Demo API працює лише в автора, бо його локальна БД має ручні записи. Що покласти в репозиторій
+    для повторюваного показу без production-даних?
+  reference_answer: Seed-скрипт або fixture з вигаданими даними й командою запуску
+  explanation: Відтворюваний seed дозволяє підняти demo на чистій базі з безпечними прикладами.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-3
+  options:
+  - option_id: portfolio-3-seed-a-0
+    text: Seed-скрипт або fixture з вигаданими даними й командою запуску
+    misconception: null
+  - option_id: portfolio-3-seed-a-1
+    text: Копію production БД з реальними користувачами
+    misconception: Це розкриває приватні дані й не потрібно для demo.
+  - option_id: portfolio-3-seed-a-2
+    text: Тільки скріншот локальної таблиці
+    misconception: Скріншот не створює дані для запуску API.
+  correct_option_id: portfolio-3-seed-a-0
+- item_id: portfolio-3-seed-b
+  version: 1
+  objective_id: portfolio-3-seed
+  kind: short_answer
+  variant_family_id: portfolio-3-seed
+  prompt_markdown: Потрібно, щоб рев'юер на чистій БД побачив два demo замовлення. Назвіть безпечне джерело цих
+    записів і як підтвердити, що seed можна повторити без дублювання.
+  reference_answer: Додати seed-скрипт/fixture з вигаданими замовленнями та стабільними ID/перевіркою існування;
+    запустити його двічі на тестовій БД і перевірити, що лишилося два записи.
+  explanation: Додати seed-скрипт/fixture з вигаданими замовленнями та стабільними ID/перевіркою існування; запустити
+    його двічі на тестовій БД і перевірити, що лишилося два записи.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо вигадані seed data
+  - criterion_id: criterion-2
+    description: Повторний запуск не дублює записи
+  required_lesson_ids:
+  - lesson-portfolio-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-3
+- item_id: portfolio-4-ci-a
+  version: 1
+  objective_id: portfolio-4-ci
+  kind: choice
+  variant_family_id: portfolio-4-ci
+  prompt_markdown: Команда хоче бачити результат unit tests до merge змін у main. Яка подія GitHub Actions має запускати
+    test workflow?
+  reference_answer: '`pull_request`'
+  explanation: Workflow на pull_request показує результат тестів під час перевірки запропонованих змін.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-4
+  options:
+  - option_id: portfolio-4-ci-a-0
+    text: '`pull_request`'
+    misconception: null
+  - option_id: portfolio-4-ci-a-1
+    text: Лише ручний запуск після merge
+    misconception: Так помилку виявлять уже після інтеграції.
+  - option_id: portfolio-4-ci-a-2
+    text: Лише створення Git tag для релізу
+    misconception: Tag не перевіряє кожен pull request до merge.
+  correct_option_id: portfolio-4-ci-a-0
+- item_id: portfolio-4-ci-b
+  version: 1
+  objective_id: portfolio-4-ci
+  kind: short_answer
+  variant_family_id: portfolio-4-ci
+  prompt_markdown: 'У репозиторії є pytest. Опишіть мінімальний CI job для PR: подія, дві технічні дії перед запуском
+    тестів і команда перевірки.'
+  reference_answer: Подія pull_request; checkout коду й установлення Python/залежностей; запуск `pytest` у job.
+  explanation: Подія pull_request; checkout коду й установлення Python/залежностей; запуск `pytest` у job.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо pull_request
+  - criterion_id: criterion-2
+    description: Названо підготовку й запуск pytest
+  required_lesson_ids:
+  - lesson-portfolio-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-4
+- item_id: portfolio-4-gate-a
+  version: 1
+  objective_id: portfolio-4-gate
+  kind: choice
+  variant_family_id: portfolio-4-gate
+  prompt_markdown: CI job має кроки tests → build → deploy. Tests завершилися з exit code 1. Яка поведінка pipeline
+    зменшує ризик розгортання помилкового коду?
+  reference_answer: Зупинити наступний deploy до виправлення tests
+  explanation: Failing tests мають блокувати залежний deploy job або крок.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-4
+  options:
+  - option_id: portfolio-4-gate-a-0
+    text: Зупинити наступний deploy до виправлення tests
+    misconception: null
+  - option_id: portfolio-4-gate-a-1
+    text: Ігнорувати exit code і виконати deploy
+    misconception: Тоді відомо неперевірений код потрапить далі.
+  - option_id: portfolio-4-gate-a-2
+    text: Підмінити результат tests на success без повтору
+    misconception: Це приховає помилку, не виправивши її.
+  correct_option_id: portfolio-4-gate-a-0
+- item_id: portfolio-4-gate-b
+  version: 1
+  objective_id: portfolio-4-gate
+  kind: short_answer
+  variant_family_id: portfolio-4-gate
+  prompt_markdown: Build image успішний, але integration test для POST /orders падає. Який gate налаштувати між
+    test і deploy та що потрібно для повторної спроби?
+  reference_answer: Deploy залежить від успішного test job і не стартує після failure; виправити причину, знову
+    запустити pipeline й лише після pass дозволити deploy.
+  explanation: Deploy залежить від успішного test job і не стартує після failure; виправити причину, знову запустити
+    pipeline й лише після pass дозволити deploy.
+  rubric:
+  - criterion_id: criterion-1
+    description: Deploy заблоковано при test failure
+  - criterion_id: criterion-2
+    description: Названо повторну перевірку після виправлення
+  required_lesson_ids:
+  - lesson-portfolio-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-4
+- item_id: portfolio-4-artifact-a
+  version: 1
+  objective_id: portfolio-4-artifact
+  kind: choice
+  variant_family_id: portfolio-4-artifact
+  prompt_markdown: CI зібрав image для commit `abc123`, але deploy використовує плаваючий tag `latest`. Яка позначка
+    полегшить відтворення й rollback саме цього релізу?
+  reference_answer: Immutable tag або digest, пов'язаний із commit `abc123`
+  explanation: Фіксація digest/commit tag дає однозначне посилання на зібраний артефакт.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-4
+  options:
+  - option_id: portfolio-4-artifact-a-0
+    text: Immutable tag або digest, пов'язаний із commit `abc123`
+    misconception: null
+  - option_id: portfolio-4-artifact-a-1
+    text: Лише `latest` без digest
+    misconception: Вміст плаваючого tag з часом змінюється.
+  - option_id: portfolio-4-artifact-a-2
+    text: Назва локального ноутбука розробника
+    misconception: Вона не визначає вміст image.
+  correct_option_id: portfolio-4-artifact-a-0
+- item_id: portfolio-4-artifact-b
+  version: 1
+  objective_id: portfolio-4-artifact
+  kind: short_answer
+  variant_family_id: portfolio-4-artifact
+  prompt_markdown: Реліз R1 створено з commit abc123, R2 — з def456. Які дані записати в deployment manifest/log,
+    щоб повернутися до R1 без здогаду, що зараз означає latest?
+  reference_answer: Зберегти точний image digest або immutable tag для abc123 та зв'язок його з R1; при rollback
+    розгорнути саме цей артефакт.
+  explanation: Зберегти точний image digest або immutable tag для abc123 та зв'язок його з R1; при rollback розгорнути
+    саме цей артефакт.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо digest/immutable tag R1
+  - criterion_id: criterion-2
+    description: Зв'язано R1 з commit abc123
+  required_lesson_ids:
+  - lesson-portfolio-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-4
+- item_id: portfolio-5-repo-a
+  version: 1
+  objective_id: portfolio-5-repo
+  kind: choice
+  variant_family_id: portfolio-5-repo
+  prompt_markdown: Портфоліо-репозиторій має README, тести та історію змін; сторінка профілю показує лише назву
+    проєкту. Що додати до профілю для перевірки навичок?
+  reference_answer: Посилання на репозиторій і конкретний demo-сценарій/роль у проєкті
+  explanation: Посилання й конкретний сценарій дозволяють побачити реалізацію, тести та спосіб запуску.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-1
+  - lesson-portfolio-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-5
+  options:
+  - option_id: portfolio-5-repo-a-0
+    text: Посилання на репозиторій і конкретний demo-сценарій/роль у проєкті
+    misconception: null
+  - option_id: portfolio-5-repo-a-1
+    text: Лише твердження «експерт у всьому» без прикладів
+    misconception: Загальна фраза не показує виконану роботу.
+  - option_id: portfolio-5-repo-a-2
+    text: Видалити README і тести, залишивши скріншот
+    misconception: Це прибирає перевірювані артефакти.
+  correct_option_id: portfolio-5-repo-a-0
+- item_id: portfolio-5-repo-b
+  version: 1
+  objective_id: portfolio-5-repo
+  kind: short_answer
+  variant_family_id: portfolio-5-repo
+  prompt_markdown: Ви описуєте API нотаток у GitHub-профілі. Назвіть два перевірювані артефакти, на які можна послатися,
+    замість загального «знаю FastAPI».
+  reference_answer: Посилання на репозиторій із README запуску й тестами/CI; можна вказати конкретний endpoint або
+    demo-запит, що працює.
+  explanation: Посилання на репозиторій із README запуску й тестами/CI; можна вказати конкретний endpoint або demo-запит,
+    що працює.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо репозиторій/README
+  - criterion_id: criterion-2
+    description: Названо тести/CI або конкретний demo
+  required_lesson_ids:
+  - lesson-portfolio-1
+  - lesson-portfolio-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-5
+- item_id: portfolio-5-cv-a
+  version: 1
+  objective_id: portfolio-5-cv
+  kind: choice
+  variant_family_id: portfolio-5-cv
+  prompt_markdown: У проєкті ви додали 12 API-тестів. Число користувачів і вплив на продажі невідомі. Яке твердження
+    для CV можна підтвердити?
+  reference_answer: «Додав 12 API-тестів для сценаріїв створення й читання»
+  explanation: CV має описувати спостережувану роботу й виміряні результати, не вигадуючи вплив.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-5
+  options:
+  - option_id: portfolio-5-cv-a-0
+    text: «Додав 12 API-тестів для сценаріїв створення й читання»
+    misconception: null
+  - option_id: portfolio-5-cv-a-1
+    text: «Збільшив продажі на 300%»
+    misconception: Це не виміряно в умовах задачі.
+  - option_id: portfolio-5-cv-a-2
+    text: «Залучив мільйон користувачів»
+    misconception: Кількість користувачів невідома.
+  correct_option_id: portfolio-5-cv-a-0
+- item_id: portfolio-5-cv-b
+  version: 1
+  objective_id: portfolio-5-cv
+  kind: short_answer
+  variant_family_id: portfolio-5-cv
+  prompt_markdown: Ви реалізували pagination для GET /items і додали 8 тестів; latency не вимірювали. Складіть одне
+    CV-речення, яке відображає реальну роботу без вигаданої швидкодії.
+  reference_answer: «Реалізував pagination для GET /items та додав 8 тестів на межі й параметри сторінки»; не заявляти
+    покращення latency без вимірювання.
+  explanation: «Реалізував pagination для GET /items та додав 8 тестів на межі й параметри сторінки»; не заявляти
+    покращення latency без вимірювання.
+  rubric:
+  - criterion_id: criterion-1
+    description: Згадано pagination і 8 тестів
+  - criterion_id: criterion-2
+    description: Немає невиміряної заяви про latency
+  required_lesson_ids:
+  - lesson-portfolio-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-5
+- item_id: portfolio-5-letter-a
+  version: 1
+  objective_id: portfolio-5-letter
+  kind: choice
+  variant_family_id: portfolio-5-letter
+  prompt_markdown: Вакансія просить досвід FastAPI й SQL. У портфоліо є API замовлень із FastAPI та PostgreSQL.
+    Який аргумент у короткому листі перевірюваний?
+  reference_answer: Послатися на API замовлень і показати endpoint, схему БД та тести
+  explanation: Конкретний проєкт і артефакт демонструють відповідність зазначеній вимозі.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-5
+  options:
+  - option_id: portfolio-5-letter-a-0
+    text: Послатися на API замовлень і показати endpoint, схему БД та тести
+    misconception: null
+  - option_id: portfolio-5-letter-a-1
+    text: Написати «я найкращий кандидат» без прикладів
+    misconception: Це не прив'язано до вимог або доказів.
+  - option_id: portfolio-5-letter-a-2
+    text: Обіцяти результат команди без даних про її задачі
+    misconception: Таке твердження не випливає з портфоліо.
+  correct_option_id: portfolio-5-letter-a-0
+- item_id: portfolio-5-letter-b
+  version: 1
+  objective_id: portfolio-5-letter
+  kind: short_answer
+  variant_family_id: portfolio-5-letter
+  prompt_markdown: Вакансія потребує Python API і тестів. У вас є сервіс нотаток. Запишіть два факти з цього проєкту
+    для супровідного листа й один спосіб перевірки кожного.
+  reference_answer: Наприклад, «реалізував FastAPI endpoints» (посилання на код/README) і «додав тести на POST/GET»
+    (посилання на тестові файли/CI).
+  explanation: Наприклад, «реалізував FastAPI endpoints» (посилання на код/README) і «додав тести на POST/GET» (посилання
+    на тестові файли/CI).
+  rubric:
+  - criterion_id: criterion-1
+    description: Два факти пов'язані з вакансією
+  - criterion_id: criterion-2
+    description: Кожен має перевірюваний артефакт
+  required_lesson_ids:
+  - lesson-portfolio-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-5
+- item_id: portfolio-6-clarify-a
+  version: 1
+  objective_id: portfolio-6-clarify
+  kind: choice
+  variant_family_id: portfolio-6-clarify
+  prompt_markdown: На співбесіді питають «знайди друге найбільше число», але не сказано, чи дублікати вважаються
+    окремими значеннями. Яке уточнення змінює результат для `[5,5,3]`?
+  reference_answer: Чи потрібне друге найбільше різне значення, чи другий елемент після сортування
+  explanation: Для [5,5,3] другий елемент — 5, а друге різне значення — 3.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-6
+  options:
+  - option_id: portfolio-6-clarify-a-0
+    text: Чи потрібне друге найбільше різне значення, чи другий елемент після сортування
+    misconception: null
+  - option_id: portfolio-6-clarify-a-1
+    text: Якого кольору IDE у кандидата
+    misconception: Це не впливає на результат алгоритму.
+  - option_id: portfolio-6-clarify-a-2
+    text: Скільки хвилин тривала попередня співбесіда
+    misconception: Це не визначає трактування дублікатів.
+  correct_option_id: portfolio-6-clarify-a-0
+- item_id: portfolio-6-clarify-b
+  version: 1
+  objective_id: portfolio-6-clarify
+  kind: short_answer
+  variant_family_id: portfolio-6-clarify
+  prompt_markdown: Вхід `[5,5,3]` у задачі «друге найбільше». Назвіть два можливі результати й питання, яке треба
+    поставити перед реалізацією.
+  reference_answer: Якщо другий елемент після сортування — 5; якщо друге різне значення — 3. Треба уточнити, чи
+    враховувати дублікати.
+  explanation: Якщо другий елемент після сортування — 5; якщо друге різне значення — 3. Треба уточнити, чи враховувати
+    дублікати.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо 5 і 3 для двох трактувань
+  - criterion_id: criterion-2
+    description: Уточнено роль дублікатів
+  required_lesson_ids:
+  - lesson-portfolio-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-6
+- item_id: portfolio-6-edge-a
+  version: 1
+  objective_id: portfolio-6-edge
+  kind: choice
+  variant_family_id: portfolio-6-edge
+  prompt_markdown: Функція `max_value(values)` працює для `[2,5]`, але не визначено поведінку для `[]`. Який тест
+    виявляє цю прогалину?
+  reference_answer: Окремий тест із порожнім списком і очікуваним error/контрактним результатом
+  explanation: Крайовий випадок `[]` треба задати в контракті й перевірити окремо.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-6
+  options:
+  - option_id: portfolio-6-edge-a-0
+    text: Окремий тест із порожнім списком і очікуваним error/контрактним результатом
+    misconception: null
+  - option_id: portfolio-6-edge-a-1
+    text: Ще один тест із `[2,5]`
+    misconception: Він повторює вже покритий випадок.
+  - option_id: portfolio-6-edge-a-2
+    text: Вимкнути всі тести перед показом рішення
+    misconception: Це приховає невизначену поведінку.
+  correct_option_id: portfolio-6-edge-a-0
+- item_id: portfolio-6-edge-b
+  version: 1
+  objective_id: portfolio-6-edge
+  kind: short_answer
+  variant_family_id: portfolio-6-edge
+  prompt_markdown: Функція шукає перший парний елемент. Ви протестували `[1,4] → 4`. Назвіть два додаткові крайові
+    входи та очікування, яке треба зафіксувати для кожного.
+  reference_answer: Наприклад, `[]` → None/визначена помилка; `[1,3]` → None/визначена помилка. Контракт відсутності
+    результату треба оголосити й перевірити.
+  explanation: Наприклад, `[]` → None/визначена помилка; `[1,3]` → None/визначена помилка. Контракт відсутності
+    результату треба оголосити й перевірити.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо порожній вхід
+  - criterion_id: criterion-2
+    description: Названо вхід без парного та очікуваний контракт
+  required_lesson_ids:
+  - lesson-portfolio-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-6
+- item_id: portfolio-6-design-a
+  version: 1
+  objective_id: portfolio-6-design
+  kind: choice
+  variant_family_id: portfolio-6-design
+  prompt_markdown: API раптом отримує 1000 запитів на один популярний товар; БД витрачає більшість часу на однаковий
+    SELECT. Яку гіпотезу й перевірку запропонувати?
+  reference_answer: Припустити повторні читання як bottleneck; виміряти latency/query count та розглянути кеш із
+    інвалідацією
+  explanation: У design-відповіді потрібні гіпотеза, метрика перевірки й адресна зміна з компромісами.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-6
+  options:
+  - option_id: portfolio-6-design-a-0
+    text: Припустити повторні читання як bottleneck; виміряти latency/query count та розглянути кеш із інвалідацією
+    misconception: null
+  - option_id: portfolio-6-design-a-1
+    text: Одразу переписати все на 20 мікросервісів без метрик
+    misconception: Це не перевіряє причину повільного SELECT.
+  - option_id: portfolio-6-design-a-2
+    text: Прибрати логування помилок і вважати проблему вирішеною
+    misconception: Відсутність логів не прискорює читання БД.
+  correct_option_id: portfolio-6-design-a-0
+- item_id: portfolio-6-design-b
+  version: 1
+  objective_id: portfolio-6-design
+  kind: short_answer
+  variant_family_id: portfolio-6-design
+  prompt_markdown: Більшість запитів GET /products/7 повторюють однаковий SELECT. Назвіть одну метрику для підтвердження
+    bottleneck і один варіант оптимізації з його ризиком.
+  reference_answer: Виміряти DB query count/latency для GET /products/7; розглянути кешування цього читання, але
+    передбачити TTL/інвалідацію після зміни товару.
+  explanation: Виміряти DB query count/latency для GET /products/7; розглянути кешування цього читання, але передбачити
+    TTL/інвалідацію після зміни товару.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо вимірювання query count/latency
+  - criterion_id: criterion-2
+    description: Названо кеш і ризик застарілих даних
+  required_lesson_ids:
+  - lesson-portfolio-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-6
+- item_id: portfolio-7-star-a
+  version: 1
+  objective_id: portfolio-7-star
+  kind: choice
+  variant_family_id: portfolio-7-star
+  prompt_markdown: 'У команді CI падав через flaky test (Situation); вам доручили стабілізувати його (Task); після
+    виправлення 20 запусків пройшли (Result). Невідомо, що зробили саме ви. Якої частини STAR бракує?'
+  reference_answer: Action — власні конкретні дії
+  explanation: STAR робить внесок видимим через Situation, Task, Action і Result; «ми» без власної дії розмиває
+    Action.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-7
+  options:
+  - option_id: portfolio-7-star-a-0
+    text: Action — власні конкретні дії
+    misconception: null
+  - option_id: portfolio-7-star-a-1
+    text: Situation — опис контексту CI
+    misconception: Контекст CI вже наведено в умові.
+  - option_id: portfolio-7-star-a-2
+    text: Result — дані про 20 успішних запусків
+    misconception: Результат уже наведено; невідомими лишаються саме ваші дії.
+  correct_option_id: portfolio-7-star-a-0
+- item_id: portfolio-7-star-b
+  version: 1
+  objective_id: portfolio-7-star
+  kind: short_answer
+  variant_family_id: portfolio-7-star
+  prompt_markdown: 'Ситуація: CI падав через flaky test. Ваша задача: знайти причину; ви ізолювали залежність від
+    часу, після чого 20 повторних запусків пройшли. Розкладіть це на S, T, A, R.'
+  reference_answer: 'S: flaky CI test; T: знайти причину; A: ізолював залежність від часу; R: 20 повторних запусків
+    пройшли.'
+  explanation: 'S: flaky CI test; T: знайти причину; A: ізолював залежність від часу; R: 20 повторних запусків пройшли.'
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо ситуацію/задачу й власну дію
+  - criterion_id: criterion-2
+    description: Результат описано як 20 успішних запусків
+  required_lesson_ids:
+  - lesson-portfolio-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-7
+- item_id: portfolio-7-questions-a
+  version: 1
+  objective_id: portfolio-7-questions
+  kind: choice
+  variant_family_id: portfolio-7-questions
+  prompt_markdown: На співбесіді вам важливо зрозуміти, як команда перевіряє зміни перед релізом. Яке запитання
+    дасть конкретну інформацію?
+  reference_answer: «Які перевірки має пройти PR перед merge і релізом?»
+  explanation: Конкретне питання про PR і реліз допомагає оцінити практики команди.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-7
+  options:
+  - option_id: portfolio-7-questions-a-0
+    text: «Які перевірки має пройти PR перед merge і релізом?»
+    misconception: null
+  - option_id: portfolio-7-questions-a-1
+    text: «Ви ж ідеальна команда?»
+    misconception: Запитання навідне і не описує процес.
+  - option_id: portfolio-7-questions-a-2
+    text: «Можна не говорити про робочий процес?»
+    misconception: Це не допоможе з'ясувати перевірки.
+  correct_option_id: portfolio-7-questions-a-0
+- item_id: portfolio-7-questions-b
+  version: 1
+  objective_id: portfolio-7-questions
+  kind: short_answer
+  variant_family_id: portfolio-7-questions
+  prompt_markdown: Ви хочете зрозуміти, як новачку дають feedback на код. Сформулюйте одне відкрите запитання інтерв'юеру
+    й назвіть, що у відповіді можна перевірити.
+  reference_answer: 'Наприклад: «Як у команді проходить code review для нового розробника і хто дає feedback?»;
+    відповідь показує практику review та підтримку новачка.'
+  explanation: 'Наприклад: «Як у команді проходить code review для нового розробника і хто дає feedback?»; відповідь
+    показує практику review та підтримку новачка.'
+  rubric:
+  - criterion_id: criterion-1
+    description: Є відкрите питання про code review
+  - criterion_id: criterion-2
+    description: Названо перевірюваний аспект процесу
+  required_lesson_ids:
+  - lesson-portfolio-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-7
+- item_id: portfolio-7-onboard-a
+  version: 1
+  objective_id: portfolio-7-onboard
+  kind: choice
+  variant_family_id: portfolio-7-onboard
+  prompt_markdown: Новий junior отримав великий незнайомий сервіс і задачу «покращи його». Який перший крок дасть
+    зрозумілий результат без самовільного переписування всього коду?
+  reference_answer: Уточнити очікування й узгодити малу перевірювану задачу з наставником
+  explanation: На старті варто отримати контекст, критерії успіху та невеликий перевірюваний крок.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-7
+  options:
+  - option_id: portfolio-7-onboard-a-0
+    text: Уточнити очікування й узгодити малу перевірювану задачу з наставником
+    misconception: null
+  - option_id: portfolio-7-onboard-a-1
+    text: Одразу переписати весь сервіс без контексту
+    misconception: Це не узгоджує пріоритети та створює ризик.
+  - option_id: portfolio-7-onboard-a-2
+    text: Мовчки чекати 90 днів без запитань
+    misconception: Так не з'явиться зрозумілий план навчання й внеску.
+  correct_option_id: portfolio-7-onboard-a-0
+- item_id: portfolio-7-onboard-b
+  version: 1
+  objective_id: portfolio-7-onboard
+  kind: short_answer
+  variant_family_id: portfolio-7-onboard
+  prompt_markdown: На першому тижні вам дали репозиторій API й неясне «розберися». Назвіть два запитання до наставника
+    та один малий результат, який можна показати наприкінці тижня.
+  reference_answer: Запитати про пріоритетний user flow і спосіб запуску/тестів; показати відтворений локальний
+    запуск та невеликий виправлений тест/документацію з review.
+  explanation: Запитати про пріоритетний user flow і спосіб запуску/тестів; показати відтворений локальний запуск
+    та невеликий виправлений тест/документацію з review.
+  rubric:
+  - criterion_id: criterion-1
+    description: Два запитання про пріоритет/запуск
+  - criterion_id: criterion-2
+    description: Є малий перевірюваний результат
+  required_lesson_ids:
+  - lesson-portfolio-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-7
+- item_id: portfolio-8-gap-a
+  version: 1
+  objective_id: portfolio-8-gap
+  kind: choice
+  variant_family_id: portfolio-8-gap
+  prompt_markdown: Вакансія вимагає SQL JOIN. У CV написано «знаю бази», але в GitHub є запит JOIN і тест на відсутню
+    пару. Що додати до опису навички?
+  reference_answer: Посилання на конкретний JOIN-запит і тест, що показують застосування
+  explanation: Вимогу корисно пов'язувати з перевірюваним артефактом, не з гучним ярликом.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-8
+  options:
+  - option_id: portfolio-8-gap-a-0
+    text: Посилання на конкретний JOIN-запит і тест, що показують застосування
+    misconception: null
+  - option_id: portfolio-8-gap-a-1
+    text: Лише повторити «експерт SQL» тричі
+    misconception: Повтор слова не демонструє роботу з JOIN.
+  - option_id: portfolio-8-gap-a-2
+    text: Прибрати код, залишити список технологій
+    misconception: Список без артефакта слабше підтверджує навичку.
+  correct_option_id: portfolio-8-gap-a-0
+- item_id: portfolio-8-gap-b
+  version: 1
+  objective_id: portfolio-8-gap
+  kind: short_answer
+  variant_family_id: portfolio-8-gap
+  prompt_markdown: Вимога вакансії — FastAPI tests. У вас є tests/test_orders.py із трьома сценаріями. Складіть
+    короткий опис навички та назвіть артефакт, який її підтверджує.
+  reference_answer: «Написав тести FastAPI для створення, 404 і помилки валідації замовлення»; підтвердження — tests/test_orders.py
+    або CI результат.
+  explanation: «Написав тести FastAPI для створення, 404 і помилки валідації замовлення»; підтвердження — tests/test_orders.py
+    або CI результат.
+  rubric:
+  - criterion_id: criterion-1
+    description: Описано конкретні сценарії тестів
+  - criterion_id: criterion-2
+    description: Названо тестовий файл/CI як доказ
+  required_lesson_ids:
+  - lesson-portfolio-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-8
+- item_id: portfolio-8-feedback-a
+  version: 1
+  objective_id: portfolio-8-feedback
+  kind: choice
+  variant_family_id: portfolio-8-feedback
+  prompt_markdown: 'Після mock interview ви отримали feedback: «плутаєш LEFT JOIN та INNER JOIN». Який наступний
+    крок краще за загальне «вчи SQL»?'
+  reference_answer: Розібрати приклад з unmatched row і перевірити обидва результати на тестових даних
+  explanation: Конкретний feedback можна перетворити на задачу з даними й очікуваним результатом.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-8
+  options:
+  - option_id: portfolio-8-feedback-a-0
+    text: Розібрати приклад з unmatched row і перевірити обидва результати на тестових даних
+    misconception: null
+  - option_id: portfolio-8-feedback-a-1
+    text: Відразу перейти до іншої мови програмування
+    misconception: Це не працює з конкретним прогалом у JOIN.
+  - option_id: portfolio-8-feedback-a-2
+    text: Записати feedback і більше не перевіряти навичку
+    misconception: Без вправи прогал залишається.
+  correct_option_id: portfolio-8-feedback-a-0
+- item_id: portfolio-8-feedback-b
+  version: 1
+  objective_id: portfolio-8-feedback
+  kind: short_answer
+  variant_family_id: portfolio-8-feedback
+  prompt_markdown: Ви помилилися в питанні про SQL NULL. Запропонуйте коротку вправу з двома рядками та критерій,
+    який покаже, що ви вже відрізняєте `IS NULL` від `= NULL`.
+  reference_answer: Створити два записи, один із NULL, інший зі значенням; порівняти результати WHERE x IS NULL
+    та WHERE x = NULL; успіх — перший запит повертає NULL-рядок, другий його не знаходить.
+  explanation: Створити два записи, один із NULL, інший зі значенням; порівняти результати WHERE x IS NULL та WHERE
+    x = NULL; успіх — перший запит повертає NULL-рядок, другий його не знаходить.
+  rubric:
+  - criterion_id: criterion-1
+    description: Є конкретні тестові рядки/запити
+  - criterion_id: criterion-2
+    description: Названо очікувану різницю результатів
+  required_lesson_ids:
+  - lesson-portfolio-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-8
+- item_id: portfolio-8-plan-a
+  version: 1
+  objective_id: portfolio-8-plan
+  kind: choice
+  variant_family_id: portfolio-8-plan
+  prompt_markdown: План «10 годин вчити pytest» не говорить, що зміниться у навичці. Який критерій прогресу краще?
+  reference_answer: Написати й запустити тести для успіху, 404 і невалідного body в demo API
+  explanation: Перевірюваний результат дає зворотний зв'язок про конкретну навичку.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-8
+  options:
+  - option_id: portfolio-8-plan-a-0
+    text: Написати й запустити тести для успіху, 404 і невалідного body в demo API
+    misconception: null
+  - option_id: portfolio-8-plan-a-1
+    text: Лише збільшити час до 20 годин
+    misconception: Більше годин не гарантує перевірюваний результат.
+  - option_id: portfolio-8-plan-a-2
+    text: Перечитати назви всіх пакетів
+    misconception: Назви не демонструють уміння тестувати endpoint.
+  correct_option_id: portfolio-8-plan-a-0
+- item_id: portfolio-8-plan-b
+  version: 1
+  objective_id: portfolio-8-plan
+  kind: short_answer
+  variant_family_id: portfolio-8-plan
+  prompt_markdown: Ви плануєте тиждень на API testing. Запишіть одну вправу з трьома сценаріями й критерій завершення,
+    який можна перевірити в CI.
+  reference_answer: Написати тести для 201 створення, 404 відсутнього ID і 422 невалідного body; завершення — усі
+    три стабільно проходять у CI.
+  explanation: Написати тести для 201 створення, 404 відсутнього ID і 422 невалідного body; завершення — усі три
+    стабільно проходять у CI.
+  rubric:
+  - criterion_id: criterion-1
+    description: Є три конкретні сценарії
+  - criterion_id: criterion-2
+    description: Критерій — успішний CI
+  required_lesson_ids:
+  - lesson-portfolio-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-8
+- item_id: portfolio-9-30-a
+  version: 1
+  objective_id: portfolio-9-30
+  kind: choice
+  variant_family_id: portfolio-9-30
+  prompt_markdown: Ви новий backend-розробник і ще не знаєте production-процес. Яка ціль на перші 30 днів реалістично
+    перевіряє засвоєння контексту?
+  reference_answer: Підняти сервіс локально, пройти один user flow і виправити малий issue після review
+  explanation: Початковий період фокусується на середовищі, процесі та малому перевіреному внеску.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-9
+  options:
+  - option_id: portfolio-9-30-a-0
+    text: Підняти сервіс локально, пройти один user flow і виправити малий issue після review
+    misconception: null
+  - option_id: portfolio-9-30-a-1
+    text: Обіцяти повністю замінити архітектуру в перший день
+    misconception: Без контексту така ціль не обґрунтована.
+  - option_id: portfolio-9-30-a-2
+    text: Не відкривати репозиторій до кінця місяця
+    misconception: Так не буде засвоєно систему.
+  correct_option_id: portfolio-9-30-a-0
+- item_id: portfolio-9-30-b
+  version: 1
+  objective_id: portfolio-9-30
+  kind: short_answer
+  variant_family_id: portfolio-9-30
+  prompt_markdown: 'Сформулюйте дві вимірювані цілі для перших 30 днів у команді API: одну про розуміння системи,
+    другу про внесок у код.'
+  reference_answer: Задокументувати локальний запуск і один наскрізний user flow; провести через review і merge
+    один невеликий issue з тестом.
+  explanation: Задокументувати локальний запуск і один наскрізний user flow; провести через review і merge один
+    невеликий issue з тестом.
+  rubric:
+  - criterion_id: criterion-1
+    description: Є перевірюване розуміння системи
+  - criterion_id: criterion-2
+    description: Є невеликий внесок через review
+  required_lesson_ids:
+  - lesson-portfolio-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-9
+- item_id: portfolio-9-60-a
+  version: 1
+  objective_id: portfolio-9-60
+  kind: choice
+  variant_family_id: portfolio-9-60
+  prompt_markdown: На 60-й день ви хочете взяти невеликий feature. Яка умова допоможе узгодити обсяг і критерій
+    готовності з командою?
+  reference_answer: Обговорити scope/acceptance criteria з наставником та показати PR із тестами
+  explanation: Ціль на 60 днів має конкретний scope, критерії та цикл feedback/review.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-9
+  options:
+  - option_id: portfolio-9-60-a-0
+    text: Обговорити scope/acceptance criteria з наставником та показати PR із тестами
+    misconception: null
+  - option_id: portfolio-9-60-a-1
+    text: Одноосібно вибрати невідому production-міграцію без review
+    misconception: Це обходить командний пріоритет і перевірку ризику.
+  - option_id: portfolio-9-60-a-2
+    text: Описати ціль лише як «стати кращим»
+    misconception: Така ціль не дає зрозумілого результату.
+  correct_option_id: portfolio-9-60-a-0
+- item_id: portfolio-9-60-b
+  version: 1
+  objective_id: portfolio-9-60
+  kind: short_answer
+  variant_family_id: portfolio-9-60
+  prompt_markdown: Команда хоче додати фільтр GET /orders за status. Складіть одну 60-денну ціль із acceptance criteria
+    й точкою feedback.
+  reference_answer: Узгодити фільтр status і його поведінку для невалідного значення; реалізувати PR із тестами
+    та отримати code review до merge.
+  explanation: Узгодити фільтр status і його поведінку для невалідного значення; реалізувати PR із тестами та отримати
+    code review до merge.
+  rubric:
+  - criterion_id: criterion-1
+    description: Є конкретні acceptance criteria
+  - criterion_id: criterion-2
+    description: Є точка feedback/code review
+  required_lesson_ids:
+  - lesson-portfolio-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-9
+- item_id: portfolio-9-growth-a
+  version: 1
+  objective_id: portfolio-9-growth
+  kind: choice
+  variant_family_id: portfolio-9-growth
+  prompt_markdown: Після 90 днів розробник каже «пора Middle, бо минуло три місяці». Який доказ сильніше показує
+    зростання?
+  reference_answer: Самостійно завершені задачі зі складнішим scope, тестами, review і поясненими компромісами
+  explanation: Ріст оцінюють за реальним внеском, якістю рішень і зворотним зв'язком у контексті команди.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-portfolio-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-9
+  options:
+  - option_id: portfolio-9-growth-a-0
+    text: Самостійно завершені задачі зі складнішим scope, тестами, review і поясненими компромісами
+    misconception: null
+  - option_id: portfolio-9-growth-a-1
+    text: Лише число днів у команді
+    misconception: Час сам не показує рівень відповідальності й навичок.
+  - option_id: portfolio-9-growth-a-2
+    text: Лише кількість рядків коду
+    misconception: Обсяг коду не дорівнює якості чи самостійності.
+  correct_option_id: portfolio-9-growth-a-0
+- item_id: portfolio-9-growth-b
+  version: 1
+  objective_id: portfolio-9-growth
+  kind: short_answer
+  variant_family_id: portfolio-9-growth
+  prompt_markdown: Ви підготували розмову про розвиток після 90 днів. Назвіть два артефакти внеску й одне відкрите
+    запитання до керівника про наступний рівень відповідальності.
+  reference_answer: Показати завершені PR із тестами/документованими рішеннями та feedback code review; запитати,
+    які конкретні навички/відповідальність треба продемонструвати для наступного рівня.
+  explanation: Показати завершені PR із тестами/документованими рішеннями та feedback code review; запитати, які
+    конкретні навички/відповідальність треба продемонструвати для наступного рівня.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо два артефакти внеску
+  - criterion_id: criterion-2
+    description: Є відкрите питання про критерії росту
+  required_lesson_ids:
+  - lesson-portfolio-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-portfolio-9

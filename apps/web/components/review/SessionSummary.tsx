@@ -9,7 +9,6 @@ interface SessionSummaryProps {
   xpEarned?: number;
   accuracyPercent?: number;
   retention?: RetentionSummary;
-  initialCount?: number;
   onRestartSession?: () => void;
 }
 
@@ -18,29 +17,46 @@ export function SessionSummary({
   xpEarned,
   accuracyPercent,
   retention,
-  initialCount,
   onRestartSession,
 }: SessionSummaryProps) {
   if (retention) {
     return (
       <section className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-stone-200 bg-white p-6 sm:p-8">
         <h2 className="text-2xl font-bold text-stone-900">Сесію завершено</h2>
-        <p className="text-stone-600">У початковому маршруті було {initialCount ?? 0} різних завдань. Повтори не збільшують це число.</p>
+        <p className="text-stone-600">
+          {retention.finalized} із {retention.unique_total} різних завдань опрацьовано.
+          {retention.retry_count > 0 && ` Додаткових спроб: ${retention.retry_count}.`}
+        </p>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {([
             ["Самостійно перевірено", retention.independent],
             ["Із допомогою або частково", retention.assisted],
+            ["Самоперевірка", retention.self_checked],
             ["Поки не згадав", retention.failed],
             ["Очікують перевірки", retention.pending],
             ["Відкладено", retention.deferred],
-            ["Нараховано XP", retention.xp_awarded],
           ] as const).map(([label, value]) => (
             <div key={label} className="rounded-xl bg-stone-50 p-3">
               <dt className="text-xs text-stone-600">{label}</dt><dd className="text-2xl font-bold text-stone-900">{value}</dd>
             </div>
           ))}
         </dl>
-        <p className="text-sm text-stone-600">Наступні терміни визначені за результатами збережених спроб. Недоступна перевірка не зарахована як успіх.</p>
+        <p className="rounded-xl bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-950">
+          Нараховано за цю сесію: +{retention.xp_awarded} XP
+        </p>
+        {retention.scheduled.length > 0 && <div className="space-y-3">
+          <h3 className="text-sm font-bold text-stone-900">Наступні повторення</h3>
+          <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 px-4">
+            {retention.scheduled.map((item, index) => <li key={`${item.title}-${index}`}
+              className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <span className="font-medium text-stone-800">{item.title}</span>
+              <time dateTime={item.due_at} className="shrink-0 text-stone-600">
+                {new Date(item.due_at).toLocaleString("uk-UA", { dateStyle: "medium", timeStyle: "short" })}
+              </time>
+            </li>)}
+          </ul>
+        </div>}
+        <p className="text-sm text-stone-600">Недоступна перевірка й самоперевірка не зараховані як самостійно підтверджена відповідь.</p>
         <Link href="/current" className="inline-flex rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white">До навчання</Link>
       </section>
     );

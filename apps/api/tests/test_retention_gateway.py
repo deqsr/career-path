@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 import httpx
@@ -5,6 +6,7 @@ import pytest
 
 from app.api.schemas.retention import AIConnection
 from app.core.config import Settings
+from app.services import ai_gateway
 from app.services.ai_gateway import GatewayUnavailable, request_completion
 
 CONNECTION = AIConnection(api_base_url="http://localhost:20128/v1", model="test-model", api_key="private-key")
@@ -42,3 +44,25 @@ async def test_transport_error_does_not_include_key() -> None:
         await request_completion(CONNECTION, [{"role": "user", "content": "test"}],
                                  Settings(), transport=httpx.MockTransport(fail))
     assert "private-key" not in str(caught.value)
+
+
+@pytest.mark.asyncio
+async def test_dns_validation_is_inside_the_total_15_second_budget(monkeypatch) -> None:
+    original_timeout = asyncio.timeout
+    requested_budgets = []
+
+    async def slow_validation(*_args, **_kwargs) -> str:
+        await asyncio.sleep(0.05)
+        return "http://localhost:20128/v1"
+
+    def accelerated_timeout(seconds: float):
+        requested_budgets.append(seconds)
+        return original_timeout(0.01)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ai_gateway, "_validated_base_url", slow_validation)
+        patch.setattr(ai_gateway.asyncio, "timeout", accelerated_timeout)
+        with pytest.raises(GatewayUnavailable):
+            await request_completion(CONNECTION, [{"role": "user", "content": "test"}],
+                                     Settings(), transport=httpx.MockTransport(lambda _: httpx.Response(200)))
+    assert requested_budgets == [15]

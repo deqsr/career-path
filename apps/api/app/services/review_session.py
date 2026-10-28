@@ -16,6 +16,7 @@ from app.api.schemas.retention import (
     AttemptCreate,
     DisputeInput,
     DraftUpdate,
+    EffortInput,
     PracticeRunInput,
     PracticeSessionCreate,
     ReevaluateInput,
@@ -38,7 +39,7 @@ from app.db.models import (
     SessionStep,
     UserLessonProgress,
 )
-from app.services.review_catalog import enrol_user
+from app.services.review_catalog import available_objective_ids, enrol_user
 from app.services.review_evaluation import EvaluationResult, evaluate_answer
 
 
@@ -124,6 +125,7 @@ def _utc(value: datetime) -> datetime:
 async def retention_home(db: AsyncSession, user_id: str, now: datetime | None = None) -> dict:
     now = now or datetime.now(UTC)
     states = list((await db.scalars(select(ReviewState).where(ReviewState.user_id == user_id))).all())
+    available = await _eligible_items(db, user_id, now)
     completed = set((await db.scalars(select(UserLessonProgress.lesson_id).where(
         UserLessonProgress.user_id == user_id, UserLessonProgress.is_completed.is_(True)
     ))).all())
@@ -133,23 +135,34 @@ async def retention_home(db: AsyncSession, user_id: str, now: datetime | None = 
     published_objectives = list((await db.scalars(select(LearningObjective).where(
         LearningObjective.lesson_id.in_(completed & published_lessons)
     ))).all()) if completed & published_lessons else []
-    quiz_rows = (await db.execute(select(Lesson.node_id, ReviewItemVersion.objective_id).join(
+    quiz_rows = (await db.execute(select(
+        Lesson.node_id, ReviewItemVersion.objective_id,
+        LearningObjective.prerequisite_lesson_ids, ReviewItemVersion.required_lesson_ids,
+    ).join(
         LearningObjective, ReviewItemVersion.objective_id == LearningObjective.id,
     ).join(Lesson, LearningObjective.lesson_id == Lesson.id).where(
         Lesson.id.in_(completed & published_lessons),
+        LearningObjective.owner_user_id.is_(None),
         ReviewItemVersion.kind == "choice",
+        ReviewItemVersion.owner_user_id.is_(None),
         ReviewItemVersion.publication_status == "published",
     ))).all() if completed & published_lessons else []
     quiz_modules: dict[str, set[str]] = {}
-    for module_id, objective_id in quiz_rows:
-        quiz_modules.setdefault(module_id, set()).add(objective_id)
+    for module_id, objective_id, objective_required, item_required in quiz_rows:
+        if set(objective_required) <= completed and set(item_required) <= completed:
+            quiz_modules.setdefault(module_id, set()).add(objective_id)
     module_titles = dict((await db.execute(select(RoadmapNode.id, RoadmapNode.title).where(
         RoadmapNode.id.in_(quiz_modules)
     ))).all()) if quiz_modules else {}
     enrolled_ids = {state.objective_id for state in states}
-    ready_unenrolled = sum(objective.id not in enrolled_ids and
-                           set(objective.prerequisite_lesson_ids) <= completed
-                           for objective in published_objectives)
+    unenrolled = [objective for objective in published_objectives
+                  if objective.id not in enrolled_ids
+                  and objective.owner_user_id in (None, user_id)
+                  and set(objective.prerequisite_lesson_ids) <= completed]
+    ready_unenrolled = len(await available_objective_ids(
+        db, {objective.id for objective in unenrolled}, completed,
+        code_enabled=get_settings().retention_code_enabled,
+    ))
     uncovered = len(completed - published_lessons)
     active = await db.scalar(select(ReviewSession).where(
         ReviewSession.user_id == user_id, ReviewSession.mode == "daily",
@@ -162,10 +175,11 @@ async def retention_home(db: AsyncSession, user_id: str, now: datetime | None = 
     recent_completed = await db.scalar(select(ReviewSession).where(
         ReviewSession.user_id == user_id, ReviewSession.status == "completed",
     ).order_by(ReviewSession.updated_at.desc()))
-    future = [_utc(state.due_at) for state in states if state.status != "new" and _utc(state.due_at) > now]
+    future = [candidate.due_at for candidate in available
+              if candidate.status != "new" and candidate.due_at > now]
     result = {
-        "due_count": sum(state.status != "new" and _utc(state.due_at) <= now for state in states),
-        "new_count": sum(state.status == "new" for state in states) + ready_unenrolled,
+        "due_count": sum(candidate.status != "new" and candidate.due_at <= now for candidate in available),
+        "new_count": sum(candidate.status == "new" for candidate in available) + ready_unenrolled,
         "next_due_at": min(future).isoformat() if future else None,
         "active_session_id": active.id if active else None,
         "active_practice_session_id": active_practice.id if active_practice else None,
@@ -201,6 +215,9 @@ async def _eligible_items(db: AsyncSession, user_id: str, now: datetime,
     objectives = {objective.id: objective for objective in (await db.scalars(
         select(LearningObjective).where(LearningObjective.id.in_(objective_ids))
     )).all()}
+    published_lessons = set((await db.scalars(select(CatalogLessonPublication.lesson_id).where(
+        CatalogLessonPublication.editorial_status == "published",
+    ))).all())
     versions = list((await db.scalars(select(ReviewItemVersion).where(
         ReviewItemVersion.objective_id.in_(objective_ids),
         ReviewItemVersion.publication_status == "published"
@@ -217,6 +234,10 @@ async def _eligible_items(db: AsyncSession, user_id: str, now: datetime,
     for state in states:
         objective = objectives.get(state.objective_id)
         if objective is None or not set(objective.prerequisite_lesson_ids) <= completed:
+            continue
+        if objective.owner_user_id is None and objective.lesson_id not in published_lessons:
+            continue
+        if objective.owner_user_id is not None and objective.owner_user_id != user_id:
             continue
         options = [item for item in items_by_objective.get(state.objective_id, [])
                    if set(item.required_lesson_ids) <= completed
@@ -254,6 +275,9 @@ async def start_daily(db: AsyncSession, user_id: str, budget_seconds: int,
     await enrol_user(db, user_id, now)
     candidates = await _eligible_items(db, user_id, now)
     route = plan_daily(candidates, now, budget_seconds)
+    if not route.steps:
+        await db.commit()
+        raise HTTPException(status_code=409, detail={"code": "no_review_items"})
     session = ReviewSession(user_id=user_id, mode="daily", budget_seconds=budget_seconds,
                             timezone="Europe/Moscow", status="active", version=1,
                             started_at=now, updated_at=now)
@@ -280,15 +304,14 @@ async def start_daily(db: AsyncSession, user_id: str, budget_seconds: int,
             ReviewState.user_id == user_id,
             ReviewState.objective_id.in_(route.deferred_objective_ids),
         ))).all())
+        already_recorded_ids = set((await db.scalars(select(ReviewEvent.state_id).where(
+            ReviewEvent.user_id == user_id,
+            ReviewEvent.event_type == "selection_deferred",
+            ReviewEvent.occurred_at >= day_start,
+            ReviewEvent.occurred_at < day_end,
+        ))).all())
         for state in deferred_states:
-            already_recorded = await db.scalar(select(ReviewEvent.id).where(
-                ReviewEvent.user_id == user_id,
-                ReviewEvent.state_id == state.id,
-                ReviewEvent.event_type == "selection_deferred",
-                ReviewEvent.occurred_at >= day_start,
-                ReviewEvent.occurred_at < day_end,
-            ).limit(1))
-            if already_recorded is None:
+            if state.id not in already_recorded_ids:
                 state.missed_selection_count = min(10, state.missed_selection_count + 1)
                 db.add(ReviewEvent(user_id=user_id, state_id=state.id,
                                    event_type="selection_deferred",
@@ -454,81 +477,127 @@ async def snapshot(db: AsyncSession, user_id: str, session_id: str) -> dict:
     if session.status == "completed":
         attempts = list((await db.scalars(select(RetentionAttempt).where(
             RetentionAttempt.session_id == session_id,
-            RetentionAttempt.attempt_kind != "skip",
         ).order_by(RetentionAttempt.submitted_at, RetentionAttempt.id))).all())
         result["attempt_history"] = [{
             "attempt_id": attempt.id,
             "evaluation_status": attempt.evaluation_status,
             "item_id": attempt.item_id,
-        } for attempt in attempts]
+        } for attempt in attempts if attempt.attempt_kind != "skip"]
+        latest_evaluations: dict[str, RetentionEvaluation] = {}
+        if attempts:
+            evaluation_rows = await db.scalars(select(RetentionEvaluation).where(
+                RetentionEvaluation.attempt_id.in_([attempt.id for attempt in attempts]),
+            ).order_by(RetentionEvaluation.attempt_id, RetentionEvaluation.revision.desc()))
+            for evaluation in evaluation_rows:
+                latest_evaluations.setdefault(evaluation.attempt_id, evaluation)
+        attempts_by_step = {attempt.step_id: attempt for attempt in attempts}
+        unique_initial = list(dict.fromkeys(
+            (step.review_state_id, step.due_cycle) if step.review_state_id and step.due_cycle
+            else (step.id, None) for step in initial
+        )) if session.mode == "daily" else []
+        summary = {
+            "unique_total": len(unique_initial) if session.mode == "daily" else len(initial),
+            "retry_count": len(steps) - len(initial),
+            "finalized": 0, "pending": 0, "xp_awarded": 0,
+            "independent": 0, "assisted": 0, "self_checked": 0,
+            "failed": 0, "deferred": 0, "scheduled": [],
+        }
         if session.mode == "practice":
-            all_attempts = list((await db.scalars(select(RetentionAttempt).where(
-                RetentionAttempt.session_id == session_id
-            ))).all())
-            result["summary"] = {
-                "finalized": len(all_attempts),
-                "pending": sum(attempt.evaluation_status in ("pending", "unavailable", "disputed") for attempt in all_attempts),
-                "xp_awarded": 0,
-                "independent": sum(attempt.evaluation_status == "correct" for attempt in all_attempts),
-                "assisted": sum(attempt.evaluation_status == "partial" for attempt in all_attempts),
-                "failed": sum(attempt.evaluation_status == "incorrect" for attempt in all_attempts),
-                "deferred": max(0, len(initial) - len(all_attempts)),
-            }
+            for step in initial:
+                attempt = attempts_by_step.get(step.id)
+                if attempt is None or attempt.attempt_kind == "skip":
+                    summary["deferred"] += 1
+                    continue
+                evaluation = latest_evaluations.get(attempt.id)
+                if evaluation is None or evaluation.status in ("pending", "unavailable", "disputed"):
+                    summary["pending"] += 1
+                elif evaluation.method == "self_check":
+                    summary["self_checked"] += 1
+                elif (evaluation.status == "correct" and
+                      evaluation.method in ("deterministic", "ai_rubric", "sandbox") and
+                      not attempt.hinted and not attempt.revealed_before_answer):
+                    summary["independent"] += 1
+                elif evaluation.status in ("correct", "partial"):
+                    summary["assisted"] += 1
+                elif evaluation.status == "incorrect":
+                    summary["failed"] += 1
+                else:
+                    summary["pending"] += 1
+            summary["finalized"] = (summary["independent"] + summary["assisted"] +
+                                    summary["self_checked"] + summary["failed"])
+            result["summary"] = summary
             return result
         finalizations = list((await db.scalars(select(CycleFinalization).join(
             RetentionAttempt, CycleFinalization.first_attempt_id == RetentionAttempt.id,
         ).where(RetentionAttempt.session_id == session_id))).all())
-        finalization_ids = [finalization.id for finalization in finalizations]
-        xp = 0
-        if finalization_ids:
-            xp = await db.scalar(select(func.sum(RewardClaim.amount)).where(
-                RewardClaim.finalization_id.in_(finalization_ids)
-            )) or 0
-        pending_count = await db.scalar(select(func.count(RetentionAttempt.id)).where(
-            RetentionAttempt.session_id == session_id,
-            RetentionAttempt.evaluation_status.in_(["pending", "unavailable", "disputed"]),
-        )) or 0
-        evidence = []
-        for finalization in finalizations:
-            cycle_step_ids = [cycle_step.id for cycle_step in steps
-                              if cycle_step.review_state_id == finalization.state_id
-                              and cycle_step.due_cycle == finalization.due_cycle]
-            cycle_attempts = list((await db.scalars(select(RetentionAttempt).where(
-                RetentionAttempt.step_id.in_(cycle_step_ids),
-                RetentionAttempt.attempt_kind != "skip",
-            ).order_by(RetentionAttempt.submitted_at, RetentionAttempt.id))).all())
-            latest_evaluations = []
-            for cycle_attempt in cycle_attempts:
-                latest_evaluations.append(await db.scalar(select(RetentionEvaluation).where(
-                    RetentionEvaluation.attempt_id == cycle_attempt.id
-                ).order_by(RetentionEvaluation.revision.desc())))
-            if any(evaluation is None or evaluation.status in ("pending", "unavailable", "disputed")
-                   for evaluation in latest_evaluations):
-                evidence.append("pending")
-            elif (latest_evaluations and
-                  any(evaluation.revision > 1 for evaluation in latest_evaluations)):
-                final_evaluation = latest_evaluations[-1]
-                had_lapse = any(evaluation.status == "incorrect" for evaluation in latest_evaluations)
-                had_assistance = (len(cycle_attempts) > 1 or
-                                  any(cycle_attempt.hinted or cycle_attempt.revealed_before_answer
-                                      for cycle_attempt in cycle_attempts))
-                if final_evaluation.status == "incorrect":
-                    evidence.append("failed")
-                elif final_evaluation.status == "partial" or had_lapse or had_assistance:
-                    evidence.append("assisted" if had_assistance else "partial")
-                else:
-                    evidence.append("verified" if final_evaluation.method in ("deterministic", "ai_rubric", "sandbox")
-                                    else "self")
-            else:
-                evidence.append(finalization.evidence_kind)
-        result["summary"] = {
-            "finalized": len(finalizations), "pending": pending_count,
-            "xp_awarded": xp,
-            "independent": sum(kind == "verified" for kind in evidence),
-            "assisted": sum(kind in ("partial", "assisted", "self") for kind in evidence),
-            "failed": sum(kind == "failed" for kind in evidence),
-            "deferred": max(0, len(initial) - len(finalizations) - pending_count),
+        finalizations_by_cycle = {(item.state_id, item.due_cycle): item for item in finalizations}
+        rewards_by_finalization: dict[str, int] = {}
+        titles_by_state: dict[str, str] = {}
+        if finalizations:
+            finalization_ids = [item.id for item in finalizations]
+            rewards_by_finalization = dict((await db.execute(select(
+                RewardClaim.finalization_id, RewardClaim.amount,
+            ).where(RewardClaim.finalization_id.in_(finalization_ids)))).all())
+            titles_by_state = dict((await db.execute(select(
+                ReviewState.id, LearningObjective.title,
+            ).join(LearningObjective, ReviewState.objective_id == LearningObjective.id).where(
+                ReviewState.id.in_([item.state_id for item in finalizations]),
+            ))).all())
+        step_by_id = {step.id: step for step in steps}
+        attempts_by_cycle: dict[tuple[str, str], list[RetentionAttempt]] = {}
+        for attempt in attempts:
+            step = step_by_id.get(attempt.step_id)
+            if step is not None and step.review_state_id and step.due_cycle and attempt.attempt_kind != "skip":
+                attempts_by_cycle.setdefault((step.review_state_id, step.due_cycle), []).append(attempt)
+        first_step_by_cycle = {
+            (step.review_state_id, step.due_cycle) if step.review_state_id and step.due_cycle
+            else (step.id, None): step for step in initial
         }
+        for step in first_step_by_cycle.values():
+            if not step.review_state_id or not step.due_cycle:
+                summary["deferred"] += 1
+                continue
+            cycle = (step.review_state_id, step.due_cycle)
+            finalization = finalizations_by_cycle.get(cycle)
+            cycle_attempts = attempts_by_cycle.get(cycle, [])
+            if finalization is None:
+                summary["pending" if cycle_attempts else "deferred"] += 1
+                continue
+            evaluations = [latest_evaluations.get(attempt.id) for attempt in cycle_attempts]
+            if any(evaluation is None or evaluation.status in ("pending", "unavailable", "disputed")
+                   for evaluation in evaluations):
+                evidence = "pending"
+            elif evaluations and any(evaluation.revision > 1 for evaluation in evaluations):
+                final_evaluation = evaluations[-1]
+                had_lapse = any(evaluation.status == "incorrect" for evaluation in evaluations)
+                had_assistance = (len(cycle_attempts) > 1 or
+                                  any(attempt.hinted or attempt.revealed_before_answer
+                                      for attempt in cycle_attempts))
+                if final_evaluation.status == "incorrect":
+                    evidence = "failed"
+                elif final_evaluation.status == "partial" or had_lapse or had_assistance:
+                    evidence = "assisted"
+                else:
+                    evidence = ("verified" if final_evaluation.method in ("deterministic", "ai_rubric", "sandbox")
+                                else "self")
+            else:
+                evidence = finalization.evidence_kind
+            bucket = {"verified": "independent", "assisted": "assisted",
+                      "partial": "assisted", "self": "self_checked",
+                      "failed": "failed"}.get(evidence, "pending")
+            summary[bucket] += 1
+            if bucket != "pending":
+                summary["xp_awarded"] += rewards_by_finalization.get(finalization.id, 0)
+                schedule = finalization.new_schedule_snapshot
+                due_at = datetime.fromisoformat(schedule["due_at"])
+                summary["scheduled"].append({
+                    "title": titles_by_state.get(step.review_state_id, "Вивчена тема"),
+                    "due_at": (due_at.replace(tzinfo=UTC) if due_at.tzinfo is None else due_at).isoformat(),
+                    "status": schedule["status"],
+                })
+        summary["finalized"] = (summary["independent"] + summary["assisted"] +
+                                summary["self_checked"] + summary["failed"])
+        result["summary"] = summary
     return result
 
 
@@ -542,11 +611,10 @@ async def change_session(db: AsyncSession, user_id: str, session_id: str,
     from_status, to_status = allowed[action]
     if session.status != from_status:
         raise HTTPException(status_code=409, detail={"code": "invalid_session_transition"})
-    summary = None
     if action == "finish" and session.mode == "daily":
         from app.services.review_progress import finalize_session
 
-        summary = await finalize_session(db, session)
+        await finalize_session(db, session)
     session.status = to_status
     session.version += 1
     session.updated_at = datetime.now(UTC)
@@ -554,8 +622,6 @@ async def change_session(db: AsyncSession, user_id: str, session_id: str,
         session.finished_at = session.updated_at
     await db.commit()
     result = await snapshot(db, user_id, session_id)
-    if summary is not None:
-        result["summary"] = summary
     return result
 
 
@@ -802,6 +868,14 @@ async def feedback(db: AsyncSession, user_id: str, attempt_id: str) -> dict:
     evaluation = await db.scalar(select(RetentionEvaluation).where(
         RetentionEvaluation.attempt_id == attempt_id
     ).order_by(RetentionEvaluation.revision.desc()))
+    session = await db.get(ReviewSession, attempt.session_id)
+    step = await db.get(SessionStep, attempt.step_id)
+    from app.services.review_progress import preview_cycle
+
+    schedule_preview, xp_pending = await preview_cycle(db, attempt, session, step)
+    effort_editable = (session.mode == "daily" and session.status == "active" and step.status == "feedback" and
+                       attempt.attempt_kind == "answer" and evaluation is not None and
+                       evaluation.status in ("correct", "partial", "incorrect"))
     selected_option_text = None
     if item and attempt.answer_payload and attempt.answer_payload.get("kind") == "choice":
         selected_option_text = next((option["text"] for option in
@@ -811,6 +885,7 @@ async def feedback(db: AsyncSession, user_id: str, attempt_id: str) -> dict:
         "attempt_id": attempt.id, "answer_payload": attempt.answer_payload,
         "selected_option_text": selected_option_text,
         "evaluation_status": attempt.evaluation_status,
+        "evaluation_method": evaluation.method if evaluation else None,
         "can_dispute": evaluation is not None and evaluation.method == "ai_rubric"
         and evaluation.status in ("correct", "partial", "incorrect"),
         "item_kind": item.kind if item else None,
@@ -820,8 +895,31 @@ async def feedback(db: AsyncSession, user_id: str, attempt_id: str) -> dict:
         "explanation": item.explanation if item else None,
         "source_id": item.source_id if item else None,
         "source_type": item.source_type if item else None,
-        "schedule_preview": None, "xp_pending": 0,
+        "effort": attempt.effort, "effort_editable": effort_editable,
+        "schedule_preview": schedule_preview, "xp_pending": xp_pending,
     }
+
+
+async def set_attempt_effort(db: AsyncSession, user_id: str, attempt_id: str,
+                             payload: EffortInput) -> dict:
+    attempt = await db.get(RetentionAttempt, attempt_id)
+    if attempt is None or attempt.user_id != user_id:
+        raise HTTPException(status_code=404, detail={"code": "attempt_not_found"})
+    session = await _owned_session(db, user_id, attempt.session_id)
+    if session.version != payload.expected_version:
+        raise HTTPException(status_code=409, detail={"code": "version_conflict", "session_version": session.version})
+    step = await db.get(SessionStep, attempt.step_id)
+    if (session.mode != "daily" or session.status != "active" or step is None or step.status != "feedback" or
+            attempt.attempt_kind != "answer" or attempt.evaluation_status not in
+            ("correct", "partial", "incorrect")):
+        raise HTTPException(status_code=409, detail={"code": "effort_locked"})
+    if attempt.effort != payload.effort:
+        attempt.effort = payload.effort
+        session.version += 1
+        session.updated_at = datetime.now(UTC)
+        await db.commit()
+    return {"attempt_id": attempt.id, "effort": attempt.effort,
+            "snapshot": await snapshot(db, user_id, session.id)}
 
 
 async def dispute_attempt(db: AsyncSession, user_id: str, attempt_id: str,

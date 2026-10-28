@@ -1,9 +1,10 @@
 import asyncio
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from app.core.config import get_settings
 from app.core.security import create_access_token
@@ -15,10 +16,91 @@ from app.db.models import (
     ReviewItemVersion,
     ReviewState,
     SessionStep,
+    UserLessonProgress,
 )
-from app.db.session import SessionLocal
+from app.db.session import SessionLocal, engine
 from app.main import app
 from app.services.recall_grader import GradeResult
+from app.services.review_catalog import enrol_user, publish_module
+
+
+@pytest.mark.asyncio
+async def test_note_edit_suspends_many_questions_without_per_item_state_queries(monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "retention_enabled", True)
+    owner = f"note-many-{uuid.uuid4()}"
+    headers = {"Authorization": f"Bearer {create_access_token(owner)}"}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        created = await client.post("/api/v1/notes", headers=headers, json={
+            "title": "Індекси", "content_markdown": "Індекс прискорює пошук за ключем.",
+        })
+        assert created.status_code == 200
+        note_id = created.json()["id"]
+        for index in range(8):
+            draft = await client.post(f"/api/v1/notes/{note_id}/recall-drafts/manual",
+                                      headers=headers, json={
+                "prompt": f"Питання про індекс {index}?",
+                "reference": "Індекс потребує оновлення при записі.",
+                "rubric": [{"criterion_id": "core", "description": "Згадано оновлення індексу"}],
+            })
+            assert draft.status_code == 200
+            published = await client.post(
+                f"/api/v1/notes/recall-drafts/{draft.json()['id']}/publish", headers=headers)
+            assert published.status_code == 200
+
+        state_selects: list[str] = []
+
+        def count_state_selects(_connection, _cursor, statement, _parameters, _context, _executemany) -> None:
+            lowered = statement.lower()
+            if lowered.lstrip().startswith("select") and "from review_states" in lowered:
+                state_selects.append(statement)
+
+        event.listen(engine.sync_engine, "before_cursor_execute", count_state_selects)
+        try:
+            edited = await client.patch(f"/api/v1/notes/{note_id}", headers=headers,
+                                        json={"content_markdown": "Оновлена нотатка про індекси."})
+        finally:
+            event.remove(engine.sync_engine, "before_cursor_execute", count_state_selects)
+        assert edited.status_code == 200
+        assert len(state_selects) <= 1
+
+
+@pytest.mark.asyncio
+async def test_lesson_linked_note_question_never_enrols_another_user(monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "retention_enabled", True)
+    owner = f"note-lesson-owner-{uuid.uuid4()}"
+    other = f"note-lesson-other-{uuid.uuid4()}"
+    headers = {"Authorization": f"Bearer {create_access_token(owner)}"}
+    async with SessionLocal() as db:
+        await publish_module(db, "python-core", lesson_numbers={1})
+        db.add_all(UserLessonProgress(user_id=user_id, lesson_id="lesson-python-core-1",
+                                      is_completed=True, completed_at=datetime.now(UTC))
+                   for user_id in (owner, other))
+        await db.commit()
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        note = (await client.post("/api/v1/notes", headers=headers, json={
+            "title": "Зміна типу", "lesson_id": "lesson-python-core-1",
+            "content_markdown": "int('8') повертає ціле число 8.",
+        })).json()
+        draft = await client.post(f"/api/v1/notes/{note['id']}/recall-drafts/manual",
+                                  headers=headers, json={
+            "prompt": "Що поверне int('8') і чому?",
+            "reference": "Ціле число 8, бо int перетворює цифровий рядок.",
+            "rubric": [{"criterion_id": "value", "description": "Названо ціле число 8"}],
+        })
+        assert draft.status_code == 200, draft.text
+        draft_id = draft.json()["id"]
+        published = await client.post(f"/api/v1/notes/recall-drafts/{draft_id}/publish", headers=headers)
+        assert published.status_code == 200, published.text
+    async with SessionLocal() as db:
+        await enrol_user(db, owner)
+        await enrol_user(db, other)
+        foreign = await db.scalar(select(ReviewState).where(
+            ReviewState.user_id == other, ReviewState.objective_id == f"note:{draft_id}"))
+        owner_state = await db.scalar(select(ReviewState).where(
+            ReviewState.user_id == owner, ReviewState.objective_id == f"note:{draft_id}"))
+        assert foreign is None
+        assert owner_state is not None
+        await db.rollback()
 
 
 @pytest.mark.asyncio
@@ -51,6 +133,17 @@ async def test_manual_note_recall_requires_owner_review_and_suspends_on_edit(mon
             state = await db.scalar(select(ReviewState).where(
                 ReviewState.user_id == owner, ReviewState.objective_id == f"note:{draft_id}"))
             assert state is not None and state.status == "new"
+        unchanged = await client.patch(f"/api/v1/notes/{note_id}", headers=headers,
+                                       json={"title": note["title"],
+                                             "content_markdown": note["content_markdown"],
+                                             "tags": ["reviewed"]})
+        assert unchanged.status_code == 200
+        async with SessionLocal() as db:
+            state = await db.scalar(select(ReviewState).where(
+                ReviewState.user_id == owner, ReviewState.objective_id == f"note:{draft_id}"))
+            item = await db.scalar(select(ReviewItemVersion).where(
+                ReviewItemVersion.item_id == f"note:{draft_id}"))
+            assert state.status == "new" and item.publication_status == "published"
         started = await client.post("/api/v1/retention/sessions", headers=headers,
                                     json={"mode": "daily", "budget_seconds": 600})
         assert started.status_code == 201

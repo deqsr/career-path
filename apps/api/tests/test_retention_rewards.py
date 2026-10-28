@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from app.api.schemas.retention import AIConnection, DisputeInput, ReevaluateInput
 from app.core.config import get_settings
 from app.db.models import (
+    CycleFinalization,
     LearningObjective,
     RetentionAttempt,
     RetentionEvaluation,
@@ -68,6 +69,45 @@ async def test_verified_cycle_rewards_once_and_uses_explicit_clock() -> None:
         assert second["xp_awarded"] == 0
         assert (await db.get(User, user_id)).xp == 10
         assert await db.scalar(select(func.count(RewardClaim.id)).where(RewardClaim.user_id == user_id)) == 1
+
+
+@pytest.mark.asyncio
+async def test_unavailable_retry_does_not_finalize_earlier_failure() -> None:
+    now = datetime(2026, 10, 12, 12, tzinfo=UTC)
+    user_id, session_id = str(uuid4()), str(uuid4())
+    async with SessionLocal() as db:
+        await publish_module(db, "python-core", lesson_numbers={1, 2, 3})
+        state = ReviewState(user_id=user_id, objective_id="pc-3-none", due_at=now,
+                            status="scheduled", active_content_revision=1)
+        db.add(state)
+        db.add(ReviewSession(id=session_id, user_id=user_id, mode="daily",
+                             budget_seconds=600, timezone="UTC", status="completed", version=1))
+        await db.flush()
+        original_cycle = state.due_cycle
+        for ordinal, item_id, status in ((0, "pc-3-none-a", "incorrect"),
+                                         (1, "pc-3-none-b", "unavailable")):
+            step_id, attempt_id = str(uuid4()), str(uuid4())
+            db.add(SessionStep(id=step_id, session_id=session_id, ordinal=ordinal,
+                               review_state_id=state.id, item_id=item_id, item_version=1,
+                               due_cycle=original_cycle, expected_seconds=60, status="feedback"))
+            db.add(RetentionAttempt(id=attempt_id, user_id=user_id, session_id=session_id,
+                                    step_id=step_id, item_id=item_id, item_version=1,
+                                    attempt_kind="answer", answer_payload={"kind": "short_answer", "text": "answer"},
+                                    answer_hash="a", active_duration_seconds=20,
+                                    submitted_at=now + timedelta(seconds=ordinal),
+                                    idempotency_key=str(uuid4()), request_hash="a", evaluation_status=status))
+            db.add(RetentionEvaluation(attempt_id=attempt_id, revision=1, method="ai_rubric",
+                                       status=status, criteria_results=[], rubric_version=1))
+        await db.commit()
+
+        result = await finalize_session(db, await db.get(ReviewSession, session_id), now)
+        await db.commit()
+        assert result["pending"] == 1
+        await db.refresh(state)
+        assert state.due_cycle == original_cycle
+        assert await db.scalar(select(func.count(CycleFinalization.id)).where(
+            CycleFinalization.state_id == state.id,
+        )) == 0
 
 
 @pytest.mark.asyncio
@@ -204,4 +244,8 @@ async def test_disputed_early_attempt_recomputes_entire_retry_cycle(monkeypatch)
         assert corrected_summary["independent"] == 0
         assert corrected_summary["assisted"] == 1
         assert corrected_summary["xp_awarded"] == 0
+        assert len(corrected_summary["scheduled"]) == 1
+        await db.refresh(state)
+        scheduled_at = datetime.fromisoformat(corrected_summary["scheduled"][0]["due_at"])
+        assert scheduled_at.replace(tzinfo=None) == state.due_at.replace(tzinfo=None)
         assert (await db.get(User, user_id)).xp == 0
