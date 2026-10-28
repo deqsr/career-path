@@ -288,6 +288,12 @@ async def finalize_session(db: AsyncSession, session: ReviewSession,
         state = states.get(state_id)
         if state is None:
             continue
+        # A material catalog revision can rotate the due cycle while an older
+        # session is open. Its answer remains history, but cannot schedule or
+        # reward the new content revision.
+        if state.due_cycle != due_cycle:
+            summary["deferred"] += 1
+            continue
         attempts = [attempts_by_step[step.id] for step in cycle_steps
                     if step.id in attempts_by_step]
         attempts.sort(key=lambda attempt: (attempt.submitted_at, attempt.id))

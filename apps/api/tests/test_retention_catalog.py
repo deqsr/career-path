@@ -9,17 +9,86 @@ from pathlib import Path
 import pytest
 import yaml
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.content.review_schema import validate_catalog
+from app.db.base import Base
 from app.db.models import (
     CatalogLessonPublication,
     LearningObjective,
+    Lesson,
     ReviewItemVersion,
+    ReviewState,
+    RoadmapNode,
     UserLessonProgress,
 )
 from app.db.session import SessionLocal
 from app.services.review_catalog import enrol_user, publish_module
 from app.services.review_session import retention_home
+
+
+@pytest.mark.asyncio
+async def test_material_catalog_revision_requeues_only_affected_goal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A new item version requires verification without resetting unrelated history."""
+    from app.services import review_catalog
+
+    source = review_catalog.REVIEW_DIR / "python-core.yaml"
+    bank = yaml.safe_load(source.read_text(encoding="utf-8"))
+    bank_file = tmp_path / "python-core.yaml"
+    bank_file.write_text(yaml.safe_dump(bank, allow_unicode=True), encoding="utf-8")
+    monkeypatch.setattr(review_catalog, "REVIEW_DIR", tmp_path)
+    engine = create_async_engine(f"sqlite+aiosqlite:///{(tmp_path / 'catalog.db').as_posix()}")
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    now = datetime(2026, 11, 1, tzinfo=UTC)
+    user_id = f"revised-bank-{uuid.uuid4()}"
+    try:
+        async with engine.begin() as connection:
+            await connection.run_sync(Base.metadata.create_all)
+        async with sessions() as db:
+            db.add(RoadmapNode(id="python-core", title="Python", summary="Intro", sequence=1,
+                               estimated_hours=1, prerequisites=[], market_relevance="Intro"))
+            db.add(Lesson(id="lesson-python-core-1", node_id="python-core", title="First",
+                          outcome="Learn", content_markdown="Content", sequence=1))
+            await db.commit()
+            await review_catalog.publish_module(db, "python-core", lesson_numbers={1})
+            db.add(UserLessonProgress(user_id=user_id, lesson_id="lesson-python-core-1",
+                                      is_completed=True, completed_at=now))
+            revised = ReviewState(user_id=user_id, objective_id="pc-1-conversion",
+                                  active_content_revision=1, due_at=now.replace(year=2027),
+                                  due_cycle="old-cycle", repetitions=3, status="scheduled")
+            unchanged = ReviewState(user_id=user_id, objective_id="pc-1-division",
+                                    active_content_revision=1, due_at=now.replace(year=2027),
+                                    due_cycle="unchanged-cycle", repetitions=2, status="scheduled")
+            db.add_all([revised, unchanged])
+            await db.commit()
+            bank["catalog_revision"] = 2
+            changed = next(item for item in bank["items"] if item["item_id"] == "pc-1-conversion-a")
+            changed["version"] = 2
+            changed["prompt_markdown"] += "\n\nПоясніть на прикладі."
+            cosmetic = next(objective for objective in bank["objectives"]
+                            if objective["id"] == "pc-1-division")
+            cosmetic["title"] += " — оновлена назва"
+            bank_file.write_text(yaml.safe_dump(bank, allow_unicode=True), encoding="utf-8")
+            await review_catalog.publish_module(db, "python-core", lesson_numbers={1})
+            assert (await db.get(LearningObjective, "pc-1-conversion")).content_revision == 2
+            unchanged_objective = await db.get(LearningObjective, "pc-1-division")
+            assert unchanged_objective.content_revision == 1
+            assert unchanged_objective.title.endswith("оновлена назва")
+            await review_catalog.enrol_user(db, user_id, now)
+            await db.refresh(revised)
+            await db.refresh(unchanged)
+            assert revised.active_content_revision == 2
+            assert revised.due_at.replace(tzinfo=UTC) == now
+            assert revised.due_cycle != "old-cycle" and revised.repetitions == 3
+            assert unchanged.active_content_revision == 1
+            assert unchanged.due_cycle == "unchanged-cycle" and unchanged.repetitions == 2
+            versions = list((await db.scalars(select(ReviewItemVersion).where(
+                ReviewItemVersion.item_id == "pc-1-conversion-a"))).all())
+            assert {item.version for item in versions} == {1, 2}
+    finally:
+        await engine.dispose()
 
 
 @pytest.fixture
