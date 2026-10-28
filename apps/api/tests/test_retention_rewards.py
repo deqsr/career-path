@@ -72,6 +72,43 @@ async def test_verified_cycle_rewards_once_and_uses_explicit_clock() -> None:
 
 
 @pytest.mark.asyncio
+async def test_superseded_catalog_cycle_cannot_advance_schedule_or_award_xp() -> None:
+    now = datetime(2026, 11, 1, 12, tzinfo=UTC)
+    user_id, session_id, step_id, attempt_id = (str(uuid4()) for _ in range(4))
+    async with SessionLocal() as db:
+        await publish_module(db, "python-core", lesson_numbers={1})
+        db.add(User(id=user_id, email=f"{user_id}@test.invalid", password_hash="x", xp=0, level=1))
+        state = ReviewState(user_id=user_id, objective_id="pc-1-conversion",
+                            due_at=now, due_cycle="new-content-cycle", status="scheduled",
+                            active_content_revision=2)
+        db.add(state)
+        db.add(ReviewSession(id=session_id, user_id=user_id, mode="daily",
+                             budget_seconds=600, timezone="UTC", status="completed", version=1))
+        await db.flush()
+        item = await db.scalar(select(ReviewItemVersion).where(
+            ReviewItemVersion.item_id == "pc-1-conversion-a", ReviewItemVersion.version == 1))
+        db.add(SessionStep(id=step_id, session_id=session_id, ordinal=0,
+                           review_state_id=state.id, item_id=item.item_id, item_version=1,
+                           due_cycle="old-content-cycle", expected_seconds=60, status="finished"))
+        db.add(RetentionAttempt(id=attempt_id, user_id=user_id, session_id=session_id,
+                                step_id=step_id, item_id=item.item_id, item_version=1,
+                                attempt_kind="answer", answer_payload={"kind": "choice", "option_id": item.response_spec["correct_option_id"]},
+                                answer_hash="a", active_duration_seconds=20,
+                                idempotency_key=str(uuid4()), request_hash="a", evaluation_status="correct"))
+        db.add(RetentionEvaluation(attempt_id=attempt_id, revision=1, method="deterministic",
+                                   status="correct", criteria_results=[], rubric_version=1))
+        await db.commit()
+        summary = await finalize_session(db, await db.get(ReviewSession, session_id), now)
+        await db.commit()
+        await db.refresh(state)
+        assert summary["finalized"] == summary["xp_awarded"] == 0
+        assert state.due_cycle == "new-content-cycle" and state.due_at.replace(tzinfo=UTC) == now
+        assert (await db.get(User, user_id)).xp == 0
+        assert await db.scalar(select(func.count(CycleFinalization.id)).where(
+            CycleFinalization.user_id == user_id)) == 0
+
+
+@pytest.mark.asyncio
 async def test_unavailable_retry_does_not_finalize_earlier_failure() -> None:
     now = datetime(2026, 10, 12, 12, tzinfo=UTC)
     user_id, session_id = str(uuid4()), str(uuid4())
