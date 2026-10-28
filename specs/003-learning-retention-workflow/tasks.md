@@ -11,7 +11,7 @@
 - [X] T002 [P] Добавить browser harness на disposable data и сценарии 360/1280 px в apps/web/playwright.config.ts, apps/web/package.json и apps/web/tests/retention.spec.ts; читать локальные Next.js docs согласно apps/web/AGENTS.md (FR-030–031).
 - [ ] T003 Написать failing clean/legacy/repeated migration tests в apps/api/tests/test_retention_migration.py для SQLite и isolated PostgreSQL, включая текущую неверную Alembic revision chain (FR-027, FR-031).
 - [ ] T004 Исправить revision chain, dialect-specific vector и DB drivers, документировать verified baseline в apps/api/app/db/migrations/versions/0001_initial.py, apps/api/app/db/migrations/versions/0002_extended_models.py, apps/api/app/db/migrations/env.py и docs/retention-migrations.md; никакого blind stamp (FR-027).
-- [ ] T005 Написать failing typed-contract/limits tests в apps/api/tests/test_retention_api.py: answer unions, hidden reference, cross-user404, conflict409, invalid422, outage vs attempt_not_saved (FR-008–010, FR-029–031).
+- [X] T005 Написать failing typed-contract/limits tests в apps/api/tests/test_retention_api.py: answer unions, hidden reference, cross-user404, conflict409, invalid422, outage vs attempt_not_saved (FR-008–010, FR-029–031).
 - [X] T006 Создать canonical schemas/types/client skeleton в apps/api/app/api/schemas/retention.py, apps/web/lib/types.ts и apps/web/lib/api.ts: `short_answer: 1..4000 символов для answer`, `code: 1..12000 UTF-8 bytes`, `active_duration_seconds: 0..3600`, daily600|900, version>=1; option IDs вместо positional indices; transient ai_connection по контракту без persist/log/default secret (FR-009–010, FR-029).
 
 ## Phase 2: Foundational — blocks user stories
@@ -98,10 +98,10 @@ Checkpoint: temporary data, pilot content и общие правила гото�
 
 **Goal**: личные проверенные вопросы вместо fake quiz. **Independent test**: draft/edit/publish/change/delete source, история сохраняется без удалённого текста.
 
-- [ ] T062 [US4] Написать failing notes generation/manual/publish/ownership/stale/delete tests в apps/api/tests/test_retention_notes.py, включая insufficient material и no AI fallback (FR-020–021, FR-029, FR-031).
-- [ ] T063 [US4] Реализовать apps/api/app/services/note_recall.py: saved source revision/hash/excerpt, 1–5 drafts/request, prompt/reference/rubric, manual path, no auto enrolment; проверять owner и inherited prerequisites (FR-020–021).
-- [ ] T064 [US4] Добавить draft/edit/publish/reconcile endpoints и note update/delete transactional suspension/redaction в apps/api/app/api/routes/notes.py и apps/api/app/api/schemas/notes.py; obsolete `/notes/quiz` явно заменён, source mismatch409, numeric history retained (FR-020–021, FR-027, FR-029).
-- [ ] T065 [US4] Создать apps/web/components/notes/NoteRecallDrafts.tsx и apps/web/components/notes/NoteRecallEditor.tsx, интегрировать apps/web/app/(platform)/notes/page.tsx и заменить apps/web/components/notes/NoteQuizModal.tsx: save-before-generation, source/answer editing, confirmation, manual fallback, убрать обещанные +15XP (FR-020–021, FR-030).
+- [X] T062 [US4] Написать failing notes generation/manual/publish/ownership/stale/delete tests в apps/api/tests/test_retention_notes.py, включая insufficient material и no AI fallback (FR-020–021, FR-029, FR-031).
+- [X] T063 [US4] Реализовать apps/api/app/services/note_recall.py: saved source revision/hash/excerpt, 1–5 drafts/request, prompt/reference/rubric, manual path, no auto enrolment; проверять owner и inherited prerequisites (FR-020–021).
+- [X] T064 [US4] Добавить draft/edit/publish/reconcile endpoints и note update/delete transactional suspension/redaction в apps/api/app/api/routes/notes.py и apps/api/app/api/schemas/notes.py; obsolete `/notes/quiz` явно заменён, source mismatch409, numeric history retained (FR-020–021, FR-027, FR-029).
+- [X] T065 [US4] Создать apps/web/components/notes/NoteRecallDrafts.tsx и apps/web/components/notes/NoteRecallEditor.tsx, интегрировать apps/web/app/(platform)/notes/page.tsx и заменить apps/web/components/notes/NoteQuizModal.tsx: save-before-generation, source/answer editing, confirmation, manual fallback, убрать обещанные +15XP (FR-020–021, FR-030).
 - [X] T066 [US4] Добавить notes draft/unpublished/stale/source-delete/private-text-redaction E2E в apps/web/tests/retention.spec.ts (FR-020–021, FR-029–031).
 
 ## Phase 8: Cross-cutting and readiness

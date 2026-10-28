@@ -69,6 +69,8 @@ class NoteRecallDraftInput(BaseModel):
 
     @model_validator(mode="after")
     def valid_rubric(self) -> "NoteRecallDraftInput":
+        if not self.prompt.strip() or not self.reference.strip():
+            raise ValueError("Question and reference must contain non-whitespace content")
         ids = [entry.get("criterion_id") for entry in self.rubric]
         if any(not isinstance(value, str) or not value.strip() for value in ids) or len(ids) != len(set(ids)):
             raise ValueError("Rubric criterion IDs must be unique and nonempty")
@@ -76,3 +78,7 @@ class NoteRecallDraftInput(BaseModel):
                for entry in self.rubric):
             raise ValueError("Each rubric criterion needs a description")
         return self
+
+
+class NoteRecallReconcileInput(NoteRecallDraftInput):
+    source_revision: str = Field(pattern=r"^[0-9a-f]{64}$")

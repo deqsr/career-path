@@ -733,6 +733,7 @@ export default function NotesPage() {
         onClose={() => setIsRecallDraftOpen(false)}
         noteId={selectedNoteId}
         noteTitle={selectedNote?.title}
+        noteContent={selectedNote?.content_markdown}
       />
       <NoteTopicQuizPanel isOpen={isQuizOpen} onClose={() => setIsQuizOpen(false)}
         nodeId={selectedNote?.node_id ?? null} lessonId={selectedNote?.lesson_id ?? null}

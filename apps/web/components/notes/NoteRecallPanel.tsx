@@ -2,18 +2,17 @@
 
 import * as React from "react";
 import { Modal } from "@/components/ui/Modal";
+import { NoteRecallDrafts } from "@/components/notes/NoteRecallDrafts";
+import { NoteRecallEditor, type RecallCriterion } from "@/components/notes/NoteRecallEditor";
 import { api } from "@/lib/api";
 import type { NoteRecallDraft } from "@/lib/types";
 import { useMentorStore } from "@/lib/store";
 
-const criterion = (description: string) => [{ criterion_id: "core", description }];
-const statusLabel: Record<string, string> = {
-  draft: "Чернетка", published: "Опубліковано", stale: "Потрібно звірити з нотаткою",
-  suspended: "Призупинено", deleted: "Видалено",
-};
+const emptyRubric = (): RecallCriterion[] => [{ criterion_id: "core", description: "" }];
 
-export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle }: {
+export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteContent }: {
   isOpen: boolean; onClose: () => void; noteId: string | null; noteTitle?: string;
+  noteContent?: string;
 }) {
   const mentor = useMentorStore();
   const hydrateMentor = useMentorStore((state) => state.hydrate);
@@ -21,7 +20,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle }: {
   const [loadedNoteId, setLoadedNoteId] = React.useState<string | null>(null);
   const [prompt, setPrompt] = React.useState("");
   const [reference, setReference] = React.useState("");
-  const [rule, setRule] = React.useState("");
+  const [rubric, setRubric] = React.useState<RecallCriterion[]>(emptyRubric);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<string | null>(null);
@@ -34,7 +33,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle }: {
     setLoadedNoteId(null);
     setError(null);
     setEditing(null);
-    setPrompt(""); setReference(""); setRule("");
+    setPrompt(""); setReference(""); setRubric(emptyRubric());
     api.noteRecallDrafts(noteId).then((result) => { if (active) { setDrafts(result.drafts); setLoadedNoteId(noteId); } })
       .catch((failure) => { if (active) setError(failure instanceof Error ? failure.message : "Не вдалося завантажити питання."); });
     return () => { active = false; };
@@ -43,15 +42,19 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle }: {
   const visibleDrafts = loadedNoteId === noteId ? drafts : [];
 
   const save = async () => {
-    if (!noteId || !prompt.trim() || !reference.trim() || !rule.trim() || busy) return;
+    if (!noteId || !prompt.trim() || !reference.trim() ||
+        !rubric.length || rubric.some((entry) => !entry.description.trim()) || busy) return;
     setBusy(true); setError(null);
     try {
+      const criteria = rubric.map((entry) => ({
+        criterion_id: entry.criterion_id, description: entry.description.trim(),
+      }));
       const draft = editing
-        ? await api.editNoteRecallDraft(editing, prompt.trim(), reference.trim(), criterion(rule.trim()))
-        : await api.createNoteRecallDraft(noteId, prompt.trim(), reference.trim(), criterion(rule.trim()));
+        ? await api.editNoteRecallDraft(editing, prompt.trim(), reference.trim(), criteria)
+        : await api.createNoteRecallDraft(noteId, prompt.trim(), reference.trim(), criteria);
       setDrafts((current) => [draft, ...(loadedNoteId === noteId ? current.filter((item) => item.id !== draft.id) : [])]);
       setLoadedNoteId(noteId);
-      setPrompt(""); setReference(""); setRule(""); setEditing(null);
+      setPrompt(""); setReference(""); setRubric(emptyRubric()); setEditing(null);
     } catch (failure) { setError(failure instanceof Error ? failure.message : "Не вдалося зберегти питання."); }
     finally { setBusy(false); }
   };
@@ -83,43 +86,30 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle }: {
     finally { setBusy(false); }
   };
 
+  const edit = (draft: NoteRecallDraft) => {
+    setEditing(draft.id);
+    setPrompt(draft.prompt || "");
+    setReference(draft.reference || "");
+    setRubric(draft.rubric.length ? draft.rubric.map((entry) => ({ ...entry })) : emptyRubric());
+  };
+
+  const cancelEdit = () => {
+    setEditing(null); setPrompt(""); setReference(""); setRubric(emptyRubric());
+  };
+
   return <Modal isOpen={isOpen} onClose={onClose} title="Питання для активного пригадування">
-    <div className="max-h-[75vh] space-y-5 overflow-y-auto text-sm">
-      <p className="text-stone-600">{noteTitle || "Нотатка"}: перевірте питання, еталон і критерій перед додаванням у повторення.</p>
+    <div className="max-h-[75vh] space-y-5 overflow-y-auto pr-1 text-sm">
+      <p className="text-stone-600"><strong className="text-stone-900">{noteTitle || "Нотатка"}</strong>: перевірте джерело, питання, еталон і критерії перед додаванням у повторення.</p>
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-rose-800">{error}</p>}
       <button type="button" onClick={generate} disabled={busy || !noteId}
-        className="rounded-lg border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 disabled:opacity-50">
+        className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 font-semibold text-indigo-800 transition-colors hover:bg-indigo-100 disabled:opacity-50">
         {busy ? "Зачекайте…" : "Запропонувати 3 чернетки з AI"}
       </button>
-      <section className="space-y-3 rounded-xl border border-stone-200 p-4">
-        <h3 className="font-bold">{editing ? "Редагувати чернетку" : "Створити вручну"}</h3>
-        <label className="block">Питання<textarea value={prompt} onChange={(event) => setPrompt(event.target.value)}
-          maxLength={8000} rows={2} className="mt-1 w-full rounded-lg border p-2" /></label>
-        <label className="block">Еталон відповіді<textarea value={reference} onChange={(event) => setReference(event.target.value)}
-          maxLength={8000} rows={2} className="mt-1 w-full rounded-lg border p-2" /></label>
-        <label className="block">Що має бути у відповіді?<input value={rule} onChange={(event) => setRule(event.target.value)}
-          maxLength={500} className="mt-1 w-full rounded-lg border p-2" /></label>
-        <button type="button" onClick={save} disabled={busy || !prompt.trim() || !reference.trim() || !rule.trim()}
-          className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white disabled:opacity-50">Зберегти чернетку</button>
-      </section>
-      <section className="space-y-3">
-        <h3 className="font-bold">Питання з цієї нотатки</h3>
-        {visibleDrafts.length === 0 && <p className="text-stone-500">Чернеток ще немає.</p>}
-        {visibleDrafts.map((draft) => <article key={draft.id} className="space-y-2 rounded-xl border border-stone-200 p-4">
-          <p className="font-semibold">{draft.prompt || "Текст видалено"}</p>
-          <p className="text-stone-700">Еталон: {draft.reference || "—"}</p>
-          <p className="text-stone-600">Критерії: {draft.rubric.map((entry) => entry.description).join("; ") || "—"}</p>
-          <p className="text-xs text-stone-500">Стан: {statusLabel[draft.status] ?? draft.status}</p>
-          {(draft.status === "draft" || draft.status === "stale") && <div className="flex gap-2">
-            <button type="button" disabled={busy} onClick={() => {
-              setEditing(draft.id); setPrompt(draft.prompt || ""); setReference(draft.reference || "");
-              setRule(draft.rubric[0]?.description || "");
-            }} className="rounded-lg border px-3 py-1.5">Редагувати</button>
-            {draft.status === "draft" && <button type="button" disabled={busy} onClick={() => publish(draft.id)}
-              className="rounded-lg bg-emerald-700 px-3 py-1.5 text-white">Підтвердити й додати в повторення</button>}
-          </div>}
-        </article>)}
-      </section>
+      <NoteRecallEditor sourceExcerpt={(noteContent || "").slice(0, 500)} prompt={prompt}
+        reference={reference} rubric={rubric} editing={Boolean(editing)} busy={busy}
+        onPromptChange={setPrompt} onReferenceChange={setReference} onRubricChange={setRubric}
+        onSave={save} onCancel={cancelEdit} />
+      <NoteRecallDrafts drafts={visibleDrafts} busy={busy} onEdit={edit} onPublish={publish} />
     </div>
   </Modal>;
 }

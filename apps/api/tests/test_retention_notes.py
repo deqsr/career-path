@@ -1,4 +1,5 @@
 import asyncio
+import json
 import uuid
 from datetime import UTC, datetime
 
@@ -202,6 +203,199 @@ async def test_generated_questions_need_material_and_never_fallback(monkeypatch)
         assert generated.json()["detail"]["code"] == "insufficient_material"
         old = await client.post("/api/v1/notes/quiz", headers=headers, json={"note_id": note["id"]})
         assert old.status_code == 410
+
+
+@pytest.mark.asyncio
+async def test_manual_note_question_rejects_whitespace_prompt_and_reference(monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "retention_enabled", True)
+    owner = f"note-validation-{uuid.uuid4()}"
+    headers = {"Authorization": f"Bearer {create_access_token(owner)}"}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        note = (await client.post("/api/v1/notes", headers=headers, json={
+            "title": "Списки", "content_markdown": "append додає елемент",
+        })).json()
+        for prompt, reference in (("   ", "Відповідь"), ("Питання", "\n\t")):
+            invalid = await client.post(f"/api/v1/notes/{note['id']}/recall-drafts/manual",
+                                        headers=headers, json={
+                "prompt": prompt, "reference": reference,
+                "rubric": [{"criterion_id": "core", "description": "Правильна відповідь"}],
+            })
+            assert invalid.status_code == 422
+        listed = await client.get(f"/api/v1/notes/{note['id']}/recall-drafts", headers=headers)
+        assert listed.json()["drafts"] == []
+
+
+@pytest.mark.asyncio
+async def test_generated_note_questions_require_real_source_quotes_and_owner_publication(monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "retention_enabled", True)
+    owner = f"note-generate-{uuid.uuid4()}"
+    other = f"note-other-{uuid.uuid4()}"
+    headers = {"Authorization": f"Bearer {create_access_token(owner)}"}
+    other_headers = {"Authorization": f"Bearer {create_access_token(other)}"}
+    source = ("Метод append змінює наявний список і додає елемент наприкінці. "
+              "Метод sorted повертає новий список, залишаючи початковий без змін.")
+    ai_connection = {"api_base_url": "https://example.com/v1", "model": "stub-model",
+                     "api_key": "secret-key"}
+
+    async def factual_completion(*_args, **_kwargs):
+        return json.dumps({"questions": [
+            {"source_excerpt": "Метод append змінює наявний список",
+             "prompt": "Що станеться з початковим списком після append(3)?",
+             "reference": "Він зміниться: 3 додасться наприкінці.",
+             "rubric": [{"criterion_id": "mutation", "description": "Названо зміну початкового списку"}]},
+            {"source_excerpt": "Метод sorted повертає новий список",
+             "prompt": "Чи змінить sorted(xs) сам список xs?",
+             "reference": "Ні, sorted поверне новий список.",
+             "rubric": [{"criterion_id": "copy", "description": "Названо новий список"}]},
+        ]}, ensure_ascii=False)
+
+    monkeypatch.setattr("app.services.note_recall.request_completion", factual_completion)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        note = (await client.post("/api/v1/notes", headers=headers, json={
+            "title": "Списки", "content_markdown": source,
+        })).json()
+        path = f"/api/v1/notes/{note['id']}/recall-drafts/generate"
+        denied = await client.post(path, headers=other_headers, json={
+            "count": 2, "ai_connection": ai_connection})
+        assert denied.status_code == 404
+        generated = await client.post(path, headers=headers, json={
+            "count": 2, "ai_connection": ai_connection})
+        assert generated.status_code == 200, generated.text
+        drafts = generated.json()["drafts"]
+        assert len(drafts) == 2
+        assert all(draft["status"] == "draft" and draft["source_excerpt"] in source
+                   for draft in drafts)
+        async with SessionLocal() as db:
+            assert await db.get(LearningObjective, f"note:{drafts[0]['id']}") is None
+        published = await client.post(
+            f"/api/v1/notes/recall-drafts/{drafts[0]['id']}/publish", headers=headers)
+        assert published.status_code == 200, published.text
+        async with SessionLocal() as db:
+            assert await db.get(LearningObjective, f"note:{drafts[0]['id']}") is not None
+            assert await db.get(LearningObjective, f"note:{drafts[1]['id']}") is None
+
+        async def invented_completion(*_args, **_kwargs):
+            return json.dumps({"questions": [{
+                "source_excerpt": "Метод reverse повертає відсортований список",
+                "prompt": "Що станеться після reverse?",
+                "reference": "Відсортує список.",
+                "rubric": [{"criterion_id": "bad", "description": "Вигаданий результат"}],
+            }]}, ensure_ascii=False)
+
+        monkeypatch.setattr("app.services.note_recall.request_completion", invented_completion)
+        rejected = await client.post(path, headers=headers, json={
+            "count": 1, "ai_connection": ai_connection})
+        assert rejected.status_code == 503
+        assert rejected.json()["detail"]["code"] == "generation_unavailable"
+        visible = await client.get(f"/api/v1/notes/{note['id']}/recall-drafts", headers=headers)
+        assert len(visible.json()["drafts"]) == 2
+
+
+@pytest.mark.asyncio
+async def test_note_changed_during_generation_does_not_save_stale_drafts(monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "retention_enabled", True)
+    owner = f"note-race-{uuid.uuid4()}"
+    headers = {"Authorization": f"Bearer {create_access_token(owner)}"}
+    started = asyncio.Event()
+    resume = asyncio.Event()
+    original_source = "Метод append змінює наявний список і додає новий елемент наприкінці. " * 2
+
+    async def delayed_completion(*_args, **_kwargs):
+        started.set()
+        await resume.wait()
+        return json.dumps({"questions": [{
+            "source_excerpt": "Метод append змінює наявний список",
+            "prompt": "Що станеться зі списком після append(3)?",
+            "reference": "Список зміниться, новий елемент опиниться наприкінці.",
+            "rubric": [{"criterion_id": "mutation", "description": "Згадано зміну списку"}],
+        }]}, ensure_ascii=False)
+
+    monkeypatch.setattr("app.services.note_recall.request_completion", delayed_completion)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        note = (await client.post("/api/v1/notes", headers=headers, json={
+            "title": "Списки", "content_markdown": original_source,
+        })).json()
+        generation = asyncio.create_task(client.post(
+            f"/api/v1/notes/{note['id']}/recall-drafts/generate", headers=headers, json={
+                "count": 1, "ai_connection": {"api_base_url": "https://example.com/v1",
+                                               "model": "stub-model", "api_key": "secret-key"},
+            }))
+        try:
+            await asyncio.wait_for(started.wait(), timeout=5)
+            changed = await client.patch(f"/api/v1/notes/{note['id']}", headers=headers,
+                                         json={"content_markdown": "Зовсім інше пояснення про словники."})
+            assert changed.status_code == 200, changed.text
+        finally:
+            resume.set()
+        result = await generation
+        assert result.status_code == 409, result.text
+        assert result.json()["detail"]["code"] == "source_changed"
+        listed = await client.get(f"/api/v1/notes/{note['id']}/recall-drafts", headers=headers)
+        assert listed.json()["drafts"] == []
+
+
+@pytest.mark.asyncio
+async def test_reconcile_stale_note_question_preserves_old_version(monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "retention_enabled", True)
+    owner = f"note-reconcile-{uuid.uuid4()}"
+    other = f"note-other-{uuid.uuid4()}"
+    headers = {"Authorization": f"Bearer {create_access_token(owner)}"}
+    other_headers = {"Authorization": f"Bearer {create_access_token(other)}"}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        note = (await client.post("/api/v1/notes", headers=headers, json={
+            "title": "Списки", "content_markdown": "Метод append додає елемент наприкінці списку.",
+        })).json()
+        draft = (await client.post(f"/api/v1/notes/{note['id']}/recall-drafts/manual",
+                                   headers=headers, json={
+            "prompt": "Що робить append(3) зі списком?",
+            "reference": "Додає 3 наприкінці.",
+            "rubric": [{"criterion_id": "result", "description": "Названо додавання наприкінці"}],
+        })).json()
+        item_id = f"note:{draft['id']}"
+        path = f"/api/v1/notes/{note['id']}/recall-items/{item_id}/reconcile"
+        published = await client.post(
+            f"/api/v1/notes/recall-drafts/{draft['id']}/publish", headers=headers)
+        assert published.status_code == 200
+        changed = await client.patch(f"/api/v1/notes/{note['id']}", headers=headers,
+                                     json={"content_markdown": "Метод append змінює той самий список, додаючи 3 наприкінці."})
+        assert changed.status_code == 200
+        listed = await client.get(f"/api/v1/notes/{note['id']}/recall-drafts", headers=headers)
+        assert listed.status_code == 200
+        current_revision = listed.json()["source_revision"]
+        assert current_revision != draft["source_revision"]
+        body = {"source_revision": current_revision,
+                "prompt": "Як append(3) змінить початковий список?",
+                "reference": "Він змінить його, додавши 3 наприкінці.",
+                "rubric": [{"criterion_id": "mutation", "description": "Названо зміну початкового списку"}]}
+        foreign = await client.post(path, headers=other_headers, json=body)
+        assert foreign.status_code == 404
+        stale_request = await client.post(path, headers=headers,
+                                          json={**body, "source_revision": draft["source_revision"]})
+        assert stale_request.status_code == 409
+        assert stale_request.json()["detail"]["code"] == "source_changed"
+        candidates = await asyncio.gather(
+            client.post(path, headers=headers, json=body),
+            client.post(path, headers=headers, json=body),
+        )
+        assert sorted(result.status_code for result in candidates) == [200, 409]
+        reconciled = next(result for result in candidates if result.status_code == 200)
+        assert reconciled.status_code == 200, reconciled.text
+        assert reconciled.json()["item_id"] == item_id
+        assert reconciled.json()["version"] == 2
+        repeated = await client.post(path, headers=headers, json=body)
+        assert repeated.status_code == 409
+        assert repeated.json()["detail"]["code"] == "item_not_stale"
+        async with SessionLocal() as db:
+            versions = list((await db.scalars(select(ReviewItemVersion).where(
+                ReviewItemVersion.item_id == item_id
+            ).order_by(ReviewItemVersion.version))).all())
+            assert [(item.version, item.publication_status) for item in versions] == [
+                (1, "suspended"), (2, "published")]
+            assert versions[0].reference_answer == "Додає 3 наприкінці."
+            assert versions[1].reference_answer == body["reference"]
+            state = await db.scalar(select(ReviewState).where(
+                ReviewState.user_id == owner, ReviewState.objective_id == item_id))
+            assert state is not None and state.status == "new"
 
 
 @pytest.mark.asyncio
