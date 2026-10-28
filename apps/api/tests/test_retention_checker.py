@@ -1,18 +1,26 @@
+import asyncio
+import uuid
+from datetime import UTC, datetime
+
 import httpx
 import pytest
-from datetime import UTC, datetime
-import uuid
-
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
-from app.core.config import Settings
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.security import create_access_token
-from app.db.models import ReviewItemVersion, ReviewState, UserLessonProgress
+from app.db.models import (
+    ReviewCard,
+    ReviewItemVersion,
+    ReviewState,
+    User,
+    UserLessonProgress,
+    XPTransaction,
+)
 from app.db.session import SessionLocal
 from app.main import app
-from app.services.practice_checker import CheckOutcome, check_practice
+from app.services import practice_checker
+from app.services.practice_checker import CheckOutcome, check_practice, run_practice
 from app.services.review_catalog import enrol_user, publish_module
 
 
@@ -42,6 +50,31 @@ async def test_mismatched_binding_is_unavailable() -> None:
         result = await check_practice("def f(x): return x", "f", [{"label": "a", "args": [1], "expected": 1}],
                                       "3.12", "attempt-1", Settings(), client=client)
     assert result.status == "unavailable"
+
+
+@pytest.mark.asyncio
+async def test_check_and_run_share_eight_second_transport_budget(monkeypatch) -> None:
+    original_timeout = asyncio.timeout
+    requested_budgets = []
+
+    async def slow_handler(_: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(0.05)
+        return httpx.Response(200, json={})
+
+    def accelerated_timeout(seconds: float):
+        requested_budgets.append(seconds)
+        return original_timeout(0.01)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(slow_handler),
+                                 base_url="http://sandbox") as client:
+        with monkeypatch.context() as patch:
+            patch.setattr(practice_checker.asyncio, "timeout", accelerated_timeout)
+            checked = await check_practice("def f(): return 1", "f", [{"args": [], "expected": 1}],
+                                           "3.12", "attempt-1", Settings(), client=client)
+            ran = await run_practice("print(1)", "", Settings(), client=client)
+    assert checked.status == "unavailable"
+    assert ran["execution_status"] == "runner_unavailable"
+    assert requested_budgets == [8, 8]
 
 
 @pytest.mark.asyncio
@@ -92,3 +125,50 @@ async def test_run_does_not_advance_and_code_check_uses_sandbox_verdict(monkeypa
                                           "active_duration_seconds": 12})
         assert checked.status_code == 200, checked.text
         assert checked.json()["evaluation_status"] == "correct"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("canonical_mode", [False, True])
+async def test_legacy_task_completion_does_not_create_canonical_review_evidence(
+    monkeypatch: pytest.MonkeyPatch, canonical_mode: bool,
+) -> None:
+    monkeypatch.setattr(get_settings(), "retention_enabled", canonical_mode)
+    user_id = str(uuid.uuid4())
+    async with SessionLocal() as db:
+        db.add(User(id=user_id, email=f"{user_id}@test.invalid", password_hash="test"))
+        await db.commit()
+
+    headers = {"Authorization": f"Bearer {create_access_token(user_id)}"}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(
+            "/api/v1/tasks/task-python-core-14/progress",
+            headers=headers,
+            json={"status": "completed", "self_rating": 4},
+        )
+        repeated = await client.post(
+            "/api/v1/tasks/task-python-core-14/progress",
+            headers=headers,
+            json={"status": "completed", "self_rating": 4},
+        )
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "completed"
+    assert response.json()["xp_awarded"] > 0
+    assert repeated.status_code == 200, repeated.text
+    assert repeated.json()["xp_awarded"] == 0
+
+    async with SessionLocal() as db:
+        legacy_cards = list((await db.scalars(select(ReviewCard).where(
+            ReviewCard.user_id == user_id,
+            ReviewCard.source_id == "task-python-core-14",
+        ))).all())
+        canonical_states = list((await db.scalars(select(ReviewState).where(
+            ReviewState.user_id == user_id,
+        ))).all())
+        xp_transactions = list((await db.scalars(select(XPTransaction).where(
+            XPTransaction.user_id == user_id,
+            XPTransaction.source_type == "task",
+            XPTransaction.source_id == "task-python-core-14",
+        ))).all())
+    assert len(legacy_cards) == (0 if canonical_mode else 1)
+    assert canonical_states == []
+    assert len(xp_transactions) == 1

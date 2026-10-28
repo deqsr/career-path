@@ -6,12 +6,13 @@ import type { RetentionFeedback } from "@/lib/types";
 
 type Decision = "met" | "partial" | "missed";
 
-export function ReviewFeedback({ result, busy, onNext, onSelfCheck, onRecheck, onDispute, onReevaluate }: {
+export function ReviewFeedback({ result, busy, onNext, onSelfCheck, onRecheck, onDispute, onReevaluate, onEffortChange }: {
   result: RetentionFeedback; busy: boolean; onNext: () => void;
   onSelfCheck: (decisions: { criterion_id: string; status: Decision }[]) => void;
   onRecheck: () => void;
   onDispute: (reason: string) => void;
   onReevaluate: () => void;
+  onEffortChange: (value: "hard" | "good" | "easy") => void;
 }) {
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [disputeReason, setDisputeReason] = useState("");
@@ -21,12 +22,19 @@ export function ReviewFeedback({ result, busy, onNext, onSelfCheck, onRecheck, o
     correct: "Правильно", partial: "Частково", incorrect: "Поки не вийшло",
     unavailable: "Перевірка недоступна", skipped: "Пропущено", disputed: "Оцінку оскаржено",
   };
-  const success = result.evaluation_status === "correct";
+  const selfChecked = result.evaluation_method === "self_check";
+  const success = result.evaluation_status === "correct" && !selfChecked;
+  const outcomeLabel = selfChecked ? {
+    correct: "Самоперевірка: відповідає критеріям",
+    partial: "Самоперевірка: частково",
+    incorrect: "Самоперевірка: потрібне повторення",
+  }[result.evaluation_status] ?? "Самоперевірка збережена" :
+    labels[result.evaluation_status] ?? result.evaluation_status;
   return (
     <section className="space-y-6 rounded-[28px] border border-stone-200 bg-white p-5 shadow-[0_16px_48px_-28px_rgba(28,25,23,0.35)] sm:p-8" aria-live="polite">
       <div className={`rounded-2xl border p-4 sm:p-5 ${success ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
         <p className={`text-xs font-bold uppercase tracking-[0.14em] ${success ? "text-emerald-700" : "text-amber-700"}`}>Результат</p>
-        <h2 className="mt-1 text-xl font-bold text-stone-950 sm:text-2xl">{labels[result.evaluation_status] ?? result.evaluation_status}</h2>
+        <h2 className="mt-1 text-xl font-bold text-stone-950 sm:text-2xl">{outcomeLabel}</h2>
         {result.feedback && <p className="mt-2 text-sm text-stone-700 sm:text-base">{result.feedback}</p>}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -47,6 +55,31 @@ export function ReviewFeedback({ result, busy, onNext, onSelfCheck, onRecheck, o
       )}
       </div>
       {result.explanation && <p className="rounded-xl border-l-4 border-indigo-400 bg-indigo-50/60 p-4 text-sm leading-relaxed text-stone-700">{result.explanation}</p>}
+      {result.effort_editable && <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4 sm:p-5">
+        <p className="mb-3 text-sm font-semibold text-stone-800">Наскільки складно було пригадати?</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Складність пригадування після відповіді">
+          {([['hard', 'Складно'], ['good', 'Звично'], ['easy', 'Легко']] as const).map(([value, label]) =>
+            <button key={value} type="button" onClick={() => onEffortChange(value)} disabled={busy}
+              aria-pressed={result.effort === value}
+              className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition disabled:opacity-50 ${result.effort === value
+                ? "border-indigo-600 bg-indigo-600 text-white shadow-sm" : "border-stone-200 bg-white text-stone-700 hover:border-indigo-300"}`}>
+              {label}
+            </button>)}
+        </div>
+        <p className="mt-2 text-xs text-stone-600">Складність впливає на орієнтовний термін, але не змінює правильність відповіді.</p>
+      </div>}
+      {result.schedule_preview && <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 text-sm text-indigo-950">
+        <p className="font-semibold">{result.schedule_preview.provisional ? "Орієнтовне наступне повторення" : "Наступне повторення"}</p>
+        <time dateTime={result.schedule_preview.next_due_at} className="mt-1 block">
+          {new Date(result.schedule_preview.next_due_at).toLocaleString("uk-UA", { dateStyle: "medium", timeStyle: "short" })}
+        </time>
+        {result.schedule_preview.provisional && <p className="mt-2 text-xs text-indigo-800">
+          Термін збережеться після завершення сесії; повторна спроба або оскарження можуть його змінити.
+        </p>}
+        {result.xp_pending > 0 && <p className="mt-2 text-xs font-semibold text-indigo-800">
+          Можливе нарахування +{result.xp_pending} XP після завершення сесії.
+        </p>}
+      </div>}
       {result.item_kind === "code" && result.evaluation_status === "unavailable" && (
         <button type="button" disabled={busy} onClick={onRecheck}
           className="rounded-xl border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 disabled:opacity-50">

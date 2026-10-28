@@ -18,6 +18,7 @@ from app.api.schemas.retention import (
     DailySessionCreate,
     DisputeInput,
     DraftUpdate,
+    EffortInput,
     PracticeRunInput,
     PracticeSessionCreate,
     ReevaluateInput,
@@ -30,12 +31,13 @@ from app.services.card_generator import sync_user_cards
 from app.services.review_session import (
     change_session,
     dispute_attempt,
-    retention_home,
     recheck_code_attempt,
     reevaluate_attempt,
+    retention_home,
     run_code_for_step,
     save_draft,
     self_check_attempt,
+    set_attempt_effort,
     snapshot,
     start_daily,
     start_practice,
@@ -123,6 +125,13 @@ async def get_retention_feedback(attempt_id: str, user_id: str = UserId,
                                  session: AsyncSession = DBSession) -> dict:
     _require_retention()
     return await retention_feedback(session, user_id, attempt_id)
+
+
+@router.post("/retention/attempts/{attempt_id}/effort")
+async def post_retention_effort(attempt_id: str, payload: EffortInput,
+                                user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await set_attempt_effort(session, user_id, attempt_id, payload)
 
 
 @router.post("/retention/attempts/{attempt_id}/recheck")

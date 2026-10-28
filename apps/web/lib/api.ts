@@ -134,6 +134,11 @@ export const api = {
       }),
   getRetentionFeedback: (attemptId: string) =>
     request<RetentionFeedback>(`/retention/attempts/${attemptId}/feedback`),
+  setRetentionEffort: (attemptId: string, expectedVersion: number, effort: "hard" | "good" | "easy") =>
+    request<{ attempt_id: string; effort: string; snapshot: RetentionSnapshot }>(
+      `/retention/attempts/${attemptId}/effort`, {
+        method: "POST", body: JSON.stringify({ expected_version: expectedVersion, effort }),
+      }),
   recheckRetentionCode: (attemptId: string) =>
     request<RetentionAttemptResult>(`/retention/attempts/${attemptId}/recheck`, { method: "POST" }),
   disputeRetentionAttempt: (attemptId: string, expectedVersion: number, reason: string) =>

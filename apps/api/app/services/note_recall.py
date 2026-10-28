@@ -207,6 +207,11 @@ async def suspend_note_questions(db: AsyncSession, user_id: str, note_id: str, *
         ReviewItemVersion.owner_user_id == user_id, ReviewItemVersion.source_type == "note",
         ReviewItemVersion.source_id == note_id,
     ))).all())
+    objective_ids = {item.objective_id for item in items}
+    states = {state.objective_id: state for state in (await db.scalars(select(ReviewState).where(
+        ReviewState.user_id == user_id,
+        ReviewState.objective_id.in_(objective_ids),
+    ))).all()} if objective_ids else {}
     for draft in drafts:
         draft.status = "deleted_source" if deleted else "stale"
         if deleted:
@@ -229,9 +234,7 @@ async def suspend_note_questions(db: AsyncSession, user_id: str, note_id: str, *
             item.response_spec = {}
             item.rubric = []
             item.misconceptions = []
-        state = await db.scalar(select(ReviewState).where(
-            ReviewState.user_id == user_id, ReviewState.objective_id == item.objective_id
-        ))
+        state = states.get(item.objective_id)
         if state:
             state.status = "suspended"
     item_ids = {item.item_id for item in items}
@@ -255,8 +258,11 @@ async def suspend_note_questions(db: AsyncSession, user_id: str, note_id: str, *
         if step.status in ("queued", "answering"):
             step.status = "skipped"
             changed_sessions.add(step.session_id)
-    for session_id in changed_sessions:
-        session = await db.get(ReviewSession, session_id)
+    sessions_to_update = list((await db.scalars(select(ReviewSession).where(
+        ReviewSession.user_id == user_id,
+        ReviewSession.id.in_(changed_sessions),
+    ))).all()) if changed_sessions else []
+    for session in sessions_to_update:
         session.version += 1
         session.updated_at = datetime.now(UTC)
     if not deleted:

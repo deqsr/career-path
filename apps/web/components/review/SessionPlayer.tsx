@@ -17,11 +17,10 @@ function displayPrompt(markdown: string): string {
   return `${before}\n\n\`\`\`${language}\n${code}\n\`\`\`${after ? `\n\n${after}` : ""}`;
 }
 
-export function SessionPlayer({ snapshot, step, answer, busy, effort, onEffortChange, onChange, onSubmit,
+export function SessionPlayer({ snapshot, step, answer, busy, onChange, onSubmit,
                                 onDontRemember, onSkip, onPause }: {
   snapshot: RetentionSnapshot; step: RetentionStep; answer: RetentionAnswer | null;
   busy: boolean; onChange: (value: RetentionAnswer | null) => void;
-  effort: "hard" | "good" | "easy"; onEffortChange: (value: "hard" | "good" | "easy") => void;
   onSubmit: () => void; onDontRemember: () => void; onSkip: () => void; onPause: () => void;
 }) {
   return (
@@ -52,17 +51,6 @@ export function SessionPlayer({ snapshot, step, answer, busy, effort, onEffortCh
         <div>
           <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-700">Умова</p>
           <MarkdownView content={displayPrompt(step.prompt_markdown)} className="review-prompt !text-base sm:!text-lg" />
-        </div>
-        <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-4 sm:p-5">
-          <p className="mb-3 text-sm font-semibold text-stone-800">Наскільки складно було пригадати?</p>
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Складність пригадування">
-            {([['hard', 'Складно'], ['good', 'Звично'], ['easy', 'Легко']] as const).map(([value, label]) =>
-              <button key={value} type="button" onClick={() => onEffortChange(value)} aria-pressed={effort === value}
-                className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition ${effort === value
-                  ? "border-indigo-600 bg-indigo-600 text-white shadow-sm" : "border-stone-200 bg-white text-stone-700 hover:border-indigo-300"}`}>
-                {label}
-              </button>)}
-          </div>
         </div>
         <RecallInput sessionId={snapshot.id} step={step} answer={answer} onChange={onChange} onSubmit={onSubmit}
           onDontRemember={onDontRemember} onSkip={onSkip} busy={busy} />

@@ -37,6 +37,8 @@ def main() -> None:
         os.environ["DATABASE_URL"] = url
         os.environ["RETENTION_ENABLED"] = "true"
         os.environ["RETENTION_CODE_ENABLED"] = "true"
+        os.environ["SANDBOX_URL"] = "http://127.0.0.1:1"  # deterministic runner outage
+        os.environ["SANDBOX_UDS_PATH"] = ""
         os.environ["ALLOW_DEMO_USER"] = "false"
         os.environ["CORS_ORIGINS"] = "http://127.0.0.1:3019"
         config = Config()
@@ -45,6 +47,7 @@ def main() -> None:
         command.upgrade(config, "head")
         asyncio.run(prepare())
         import uvicorn
+
         from app.main import app
 
         uvicorn.run(app, host="127.0.0.1", port=8019, log_level="warning")

@@ -6,6 +6,14 @@ import { CodeEditor } from "@/components/ui/CodeEditor";
 
 type RunResult = { execution_status: string; stdout: string; stderr: string; elapsed_ms: number };
 
+const runStatusLabels: Record<string, string> = {
+  executed: "Код виконано",
+  runner_unavailable: "Середовище виконання тимчасово недоступне. Спробуйте ще раз.",
+  code_timeout: "Код перевищив ліміт часу виконання.",
+  syntax_error: "У коді є синтаксична помилка.",
+  runtime_error: "Під час виконання коду сталася помилка.",
+};
+
 export function PracticePanel({ sessionId, stepId, code, onCodeChange, disabled }: {
   sessionId: string; stepId: string; code: string;
   onCodeChange: (code: string) => void; disabled: boolean;
@@ -38,8 +46,8 @@ export function PracticePanel({ sessionId, stepId, code, onCodeChange, disabled 
     <p className="text-xs text-stone-500">Пробний запуск не перевіряє умову й не змінює прогрес. Для перевірки надішліть відповідь.</p>
     {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
     {result && <div className="rounded-lg bg-stone-950 p-4 font-mono text-xs text-stone-100" role="status">
-      <p className="mb-2 text-stone-400">{result.execution_status === "executed" ? "Код виконано" : result.execution_status}</p>
-      <pre className="whitespace-pre-wrap break-all">{result.stdout || "(порожній вивід)"}</pre>
+      <p className="mb-2 text-stone-300">{runStatusLabels[result.execution_status] ?? "Не вдалося виконати код."}</p>
+      {result.execution_status !== "runner_unavailable" && <pre className="whitespace-pre-wrap break-all">{result.stdout || "(порожній вивід)"}</pre>}
       {result.stderr && <pre className="mt-2 whitespace-pre-wrap break-all text-amber-300">{result.stderr}</pre>}
     </div>}
   </div>;

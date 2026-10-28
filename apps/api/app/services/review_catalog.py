@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.content.review_schema import validate_catalog
+from app.core.config import get_settings
 from app.db.models import (
     CatalogLessonPublication,
     LearningObjective,
@@ -20,6 +21,23 @@ from app.db.models import (
 )
 
 REVIEW_DIR = Path(__file__).resolve().parents[1] / "content" / "review"
+
+
+async def available_objective_ids(session: AsyncSession, objective_ids: set[str],
+                                  completed: set[str], *, code_enabled: bool) -> set[str]:
+    """Return goals with at least one published item usable by this learner."""
+    if not objective_ids:
+        return set()
+    rows = (await session.execute(select(
+        ReviewItemVersion.objective_id,
+        ReviewItemVersion.kind,
+        ReviewItemVersion.required_lesson_ids,
+    ).where(
+        ReviewItemVersion.objective_id.in_(objective_ids),
+        ReviewItemVersion.publication_status == "published",
+    ))).all()
+    return {objective_id for objective_id, kind, required in rows
+            if (code_enabled or kind != "code") and set(required) <= completed}
 
 
 async def publish_module(session: AsyncSession, module_id: str, lesson_numbers: set[int] | None = None) -> int:
@@ -123,7 +141,8 @@ async def enrol_user(session: AsyncSession, user_id: str, now: datetime | None =
         select(LearningObjective).join(
             CatalogLessonPublication,
             CatalogLessonPublication.lesson_id == LearningObjective.lesson_id,
-        ).where(CatalogLessonPublication.editorial_status == "published")
+        ).where(CatalogLessonPublication.editorial_status == "published",
+                LearningObjective.owner_user_id.is_(None))
     )).all())
     objectives.extend((await session.scalars(select(LearningObjective).where(
         LearningObjective.owner_user_id == user_id,
@@ -131,17 +150,17 @@ async def enrol_user(session: AsyncSession, user_id: str, now: datetime | None =
     existing_ids = set((await session.scalars(select(ReviewState.objective_id).where(
         ReviewState.user_id == user_id
     ))).all())
+    ready = [objective for objective in objectives if objective.id not in existing_ids
+             and objective.owner_user_id in (None, user_id)
+             and set(objective.prerequisite_lesson_ids) <= completed]
+    available_ids = await available_objective_ids(
+        session, {objective.id for objective in ready}, completed,
+        code_enabled=get_settings().retention_code_enabled,
+    )
     created = 0
-    for objective in objectives:
-        if objective.id in existing_ids or not set(objective.prerequisite_lesson_ids) <= completed:
+    for objective in ready:
+        if objective.id not in available_ids:
             continue
-        if objective.owner_user_id is not None:
-            has_published = await session.scalar(select(ReviewItemVersion.id).where(
-                ReviewItemVersion.objective_id == objective.id,
-                ReviewItemVersion.publication_status == "published",
-            ).limit(1))
-            if has_published is None:
-                continue
         session.add(ReviewState(
             user_id=user_id, objective_id=objective.id,
             active_content_revision=objective.content_revision,

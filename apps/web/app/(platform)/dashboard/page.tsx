@@ -26,18 +26,21 @@ export default function DashboardPage() {
     api.retentionMetrics().then((metrics) => {
       setRetentionMetrics(metrics); setRetentionStatus("ready");
     }).catch((failure: unknown) => {
-      setRetentionStatus(failure instanceof ApiError && failure.code === "retention_not_enabled" ? "legacy" : "error");
+      if (failure instanceof ApiError && failure.code === "retention_not_enabled") {
+        setRetentionStatus("legacy");
+        api.getReadiness().then(setReadiness).catch(() => null);
+      } else {
+        setRetentionStatus("error");
+      }
     });
     Promise.all([
       api.dashboard().catch(() => null),
       api.dailyPlan().catch(() => null),
-      api.getReadiness().catch(() => null),
       api.getWeeklyStats().catch(() => null),
       api.xpProfile().catch(() => null),
-    ]).then(([d, dp, r, w, xp]) => {
+    ]).then(([d, dp, w, xp]) => {
       if (d) setDashboard(d);
       if (dp) setDailyPlan(dp);
-      if (r) setReadiness(r);
       if (w) setWeekly(w);
       if (xp) setXpProfile(xp);
       setIsLoading(false);
@@ -59,6 +62,10 @@ export default function DashboardPage() {
   }
 
   const overallScore = readiness?.overall_percent ?? dashboard?.readiness_percent ?? 0;
+  const dueCount = retentionStatus === "ready" ? retentionMetrics?.due_objectives
+    : retentionStatus === "legacy" ? dashboard?.reviews_due : null;
+  const quizPercent = retentionStatus === "ready" ? retentionMetrics?.quiz_percent
+    : retentionStatus === "legacy" ? dashboard?.quiz_average_percent : null;
 
   return (
     <div className="space-y-8">
@@ -74,18 +81,27 @@ export default function DashboardPage() {
           {retentionMetrics.sample_count === 0 ? <p className="mt-6 text-2xl font-bold text-stone-800">Немає даних</p> :
             <p className="mt-6 text-4xl font-bold text-indigo-800">{retentionMetrics.verified_independent}
               <span className="ml-2 text-sm font-normal text-stone-500">із {retentionMetrics.sample_count} спроб</span></p>}
+          <p className="mt-2 text-xs text-stone-500">
+            Точність без допомоги: {retentionMetrics.verified_percent === null ? "Немає даних" : `${retentionMetrics.verified_percent}% із ${retentionMetrics.accuracy_sample_count} перших перевірених спроб`}
+          </p>
           <dl className="mt-6 grid grid-cols-2 gap-3 text-sm">
             <div><dt className="text-stone-500">З допомогою</dt><dd className="font-bold">{retentionMetrics.assisted_or_partial}</dd></div>
             <div><dt className="text-stone-500">Самоперевірка</dt><dd className="font-bold">{retentionMetrics.self_checked}</dd></div>
-            <div><dt className="text-stone-500">Інший приклад</dt><dd className="font-bold">{retentionMetrics.transfer_on_new_variant}</dd></div>
+            <div><dt className="text-stone-500">Нове практичне завдання</dt><dd className="font-bold">{retentionMetrics.transfer_on_new_variant}</dd></div>
             <div><dt className="text-stone-500">Відкладено ≥24 год</dt><dd className="font-bold">{retentionMetrics.delayed_verified}</dd></div>
           </dl>
-          <p className="mt-5 text-xs text-stone-500">Завершення уроку й старі самооцінки тут не зараховуються.</p>
+          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-stone-200 pt-4 text-xs">
+            <div><dt className="text-stone-500">Активний час</dt><dd className="font-semibold text-stone-800">{Math.round(retentionMetrics.active_seconds / 60)} хв</dd></div>
+            <div><dt className="text-stone-500">Очікування перевірки</dt><dd className="font-semibold text-stone-800">{retentionMetrics.evaluation_wait_seconds} с</dd></div>
+            <div><dt className="text-stone-500">Перервані сесії</dt><dd className="font-semibold text-stone-800">{retentionMetrics.interrupted_sessions}</dd></div>
+            <div><dt className="text-stone-500">Збої перевірки</dt><dd className="font-semibold text-stone-800">{retentionMetrics.verification_errors}</dd></div>
+          </dl>
+          <p className="mt-4 text-xs text-stone-500">Завершення уроку й старі самооцінки тут не зараховуються.</p>
         </Card> : retentionStatus === "error" ? <Card className="p-8 text-rose-800" role="alert">
           Не вдалося завантажити підтверджені результати. Спробуйте оновити сторінку.
         </Card> : retentionStatus === "loading" ? <Card className="p-8 text-stone-500">Завантажуємо результати…</Card> :
         <Card className="flex flex-col items-center justify-center text-center p-8 bg-gradient-to-b from-white to-stone-50/50">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500 mb-6">Готовність до офферу</h3>
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500 mb-6">Навчальний прогрес</h3>
           <ProgressRing progress={overallScore} size={150} strokeWidth={12} />
           <div className="w-full mt-6 pt-6 border-t border-stone-100 space-y-2.5 text-left text-xs">
             <div className="flex justify-between text-stone-600 font-medium">
@@ -171,7 +187,7 @@ export default function DashboardPage() {
             <div>
               <p className="text-sm font-medium text-stone-500">Повторити сьогодні</p>
               <p className="text-2xl font-bold text-stone-900 mt-0.5">
-                {retentionMetrics?.due_objectives ?? dashboard?.reviews_due ?? 0} <span className="text-xs font-normal text-stone-400">{retentionMetrics ? "навчальних цілей" : "карток"}</span>
+                {dueCount ?? "Немає даних"} {dueCount !== null && dueCount !== undefined && <span className="text-xs font-normal text-stone-400">{retentionStatus === "ready" ? "навчальних цілей" : "карток"}</span>}
               </p>
             </div>
           </Card>
@@ -185,8 +201,7 @@ export default function DashboardPage() {
             <div>
               <p className="text-sm font-medium text-stone-500">Квізи (середній бал)</p>
               <p className="text-2xl font-bold text-stone-900 mt-0.5">
-                {retentionMetrics ? (retentionMetrics.quiz_percent === null ? "Немає даних" : `${Math.round(retentionMetrics.quiz_percent)}%`)
-                  : dashboard?.quiz_average_percent !== null && dashboard?.quiz_average_percent !== undefined ? `${Math.round(dashboard.quiz_average_percent)}%` : "Немає даних"}
+                {quizPercent === null || quizPercent === undefined ? "Немає даних" : `${Math.round(quizPercent)}%`}
               </p>
             </div>
           </Card>

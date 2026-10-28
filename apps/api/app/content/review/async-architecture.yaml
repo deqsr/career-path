@@ -1,0 +1,1562 @@
+module_id: async-architecture
+catalog_revision: 1
+objectives:
+- id: async-1-coroutine
+  lesson_id: lesson-async-1
+  title: Відрізняти створення coroutine від її виконання
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-1
+- id: async-1-await
+  lesson_id: lesson-async-1
+  title: Пояснювати передачу керування в event loop на await
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-1
+- id: async-1-block
+  lesson_id: lesson-async-1
+  title: Розрізняти блокувальний виклик і async очікування
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-1
+- id: async-2-task
+  lesson_id: lesson-async-2
+  title: Планувати coroutine як Task і дочекатися результату
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-1
+  - lesson-async-2
+- id: async-2-gather
+  lesson_id: lesson-async-2
+  title: Передбачати порядок результатів asyncio.gather
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-2
+- id: async-2-group
+  lesson_id: lesson-async-2
+  title: Використовувати TaskGroup для пов'язаних задач
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-2
+- id: async-3-generator
+  lesson_id: lesson-async-3
+  title: Споживати значення async generator через async for
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-1
+  - lesson-async-3
+- id: async-3-context
+  lesson_id: lesson-async-3
+  title: Гарантувати cleanup ресурсу через async with
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-1
+  - lesson-async-3
+- id: async-3-file
+  lesson_id: lesson-async-3
+  title: Відрізняти async file API від блокувального читання
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-1
+  - lesson-async-3
+- id: async-4-pubsub
+  lesson_id: lesson-async-4
+  title: Враховувати втрату подій Redis Pub/Sub для офлайн-підписника
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-4
+- id: async-4-fanout
+  lesson_id: lesson-async-4
+  title: Відрізняти fan-out Pub/Sub від розподілу задач
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-4
+- id: async-4-queue
+  lesson_id: lesson-async-4
+  title: Обирати durable чергу для обов'язкової роботи
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-4
+- id: async-5-accept
+  lesson_id: lesson-async-5
+  title: Починати роботу WebSocket після прийняття з'єднання
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-5
+- id: async-5-disconnect
+  lesson_id: lesson-async-5
+  title: Прибирати відключене з'єднання з менеджера
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-5
+- id: async-5-process
+  lesson_id: lesson-async-5
+  title: Розуміти межу локального списку WebSocket-з'єднань
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-4
+  - lesson-async-5
+- id: async-6-miss
+  lesson_id: lesson-async-6
+  title: Виконувати cache-aside читання при промаху
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-6
+- id: async-6-invalidate
+  lesson_id: lesson-async-6
+  title: Інвалідовувати кеш після зміни джерела даних
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-6
+- id: async-6-ttl
+  lesson_id: lesson-async-6
+  title: Вибирати TTL як межу застарівання кешу
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-6
+- id: async-7-layer
+  lesson_id: lesson-async-7
+  title: Розносити HTTP, бізнес-правила та зберігання за шарами
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-7
+- id: async-7-repository
+  lesson_id: lesson-async-7
+  title: Замінювати реалізацію repository без переписування service
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-7
+- id: async-7-depends
+  lesson_id: lesson-async-7
+  title: Ін'єктувати залежність у FastAPI через Depends
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-7
+- id: async-8-queue
+  lesson_id: lesson-async-8
+  title: Відокремлювати довгу задачу від короткої HTTP-відповіді
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-4
+  - lesson-async-8
+- id: async-8-retry
+  lesson_id: lesson-async-8
+  title: Робити задачу безпечною для повторного виконання
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-8
+- id: async-8-beat
+  lesson_id: lesson-async-8
+  title: Відрізняти планувальник Beat від worker
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-8
+- id: async-9-monolith
+  lesson_id: lesson-async-9
+  title: Обирати межу моноліту для невеликої команди
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-9
+- id: async-9-gateway
+  lesson_id: lesson-async-9
+  title: Маршрутизувати запити до сервісів через gateway
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-9
+- id: async-9-breaker
+  lesson_id: lesson-async-9
+  title: Передбачати стани circuit breaker при збоях
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-async-9
+items:
+- item_id: async-1-coroutine-a
+  version: 1
+  objective_id: async-1-coroutine
+  kind: choice
+  variant_family_id: async-1-coroutine
+  prompt_markdown: "Що станеться з `load()` у цьому фрагменті, якщо результат ніде не await і не передано в Task?\n\
+    ```python\nasync def load():\n    print('loaded')\nload()\n```"
+  reference_answer: Тіло load не виконається; виклик лише створить coroutine object
+  explanation: Виклик async def створює coroutine object; щоб виконати тіло, його треба await або запланувати через
+    Task.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного коду
+  required_lesson_ids:
+  - lesson-async-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-1
+  options:
+  - option_id: async-1-coroutine-a-0
+    text: Тіло load не виконається; виклик лише створить coroutine object
+    misconception: null
+  - option_id: async-1-coroutine-a-1
+    text: Відразу надрукується loaded
+    misconception: Виклик async def сам по собі не запускає тіло coroutine.
+  - option_id: async-1-coroutine-a-2
+    text: load автоматично запуститься у новому потоці
+    misconception: Asyncio не створює потік для простого виклику coroutine.
+  correct_option_id: async-1-coroutine-a-0
+- item_id: async-1-coroutine-b
+  version: 1
+  objective_id: async-1-coroutine
+  kind: short_answer
+  variant_family_id: async-1-coroutine
+  prompt_markdown: 'Є `async def fetch(): return 7` і `result = fetch()`. Яке значення має `result` у цій точці
+    та як усередині async-функції отримати число 7?'
+  reference_answer: result — coroutine object, а не 7; число отримують через `await result` усередині async-функції.
+  explanation: result — coroutine object, а не 7; число отримують через `await result` усередині async-функції.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо coroutine object
+  - criterion_id: criterion-2
+    description: Показано await для отримання 7
+  required_lesson_ids:
+  - lesson-async-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-1
+- item_id: async-1-await-a
+  version: 1
+  objective_id: async-1-await
+  kind: choice
+  variant_family_id: async-1-await
+  prompt_markdown: Дві задачі одночасно очікують `await asyncio.sleep(1)`. Що може робити event loop, поки перша
+    чекає таймер?
+  reference_answer: Виконувати іншу готову задачу
+  explanation: На неблокувальному await coroutine віддає керування loop, який може просунути іншу готову задачу.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного коду
+  required_lesson_ids:
+  - lesson-async-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-1
+  options:
+  - option_id: async-1-await-a-0
+    text: Виконувати іншу готову задачу
+    misconception: null
+  - option_id: async-1-await-a-1
+    text: Зупинити весь Python-процес на одну секунду
+    misconception: Неблокувальний await дозволяє loop переключитися на готову задачу.
+  - option_id: async-1-await-a-2
+    text: Гарантовано виконати обидві задачі на різних CPU ядрах
+    misconception: Конкурентність asyncio сама не створює паралельних CPU потоків.
+  correct_option_id: async-1-await-a-0
+- item_id: async-1-await-b
+  version: 1
+  objective_id: async-1-await
+  kind: short_answer
+  variant_family_id: async-1-await
+  prompt_markdown: Функція `a()` чекає `await asyncio.sleep(1)`, а функція `b()` вже готова до виконання в тому
+    самому loop. Поясніть, чому b може просунутися під час очікування a.
+  reference_answer: await asyncio.sleep(1) віддає керування event loop без блокування потоку; loop може виконати
+    готову задачу b.
+  explanation: await asyncio.sleep(1) віддає керування event loop без блокування потоку; loop може виконати готову
+    задачу b.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо неблокувальне очікування a
+  - criterion_id: criterion-2
+    description: Пояснено, що loop виконує b
+  required_lesson_ids:
+  - lesson-async-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-1
+- item_id: async-1-block-a
+  version: 1
+  objective_id: async-1-block
+  kind: choice
+  variant_family_id: async-1-block
+  prompt_markdown: У `async def handler()` стоїть `time.sleep(2)`. Інші coroutine працюють у тому самому event loop.
+    Що зробить цей виклик?
+  reference_answer: Заблокує потік event loop приблизно на 2 секунди
+  explanation: Синхронний time.sleep блокує потік, у якому виконується loop; asyncio.sleep із await дає іншим задачам
+    працювати.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного коду
+  required_lesson_ids:
+  - lesson-async-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-1
+  options:
+  - option_id: async-1-block-a-0
+    text: Заблокує потік event loop приблизно на 2 секунди
+    misconception: null
+  - option_id: async-1-block-a-1
+    text: Передасть керування loop так само, як `await asyncio.sleep(2)`
+    misconception: time.sleep є синхронним блокувальним викликом.
+  - option_id: async-1-block-a-2
+    text: Автоматично перенесе роботу до worker thread
+    misconception: Звичайний виклик time.sleep не переміщується у thread автоматично.
+  correct_option_id: async-1-block-a-0
+- item_id: async-1-block-b
+  version: 1
+  objective_id: async-1-block
+  kind: short_answer
+  variant_family_id: async-1-block
+  prompt_markdown: У двох одночасних API-запитах `async def` викликає `time.sleep(2)`. Якою заміною для очікування
+    таймера дозволити loop обслуговувати інший запит і чому?
+  reference_answer: Замінити на `await asyncio.sleep(2)`; неблокувальне очікування віддає керування loop, тоді як
+    time.sleep блокує його потік.
+  explanation: Замінити на `await asyncio.sleep(2)`; неблокувальне очікування віддає керування loop, тоді як time.sleep
+    блокує його потік.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо await asyncio.sleep(2)
+  - criterion_id: criterion-2
+    description: Пояснено різницю з time.sleep
+  required_lesson_ids:
+  - lesson-async-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-1
+- item_id: async-2-task-a
+  version: 1
+  objective_id: async-2-task
+  kind: choice
+  variant_family_id: async-2-task
+  prompt_markdown: У `async def main()` потрібно почати `fetch()` і тим часом виконати іншу async-роботу, а наприкінці
+    отримати результат fetch. Який шаблон правильний?
+  reference_answer: '`task = asyncio.create_task(fetch()); ...; result = await task`'
+  explanation: create_task планує coroutine у loop; await task дочікується її та дістає результат.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного коду
+  required_lesson_ids:
+  - lesson-async-1
+  - lesson-async-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-2
+  options:
+  - option_id: async-2-task-a-0
+    text: '`task = asyncio.create_task(fetch()); ...; result = await task`'
+    misconception: null
+  - option_id: async-2-task-a-1
+    text: '`task = fetch(); ...; result = task`'
+    misconception: Простий виклик створює coroutine object і не запускає її.
+  - option_id: async-2-task-a-2
+    text: '`result = await fetch(); ...`'
+    misconception: Це дочекається fetch до іншої роботи, не даючи їм перекритися.
+  correct_option_id: async-2-task-a-0
+- item_id: async-2-task-b
+  version: 1
+  objective_id: async-2-task
+  kind: short_answer
+  variant_family_id: async-2-task
+  prompt_markdown: У `main()` треба запустити `fetch_user()` паралельно з `fetch_orders()`, а потім використати
+    обидва результати. Назвіть, як створити Task і як гарантувати, що його завершення дочекалися.
+  reference_answer: '`user_task = asyncio.create_task(fetch_user())`; запустити `orders = await fetch_orders()`;
+    далі `user = await user_task` (або використати TaskGroup).'
+  explanation: '`user_task = asyncio.create_task(fetch_user())`; запустити `orders = await fetch_orders()`; далі
+    `user = await user_task` (або використати TaskGroup).'
+  rubric:
+  - criterion_id: criterion-1
+    description: fetch_user заплановано як Task
+  - criterion_id: criterion-2
+    description: Результат Task отримано через await
+  required_lesson_ids:
+  - lesson-async-1
+  - lesson-async-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-2
+- item_id: async-2-gather-a
+  version: 1
+  objective_id: async-2-gather
+  kind: choice
+  variant_family_id: async-2-gather
+  prompt_markdown: '`first()` повертає ''A'' після 2 с, `second()` повертає ''B'' після 1 с. Який список поверне
+    `await asyncio.gather(first(), second())`, якщо обидві завершаться успішно?'
+  reference_answer: '[''A'', ''B'']'
+  explanation: gather планує обидві роботи конкурентно, але список результатів відповідає порядку аргументів.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного коду
+  required_lesson_ids:
+  - lesson-async-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-2
+  options:
+  - option_id: async-2-gather-a-0
+    text: '[''A'', ''B'']'
+    misconception: null
+  - option_id: async-2-gather-a-1
+    text: '[''B'', ''A'']'
+    misconception: gather зберігає порядок переданих awaitables, а не порядок завершення.
+  - option_id: async-2-gather-a-2
+    text: Лише 'B'
+    misconception: gather повертає результати всіх переданих awaitables.
+  correct_option_id: async-2-gather-a-0
+- item_id: async-2-gather-b
+  version: 1
+  objective_id: async-2-gather
+  kind: short_answer
+  variant_family_id: async-2-gather
+  prompt_markdown: '`await asyncio.gather(job(''slow'', 2), job(''fast'', 1))` запускає обидві задачі, кожна повертає
+    свій перший аргумент. Вкажіть порядок двох результатів і чому він не залежить від часу завершення.'
+  reference_answer: Результати ['slow', 'fast']; gather повертає їх у порядку аргументів, хоч fast завершується
+    раніше.
+  explanation: Результати ['slow', 'fast']; gather повертає їх у порядку аргументів, хоч fast завершується раніше.
+  rubric:
+  - criterion_id: criterion-1
+    description: Правильний порядок slow, fast
+  - criterion_id: criterion-2
+    description: Пояснено порядок аргументів
+  required_lesson_ids:
+  - lesson-async-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-2
+- item_id: async-2-group-a
+  version: 1
+  objective_id: async-2-group
+  kind: choice
+  variant_family_id: async-2-group
+  prompt_markdown: У `async with asyncio.TaskGroup() as tg:` створено дві задачі. Коли обидві успішні, що гарантовано
+    перед рядком після блоку?
+  reference_answer: Обидві задачі завершилися
+  explanation: TaskGroup чекає всі дочірні задачі до виходу з async context manager.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного коду
+  required_lesson_ids:
+  - lesson-async-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-2
+  options:
+  - option_id: async-2-group-a-0
+    text: Обидві задачі завершилися
+    misconception: null
+  - option_id: async-2-group-a-1
+    text: Задачі тільки поставлено в чергу, але вони можуть ще працювати
+    misconception: Вихід із TaskGroup чекає завершення задач.
+  - option_id: async-2-group-a-2
+    text: TaskGroup автоматично зберіг результати у БД
+    misconception: TaskGroup координує задачі, але не зберігає дані.
+  correct_option_id: async-2-group-a-0
+- item_id: async-2-group-b
+  version: 1
+  objective_id: async-2-group
+  kind: short_answer
+  variant_family_id: async-2-group
+  prompt_markdown: У TaskGroup створено `a = tg.create_task(fetch_a())` і `b = tg.create_task(fetch_b())`. Коли
+    без помилки можна звернутися до `a.result()` і `b.result()` та чому?
+  reference_answer: 'Після виходу з блоку `async with asyncio.TaskGroup()`: він дочекається обох задач, тому їх
+    результати вже доступні.'
+  explanation: 'Після виходу з блоку `async with asyncio.TaskGroup()`: він дочекається обох задач, тому їх результати
+    вже доступні.'
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо точку після виходу з блоку
+  - criterion_id: criterion-2
+    description: Згадано очікування дочірніх задач
+  required_lesson_ids:
+  - lesson-async-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-2
+- item_id: async-3-generator-a
+  version: 1
+  objective_id: async-3-generator
+  kind: choice
+  variant_family_id: async-3-generator
+  prompt_markdown: 'Функція `async def rows(): yield 1; yield 2` є async generator. Як пройти всі її значення всередині
+    async-функції?'
+  reference_answer: '`async for value in rows(): ...`'
+  explanation: Async generator надає асинхронний протокол ітерації, який споживає async for.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного коду
+  required_lesson_ids:
+  - lesson-async-1
+  - lesson-async-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-3
+  options:
+  - option_id: async-3-generator-a-0
+    text: '`async for value in rows(): ...`'
+    misconception: null
+  - option_id: async-3-generator-a-1
+    text: '`for value in rows(): ...`'
+    misconception: Звичайний for не ітерує async generator.
+  - option_id: async-3-generator-a-2
+    text: '`await rows()`'
+    misconception: Async generator не повертає одне awaitable-значення таким способом.
+  correct_option_id: async-3-generator-a-0
+- item_id: async-3-generator-b
+  version: 1
+  objective_id: async-3-generator
+  kind: short_answer
+  variant_family_id: async-3-generator
+  prompt_markdown: '`stream_rows()` асинхронно віддає рядки 1 і 2. Запишіть цикл у `async def consume()`, який збере
+    їх у список `values`.'
+  reference_answer: "Усередині async def:\n```python\nvalues = []\nasync for row in stream_rows():\n    values.append(row)\n\
+    ```\nРезультат: [1, 2]."
+  explanation: Async generator споживають через async for; кожне отримане значення додається до values, тому виходить
+    [1, 2].
+  rubric:
+  - criterion_id: criterion-1
+    description: Використано async for
+  - criterion_id: criterion-2
+    description: Обидва значення додаються до values
+  required_lesson_ids:
+  - lesson-async-1
+  - lesson-async-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-3
+- item_id: async-3-context-a
+  version: 1
+  objective_id: async-3-context
+  kind: choice
+  variant_family_id: async-3-context
+  prompt_markdown: '`pool.acquire()` повертає асинхронний context manager для з''єднання. Який запис гарантує його
+    release після блоку, навіть якщо тіло завершиться помилкою?'
+  reference_answer: '`async with pool.acquire() as conn: ...`'
+  explanation: async with викликає асинхронні enter/exit hooks і дає cleanup при виході з блоку.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного коду
+  required_lesson_ids:
+  - lesson-async-1
+  - lesson-async-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-3
+  options:
+  - option_id: async-3-context-a-0
+    text: '`async with pool.acquire() as conn: ...`'
+    misconception: null
+  - option_id: async-3-context-a-1
+    text: '`conn = pool.acquire(); ...` без cleanup'
+    misconception: Саме створення context manager не виконує гарантований вихід.
+  - option_id: async-3-context-a-2
+    text: '`with pool.acquire() as conn: ...`'
+    misconception: Асинхронний context manager потребує async with.
+  correct_option_id: async-3-context-a-0
+- item_id: async-3-context-b
+  version: 1
+  objective_id: async-3-context
+  kind: short_answer
+  variant_family_id: async-3-context
+  prompt_markdown: В API `async with pool.acquire() as conn:` виконує два запити. Другий кидає exception. Чому цей
+    запис кращий за збереження `conn` у змінній без finally?
+  reference_answer: Async context manager виконає свій exit/cleanup навіть за exception, тож з'єднання звільниться;
+    без finally ручний код може його не повернути.
+  explanation: Async context manager виконає свій exit/cleanup навіть за exception, тож з'єднання звільниться; без
+    finally ручний код може його не повернути.
+  rubric:
+  - criterion_id: criterion-1
+    description: Згадано cleanup за exception
+  - criterion_id: criterion-2
+    description: Пояснено звільнення з'єднання
+  required_lesson_ids:
+  - lesson-async-1
+  - lesson-async-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-3
+- item_id: async-3-file-a
+  version: 1
+  objective_id: async-3-file
+  kind: choice
+  variant_family_id: async-3-file
+  prompt_markdown: У `async def parse()` стоїть звичайний `open(path).read()` великого файла. Яка властивість цього
+    виклику важлива для event loop?
+  reference_answer: Звичайний read є синхронним і може блокувати потік loop
+  explanation: Async-контекст не змінює синхронну природу file read; для великих/повільних операцій застосовують
+    відповідний async adapter або worker thread.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного коду
+  required_lesson_ids:
+  - lesson-async-1
+  - lesson-async-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-3
+  options:
+  - option_id: async-3-file-a-0
+    text: Звичайний read є синхронним і може блокувати потік loop
+    misconception: null
+  - option_id: async-3-file-a-1
+    text: '`async def` автоматично робить кожну операцію I/O неблокувальною'
+    misconception: Async-функція не перетворює синхронний read на async.
+  - option_id: async-3-file-a-2
+    text: '`read()` автоматично стає TaskGroup'
+    misconception: TaskGroup треба створити явно; file read його не створює.
+  correct_option_id: async-3-file-a-0
+- item_id: async-3-file-b
+  version: 1
+  objective_id: async-3-file
+  kind: short_answer
+  variant_family_id: async-3-file
+  prompt_markdown: 'Є `async def parse()` зі звичайним `with open(path) as f: data = f.read()`. Чому це може затримувати
+    інші задачі loop та який один підхід винести читання з його потоку?'
+  reference_answer: Звичайний file read блокує потік event loop; можна використати `await asyncio.to_thread(read_file)`
+    або async file adapter.
+  explanation: Звичайний file read блокує потік event loop; можна використати `await asyncio.to_thread(read_file)`
+    або async file adapter.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо блокування звичайного read
+  - criterion_id: criterion-2
+    description: Запропоновано to_thread або async adapter
+  required_lesson_ids:
+  - lesson-async-1
+  - lesson-async-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-3
+- item_id: async-4-pubsub-a
+  version: 1
+  objective_id: async-4-pubsub
+  kind: choice
+  variant_family_id: async-4-pubsub
+  prompt_markdown: Сервіс публікує `PUBLISH alerts 'ready'` о 12:00. Підписник під'єднався до `SUBSCRIBE alerts`
+    лише о 12:01. Чи отримає він цю подію?
+  reference_answer: Ні, Pub/Sub не зберігає її для підписника, який був офлайн
+  explanation: Pub/Sub доставляє активним підписникам у момент публікації; відключений клієнт пропускає повідомлення.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-4
+  options:
+  - option_id: async-4-pubsub-a-0
+    text: Ні, Pub/Sub не зберігає її для підписника, який був офлайн
+    misconception: null
+  - option_id: async-4-pubsub-a-1
+    text: Так, Redis автоматично повторить подію після SUBSCRIBE
+    misconception: Redis Pub/Sub не гарантує replay пропущених повідомлень.
+  - option_id: async-4-pubsub-a-2
+    text: Так, якщо назва каналу не змінилася
+    misconception: Назва каналу не робить минуле повідомлення збереженим.
+  correct_option_id: async-4-pubsub-a-0
+- item_id: async-4-pubsub-b
+  version: 1
+  objective_id: async-4-pubsub
+  kind: short_answer
+  variant_family_id: async-4-pubsub
+  prompt_markdown: Чат-клієнт був офлайн у момент PUBLISH. Який результат після reconnect у Pub/Sub і де зберігати
+    історію, якщо вона потрібна?
+  reference_answer: Пропущене повідомлення Pub/Sub не прийде після reconnect. Історію треба зберігати окремо, наприклад
+    у БД або durable stream.
+  explanation: Пропущене повідомлення Pub/Sub не прийде після reconnect. Історію треба зберігати окремо, наприклад
+    у БД або durable stream.
+  rubric:
+  - criterion_id: criterion-1
+    description: Зазначено втрату офлайн-повідомлення
+  - criterion_id: criterion-2
+    description: Названо окреме durable сховище/stream
+  required_lesson_ids:
+  - lesson-async-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-4
+- item_id: async-4-fanout-a
+  version: 1
+  objective_id: async-4-fanout
+  kind: choice
+  variant_family_id: async-4-fanout
+  prompt_markdown: Три підписники одночасно слухають канал `news`. Публікують одне повідомлення. Яка поведінка звичайного
+    Redis Pub/Sub?
+  reference_answer: Кожен із трьох активних підписників отримає повідомлення
+  explanation: PUBLISH робить fan-out активним підписникам, а не призначає повідомлення одному worker.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-4
+  options:
+  - option_id: async-4-fanout-a-0
+    text: Кожен із трьох активних підписників отримає повідомлення
+    misconception: null
+  - option_id: async-4-fanout-a-1
+    text: Повідомлення отримає лише один довільний підписник
+    misconception: Pub/Sub транслює кожному активному підписнику каналу.
+  - option_id: async-4-fanout-a-2
+    text: Повідомлення збережеться, поки всі не підтвердять обробку
+    misconception: Звичайний Pub/Sub не має такого підтвердження й черги.
+  correct_option_id: async-4-fanout-a-0
+- item_id: async-4-fanout-b
+  version: 1
+  objective_id: async-4-fanout
+  kind: short_answer
+  variant_family_id: async-4-fanout
+  prompt_markdown: Є два WebSocket-сервери, кожен підписаний на `room:7`. Один процес публікує подію в канал. Кому
+    вона потрапить і чому це підходить для трансляції в кімнату?
+  reference_answer: Обидва активні сервери-підписники отримають подію; кожен може переслати її своїм підключеним
+    клієнтам кімнати.
+  explanation: Обидва активні сервери-підписники отримають подію; кожен може переслати її своїм підключеним клієнтам
+    кімнати.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо обидва активні підписники
+  - criterion_id: criterion-2
+    description: Пояснено fan-out до локальних WebSocket-клієнтів
+  required_lesson_ids:
+  - lesson-async-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-4
+- item_id: async-4-queue-a
+  version: 1
+  objective_id: async-4-queue
+  kind: choice
+  variant_family_id: async-4-queue
+  prompt_markdown: Після оплати треба обов'язково сформувати рахунок, навіть якщо worker у момент події не працює.
+    Що краще за один PUBLISH у звичайний Redis Pub/Sub?
+  reference_answer: Durable черга з підтвердженням обробки, наприклад Redis Streams або task queue
+  explanation: Обов'язкова робота потребує збереження, повторної доставки та підтвердження; Pub/Sub не дає цього
+    сам по собі.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-4
+  options:
+  - option_id: async-4-queue-a-0
+    text: Durable черга з підтвердженням обробки, наприклад Redis Streams або task queue
+    misconception: null
+  - option_id: async-4-queue-a-1
+    text: Той самий Pub/Sub без збереження події
+    misconception: Офлайн worker втратить повідомлення.
+  - option_id: async-4-queue-a-2
+    text: Лише довший TTL для каналу Pub/Sub
+    misconception: TTL каналу не додає replay і підтверджень Pub/Sub.
+  correct_option_id: async-4-queue-a-0
+- item_id: async-4-queue-b
+  version: 1
+  objective_id: async-4-queue
+  kind: short_answer
+  variant_family_id: async-4-queue
+  prompt_markdown: Worker формує PDF після замовлення. Якщо worker перезапуститься між публікацією й обробкою, документ
+    не можна втратити. Які дві властивості потрібні механізму доставки?
+  reference_answer: Повідомлення має зберігатися до обробки та підтверджуватися після успіху, щоб невиконану задачу
+    можна було отримати знову.
+  explanation: Повідомлення має зберігатися до обробки та підтверджуватися після успіху, щоб невиконану задачу можна
+    було отримати знову.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо збереження/durable delivery
+  - criterion_id: criterion-2
+    description: Названо підтвердження або повторну доставку
+  required_lesson_ids:
+  - lesson-async-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-4
+- item_id: async-5-accept-a
+  version: 1
+  objective_id: async-5-accept
+  kind: choice
+  variant_family_id: async-5-accept
+  prompt_markdown: 'У FastAPI endpoint отримав `websocket: WebSocket` і хоче приймати текстові повідомлення клієнта.
+    Який виклик зазвичай роблять перед `receive_text()`?'
+  reference_answer: '`await websocket.accept()`'
+  explanation: accept завершує прийняття WebSocket-з'єднання; після нього можна обмінюватися повідомленнями.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-5
+  options:
+  - option_id: async-5-accept-a-0
+    text: '`await websocket.accept()`'
+    misconception: null
+  - option_id: async-5-accept-a-1
+    text: '`await websocket.close()`'
+    misconception: Закриття завершить з'єднання до приймання повідомлень.
+  - option_id: async-5-accept-a-2
+    text: '`return {''status'': ''ok''}`'
+    misconception: HTTP JSON-відповідь не приймає WebSocket-з'єднання.
+  correct_option_id: async-5-accept-a-0
+- item_id: async-5-accept-b
+  version: 1
+  objective_id: async-5-accept
+  kind: short_answer
+  variant_family_id: async-5-accept
+  prompt_markdown: У WebSocket handler треба прийняти клієнта, отримати один текст і відправити його назад. Назвіть
+    три async-виклики у правильному порядку.
+  reference_answer: '`await websocket.accept()`, потім `text = await websocket.receive_text()`, потім `await websocket.send_text(text)`.'
+  explanation: '`await websocket.accept()`, потім `text = await websocket.receive_text()`, потім `await websocket.send_text(text)`.'
+  rubric:
+  - criterion_id: criterion-1
+    description: accept викликано перед отриманням
+  - criterion_id: criterion-2
+    description: receive_text і send_text у правильному порядку
+  required_lesson_ids:
+  - lesson-async-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-5
+- item_id: async-5-disconnect-a
+  version: 1
+  objective_id: async-5-disconnect
+  kind: choice
+  variant_family_id: async-5-disconnect
+  prompt_markdown: Connection manager зберігає активні WebSocket об'єкти в `connections`. Після `WebSocketDisconnect`
+    клієнта там залишили. Який наслідок найімовірніший при наступній розсилці?
+  reference_answer: Спроба відправити в закрите з'єднання та накопичення застарілих записів
+  explanation: Обробник disconnect повинен видалити WebSocket із локального реєстру активних з'єднань.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-5
+  options:
+  - option_id: async-5-disconnect-a-0
+    text: Спроба відправити в закрите з'єднання та накопичення застарілих записів
+    misconception: null
+  - option_id: async-5-disconnect-a-1
+    text: Повідомлення автоматично буде доставлене після reconnect
+    misconception: Старий WebSocket об'єкт не представляє нове з'єднання.
+  - option_id: async-5-disconnect-a-2
+    text: Список connections сам очищається при exception
+    misconception: Python-список не прибирає елемент автоматично.
+  correct_option_id: async-5-disconnect-a-0
+- item_id: async-5-disconnect-b
+  version: 1
+  objective_id: async-5-disconnect
+  kind: short_answer
+  variant_family_id: async-5-disconnect
+  prompt_markdown: У чаті `connections` містить WebSocket A і B. A роз'єднався. Що зробити в обробці `WebSocketDisconnect`
+    перед наступним broadcast і чому?
+  reference_answer: Видалити A з connections; інакше broadcast спробує працювати із закритим WebSocket і реєстр
+    не відображатиме активних клієнтів.
+  explanation: Видалити A з connections; інакше broadcast спробує працювати із закритим WebSocket і реєстр не відображатиме
+    активних клієнтів.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо видалення A
+  - criterion_id: criterion-2
+    description: Пояснено уникнення відправки в закритий socket
+  required_lesson_ids:
+  - lesson-async-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-5
+- item_id: async-5-process-a
+  version: 1
+  objective_id: async-5-process
+  kind: choice
+  variant_family_id: async-5-process
+  prompt_markdown: Чат запущено у двох API-процесах. `connections` — звичайний список у пам'яті кожного процесу.
+    Клієнт A підключений до процесу 1, B — до 2. Чи дістанеться B broadcast, зроблений лише по списку процесу 1?
+  reference_answer: Ні, процес 1 не має WebSocket B у своєму локальному списку
+  explanation: Для fan-out між процесами потрібен окремий транспорт повідомлень, а кожен процес розсилає своїм локальним
+    клієнтам.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-4
+  - lesson-async-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-5
+  options:
+  - option_id: async-5-process-a-0
+    text: Ні, процес 1 не має WebSocket B у своєму локальному списку
+    misconception: null
+  - option_id: async-5-process-a-1
+    text: Так, усі Python-процеси спільно використовують один список
+    misconception: Пам'ять окремих процесів не спільна.
+  - option_id: async-5-process-a-2
+    text: Так, WebSocket протокол синхронізує списки автоматично
+    misconception: Протокол не координує локальні реєстри серверів.
+  correct_option_id: async-5-process-a-0
+- item_id: async-5-process-b
+  version: 1
+  objective_id: async-5-process
+  kind: short_answer
+  variant_family_id: async-5-process
+  prompt_markdown: A і B підключені до різних API-процесів із локальними `connections`. Опишіть один спосіб донести
+    подію від A до B без спільного Python-списку.
+  reference_answer: Опублікувати подію в спільному брокері, наприклад Redis Pub/Sub; обидва процеси підписані й
+    кожен розсилає своїм локальним WebSocket-клієнтам.
+  explanation: Опублікувати подію в спільному брокері, наприклад Redis Pub/Sub; обидва процеси підписані й кожен
+    розсилає своїм локальним WebSocket-клієнтам.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо спільний брокер/канал
+  - criterion_id: criterion-2
+    description: Кожен процес розсилає своїм локальним клієнтам
+  required_lesson_ids:
+  - lesson-async-4
+  - lesson-async-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-5
+- item_id: async-6-miss-a
+  version: 1
+  objective_id: async-6-miss
+  kind: choice
+  variant_family_id: async-6-miss
+  prompt_markdown: GET `/products/7` не знайшов ключ `product:7` у Redis. Яка наступна дія за cache-aside, якщо
+    продукт існує в БД?
+  reference_answer: Прочитати продукт із БД, записати в кеш із TTL і повернути його
+  explanation: Cache-aside читає БД при miss і заповнює кеш для наступного запиту.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-6
+  options:
+  - option_id: async-6-miss-a-0
+    text: Прочитати продукт із БД, записати в кеш із TTL і повернути його
+    misconception: null
+  - option_id: async-6-miss-a-1
+    text: Повернути 404 без перевірки БД
+    misconception: Cache miss не означає відсутність продукту в джерелі даних.
+  - option_id: async-6-miss-a-2
+    text: Назавжди чекати, доки ключ з'явиться в Redis
+    misconception: Cache-aside завантажує дані із джерела за промаху.
+  correct_option_id: async-6-miss-a-0
+- item_id: async-6-miss-b
+  version: 1
+  objective_id: async-6-miss
+  kind: short_answer
+  variant_family_id: async-6-miss
+  prompt_markdown: Ключ `user:5` відсутній у Redis, але запис є в PostgreSQL. Назвіть послідовність cache-aside
+    для першого й другого GET.
+  reference_answer: 'Перший GET: miss Redis → читання PostgreSQL → запис значення в Redis з TTL → відповідь. Другий
+    GET за чинного ключа: hit Redis → відповідь без читання PostgreSQL.'
+  explanation: 'Перший GET: miss Redis → читання PostgreSQL → запис значення в Redis з TTL → відповідь. Другий GET
+    за чинного ключа: hit Redis → відповідь без читання PostgreSQL.'
+  rubric:
+  - criterion_id: criterion-1
+    description: Перший GET читає БД і заповнює кеш
+  - criterion_id: criterion-2
+    description: Другий GET використовує кеш
+  required_lesson_ids:
+  - lesson-async-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-6
+- item_id: async-6-invalidate-a
+  version: 1
+  objective_id: async-6-invalidate
+  kind: choice
+  variant_family_id: async-6-invalidate
+  prompt_markdown: '`product:7` у Redis має стару ціну 100. У БД після успішного UPDATE ціна 120. Яка проста дія
+    cache-aside запобігає довгому показу старої ціни?'
+  reference_answer: Видалити ключ `product:7` після успішного запису в БД
+  explanation: Після зміни БД видалення кеш-ключа змушує наступне читання отримати свіжі дані.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-6
+  options:
+  - option_id: async-6-invalidate-a-0
+    text: Видалити ключ `product:7` після успішного запису в БД
+    misconception: null
+  - option_id: async-6-invalidate-a-1
+    text: Залишити ключ до безстрокового зберігання
+    misconception: Без інвалідації старе значення залишиться.
+  - option_id: async-6-invalidate-a-2
+    text: Видалити рядок product 7 у БД
+    misconception: Це знищить джерело даних, а не виправить кеш.
+  correct_option_id: async-6-invalidate-a-0
+- item_id: async-6-invalidate-b
+  version: 1
+  objective_id: async-6-invalidate
+  kind: short_answer
+  variant_family_id: async-6-invalidate
+  prompt_markdown: API оновив `users/5` у БД, але кеш `user:5` ще має старий профіль. Що зробити після успішного
+    commit та як наступний GET відновить кеш?
+  reference_answer: Після commit видалити `user:5` із кешу; наступний GET зробить cache miss, прочитає новий профіль
+    із БД і запише його знову.
+  explanation: Після commit видалити `user:5` із кешу; наступний GET зробить cache miss, прочитає новий профіль
+    із БД і запише його знову.
+  rubric:
+  - criterion_id: criterion-1
+    description: Видалити ключ після успішного запису
+  - criterion_id: criterion-2
+    description: Описано повторне заповнення після miss
+  required_lesson_ids:
+  - lesson-async-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-6
+- item_id: async-6-ttl-a
+  version: 1
+  objective_id: async-6-ttl
+  kind: choice
+  variant_family_id: async-6-ttl
+  prompt_markdown: Кеш товару має TTL 60 секунд і не інвалідовується при зміні БД. Через 5 секунд після заповнення
+    БД-ціна змінилася. Яка межа застарілого значення за цієї умови?
+  reference_answer: Воно може показуватися ще приблизно 55 секунд до закінчення TTL
+  explanation: Без інвалідації TTL обмежує час життя ключа від моменту запису в кеш.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-6
+  options:
+  - option_id: async-6-ttl-a-0
+    text: Воно може показуватися ще приблизно 55 секунд до закінчення TTL
+    misconception: null
+  - option_id: async-6-ttl-a-1
+    text: Воно зникне з кешу негайно після UPDATE БД
+    misconception: TTL сам не реагує на UPDATE джерела.
+  - option_id: async-6-ttl-a-2
+    text: Воно завжди показуватиметься рівно 60 секунд після UPDATE
+    misconception: TTL відраховується від встановлення ключа, не від UPDATE БД.
+  correct_option_id: async-6-ttl-a-0
+- item_id: async-6-ttl-b
+  version: 1
+  objective_id: async-6-ttl
+  kind: short_answer
+  variant_family_id: async-6-ttl
+  prompt_markdown: Ключ встановили в Redis о 12:00:00 з TTL 30 с, а БД оновили о 12:00:10 без інвалідації. Чи зникне
+    стара відповідь о 12:00:10? Поясніть, що ще потрібно для швидкої актуалізації.
+  reference_answer: Ні, сам UPDATE БД не видалить ключ; він протермінується о 12:00:30. Для негайної актуалізації
+    слід інвалідовувати ключ після успішного UPDATE.
+  explanation: Ні, сам UPDATE БД не видалить ключ; він протермінується о 12:00:30. Для негайної актуалізації слід
+    інвалідовувати ключ після успішного UPDATE.
+  rubric:
+  - criterion_id: criterion-1
+    description: Вказано, що TTL не реагує на UPDATE
+  - criterion_id: criterion-2
+    description: Названо інвалідацію для негайної актуалізації
+  required_lesson_ids:
+  - lesson-async-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-6
+- item_id: async-7-layer-a
+  version: 1
+  objective_id: async-7-layer
+  kind: choice
+  variant_family_id: async-7-layer
+  prompt_markdown: У FastAPI endpoint `POST /orders` має перевірити наявність товару, обчислити суму й зберегти
+    замовлення. У якому шарі доречно тримати правило обчислення суми, щоб його можна було використати поза HTTP?
+  reference_answer: У service layer
+  explanation: Handler приймає запит/формує відповідь; service виконує бізнес-правила; repository інкапсулює доступ
+    до даних.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-7
+  options:
+  - option_id: async-7-layer-a-0
+    text: У service layer
+    misconception: null
+  - option_id: async-7-layer-a-1
+    text: Лише в APIRouter handler
+    misconception: Так правило прив'язується до HTTP і його важче повторно використати.
+  - option_id: async-7-layer-a-2
+    text: Лише у SQL-міграції
+    misconception: Міграція змінює схему/дані, не виконує бізнес-правило кожного замовлення.
+  correct_option_id: async-7-layer-a-0
+- item_id: async-7-layer-b
+  version: 1
+  objective_id: async-7-layer
+  kind: short_answer
+  variant_family_id: async-7-layer
+  prompt_markdown: '`POST /orders` має перевірити stock, обчислити total і записати order. Розподіліть HTTP-розбір,
+    бізнес-правило та SQL-запис між handler, service і repository.'
+  reference_answer: Handler розбирає запит і формує HTTP-відповідь; service перевіряє stock і рахує total; repository
+    виконує читання/запис БД.
+  explanation: Handler розбирає запит і формує HTTP-відповідь; service перевіряє stock і рахує total; repository
+    виконує читання/запис БД.
+  rubric:
+  - criterion_id: criterion-1
+    description: Handler відділено від бізнес-логіки
+  - criterion_id: criterion-2
+    description: Service і repository отримали свої ролі
+  required_lesson_ids:
+  - lesson-async-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-7
+- item_id: async-7-repository-a
+  version: 1
+  objective_id: async-7-repository
+  kind: choice
+  variant_family_id: async-7-repository
+  prompt_markdown: '`OrderService` використовує `orders.get(order_id)`. Під час тесту треба обійтися без PostgreSQL.
+    Що найкраще передати service?'
+  reference_answer: Fake repository з тим самим контрактом get
+  explanation: Контракт repository дозволяє service працювати з реальною та тестовою реалізацією.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-7
+  options:
+  - option_id: async-7-repository-a-0
+    text: Fake repository з тим самим контрактом get
+    misconception: null
+  - option_id: async-7-repository-a-1
+    text: Дублювати весь OrderService усередині тесту
+    misconception: Тест має замінити залежність доступу до даних, не бізнес-логіку.
+  - option_id: async-7-repository-a-2
+    text: Записати тестові дані в production БД
+    misconception: Це створює небажаний зовнішній ефект і не потрібно для unit-test.
+  correct_option_id: async-7-repository-a-0
+- item_id: async-7-repository-b
+  version: 1
+  objective_id: async-7-repository
+  kind: short_answer
+  variant_family_id: async-7-repository
+  prompt_markdown: Service викликає `repo.get(7)` і `repo.save(order)`. Які два методи має підтримати fake repo
+    для unit-test і що це дозволяє перевірити без БД?
+  reference_answer: Fake repo підтримує get і save з узгодженим контрактом; тест перевіряє правила service й виклики
+    сховища без реальної БД.
+  explanation: Fake repo підтримує get і save з узгодженим контрактом; тест перевіряє правила service й виклики
+    сховища без реальної БД.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо get і save
+  - criterion_id: criterion-2
+    description: Пояснено ізоляцію тесту від реальної БД
+  required_lesson_ids:
+  - lesson-async-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-7
+- item_id: async-7-depends-a
+  version: 1
+  objective_id: async-7-depends
+  kind: choice
+  variant_family_id: async-7-depends
+  prompt_markdown: '`get_repo()` створює repository для одного HTTP-запиту. Як endpoint оголосити, що йому потрібен
+    repo, щоб FastAPI викликав provider?'
+  reference_answer: '`repo = Depends(get_repo)` у параметрах endpoint'
+  explanation: FastAPI викликає provider для параметра Depends і передає повернуте значення endpoint.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-7
+  options:
+  - option_id: async-7-depends-a-0
+    text: '`repo = Depends(get_repo)` у параметрах endpoint'
+    misconception: null
+  - option_id: async-7-depends-a-1
+    text: '`repo = get_repo()` на рівні модуля під час імпорту'
+    misconception: Це створює об'єкт один раз і оминає запитний lifecycle.
+  - option_id: async-7-depends-a-2
+    text: '`return Depends(get_repo)` як HTTP-відповідь'
+    misconception: Depends описує залежність параметра, не готову відповідь.
+  correct_option_id: async-7-depends-a-0
+- item_id: async-7-depends-b
+  version: 1
+  objective_id: async-7-depends
+  kind: short_answer
+  variant_family_id: async-7-depends
+  prompt_markdown: У `GET /orders/{id}` handler потребує `OrderRepository`; тест повинен передати fake замість реального
+    provider. Назвіть механізм оголошення залежності та де тест може підмінити provider.
+  reference_answer: Оголосити параметр через `Depends(get_repo)`; у тесті встановити `app.dependency_overrides[get_repo]
+    = fake_provider`.
+  explanation: Оголосити параметр через `Depends(get_repo)`; у тесті встановити `app.dependency_overrides[get_repo]
+    = fake_provider`.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо Depends(get_repo)
+  - criterion_id: criterion-2
+    description: Названо dependency_overrides або еквівалентну підміну
+  required_lesson_ids:
+  - lesson-async-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-7
+- item_id: async-8-queue-a
+  version: 1
+  objective_id: async-8-queue
+  kind: choice
+  variant_family_id: async-8-queue
+  prompt_markdown: Формування PDF займає 40 секунд, а endpoint повинен відповісти швидко й дати змогу пізніше перевірити
+    статус. Який варіант відповідає Celery-патерну?
+  reference_answer: Поставити задачу в брокер, повернути task ID, обробити у worker
+  explanation: Черга відокремлює постановку задачі в API від обробки worker, а task ID дозволяє перевіряти стан.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-4
+  - lesson-async-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-8
+  options:
+  - option_id: async-8-queue-a-0
+    text: Поставити задачу в брокер, повернути task ID, обробити у worker
+    misconception: null
+  - option_id: async-8-queue-a-1
+    text: Тримати HTTP-з'єднання відкритим до завершення PDF
+    misconception: Так запит займатиме 40 секунд і не дасть швидкої відповіді.
+  - option_id: async-8-queue-a-2
+    text: Виконати PDF у `async def` без await і вважати його фоновим
+    misconception: Саме оголошення async не ставить CPU/довгу роботу в worker.
+  correct_option_id: async-8-queue-a-0
+- item_id: async-8-queue-b
+  version: 1
+  objective_id: async-8-queue
+  kind: short_answer
+  variant_family_id: async-8-queue
+  prompt_markdown: Користувач запускає створення звіту, що триває 40 с. Які два кроки виконає API до швидкої відповіді
+    і що worker зробить згодом?
+  reference_answer: API ставить завдання в брокер і повертає task ID/прийнятий стан; worker окремо виконує звіт,
+    результат/стан зберігається для подальшого читання.
+  explanation: API ставить завдання в брокер і повертає task ID/прийнятий стан; worker окремо виконує звіт, результат/стан
+    зберігається для подальшого читання.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо постановку задачі й task ID
+  - criterion_id: criterion-2
+    description: Названо окрему обробку worker
+  required_lesson_ids:
+  - lesson-async-4
+  - lesson-async-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-8
+- item_id: async-8-retry-a
+  version: 1
+  objective_id: async-8-retry
+  kind: choice
+  variant_family_id: async-8-retry
+  prompt_markdown: Celery retry повторно запускає задачу `charge(order_id=7)` після мережевої помилки; перший виклик
+    міг уже списати гроші. Що потрібно, щоб повтор не списав їх вдруге?
+  reference_answer: Idempotency key/запис результату за order_id перед повтором ефекту
+  explanation: Для побічних ефектів retry потребує ідемпотентності або перевірки виконаного operation ID.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-8
+  options:
+  - option_id: async-8-retry-a-0
+    text: Idempotency key/запис результату за order_id перед повтором ефекту
+    misconception: null
+  - option_id: async-8-retry-a-1
+    text: Просто збільшити кількість retry
+    misconception: Більше повторів підвищить ризик повторного списання без захисту.
+  - option_id: async-8-retry-a-2
+    text: Змінити назву Python-функції charge
+    misconception: Назва функції не змінює повторне виконання side effect.
+  correct_option_id: async-8-retry-a-0
+- item_id: async-8-retry-b
+  version: 1
+  objective_id: async-8-retry
+  kind: short_answer
+  variant_family_id: async-8-retry
+  prompt_markdown: Задача з `order_id=7` відправляє invoice email, а worker може повторити її після timeout. Яке
+    значення зберегти або перевірити перед надсиланням, щоб клієнт не отримав дубль?
+  reference_answer: Використати стабільний idempotency/operation key для invoice order_id=7 та перевірити, чи відправлення
+    вже зафіксовано, перш ніж повторити побічний ефект.
+  explanation: Використати стабільний idempotency/operation key для invoice order_id=7 та перевірити, чи відправлення
+    вже зафіксовано, перш ніж повторити побічний ефект.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо стабільний ключ операції
+  - criterion_id: criterion-2
+    description: Перевірка попереднього виконання перед повтором
+  required_lesson_ids:
+  - lesson-async-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-8
+- item_id: async-8-beat-a
+  version: 1
+  objective_id: async-8-beat
+  kind: choice
+  variant_family_id: async-8-beat
+  prompt_markdown: Потрібно ставити задачу `cleanup` кожну годину. Який компонент Celery планує регулярну постановку,
+    а який виконує її?
+  reference_answer: Beat планує, worker виконує
+  explanation: Celery Beat є scheduler, який надсилає задачі до брокера; worker отримує й виконує їх.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-8
+  options:
+  - option_id: async-8-beat-a-0
+    text: Beat планує, worker виконує
+    misconception: null
+  - option_id: async-8-beat-a-1
+    text: Worker сам без розкладу планує запуск кожну годину
+    misconception: Worker виконує отримані задачі; планувальник задає розклад.
+  - option_id: async-8-beat-a-2
+    text: Beat виконує всю роботу cleanup всередині HTTP endpoint
+    misconception: Beat розсилає заплановані задачі, а не є HTTP handler.
+  correct_option_id: async-8-beat-a-0
+- item_id: async-8-beat-b
+  version: 1
+  objective_id: async-8-beat
+  kind: short_answer
+  variant_family_id: async-8-beat
+  prompt_markdown: Запущено два екземпляри Beat з однаковим hourly schedule і один worker. Який ризик для `cleanup`,
+    і як налаштувати розклад, щоб не створювати дубль через два scheduler?
+  reference_answer: Обидва Beat можуть поставити одну й ту саму заплановану задачу, тож cleanup запуститься двічі;
+    для цього schedule має працювати один активний scheduler або потрібен контроль дублювання.
+  explanation: Обидва Beat можуть поставити одну й ту саму заплановану задачу, тож cleanup запуститься двічі; для
+    цього schedule має працювати один активний scheduler або потрібен контроль дублювання.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо ризик подвійної постановки
+  - criterion_id: criterion-2
+    description: Названо один активний scheduler/контроль дублювання
+  required_lesson_ids:
+  - lesson-async-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-8
+- item_id: async-9-monolith-a
+  version: 1
+  objective_id: async-9-monolith
+  kind: choice
+  variant_family_id: async-9-monolith
+  prompt_markdown: Команда з двох розробників робить новий сервіс замовлень без окремих команд і вимоги незалежного
+    deploy. Який старт зменшує операційну складність?
+  reference_answer: Модульний моноліт із чіткими межами всередині застосунку
+  explanation: За малого масштабу модульний моноліт дає межі коду без витрат на розподілену інфраструктуру.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-9
+  options:
+  - option_id: async-9-monolith-a-0
+    text: Модульний моноліт із чіткими межами всередині застосунку
+    misconception: null
+  - option_id: async-9-monolith-a-1
+    text: Одразу десять мікросервісів з окремими deploy pipeline
+    misconception: Це додає мережеві контракти й експлуатацію без заявленої потреби.
+  - option_id: async-9-monolith-a-2
+    text: Увесь код в один endpoint без модулів
+    misconception: Відсутність меж ускладнить подальшу підтримку.
+  correct_option_id: async-9-monolith-a-0
+- item_id: async-9-monolith-b
+  version: 1
+  objective_id: async-9-monolith
+  kind: short_answer
+  variant_family_id: async-9-monolith
+  prompt_markdown: Команда починає продукт із каталогом і замовленнями. Незалежний реліз частин поки не потрібен.
+    Назвіть початковий стиль архітектури та одну межу, яку варто вже зараз зберегти.
+  reference_answer: Почати з модульного моноліту; відокремити модулі каталогу і замовлень із чіткими API/контрактами
+    даних усередині коду.
+  explanation: Почати з модульного моноліту; відокремити модулі каталогу і замовлень із чіткими API/контрактами
+    даних усередині коду.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо модульний моноліт
+  - criterion_id: criterion-2
+    description: Названо чітку межу між доменними модулями
+  required_lesson_ids:
+  - lesson-async-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-9
+- item_id: async-9-gateway-a
+  version: 1
+  objective_id: async-9-gateway
+  kind: choice
+  variant_family_id: async-9-gateway
+  prompt_markdown: Зовнішній клієнт викликає `/catalog/items`, а API gateway спрямовує запит до catalog service.
+    Яка роль gateway у цьому сценарії?
+  reference_answer: Прийняти зовнішній запит і передати його відповідному сервісу
+  explanation: Gateway є вхідною точкою й маршрутизує запити до відповідних backend services.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-9
+  options:
+  - option_id: async-9-gateway-a-0
+    text: Прийняти зовнішній запит і передати його відповідному сервісу
+    misconception: null
+  - option_id: async-9-gateway-a-1
+    text: Зберігати всі товари замість catalog service
+    misconception: Gateway маршрутизує, але не замінює доменне сховище сервісу.
+  - option_id: async-9-gateway-a-2
+    text: Гарантувати, що catalog service ніколи не впаде
+    misconception: Маршрутизація не усуває збої downstream сервісу.
+  correct_option_id: async-9-gateway-a-0
+- item_id: async-9-gateway-b
+  version: 1
+  objective_id: async-9-gateway
+  kind: short_answer
+  variant_family_id: async-9-gateway
+  prompt_markdown: Є маршрути `/catalog/*` і `/orders/*` та два окремі сервіси. Запишіть просте правило маршрутизації
+    gateway для обох префіксів і одну причину, чому клієнту це зручно.
+  reference_answer: '`/catalog/*` → catalog service, `/orders/*` → orders service; клієнт використовує одну зовнішню
+    точку входу без адрес внутрішніх сервісів.'
+  explanation: '`/catalog/*` → catalog service, `/orders/*` → orders service; клієнт використовує одну зовнішню
+    точку входу без адрес внутрішніх сервісів.'
+  rubric:
+  - criterion_id: criterion-1
+    description: Обидва префікси спрямовано до правильних сервісів
+  - criterion_id: criterion-2
+    description: Пояснено одну зовнішню точку входу
+  required_lesson_ids:
+  - lesson-async-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-9
+- item_id: async-9-breaker-a
+  version: 1
+  objective_id: async-9-breaker
+  kind: choice
+  variant_family_id: async-9-breaker
+  prompt_markdown: Сервіс платежів п'ять разів поспіль відповів timeout, і circuit breaker відкрився. Що зробить
+    наступний запит до платежів до пробного відновлення?
+  reference_answer: Швидко відмовить без нового виклику недоступного сервісу
+  explanation: Відкритий breaker тимчасово не посилає запити до нестабільного downstream та повертає керовану помилку/fallback.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеної ситуації
+  required_lesson_ids:
+  - lesson-async-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-9
+  options:
+  - option_id: async-9-breaker-a-0
+    text: Швидко відмовить без нового виклику недоступного сервісу
+    misconception: null
+  - option_id: async-9-breaker-a-1
+    text: Безумовно повторить ще п'ять мережевих викликів
+    misconception: У відкритому стані breaker припиняє виклики downstream до пробного відновлення.
+  - option_id: async-9-breaker-a-2
+    text: Запише платіж у БД замість сервісу
+    misconception: Breaker не виконує доменний платіж самостійно.
+  correct_option_id: async-9-breaker-a-0
+- item_id: async-9-breaker-b
+  version: 1
+  objective_id: async-9-breaker
+  kind: short_answer
+  variant_family_id: async-9-breaker
+  prompt_markdown: Після серії timeout breaker перейшов у open. Опишіть, як він поводиться з новим запитом тепер
+    і що перевірить після паузи у half-open.
+  reference_answer: 'У open нові виклики до downstream швидко відхиляються. Після паузи half-open пропускає обмежений
+    пробний виклик: за успіху можна закрити breaker, за збоїв — знову відкрити.'
+  explanation: 'У open нові виклики до downstream швидко відхиляються. Після паузи half-open пропускає обмежений
+    пробний виклик: за успіху можна закрити breaker, за збоїв — знову відкрити.'
+  rubric:
+  - criterion_id: criterion-1
+    description: Поведінка open описана як швидка відмова
+  - criterion_id: criterion-2
+    description: Half-open описано як обмежену пробу
+  required_lesson_ids:
+  - lesson-async-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-async-9

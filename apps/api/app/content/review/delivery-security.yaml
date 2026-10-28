@@ -1,0 +1,1548 @@
+module_id: delivery-security
+catalog_revision: 1
+objectives:
+- id: delivery-1-image
+  lesson_id: lesson-delivery-1
+  title: Розрізняти Docker image і запущений container
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-1
+- id: delivery-1-state
+  lesson_id: lesson-delivery-1
+  title: Не покладатися на writable layer контейнера для постійних даних
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-1
+- id: delivery-1-registry
+  lesson_id: lesson-delivery-1
+  title: Відрізняти локальний image від образу в registry
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-1
+- id: delivery-2-layer
+  lesson_id: lesson-delivery-2
+  title: Порядкувати кроки Dockerfile для повторного використання шарів
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-1
+  - lesson-delivery-2
+- id: delivery-2-ignore
+  lesson_id: lesson-delivery-2
+  title: Виключати зайві локальні файли з build context
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-2
+- id: delivery-2-user
+  lesson_id: lesson-delivery-2
+  title: Запускати застосунок у контейнері від непривілейованого користувача
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-2
+- id: delivery-3-dns
+  lesson_id: lesson-delivery-3
+  title: Використовувати service name для зв'язку контейнерів Compose
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-3
+- id: delivery-3-volume
+  lesson_id: lesson-delivery-3
+  title: Прив'язувати named volume до даних сервісу Compose
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-1
+  - lesson-delivery-3
+- id: delivery-3-env
+  lesson_id: lesson-delivery-3
+  title: Розрізняти конфігурацію контейнера й публікацію секрету
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-3
+- id: delivery-4-structured
+  lesson_id: lesson-delivery-4
+  title: Записувати поля події окремо від тексту логу
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-4
+- id: delivery-4-context
+  lesson_id: lesson-delivery-4
+  title: Прив'язувати correlation ID до контексту запиту
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-4
+- id: delivery-4-sensitive
+  lesson_id: lesson-delivery-4
+  title: Не записувати пароль і токен у структурні логи
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-4
+- id: delivery-5-sqli
+  lesson_id: lesson-delivery-5
+  title: Параметризувати значення у SQL-запиті
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-5
+- id: delivery-5-xss
+  lesson_id: lesson-delivery-5
+  title: Виводити користувацький текст без виконання HTML
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-5
+- id: delivery-5-limit
+  lesson_id: lesson-delivery-5
+  title: Обмежувати частоту спроб входу
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-5
+- id: delivery-6-health
+  lesson_id: lesson-delivery-6
+  title: Розрізняти живість процесу та готовність обслуговувати запити
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-6
+- id: delivery-6-types
+  lesson_id: lesson-delivery-6
+  title: Добирати Counter і Gauge до властивості значення
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-6
+- id: delivery-6-latency
+  lesson_id: lesson-delivery-6
+  title: Вибирати Histogram для розподілу часу відповіді
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-6
+- id: delivery-7-settings
+  lesson_id: lesson-delivery-7
+  title: Визначати значення BaseSettings із середовища
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-7
+- id: delivery-7-required
+  lesson_id: lesson-delivery-7
+  title: Відхиляти запуск без обов'язкової конфігурації
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-7
+- id: delivery-7-secret
+  lesson_id: lesson-delivery-7
+  title: Відділяти секрети від публічної конфігурації
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-7
+- id: delivery-8-deployment
+  lesson_id: lesson-delivery-8
+  title: Розрізняти Pod і Deployment у Kubernetes
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-8
+- id: delivery-8-service
+  lesson_id: lesson-delivery-8
+  title: Маршрутизувати трафік Service до Pod за label
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-8
+- id: delivery-8-ingress
+  lesson_id: lesson-delivery-8
+  title: Спрямовувати зовнішній HTTP-трафік через Ingress
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-8
+- id: delivery-9-proxy
+  lesson_id: lesson-delivery-9
+  title: Передавати HTTP-запит із Nginx до FastAPI
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-9
+- id: delivery-9-tls
+  lesson_id: lesson-delivery-9
+  title: Відрізняти TLS termination від незахищеного внутрішнього hop
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-9
+- id: delivery-9-renewal
+  lesson_id: lesson-delivery-9
+  title: Перевіряти продовження HTTPS-сертифіката
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-delivery-9
+items:
+- item_id: delivery-1-image-a
+  version: 1
+  objective_id: delivery-1-image
+  kind: choice
+  variant_family_id: delivery-1-image
+  prompt_markdown: Є image `api:v1`. З нього запустили два контейнери A і B. Що спільне між ними, а що окреме?
+  reference_answer: Обидва створені з одного image, але мають окремі процеси й writable layer
+  explanation: Image є шаблоном файлової системи/конфігурації; контейнери є окремими екземплярами запуску.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-1
+  options:
+  - option_id: delivery-1-image-a-0
+    text: Обидва створені з одного image, але мають окремі процеси й writable layer
+    misconception: null
+  - option_id: delivery-1-image-a-1
+    text: A і B — один процес із двома назвами
+    misconception: Кожен контейнер має власний процесний простір.
+  - option_id: delivery-1-image-a-2
+    text: Image є процесом, а containers — лише файли конфігурації
+    misconception: Image є шаблоном, container — запущеним екземпляром.
+  correct_option_id: delivery-1-image-a-0
+- item_id: delivery-1-image-b
+  version: 1
+  objective_id: delivery-1-image
+  kind: short_answer
+  variant_family_id: delivery-1-image
+  prompt_markdown: Image `web:v2` використали для запуску трьох контейнерів. Чи створили три різні image? Поясніть
+    різницю між image та container.
+  reference_answer: Ні, один image може бути джерелом трьох окремих контейнерів. Image — шаблон для запуску, container
+    — його окремий запущений екземпляр.
+  explanation: Ні, один image може бути джерелом трьох окремих контейнерів. Image — шаблон для запуску, container
+    — його окремий запущений екземпляр.
+  rubric:
+  - criterion_id: criterion-1
+    description: Вказано один image для трьох запусків
+  - criterion_id: criterion-2
+    description: Пояснено різницю шаблону й екземпляра
+  required_lesson_ids:
+  - lesson-delivery-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-1
+- item_id: delivery-1-state-a
+  version: 1
+  objective_id: delivery-1-state
+  kind: choice
+  variant_family_id: delivery-1-state
+  prompt_markdown: PostgreSQL записує дані лише в writable layer контейнера. Контейнер видалили й створили новий
+    з того самого image. Де шукати старі дані?
+  reference_answer: У новому контейнері їх не буде без окремого volume або зовнішнього сховища
+  explanation: Для даних, що мають переживати заміну контейнера, використовують volume або зовнішнє сховище.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-1
+  options:
+  - option_id: delivery-1-state-a-0
+    text: У новому контейнері їх не буде без окремого volume або зовнішнього сховища
+    misconception: null
+  - option_id: delivery-1-state-a-1
+    text: Вони автоматично вбудуються в image
+    misconception: Запис у контейнер не змінює вихідний image.
+  - option_id: delivery-1-state-a-2
+    text: Вони гарантовано перейдуть у новий writable layer
+    misconception: Writable layer старого контейнера не переноситься в новий автоматично.
+  correct_option_id: delivery-1-state-a-0
+- item_id: delivery-1-state-b
+  version: 1
+  objective_id: delivery-1-state
+  kind: short_answer
+  variant_family_id: delivery-1-state
+  prompt_markdown: Команда регулярно пересоздає контейнер БД. Яку зміну зберігання потрібна, щоб записи пережили
+    видалення контейнера, і чому одного image недостатньо?
+  reference_answer: Підключити постійний volume до каталогу даних БД або винести БД у зовнішнє сховище. Image не
+    містить записів, зроблених після запуску контейнера.
+  explanation: Підключити постійний volume до каталогу даних БД або винести БД у зовнішнє сховище. Image не містить
+    записів, зроблених після запуску контейнера.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо volume або зовнішнє сховище
+  - criterion_id: criterion-2
+    description: Пояснено, чому image не зберігає нові записи
+  required_lesson_ids:
+  - lesson-delivery-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-1
+- item_id: delivery-1-registry-a
+  version: 1
+  objective_id: delivery-1-registry
+  kind: choice
+  variant_family_id: delivery-1-registry
+  prompt_markdown: У CI зібрали `api:v3` лише на build-машині. Новий сервер не має цього image. Яка дія зробить
+    image доступним серверу через registry?
+  reference_answer: Push image у registry, потім pull на сервері
+  explanation: Registry зберігає image для передачі між машинами; push і pull працюють з ним.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-1
+  options:
+  - option_id: delivery-1-registry-a-0
+    text: Push image у registry, потім pull на сервері
+    misconception: null
+  - option_id: delivery-1-registry-a-1
+    text: Лише перезапустити Docker на сервері
+    misconception: Перезапуск не переносить image між машинами.
+  - option_id: delivery-1-registry-a-2
+    text: Лише змінити назву контейнера на api:v3
+    misconception: Назва контейнера не завантажує відсутній image.
+  correct_option_id: delivery-1-registry-a-0
+- item_id: delivery-1-registry-b
+  version: 1
+  objective_id: delivery-1-registry
+  kind: short_answer
+  variant_family_id: delivery-1-registry
+  prompt_markdown: Розробник має локальний image `api:v3`, а staging-сервер — лише `api:v2`. Опишіть шлях через
+    registry, щоб staging запустив v3, без реального деплою.
+  reference_answer: Позначити image адресою registry за потреби, виконати push для v3; staging виконує pull v3 і
+    запускає контейнер із нового image.
+  explanation: Позначити image адресою registry за потреби, виконати push для v3; staging виконує pull v3 і запускає
+    контейнер із нового image.
+  rubric:
+  - criterion_id: criterion-1
+    description: Згадано push v3 до registry
+  - criterion_id: criterion-2
+    description: Згадано pull і запуск v3 на staging
+  required_lesson_ids:
+  - lesson-delivery-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-1
+- item_id: delivery-2-layer-a
+  version: 1
+  objective_id: delivery-2-layer
+  kind: choice
+  variant_family_id: delivery-2-layer
+  prompt_markdown: Python-залежності змінюються рідко, код — щодня. Який порядок кроків Dockerfile краще зберігає
+    кеш установки залежностей при зміні коду?
+  reference_answer: Спочатку COPY requirements і RUN install, потім COPY коду
+  explanation: Шар залежностей варто будувати до копіювання часто змінюваного коду.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-1
+  - lesson-delivery-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-2
+  options:
+  - option_id: delivery-2-layer-a-0
+    text: Спочатку COPY requirements і RUN install, потім COPY коду
+    misconception: null
+  - option_id: delivery-2-layer-a-1
+    text: Спочатку COPY всього коду, потім RUN install
+    misconception: Зміна будь-якого файла коду може інвалідовувати попередній шар установки.
+  - option_id: delivery-2-layer-a-2
+    text: Щоразу видаляти build cache перед RUN install
+    misconception: Це прибирає користь від кешу шарів.
+  correct_option_id: delivery-2-layer-a-0
+- item_id: delivery-2-layer-b
+  version: 1
+  objective_id: delivery-2-layer
+  kind: short_answer
+  variant_family_id: delivery-2-layer
+  prompt_markdown: Dockerfile робить `COPY . .` перед `RUN pip install -r requirements.txt`, і зміна README спричиняє
+    нову установку пакетів. Запропонуйте порядок COPY/RUN, щоб залежності кешувалися, коли requirements не змінився.
+  reference_answer: Окремо COPY requirements.txt, потім RUN pip install -r requirements.txt, а після цього COPY
+    решти коду. Зміна README не інвалідовує шар залежностей.
+  explanation: Окремо COPY requirements.txt, потім RUN pip install -r requirements.txt, а після цього COPY решти
+    коду. Зміна README не інвалідовує шар залежностей.
+  rubric:
+  - criterion_id: criterion-1
+    description: requirements копіюється до установки
+  - criterion_id: criterion-2
+    description: Решта коду копіюється після установки
+  required_lesson_ids:
+  - lesson-delivery-1
+  - lesson-delivery-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-2
+- item_id: delivery-2-ignore-a
+  version: 1
+  objective_id: delivery-2-ignore
+  kind: choice
+  variant_family_id: delivery-2-ignore
+  prompt_markdown: У каталозі проєкту є `.venv/` і `local.db`, а Dockerfile використовує `COPY . .`. Де задати правила,
+    щоб ці файли не потрапляли в build context?
+  reference_answer: У `.dockerignore`
+  explanation: '`.dockerignore` виключає локальні файли з build context; окремо слід перевірити, що секрети не включені.'
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-2
+  options:
+  - option_id: delivery-2-ignore-a-0
+    text: У `.dockerignore`
+    misconception: null
+  - option_id: delivery-2-ignore-a-1
+    text: У `requirements.txt`
+    misconception: Список залежностей не визначає склад build context.
+  - option_id: delivery-2-ignore-a-2
+    text: Лише в `README.md`
+    misconception: Документація не змінює файли, які Docker передає в build context.
+  correct_option_id: delivery-2-ignore-a-0
+- item_id: delivery-2-ignore-b
+  version: 1
+  objective_id: delivery-2-ignore
+  kind: short_answer
+  variant_family_id: delivery-2-ignore
+  prompt_markdown: Перед збіркою image треба виключити `.venv/`, `local.db` і `.env` із контексту. Назвіть файл
+    і приклади трьох правил.
+  reference_answer: У `.dockerignore` додати рядки `.venv/`, `local.db`, `.env`; Docker не передаватиме ці файли
+    в контекст збірки.
+  explanation: У `.dockerignore` додати рядки `.venv/`, `local.db`, `.env`; Docker не передаватиме ці файли в контекст
+    збірки.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо .dockerignore
+  - criterion_id: criterion-2
+    description: Названо правила для трьох файлів
+  required_lesson_ids:
+  - lesson-delivery-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-2
+- item_id: delivery-2-user-a
+  version: 1
+  objective_id: delivery-2-user
+  kind: choice
+  variant_family_id: delivery-2-user
+  prompt_markdown: Dockerfile не містить USER, і процес API запускається як root всередині контейнера. Яка Dockerfile-інструкція
+    дозволяє перейти на створеного непривілейованого користувача для RUN/CMD після неї?
+  reference_answer: '`USER app` після створення користувача app'
+  explanation: USER змінює користувача для наступних кроків і запуску контейнера; користувач має існувати та мати
+    потрібні права.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-2
+  options:
+  - option_id: delivery-2-user-a-0
+    text: '`USER app` після створення користувача app'
+    misconception: null
+  - option_id: delivery-2-user-a-1
+    text: '`EXPOSE 8000`'
+    misconception: EXPOSE документує порт, але не міняє користувача процесу.
+  - option_id: delivery-2-user-a-2
+    text: '`WORKDIR /app`'
+    misconception: WORKDIR міняє каталог, а не права процесу.
+  correct_option_id: delivery-2-user-a-0
+- item_id: delivery-2-user-b
+  version: 1
+  objective_id: delivery-2-user
+  kind: short_answer
+  variant_family_id: delivery-2-user
+  prompt_markdown: Image має встановити пакети з потрібними правами, а потім запустити Python API без root. Де відносно
+    встановлення пакетів поставити `USER app` і що перевірити для `/app`?
+  reference_answer: Після необхідних привілейованих кроків створити app і поставити `USER app` перед запуском API;
+    переконатися, що app має доступ до потрібних файлів/каталогів `/app`.
+  explanation: Після необхідних привілейованих кроків створити app і поставити `USER app` перед запуском API; переконатися,
+    що app має доступ до потрібних файлів/каталогів `/app`.
+  rubric:
+  - criterion_id: criterion-1
+    description: USER app стоїть перед runtime після привілейованих кроків
+  - criterion_id: criterion-2
+    description: Згадано права доступу до потрібних файлів
+  required_lesson_ids:
+  - lesson-delivery-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-2
+- item_id: delivery-3-dns-a
+  version: 1
+  objective_id: delivery-3-dns
+  kind: choice
+  variant_family_id: delivery-3-dns
+  prompt_markdown: У Compose є services `api` та `db` в одній стандартній мережі. API з контейнера підключається
+    до PostgreSQL. Який hostname задати?
+  reference_answer: '`db`'
+  explanation: Compose на спільній мережі дозволяє звертатися до іншого сервісу за його service name.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-3
+  options:
+  - option_id: delivery-3-dns-a-0
+    text: '`db`'
+    misconception: null
+  - option_id: delivery-3-dns-a-1
+    text: '`localhost`'
+    misconception: Усередині api контейнера localhost посилається на сам api контейнер.
+  - option_id: delivery-3-dns-a-2
+    text: Ім'я файла compose.yaml
+    misconception: Назва файла не є DNS-іменем сервісу.
+  correct_option_id: delivery-3-dns-a-0
+- item_id: delivery-3-dns-b
+  version: 1
+  objective_id: delivery-3-dns
+  kind: short_answer
+  variant_family_id: delivery-3-dns
+  prompt_markdown: Є services `web`, `api`, `db`; API має порт PostgreSQL 5432. Запишіть host:port для підключення
+    з api до db і поясніть, чому `localhost:5432` не підходить.
+  reference_answer: '`db:5432`; localhost усередині контейнера api вказує на сам api, а не на контейнер db.'
+  explanation: '`db:5432`; localhost усередині контейнера api вказує на сам api, а не на контейнер db.'
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо db:5432
+  - criterion_id: criterion-2
+    description: Пояснено значення localhost у контейнері
+  required_lesson_ids:
+  - lesson-delivery-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-3
+- item_id: delivery-3-volume-a
+  version: 1
+  objective_id: delivery-3-volume
+  kind: choice
+  variant_family_id: delivery-3-volume
+  prompt_markdown: Compose пересоздає service `db`. Дані PostgreSQL мають лишитися. Який тип mount призначити на
+    каталог даних БД?
+  reference_answer: Named volume, наприклад `db-data:/var/lib/postgresql/data`
+  explanation: Named volume існує окремо від життєвого циклу контейнера та зберігає дані між його пересозданнями.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-1
+  - lesson-delivery-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-3
+  options:
+  - option_id: delivery-3-volume-a-0
+    text: Named volume, наприклад `db-data:/var/lib/postgresql/data`
+    misconception: null
+  - option_id: delivery-3-volume-a-1
+    text: Тільки `tmpfs` на каталог даних
+    misconception: Tmpfs не забезпечує збереження даних після видалення контейнера.
+  - option_id: delivery-3-volume-a-2
+    text: Жодного mount, покластися на image
+    misconception: Image не зберігає runtime-записи БД.
+  correct_option_id: delivery-3-volume-a-0
+- item_id: delivery-3-volume-b
+  version: 1
+  objective_id: delivery-3-volume
+  kind: short_answer
+  variant_family_id: delivery-3-volume
+  prompt_markdown: У Compose service `db` використовує `/var/lib/postgresql/data`. Запишіть mount named volume для
+    цього шляху та назву volume у верхньому розділі Compose.
+  reference_answer: 'У service: `volumes: [db-data:/var/lib/postgresql/data]`; у верхньому рівні: `volumes: {db-data:
+    {}}`.'
+  explanation: 'У service: `volumes: [db-data:/var/lib/postgresql/data]`; у верхньому рівні: `volumes: {db-data:
+    {}}`.'
+  rubric:
+  - criterion_id: criterion-1
+    description: Правильний mount db-data на каталог БД
+  - criterion_id: criterion-2
+    description: Оголошено named volume на верхньому рівні
+  required_lesson_ids:
+  - lesson-delivery-1
+  - lesson-delivery-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-3
+- item_id: delivery-3-env-a
+  version: 1
+  objective_id: delivery-3-env
+  kind: choice
+  variant_family_id: delivery-3-env
+  prompt_markdown: Compose service `api` має отримати несекретний `LOG_LEVEL=info`. Де його можна оголосити для
+    контейнера?
+  reference_answer: У `services.api.environment`
+  explanation: Compose environment задає env-змінні в контейнері; чутливі значення слід передавати окремим механізмом
+    secrets.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-3
+  options:
+  - option_id: delivery-3-env-a-0
+    text: У `services.api.environment`
+    misconception: null
+  - option_id: delivery-3-env-a-1
+    text: Лише в Python-коментарі
+    misconception: Коментар не задає змінну оточення контейнера.
+  - option_id: delivery-3-env-a-2
+    text: У назві Docker volume
+    misconception: Volume не є контейнерною env-змінною.
+  correct_option_id: delivery-3-env-a-0
+- item_id: delivery-3-env-b
+  version: 1
+  objective_id: delivery-3-env
+  kind: short_answer
+  variant_family_id: delivery-3-env
+  prompt_markdown: API потребує `LOG_LEVEL=info` і пароль БД. Який з цих двох параметрів можна безпечно показати
+    в прикладі `environment`, а для якого обрати механізм secrets без запису реального значення?
+  reference_answer: '`LOG_LEVEL=info` можна вказати в environment; для пароля БД використати secret management/Compose
+    secrets, не записуючи справжній пароль у навчальному файлі.'
+  explanation: '`LOG_LEVEL=info` можна вказати в environment; для пароля БД використати secret management/Compose
+    secrets, не записуючи справжній пароль у навчальному файлі.'
+  rubric:
+  - criterion_id: criterion-1
+    description: LOG_LEVEL віднесено до несекретної конфігурації
+  - criterion_id: criterion-2
+    description: Пароль віднесено до secrets без реального значення
+  required_lesson_ids:
+  - lesson-delivery-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-3
+- item_id: delivery-4-structured-a
+  version: 1
+  objective_id: delivery-4-structured
+  kind: choice
+  variant_family_id: delivery-4-structured
+  prompt_markdown: Потрібно шукати всі невдалі запити `POST /pay` за `request_id`. Який запис логу зручніше машинно
+    фільтрувати?
+  reference_answer: Подія з полями `event='payment_failed'`, `path='/pay'`, `request_id='r7'`
+  explanation: Структурні поля дають стабільні ключі для пошуку та зв'язування подій.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-4
+  options:
+  - option_id: delivery-4-structured-a-0
+    text: Подія з полями `event='payment_failed'`, `path='/pay'`, `request_id='r7'`
+    misconception: null
+  - option_id: delivery-4-structured-a-1
+    text: Лише рядок `щось пішло не так`
+    misconception: Без структурних полів неможливо точно фільтрувати path і request_id.
+  - option_id: delivery-4-structured-a-2
+    text: Лише traceback без ідентифікатора запиту
+    misconception: Traceback не зв'язує подію з конкретним HTTP-запитом.
+  correct_option_id: delivery-4-structured-a-0
+- item_id: delivery-4-structured-b
+  version: 1
+  objective_id: delivery-4-structured
+  kind: short_answer
+  variant_family_id: delivery-4-structured
+  prompt_markdown: Два сервіси логують одну операцію `request_id=r7`. Назвіть щонайменше два структурні поля для
+    запису помилки платежу й поясніть, як знайти записи обох сервісів.
+  reference_answer: Додати request_id='r7' та event='payment_failed' (також service/path/status); пошук за request_id
+    пов'язує записи обох сервісів.
+  explanation: Додати request_id='r7' та event='payment_failed' (також service/path/status); пошук за request_id
+    пов'язує записи обох сервісів.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо request_id і ще одне поле
+  - criterion_id: criterion-2
+    description: Пояснено кореляцію логів за request_id
+  required_lesson_ids:
+  - lesson-delivery-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-4
+- item_id: delivery-4-context-a
+  version: 1
+  objective_id: delivery-4-context
+  kind: choice
+  variant_family_id: delivery-4-context
+  prompt_markdown: У FastAPI обробляються два одночасні запити r7 і r8. Куди прив'язати `request_id`, щоб логи вкладених
+    функцій не змішали ідентифікатори?
+  reference_answer: До контексту кожного запиту, наприклад через contextvars
+  explanation: Контекстно-локальне поле може супроводжувати логи в межах одного запиту, не змішуючись із сусіднім.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-4
+  options:
+  - option_id: delivery-4-context-a-0
+    text: До контексту кожного запиту, наприклад через contextvars
+    misconception: null
+  - option_id: delivery-4-context-a-1
+    text: До однієї глобальної змінної модуля
+    misconception: Глобальне значення можуть перезаписати паралельні запити.
+  - option_id: delivery-4-context-a-2
+    text: Лише до назви Python-файлу
+    misconception: Назва файла не ідентифікує конкретний запит.
+  correct_option_id: delivery-4-context-a-0
+- item_id: delivery-4-context-b
+  version: 1
+  objective_id: delivery-4-context
+  kind: short_answer
+  variant_family_id: delivery-4-context
+  prompt_markdown: Запити r7 і r8 обробляються одночасно. Опишіть, коли встановити та коли очистити request_id у
+    contextvars для structlog і який збій запобігає очищення.
+  reference_answer: На початку кожного запиту очистити старий контекст і прив'язати його request_id; після запиту
+    прибрати контекст. Це запобігає потраплянню ID попереднього запиту в наступні логи.
+  explanation: На початку кожного запиту очистити старий контекст і прив'язати його request_id; після запиту прибрати
+    контекст. Це запобігає потраплянню ID попереднього запиту в наступні логи.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо прив'язку на початку запиту
+  - criterion_id: criterion-2
+    description: Названо очищення для відсутності витоку контексту
+  required_lesson_ids:
+  - lesson-delivery-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-4
+- item_id: delivery-4-sensitive-a
+  version: 1
+  objective_id: delivery-4-sensitive
+  kind: choice
+  variant_family_id: delivery-4-sensitive
+  prompt_markdown: Endpoint входу отримав email, password і request_id. Які з цих даних можна використати як технічне
+    поле кореляції без запису секрету?
+  reference_answer: '`request_id`; password і bearer token не логувати'
+  explanation: Логи мають підтримувати діагностику без збереження чутливих облікових даних.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-4
+  options:
+  - option_id: delivery-4-sensitive-a-0
+    text: '`request_id`; password і bearer token не логувати'
+    misconception: null
+  - option_id: delivery-4-sensitive-a-1
+    text: '`password`, бо структурний JSON легко шукати'
+    misconception: Структурність робить секрет ще легше знайти в логах.
+  - option_id: delivery-4-sensitive-a-2
+    text: Повний bearer token замість request_id
+    misconception: Токен є секретом і не потрібен для кореляції.
+  correct_option_id: delivery-4-sensitive-a-0
+- item_id: delivery-4-sensitive-b
+  version: 1
+  objective_id: delivery-4-sensitive
+  kind: short_answer
+  variant_family_id: delivery-4-sensitive
+  prompt_markdown: Потрібно діагностувати 401 для запиту r7. Які поля безпечніше записати замість повного Authorization
+    header і пароля?
+  reference_answer: Записати request_id=r7, route/status або тип помилки; не записувати повний Authorization header,
+    bearer token чи пароль.
+  explanation: Записати request_id=r7, route/status або тип помилки; не записувати повний Authorization header,
+    bearer token чи пароль.
+  rubric:
+  - criterion_id: criterion-1
+    description: Записано request_id/route/status або тип помилки
+  - criterion_id: criterion-2
+    description: Секрети виключені з логу
+  required_lesson_ids:
+  - lesson-delivery-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-4
+- item_id: delivery-5-sqli-a
+  version: 1
+  objective_id: delivery-5-sqli
+  kind: choice
+  variant_family_id: delivery-5-sqli
+  prompt_markdown: API шукає користувача за email із HTTP body. Який підхід не вставляє введений текст у SQL-код?
+  reference_answer: '`SELECT ... WHERE email = :email` з окремим bind параметром'
+  explanation: Параметризований запит відокремлює SQL-код від значення email.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-5
+  options:
+  - option_id: delivery-5-sqli-a-0
+    text: '`SELECT ... WHERE email = :email` з окремим bind параметром'
+    misconception: null
+  - option_id: delivery-5-sqli-a-1
+    text: Скласти SQL через f-string з email
+    misconception: Введене значення стає частиною SQL-тексту.
+  - option_id: delivery-5-sqli-a-2
+    text: Замінити лише один апостроф вручну
+    misconception: Ручне escape не є надійною заміною параметризації.
+  correct_option_id: delivery-5-sqli-a-0
+- item_id: delivery-5-sqli-b
+  version: 1
+  objective_id: delivery-5-sqli
+  kind: short_answer
+  variant_family_id: delivery-5-sqli
+  prompt_markdown: У коді є `sql = f"SELECT * FROM users WHERE email = '{email}'"`. Яку зміну зробити в запиті та
+    передачі email, щоб прибрати SQL injection для цього значення?
+  reference_answer: Використати placeholder, наприклад `WHERE email = :email`, і передати email окремим bind-параметром,
+    а не конкатенувати в SQL.
+  explanation: Використати placeholder, наприклад `WHERE email = :email`, і передати email окремим bind-параметром,
+    а не конкатенувати в SQL.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо placeholder/параметризований SQL
+  - criterion_id: criterion-2
+    description: Email передано окремим значенням
+  required_lesson_ids:
+  - lesson-delivery-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-5
+- item_id: delivery-5-xss-a
+  version: 1
+  objective_id: delivery-5-xss
+  kind: choice
+  variant_family_id: delivery-5-xss
+  prompt_markdown: Коментар користувача містить `<script>alert(1)</script>`. Потрібно показати його як текст у HTML-сторінці.
+    Що зробити?
+  reference_answer: Екранувати/кодувати текст для HTML-контексту перед виводом
+  explanation: Контекстно відповідне output encoding дозволяє відобразити теги як текст, а не як код.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-5
+  options:
+  - option_id: delivery-5-xss-a-0
+    text: Екранувати/кодувати текст для HTML-контексту перед виводом
+    misconception: null
+  - option_id: delivery-5-xss-a-1
+    text: Вставити коментар як довірений innerHTML
+    misconception: HTML буде інтерпретовано браузером і може виконати script.
+  - option_id: delivery-5-xss-a-2
+    text: Застосувати SQL-параметризацію замість HTML-кодування
+    misconception: SQL-параметризація захищає SQL, але не HTML-вивід.
+  correct_option_id: delivery-5-xss-a-0
+- item_id: delivery-5-xss-b
+  version: 1
+  objective_id: delivery-5-xss
+  kind: short_answer
+  variant_family_id: delivery-5-xss
+  prompt_markdown: Коментар `<b>hi</b>` має відобразитися саме як текст із кутовими дужками, а не як жирний HTML.
+    Який тип обробки потрібен у HTML-контексті та чому SQL escape не вирішує проблему?
+  reference_answer: Потрібне HTML output encoding/escaping, щоб `<` і `>` не стали розміткою; SQL escaping працює
+    для іншого інтерпретатора й не захищає HTML.
+  explanation: Потрібне HTML output encoding/escaping, щоб `<` і `>` не стали розміткою; SQL escaping працює для
+    іншого інтерпретатора й не захищає HTML.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо HTML output encoding/escaping
+  - criterion_id: criterion-2
+    description: Пояснено різницю з SQL escape
+  required_lesson_ids:
+  - lesson-delivery-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-5
+- item_id: delivery-5-limit-a
+  version: 1
+  objective_id: delivery-5-limit
+  kind: choice
+  variant_family_id: delivery-5-limit
+  prompt_markdown: Одна IP-адреса робить 500 невдалих POST `/login` за хвилину. Яка міра безпосередньо знижує швидкість
+    перебору паролів?
+  reference_answer: Throttling/rate limit для спроб входу
+  explanation: Обмеження частоти/кількості спроб ускладнює масовий підбір через endpoint входу.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-5
+  options:
+  - option_id: delivery-5-limit-a-0
+    text: Throttling/rate limit для спроб входу
+    misconception: null
+  - option_id: delivery-5-limit-a-1
+    text: Збільшити час життя JWT
+    misconception: Це не обмежує кількість спроб угадати пароль.
+  - option_id: delivery-5-limit-a-2
+    text: Додати індекс на таблицю users
+    misconception: Швидший SQL не зменшує швидкість перебору.
+  correct_option_id: delivery-5-limit-a-0
+- item_id: delivery-5-limit-b
+  version: 1
+  objective_id: delivery-5-limit
+  kind: short_answer
+  variant_family_id: delivery-5-limit
+  prompt_markdown: Для одного облікового запису за хвилину сталося багато невдалих login attempts. Назвіть механізм,
+    який сповільнить наступні спроби, і чому самого хешування пароля недостатньо.
+  reference_answer: Встановити throttling/rate limit або тимчасову затримку/блокування після порогу невдалих спроб;
+    без цього endpoint усе ще приймає багато спроб, незалежно від хешу.
+  explanation: Встановити throttling/rate limit або тимчасову затримку/блокування після порогу невдалих спроб; без
+    цього endpoint усе ще приймає багато спроб, незалежно від хешу.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо обмеження частоти/спроб
+  - criterion_id: criterion-2
+    description: Пояснено, що хеш сам не обмежує кількість запитів
+  required_lesson_ids:
+  - lesson-delivery-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-5
+- item_id: delivery-6-health-a
+  version: 1
+  objective_id: delivery-6-health
+  kind: choice
+  variant_family_id: delivery-6-health
+  prompt_markdown: API-процес відповідає, але не може підключитися до обов'язкової БД. Який сигнал має бути негативним,
+    щоб трафік не спрямовували на цей екземпляр?
+  reference_answer: Readiness перевірка
+  explanation: Readiness відображає можливість обслуговувати запити; liveness — чи процес функціонує.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-6
+  options:
+  - option_id: delivery-6-health-a-0
+    text: Readiness перевірка
+    misconception: null
+  - option_id: delivery-6-health-a-1
+    text: Лише liveness перевірка
+    misconception: Процес може бути живим, але не готовим до запитів через БД.
+  - option_id: delivery-6-health-a-2
+    text: Лише версія Python у логах
+    misconception: Версія не показує доступність необхідної залежності.
+  correct_option_id: delivery-6-health-a-0
+- item_id: delivery-6-health-b
+  version: 1
+  objective_id: delivery-6-health
+  kind: short_answer
+  variant_family_id: delivery-6-health
+  prompt_markdown: Застосунок стартував, HTTP-сервер живий, але обов'язкова БД недоступна. Які відповіді доцільні
+    для liveness і readiness, якщо endpoint без БД не може працювати?
+  reference_answer: Liveness може бути успішним, бо процес живий; readiness має бути неуспішним, доки БД недоступна
+    і застосунок не може обслуговувати запити.
+  explanation: Liveness може бути успішним, бо процес живий; readiness має бути неуспішним, доки БД недоступна і
+    застосунок не може обслуговувати запити.
+  rubric:
+  - criterion_id: criterion-1
+    description: Liveness оцінює живий процес
+  - criterion_id: criterion-2
+    description: Readiness негативний через БД
+  required_lesson_ids:
+  - lesson-delivery-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-6
+- item_id: delivery-6-types-a
+  version: 1
+  objective_id: delivery-6-types
+  kind: choice
+  variant_family_id: delivery-6-types
+  prompt_markdown: 'Метрика показує кількість активних WebSocket-з''єднань: 4 → 5 → 3. Який тип Prometheus метрики
+    підходить?'
+  reference_answer: Gauge
+  explanation: Gauge може зростати й спадати; Counter підходить для накопиченого числа подій.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-6
+  options:
+  - option_id: delivery-6-types-a-0
+    text: Gauge
+    misconception: null
+  - option_id: delivery-6-types-a-1
+    text: Counter
+    misconception: Counter монотонно зростає або скидається, а активні з'єднання можуть спадати.
+  - option_id: delivery-6-types-a-2
+    text: Histogram лише для сумарної кількості з'єднань
+    misconception: Histogram призначений для розподілу спостережень, не для поточного числа активних.
+  correct_option_id: delivery-6-types-a-0
+- item_id: delivery-6-types-b
+  version: 1
+  objective_id: delivery-6-types
+  kind: short_answer
+  variant_family_id: delivery-6-types
+  prompt_markdown: 'Потрібні дві метрики: число HTTP-запитів від старту та число активних WebSocket-клієнтів зараз.
+    Який тип Prometheus дати кожній і чому?'
+  reference_answer: HTTP-запити від старту — Counter, бо накопичуються; активні клієнти — Gauge, бо число може зростати
+    й спадати.
+  explanation: HTTP-запити від старту — Counter, бо накопичуються; активні клієнти — Gauge, бо число може зростати
+    й спадати.
+  rubric:
+  - criterion_id: criterion-1
+    description: Запити визначено як Counter
+  - criterion_id: criterion-2
+    description: Активні клієнти визначено як Gauge з причиною
+  required_lesson_ids:
+  - lesson-delivery-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-6
+- item_id: delivery-6-latency-a
+  version: 1
+  objective_id: delivery-6-latency
+  kind: choice
+  variant_family_id: delivery-6-latency
+  prompt_markdown: Треба бачити, скільки запитів завершилося до 0.1 с, до 0.5 с і понад 0.5 с. Який тип метрики
+    збирає bucket-и тривалостей?
+  reference_answer: Histogram
+  explanation: Histogram накопичує спостереження в bucket-ах і дає count/sum для розподілу latency.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-6
+  options:
+  - option_id: delivery-6-latency-a-0
+    text: Histogram
+    misconception: null
+  - option_id: delivery-6-latency-a-1
+    text: Gauge із одним поточним числом
+    misconception: Один поточний показник не зберігає розподіл усіх запитів.
+  - option_id: delivery-6-latency-a-2
+    text: Counter лише загальної кількості запитів
+    misconception: Один загальний лічильник не дає порогів тривалості.
+  correct_option_id: delivery-6-latency-a-0
+- item_id: delivery-6-latency-b
+  version: 1
+  objective_id: delivery-6-latency
+  kind: short_answer
+  variant_family_id: delivery-6-latency
+  prompt_markdown: Для 100 HTTP-запитів потрібно оцінити частку, яка вкладається в 0.5 с, і загальну кількість.
+    Що слід записувати в Histogram для кожного запиту та які його дані використати?
+  reference_answer: Для кожного запиту спостерігати duration у секундах; використати bucket із межею 0.5 с для кількості
+    швидких запитів і загальний count для знаменника.
+  explanation: Для кожного запиту спостерігати duration у секундах; використати bucket із межею 0.5 с для кількості
+    швидких запитів і загальний count для знаменника.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо observation duration для кожного запиту
+  - criterion_id: criterion-2
+    description: Названо bucket 0.5 і загальний count
+  required_lesson_ids:
+  - lesson-delivery-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-6
+- item_id: delivery-7-settings-a
+  version: 1
+  objective_id: delivery-7-settings
+  kind: choice
+  variant_family_id: delivery-7-settings
+  prompt_markdown: '`class Settings(BaseSettings): debug: bool = False`. У процесі встановлено `DEBUG=true`. Яке
+    значення отримає `Settings().debug`?'
+  reference_answer: 'True'
+  explanation: BaseSettings читає env-змінні для полів і валідує їхні типи; default використовується, якщо значення
+    не задано.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-7
+  options:
+  - option_id: delivery-7-settings-a-0
+    text: 'True'
+    misconception: null
+  - option_id: delivery-7-settings-a-1
+    text: False, бо default завжди має пріоритет
+    misconception: BaseSettings читає відповідну env-змінну, коли поле не передано явно.
+  - option_id: delivery-7-settings-a-2
+    text: Рядок 'true' без перетворення на bool
+    misconception: Pydantic перевіряє та перетворює env-значення до типу поля.
+  correct_option_id: delivery-7-settings-a-0
+- item_id: delivery-7-settings-b
+  version: 1
+  objective_id: delivery-7-settings
+  kind: short_answer
+  variant_family_id: delivery-7-settings
+  prompt_markdown: 'Є `Settings(BaseSettings)` із `port: int = 8000`. У середовищі `PORT=9001`. Що буде в Settings().port
+    та якого це типу?'
+  reference_answer: Settings().port дорівнює цілому числу 9001; BaseSettings читає PORT і валідує/перетворює його
+    до int.
+  explanation: Settings().port дорівнює цілому числу 9001; BaseSettings читає PORT і валідує/перетворює його до
+    int.
+  rubric:
+  - criterion_id: criterion-1
+    description: Правильне значення 9001
+  - criterion_id: criterion-2
+    description: Названо тип int/валідацію
+  required_lesson_ids:
+  - lesson-delivery-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-7
+- item_id: delivery-7-required-a
+  version: 1
+  objective_id: delivery-7-required
+  kind: choice
+  variant_family_id: delivery-7-required
+  prompt_markdown: '`database_url: str` у BaseSettings не має default. Змінної `DATABASE_URL` немає і конструктор
+    не отримав значення. Що станеться під час `Settings()`?'
+  reference_answer: Валідація повідомить про відсутнє обов'язкове поле
+  explanation: Обов'язкове поле без значення не проходить валідацію при створенні Settings.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-7
+  options:
+  - option_id: delivery-7-required-a-0
+    text: Валідація повідомить про відсутнє обов'язкове поле
+    misconception: null
+  - option_id: delivery-7-required-a-1
+    text: Автоматично використається `localhost`
+    misconception: Без default або env значення не виникає саме.
+  - option_id: delivery-7-required-a-2
+    text: API непомітно запуститься з порожнім рядком
+    misconception: Обов'язкове поле не заповнюється мовчки порожнім рядком.
+  correct_option_id: delivery-7-required-a-0
+- item_id: delivery-7-required-b
+  version: 1
+  objective_id: delivery-7-required
+  kind: short_answer
+  variant_family_id: delivery-7-required
+  prompt_markdown: Production API вимагає DATABASE_URL. Як оголосити поле в BaseSettings, щоб відсутнє значення
+    виявлялося на старті, а не після першого запиту до БД?
+  reference_answer: 'Оголосити `database_url: str` без default і створювати/валідувати Settings під час startup;
+    без env або явного аргументу виникне validation error.'
+  explanation: 'Оголосити `database_url: str` без default і створювати/валідувати Settings під час startup; без
+    env або явного аргументу виникне validation error.'
+  rubric:
+  - criterion_id: criterion-1
+    description: Поле без default
+  - criterion_id: criterion-2
+    description: Валідація відбувається під час старту
+  required_lesson_ids:
+  - lesson-delivery-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-7
+- item_id: delivery-7-secret-a
+  version: 1
+  objective_id: delivery-7-secret
+  kind: choice
+  variant_family_id: delivery-7-secret
+  prompt_markdown: У конфігурації є `log_level` і `jwt_secret`. Що можна показати в прикладі в README як конкретне
+    значення, не розкриваючи чинний секрет?
+  reference_answer: '`LOG_LEVEL=info`; для JWT_SECRET — лише назву або безпечний placeholder'
+  explanation: Несекретні параметри можна документувати прикладами; секретні значення передають захищеним каналом
+    і не логують.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-7
+  options:
+  - option_id: delivery-7-secret-a-0
+    text: '`LOG_LEVEL=info`; для JWT_SECRET — лише назву або безпечний placeholder'
+    misconception: null
+  - option_id: delivery-7-secret-a-1
+    text: Повне поточне значення JWT_SECRET
+    misconception: Публікація чинного секрету дозволяє підробляти токени.
+  - option_id: delivery-7-secret-a-2
+    text: Дамп усіх Settings у startup-лог
+    misconception: Такий дамп може записати секрети до логів.
+  correct_option_id: delivery-7-secret-a-0
+- item_id: delivery-7-secret-b
+  version: 1
+  objective_id: delivery-7-secret
+  kind: short_answer
+  variant_family_id: delivery-7-secret
+  prompt_markdown: README показує запуск API з `LOG_LEVEL=info` і `JWT_SECRET`. Як записати приклад для другого
+    поля, щоб читач знав, що його треба задати, але реальний ключ не потрапив до документа?
+  reference_answer: Показати `JWT_SECRET=<set-in-secret-store>` або назву змінної без значення; справжній ключ передати
+    окремо через secret management, не комітити й не логувати.
+  explanation: Показати `JWT_SECRET=<set-in-secret-store>` або назву змінної без значення; справжній ключ передати
+    окремо через secret management, не комітити й не логувати.
+  rubric:
+  - criterion_id: criterion-1
+    description: Використано placeholder або лише назву
+  - criterion_id: criterion-2
+    description: Реальний ключ не записано в README/лог
+  required_lesson_ids:
+  - lesson-delivery-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-7
+- item_id: delivery-8-deployment-a
+  version: 1
+  objective_id: delivery-8-deployment
+  kind: choice
+  variant_family_id: delivery-8-deployment
+  prompt_markdown: Потрібно підтримувати три однакові копії stateless API й відновлювати їх після падіння Pod. Який
+    ресурс керує бажаною кількістю Pod?
+  reference_answer: 'Deployment з `replicas: 3`'
+  explanation: Deployment описує бажаний стан і підтримує число реплік Pod для застосунку.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-8
+  options:
+  - option_id: delivery-8-deployment-a-0
+    text: 'Deployment з `replicas: 3`'
+    misconception: null
+  - option_id: delivery-8-deployment-a-1
+    text: Один Pod з назвою api-3
+    misconception: Pod сам не керує трьома копіями та їх заміною.
+  - option_id: delivery-8-deployment-a-2
+    text: Ingress з трьома path rules
+    misconception: Ingress маршрутизує зовнішній трафік, а не керує копіями Pod.
+  correct_option_id: delivery-8-deployment-a-0
+- item_id: delivery-8-deployment-b
+  version: 1
+  objective_id: delivery-8-deployment
+  kind: short_answer
+  variant_family_id: delivery-8-deployment
+  prompt_markdown: У Deployment API задано replicas=3. Один Pod завершився через збій. Скільки копій Deployment
+    прагне мати знову та який ресурс створює заміну?
+  reference_answer: Бажаний стан — 3 Pod; контролер Deployment через керовану ReplicaSet забезпечує створення заміни.
+  explanation: Бажаний стан — 3 Pod; контролер Deployment через керовану ReplicaSet забезпечує створення заміни.
+  rubric:
+  - criterion_id: criterion-1
+    description: Названо бажані 3 репліки
+  - criterion_id: criterion-2
+    description: Названо Deployment/ReplicaSet як механізм заміни
+  required_lesson_ids:
+  - lesson-delivery-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-8
+- item_id: delivery-8-service-a
+  version: 1
+  objective_id: delivery-8-service
+  kind: choice
+  variant_family_id: delivery-8-service
+  prompt_markdown: 'Service `api` має selector `app: api`, а Pod X має label `app: worker`. Чи ввійде X до endpoints
+    цього Service?'
+  reference_answer: Ні, label X не відповідає selector Service
+  explanation: 'Service вибирає Pod за selector; `app: worker` не відповідає `app: api`.'
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-8
+  options:
+  - option_id: delivery-8-service-a-0
+    text: Ні, label X не відповідає selector Service
+    misconception: null
+  - option_id: delivery-8-service-a-1
+    text: Так, бо Pod і Service в одному namespace
+    misconception: Namespace сам по собі не замінює selector.
+  - option_id: delivery-8-service-a-2
+    text: Так, якщо Pod першим стартував
+    misconception: Час старту не визначає відповідність labels.
+  correct_option_id: delivery-8-service-a-0
+- item_id: delivery-8-service-b
+  version: 1
+  objective_id: delivery-8-service
+  kind: short_answer
+  variant_family_id: delivery-8-service
+  prompt_markdown: 'Service має selector `app: api`. Є два екземпляри API: Pod A з `app: api` і Pod B з помилковим
+    label `app: worker`. Який з них отримає трафік Service і що змінити, щоб B теж підходив?'
+  reference_answer: 'A підходить. Для B потрібно змінити його label на `app: api` або змінити selector відповідно
+    до бажаної групи Pod; ім''я Pod саме не вирішує відбір.'
+  explanation: 'A підходить. Для B потрібно змінити його label на `app: api` або змінити selector відповідно до
+    бажаної групи Pod; ім''я Pod саме не вирішує відбір.'
+  rubric:
+  - criterion_id: criterion-1
+    description: A обрано, B ні
+  - criterion_id: criterion-2
+    description: Названо зміну label/selector
+  required_lesson_ids:
+  - lesson-delivery-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-8
+- item_id: delivery-8-ingress-a
+  version: 1
+  objective_id: delivery-8-ingress
+  kind: choice
+  variant_family_id: delivery-8-ingress
+  prompt_markdown: У кластері є Services `catalog` і `orders`. Потрібно спрямувати шляхи з префіксами `/catalog`
+    і `/orders` з одного домену до різних Services. Який Kubernetes-ресурс задає HTTP path rules?
+  reference_answer: Ingress
+  explanation: Ingress описує зовнішні HTTP/HTTPS правила маршрутизації до Service, за наявності ingress controller.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-8
+  options:
+  - option_id: delivery-8-ingress-a-0
+    text: Ingress
+    misconception: null
+  - option_id: delivery-8-ingress-a-1
+    text: ConfigMap з довільним текстом маршрутів
+    misconception: ConfigMap зберігає конфігурацію, але не є HTTP-routing ресурсом.
+  - option_id: delivery-8-ingress-a-2
+    text: Deployment API без окремих routing rules
+    misconception: Deployment керує Pod, а не зовнішніми HTTP path rules.
+  correct_option_id: delivery-8-ingress-a-0
+- item_id: delivery-8-ingress-b
+  version: 1
+  objective_id: delivery-8-ingress
+  kind: short_answer
+  variant_family_id: delivery-8-ingress
+  prompt_markdown: Для `example.test` треба відправляти шляхи з префіксом `/catalog` у Service catalog, а з префіксом
+    `/orders` у Service orders. Опишіть дві Ingress path rules і назвіть потрібний компонент, який їх фактично виконує.
+  reference_answer: 'Ingress: path `/catalog` з pathType Prefix → catalog Service; path `/orders` з pathType Prefix
+    → orders Service. У кластері має працювати ingress controller.'
+  explanation: 'Ingress: path `/catalog` з pathType Prefix → catalog Service; path `/orders` з pathType Prefix →
+    orders Service. У кластері має працювати ingress controller.'
+  rubric:
+  - criterion_id: criterion-1
+    description: Обидва path спрямовані до правильних Service
+  - criterion_id: criterion-2
+    description: Названо ingress controller
+  required_lesson_ids:
+  - lesson-delivery-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-8
+- item_id: delivery-9-proxy-a
+  version: 1
+  objective_id: delivery-9-proxy
+  kind: choice
+  variant_family_id: delivery-9-proxy
+  prompt_markdown: Nginx приймає `GET /health` на публічному порту, а FastAPI слухає `127.0.0.1:8000`. Яка директива
+    всередині `location /` передасть запит FastAPI?
+  reference_answer: '`proxy_pass http://127.0.0.1:8000;`'
+  explanation: proxy_pass визначає HTTP upstream, до якого reverse proxy пересилає запит.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-9
+  options:
+  - option_id: delivery-9-proxy-a-0
+    text: '`proxy_pass http://127.0.0.1:8000;`'
+    misconception: null
+  - option_id: delivery-9-proxy-a-1
+    text: '`root 127.0.0.1:8000;`'
+    misconception: root вказує каталог статичних файлів, не HTTP upstream.
+  - option_id: delivery-9-proxy-a-2
+    text: '`return 200 127.0.0.1:8000;`'
+    misconception: Це поверне текст клієнту, а не передасть запит FastAPI.
+  correct_option_id: delivery-9-proxy-a-0
+- item_id: delivery-9-proxy-b
+  version: 1
+  objective_id: delivery-9-proxy
+  kind: short_answer
+  variant_family_id: delivery-9-proxy
+  prompt_markdown: Nginx доступний ззовні на 443, FastAPI — лише локально на 127.0.0.1:8000. Що зробить Nginx після
+    `GET /health` та навіщо FastAPI не обов'язково публікувати окремо?
+  reference_answer: Nginx прийме зовнішній запит, передасть його через proxy_pass у FastAPI й поверне відповідь
+    клієнту; зовнішнім входом є Nginx, а FastAPI може лишатися на loopback.
+  explanation: Nginx прийме зовнішній запит, передасть його через proxy_pass у FastAPI й поверне відповідь клієнту;
+    зовнішнім входом є Nginx, а FastAPI може лишатися на loopback.
+  rubric:
+  - criterion_id: criterion-1
+    description: Описано proxy_pass до FastAPI
+  - criterion_id: criterion-2
+    description: Пояснено одну зовнішню точку входу
+  required_lesson_ids:
+  - lesson-delivery-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-9
+- item_id: delivery-9-tls-a
+  version: 1
+  objective_id: delivery-9-tls
+  kind: choice
+  variant_family_id: delivery-9-tls
+  prompt_markdown: Браузер з'єднується з Nginx через HTTPS; Nginx передає запит FastAPI локально через HTTP. Де
+    завершується клієнтський TLS?
+  reference_answer: На Nginx
+  explanation: Nginx завершує клієнтський HTTPS і окремо з'єднується з upstream; захист внутрішнього hop оцінюють
+    за його середовищем.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-9
+  options:
+  - option_id: delivery-9-tls-a-0
+    text: На Nginx
+    misconception: null
+  - option_id: delivery-9-tls-a-1
+    text: У браузері до відправлення запиту
+    misconception: Браузер є клієнтом TLS, а не серверною точкою termination.
+  - option_id: delivery-9-tls-a-2
+    text: Автоматично на FastAPI, хоча upstream HTTP
+    misconception: HTTP upstream не є TLS-з'єднанням.
+  correct_option_id: delivery-9-tls-a-0
+- item_id: delivery-9-tls-b
+  version: 1
+  objective_id: delivery-9-tls
+  kind: short_answer
+  variant_family_id: delivery-9-tls
+  prompt_markdown: Клієнт використовує HTTPS до Nginx, а FastAPI слухає HTTP на окремому хості у приватній мережі.
+    Чи захищає клієнтський TLS автоматично hop Nginx→FastAPI? Що потрібно, якщо цей hop теж має бути шифрованим?
+  reference_answer: Ні, TLS клієнт→Nginx завершується на Nginx; для шифрування Nginx→FastAPI потрібне окреме HTTPS/TLS
+    з'єднання до upstream.
+  explanation: Ні, TLS клієнт→Nginx завершується на Nginx; для шифрування Nginx→FastAPI потрібне окреме HTTPS/TLS
+    з'єднання до upstream.
+  rubric:
+  - criterion_id: criterion-1
+    description: Зазначено завершення TLS на Nginx
+  - criterion_id: criterion-2
+    description: Названо окремий TLS до upstream
+  required_lesson_ids:
+  - lesson-delivery-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-9
+- item_id: delivery-9-renewal-a
+  version: 1
+  objective_id: delivery-9-renewal
+  kind: choice
+  variant_family_id: delivery-9-renewal
+  prompt_markdown: Для домену налаштовано Let's Encrypt сертифікат, але автоматичне оновлення не перевіряли. Який
+    ризик залишиться після первинного успішного HTTPS?
+  reference_answer: Сертифікат згодом закінчиться, і клієнти отримають помилку довіри
+  explanation: Після видачі сертифіката потрібно забезпечити та перевіряти автоматичне поновлення.
+  rubric:
+  - criterion_id: choice
+    description: Правильно обрано результат або спосіб для наведеного сценарію
+  required_lesson_ids:
+  - lesson-delivery-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-9
+  options:
+  - option_id: delivery-9-renewal-a-0
+    text: Сертифікат згодом закінчиться, і клієнти отримають помилку довіри
+    misconception: null
+  - option_id: delivery-9-renewal-a-1
+    text: Сертифікат гарантовано чинний назавжди
+    misconception: Сертифікати мають строк дії й потребують поновлення.
+  - option_id: delivery-9-renewal-a-2
+    text: Nginx сам замінить сертифікат без жодного renewal процесу
+    misconception: Потрібен налаштований механізм поновлення та застосування нового сертифіката.
+  correct_option_id: delivery-9-renewal-a-0
+- item_id: delivery-9-renewal-b
+  version: 1
+  objective_id: delivery-9-renewal
+  kind: short_answer
+  variant_family_id: delivery-9-renewal
+  prompt_markdown: HTTPS для `example.test` зараз працює. Назвіть дві перевірки для процесу автоматичного renewal,
+    які зменшують ризик простроченого сертифіката.
+  reference_answer: Перевірити, що renewal job/ACME client успішно оновлює сертифікат до закінчення строку, і що
+    Nginx використовує оновлений сертифікат (reload/відповідний механізм); контролювати дату expiry.
+  explanation: Перевірити, що renewal job/ACME client успішно оновлює сертифікат до закінчення строку, і що Nginx
+    використовує оновлений сертифікат (reload/відповідний механізм); контролювати дату expiry.
+  rubric:
+  - criterion_id: criterion-1
+    description: Перевірено успіх renewal до expiry
+  - criterion_id: criterion-2
+    description: Перевірено застосування нового сертифіката Nginx
+  required_lesson_ids:
+  - lesson-delivery-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-delivery-9

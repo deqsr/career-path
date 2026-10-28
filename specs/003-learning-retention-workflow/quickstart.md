@@ -14,7 +14,7 @@
 Из `apps/api`, з ізольованою тестовою базою:
 
 ```powershell
-uv run pytest tests/test_retention_catalog.py tests/test_retention_session.py tests/test_retention_evaluation.py tests/test_retention_api.py tests/test_retention_rewards.py tests/test_retention_notes.py tests/test_retention_quiz.py tests/test_retention_migration.py tests/test_retention_metrics.py tests/test_retention_checker.py tests/test_retention_gateway.py
+uv run pytest tests/test_retention_catalog.py tests/test_retention_session.py tests/test_retention_evaluation.py tests/test_retention_api.py tests/test_retention_rewards.py tests/test_retention_notes.py tests/test_note_topic_quiz.py tests/test_retention_quiz.py tests/test_retention_migration.py tests/test_retention_metrics.py tests/test_retention_checker.py tests/test_retention_gateway.py tests/test_retention_performance.py
 uv run ruff check app tests
 ```
 

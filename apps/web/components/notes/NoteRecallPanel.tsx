@@ -7,6 +7,10 @@ import type { NoteRecallDraft } from "@/lib/types";
 import { useMentorStore } from "@/lib/store";
 
 const criterion = (description: string) => [{ criterion_id: "core", description }];
+const statusLabel: Record<string, string> = {
+  draft: "Чернетка", published: "Опубліковано", stale: "Потрібно звірити з нотаткою",
+  suspended: "Призупинено", deleted: "Видалено",
+};
 
 export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle }: {
   isOpen: boolean; onClose: () => void; noteId: string | null; noteTitle?: string;
@@ -105,7 +109,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle }: {
           <p className="font-semibold">{draft.prompt || "Текст видалено"}</p>
           <p className="text-stone-700">Еталон: {draft.reference || "—"}</p>
           <p className="text-stone-600">Критерії: {draft.rubric.map((entry) => entry.description).join("; ") || "—"}</p>
-          <p className="text-xs text-stone-500">Стан: {draft.status}</p>
+          <p className="text-xs text-stone-500">Стан: {statusLabel[draft.status] ?? draft.status}</p>
           {(draft.status === "draft" || draft.status === "stale") && <div className="flex gap-2">
             <button type="button" disabled={busy} onClick={() => {
               setEditing(draft.id); setPrompt(draft.prompt || ""); setReference(draft.reference || "");

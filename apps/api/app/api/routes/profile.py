@@ -1,22 +1,18 @@
 from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException
+
+from fastapi import APIRouter, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import DBSession, UserId
 from app.api.schemas.profile import (
-    ActionPlanItem,
-    BottleneckItem,
-    CompetencyItem,
     EvaluationDetail,
     EvaluationSummary,
     GenerateEvaluationInput,
     ProfileResponse,
-    StrengthItem,
     StudentStats,
-    TheoryMastery,
-    TheoryTopicItem,
 )
+from app.core.config import get_settings
 from app.db.models import (
     LearningTask,
     Lesson,
@@ -345,14 +341,16 @@ async def get_profile(
         or 0
     )
 
-    readiness = await calculate_readiness(user_id, session)
+    readiness = None
+    if not get_settings().retention_enabled:
+        readiness = await calculate_readiness(user_id, session)
 
     stats = StudentStats(
         completed_tasks_count=completed_tasks,
         total_tasks_count=total_tasks,
         completed_lessons_count=completed_lessons,
         total_lessons_count=total_lessons,
-        readiness_percent=readiness.get("readiness_score", 0),
+        readiness_percent=readiness["overall_percent"] if readiness is not None else None,
         xp=user.xp,
         level=user.level,
     )

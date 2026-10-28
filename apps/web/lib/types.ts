@@ -45,13 +45,17 @@ export type RetentionSnapshot = {
 };
 
 export type RetentionSummary = {
+  unique_total: number;
+  retry_count: number;
   finalized: number;
   pending: number;
   xp_awarded: number;
   independent: number;
   assisted: number;
+  self_checked: number;
   failed: number;
   deferred: number;
+  scheduled: { title: string; due_at: string; status: string }[];
 };
 
 export type RetentionAttemptResult = {
@@ -66,6 +70,7 @@ export type RetentionFeedback = {
   answer_payload: RetentionAnswer | null;
     selected_option_text: string | null;
   evaluation_status: string;
+  evaluation_method: string | null;
   can_dispute: boolean;
   feedback: string | null;
   rubric: { criterion_id: string; description: string }[];
@@ -73,7 +78,9 @@ export type RetentionFeedback = {
   explanation: string | null;
   source_id: string | null;
   source_type?: "lesson" | "note" | null;
-  schedule_preview: unknown;
+  effort: "hard" | "good" | "easy";
+  effort_editable: boolean;
+  schedule_preview: { next_due_at: string; interval_days: number; rating: number; provisional: boolean } | null;
   xp_pending: number;
 };
 
@@ -104,9 +111,10 @@ export type RetentionQuiz = {
 };
 
 export type RetentionMetrics = {
-  unit: "attempts"; sample_count: number; verified_independent: number;
+  unit: "attempts"; sample_count: number; accuracy_sample_count: number; verified_independent: number;
   assisted_or_partial: number; self_checked: number; transfer_on_new_variant: number;
-  delayed_verified: number; pending: number; active_seconds: number;
+  delayed_verified: number; pending: number; verification_errors: number;
+  interrupted_sessions: number; active_seconds: number; evaluation_wait_seconds: number;
   due_objectives: number; quiz_assigned: number; quiz_correct: number;
   quiz_percent: number | null; verified_percent: number | null;
 };
@@ -158,8 +166,8 @@ export type RoadmapNode = {
 export type Dashboard = {
   completed_tasks: number;
   total_tasks: number;
-  readiness_percent: number;
-  reviews_due: number;
+  readiness_percent: number | null;
+  reviews_due: number | null;
   quiz_average_percent: number | null;
   weakest_node_id: string | null;
   next_action: string;
@@ -447,6 +455,7 @@ export type NoteTopicQuiz = {
   questions: {
     source_note_id: string;
     source_title: string;
+    source_quote: string;
     prompt: string;
     options: string[];
     correct_index: number;
@@ -561,7 +570,7 @@ export type StudentStats = {
   total_tasks_count: number;
   completed_lessons_count: number;
   total_lessons_count: number;
-  readiness_percent: number;
+  readiness_percent: number | null;
   xp: number;
   level: number;
 };

@@ -1,0 +1,1732 @@
+module_id: postgresql
+catalog_revision: 1
+objectives:
+- id: pg-1-types
+  lesson_id: lesson-pg-1
+  title: Обирати тип для грошової суми й часу події
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-1
+- id: pg-1-primary
+  lesson_id: lesson-pg-1
+  title: Пояснювати унікальність і NOT NULL первинного ключа
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-1
+- id: pg-1-unique
+  lesson_id: lesson-pg-1
+  title: Задавати окреме унікальне поле таблиці
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-1
+- id: pg-2-mutation
+  lesson_id: lesson-pg-2
+  title: Обмежувати UPDATE і DELETE умовою WHERE
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-2
+- id: pg-2-select
+  lesson_id: lesson-pg-2
+  title: Фільтрувати та впорядковувати SELECT до LIMIT
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-2
+- id: pg-2-null
+  lesson_id: lesson-pg-2
+  title: Використовувати IS NULL і COALESCE для відсутніх значень
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-2
+- id: pg-3-fk
+  lesson_id: lesson-pg-3
+  title: Пояснювати перевірку зовнішнього ключа
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-1
+  - lesson-pg-3
+- id: pg-3-join
+  lesson_id: lesson-pg-3
+  title: Розрізняти INNER JOIN і LEFT JOIN за відсутності пари
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-2
+  - lesson-pg-3
+- id: pg-3-many
+  lesson_id: lesson-pg-3
+  title: Моделювати зв'язок багато-до-багатьох окремою таблицею
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-3
+- id: pg-4-index
+  lesson_id: lesson-pg-4
+  title: Розрізняти індекс і послідовне сканування
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-4
+- id: pg-4-explain
+  lesson_id: lesson-pg-4
+  title: Читати базовий план запиту без виконання змін
+  priority: 2
+  prerequisite_lesson_ids:
+  - lesson-pg-4
+- id: pg-4-partial
+  lesson_id: lesson-pg-4
+  title: Вибирати частковий індекс під конкретну умову
+  priority: 3
+  prerequisite_lesson_ids:
+  - lesson-pg-2
+  - lesson-pg-4
+- id: pg-5-model
+  lesson_id: lesson-pg-5
+  title: Пов'язувати ORM-модель із таблицею та ключем
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-1
+  - lesson-pg-5
+- id: pg-5-session
+  lesson_id: lesson-pg-5
+  title: Розрізняти flush, commit і rollback у Session
+  priority: 2
+  prerequisite_lesson_ids:
+  - lesson-pg-5
+- id: pg-5-relationship
+  lesson_id: lesson-pg-5
+  title: Відрізняти зв'язок ORM від зовнішнього ключа
+  priority: 3
+  prerequisite_lesson_ids:
+  - lesson-pg-3
+  - lesson-pg-5
+- id: pg-6-revision
+  lesson_id: lesson-pg-6
+  title: Відокремлювати зміну моделі від застосування міграції
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-5
+  - lesson-pg-6
+- id: pg-6-backfill
+  lesson_id: lesson-pg-6
+  title: Планувати додавання обов'язкового поля до існуючих рядків
+  priority: 2
+  prerequisite_lesson_ids:
+  - lesson-pg-1
+  - lesson-pg-6
+- id: pg-6-downgrade
+  lesson_id: lesson-pg-6
+  title: Перевіряти зворотність міграції без ризику для даних
+  priority: 3
+  prerequisite_lesson_ids:
+  - lesson-pg-6
+- id: pg-7-atomic
+  lesson_id: lesson-pg-7
+  title: Застосовувати атомарний rollback для пов'язаних записів
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-7
+- id: pg-7-isolation
+  lesson_id: lesson-pg-7
+  title: Розуміти читання за рівня Read Committed
+  priority: 2
+  prerequisite_lesson_ids:
+  - lesson-pg-7
+- id: pg-7-pool
+  lesson_id: lesson-pg-7
+  title: Повертати з'єднання до пулу після роботи
+  priority: 3
+  prerequisite_lesson_ids:
+  - lesson-pg-5
+  - lesson-pg-7
+- id: pg-8-group
+  lesson_id: lesson-pg-8
+  title: Відрізняти WHERE від HAVING для агрегатів
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-2
+  - lesson-pg-8
+- id: pg-8-window
+  lesson_id: lesson-pg-8
+  title: Порівнювати віконний підсумок із GROUP BY
+  priority: 2
+  prerequisite_lesson_ids:
+  - lesson-pg-8
+- id: pg-8-lag
+  lesson_id: lesson-pg-8
+  title: Знаходити попереднє значення через LAG
+  priority: 3
+  prerequisite_lesson_ids:
+  - lesson-pg-8
+- id: pg-8-cte
+  lesson_id: lesson-pg-8
+  title: Використовувати CTE для читабельного проміжного набору
+  priority: 4
+  prerequisite_lesson_ids:
+  - lesson-pg-2
+  - lesson-pg-8
+- id: pg-9-pooler
+  lesson_id: lesson-pg-9
+  title: Оцінювати ліміт серверних з'єднань із пулером
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-pg-7
+  - lesson-pg-9
+- id: pg-9-replica
+  lesson_id: lesson-pg-9
+  title: Враховувати затримку репліки після запису
+  priority: 2
+  prerequisite_lesson_ids:
+  - lesson-pg-9
+- id: pg-9-vacuum
+  lesson_id: lesson-pg-9
+  title: Розрізняти VACUUM і ANALYZE
+  priority: 3
+  prerequisite_lesson_ids:
+  - lesson-pg-4
+  - lesson-pg-9
+- id: pg-9-monitor
+  lesson_id: lesson-pg-9
+  title: Використовувати агреговану статистику запитів
+  priority: 4
+  prerequisite_lesson_ids:
+  - lesson-pg-4
+  - lesson-pg-9
+- id: pg-9-backup
+  lesson_id: lesson-pg-9
+  title: Розрізняти логічний бекап і перевірку відновлення
+  priority: 5
+  prerequisite_lesson_ids:
+  - lesson-pg-9
+items:
+- item_id: pg-1-types-a
+  version: 1
+  objective_id: pg-1-types
+  kind: choice
+  variant_family_id: pg-1-types
+  prompt_markdown: У таблиці платежів `amount` має точно зберігати суми з двома десятковими знаками. Який PostgreSQL-тип
+    краще обрати?
+  reference_answer: NUMERIC(10,2)
+  explanation: NUMERIC(10,2) зберігає десяткове значення з явно заданими precision і scale.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених таблиць і умов
+  required_lesson_ids:
+  - lesson-pg-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-1
+  options:
+  - option_id: pg-1-types-a-0
+    text: NUMERIC(10,2)
+    misconception: null
+  - option_id: pg-1-types-a-1
+    text: REAL
+    misconception: Двійковий floating point може не точно представляти десяткові суми.
+  - option_id: pg-1-types-a-2
+    text: TEXT
+    misconception: Текст не забезпечує числових обмежень і арифметики без перетворення.
+  correct_option_id: pg-1-types-a-0
+- item_id: pg-1-types-b
+  version: 1
+  objective_id: pg-1-types
+  kind: short_answer
+  variant_family_id: pg-1-types
+  prompt_markdown: Таблиця подій має зберігати момент створення, який клієнти з різних часових поясів порівнюють
+    між собою. Який тип PostgreSQL доречний і чому простий рядок менш надійний?
+  reference_answer: TIMESTAMPTZ (`timestamp with time zone`) для моменту часу; рядок не дає типізованого порівняння
+    й перевірки формату, а часова зона/offset можуть інтерпретуватися неоднаково.
+  explanation: TIMESTAMPTZ представляє момент часу з урахуванням вхідного часового поясу; відображення може залежати
+    від часової зони сесії.
+  rubric:
+  - criterion_id: type
+    description: Названо TIMESTAMPTZ
+  - criterion_id: reason
+    description: Пояснено типізоване порівняння моментів і проблему текстового часу
+  required_lesson_ids:
+  - lesson-pg-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-1
+- item_id: pg-1-primary-a
+  version: 1
+  objective_id: pg-1-primary
+  kind: choice
+  variant_family_id: pg-1-primary
+  prompt_markdown: У `users(id BIGINT PRIMARY KEY, name TEXT)` вже є рядок з id=7. Що станеться зі спробою додати
+    ще один рядок з id=7?
+  reference_answer: INSERT порушить обмеження primary key
+  explanation: PRIMARY KEY забезпечує унікальність id і не допускає NULL.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених таблиць і умов
+  required_lesson_ids:
+  - lesson-pg-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-1
+  options:
+  - option_id: pg-1-primary-a-0
+    text: INSERT порушить обмеження primary key
+    misconception: null
+  - option_id: pg-1-primary-a-1
+    text: Обидва рядки збережуться
+    misconception: Первинний ключ забороняє повтор того самого id.
+  - option_id: pg-1-primary-a-2
+    text: Другий рядок автоматично замінить перший
+    misconception: INSERT сам не перетворюється на upsert без окремого конфліктного правила.
+  correct_option_id: pg-1-primary-a-0
+- item_id: pg-1-primary-b
+  version: 1
+  objective_id: pg-1-primary
+  kind: short_answer
+  variant_family_id: pg-1-primary
+  prompt_markdown: У таблиці `orders(id BIGINT PRIMARY KEY, total NUMERIC)` клієнт намагається вставити рядок з
+    id=NULL. Чому PostgreSQL відхилить його, навіть якщо такого id ще немає?
+  reference_answer: Первинний ключ не допускає NULL і має однозначно ідентифікувати кожен рядок; відсутність дубліката
+    не скасовує вимогу NOT NULL.
+  explanation: PRIMARY KEY поєднує унікальність із забороною NULL.
+  rubric:
+  - criterion_id: 'null'
+    description: Згадано, що PK має NOT NULL
+  - criterion_id: identity
+    description: Пояснено однозначну ідентифікацію рядка
+  required_lesson_ids:
+  - lesson-pg-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-1
+- item_id: pg-1-unique-a
+  version: 1
+  objective_id: pg-1-unique
+  kind: choice
+  variant_family_id: pg-1-unique
+  prompt_markdown: Таблиця `users` уже має primary key id; додатково жодні два користувачі не можуть мати однаковий
+    email, і email обов'язковий. Яке обмеження задати для email?
+  reference_answer: '`email TEXT UNIQUE NOT NULL`'
+  explanation: UNIQUE забороняє повтор email, а NOT NULL робить його обов'язковим; id лишається primary key.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених таблиць і умов
+  required_lesson_ids:
+  - lesson-pg-1
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-1
+  options:
+  - option_id: pg-1-unique-a-0
+    text: '`email TEXT UNIQUE NOT NULL`'
+    misconception: null
+  - option_id: pg-1-unique-a-1
+    text: '`email TEXT`'
+    misconception: Без UNIQUE та NOT NULL дублікати й пропуски дозволені.
+  - option_id: pg-1-unique-a-2
+    text: '`email TEXT PRIMARY KEY` разом із наявним id PRIMARY KEY'
+    misconception: У таблиці може бути лише один primary key; тут потрібна додаткова унікальність.
+  correct_option_id: pg-1-unique-a-0
+- item_id: pg-1-unique-b
+  version: 1
+  objective_id: pg-1-unique
+  kind: short_answer
+  variant_family_id: pg-1-unique
+  prompt_markdown: У таблиці з primary key id поле `username` має бути непорожнім за присутністю та унікальним.
+    Які два стандартні SQL-обмеження задати для username і чому одного UNIQUE недостатньо для вимоги присутності?
+  reference_answer: Задати `username TEXT UNIQUE NOT NULL`; UNIQUE перевіряє дублікати значень, а NOT NULL окремо
+    забороняє відсутнє значення.
+  explanation: PostgreSQL за замовчуванням може допускати NULL під UNIQUE, тому присутність вимагає NOT NULL.
+  rubric:
+  - criterion_id: unique
+    description: Названо UNIQUE для відсутності дублікатів
+  - criterion_id: required
+    description: Названо NOT NULL для присутності username
+  required_lesson_ids:
+  - lesson-pg-1
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-1
+- item_id: pg-2-mutation-a
+  version: 1
+  objective_id: pg-2-mutation
+  kind: choice
+  variant_family_id: pg-2-mutation
+  prompt_markdown: Потрібно змінити status лише замовлення id=42. Який SQL-запит не зачепить інші замовлення?
+  reference_answer: '`UPDATE orders SET status=''paid'' WHERE id=42`'
+  explanation: WHERE id=42 обмежує UPDATE потрібним рядком; без нього змінилася б уся таблиця.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених таблиць і умов
+  required_lesson_ids:
+  - lesson-pg-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-2
+  options:
+  - option_id: pg-2-mutation-a-0
+    text: '`UPDATE orders SET status=''paid'' WHERE id=42`'
+    misconception: null
+  - option_id: pg-2-mutation-a-1
+    text: '`UPDATE orders SET status=''paid''`'
+    misconception: Без WHERE оновляться всі рядки таблиці.
+  - option_id: pg-2-mutation-a-2
+    text: '`DELETE FROM orders WHERE id=42`'
+    misconception: DELETE вилучить замовлення замість зміни status.
+  correct_option_id: pg-2-mutation-a-0
+- item_id: pg-2-mutation-b
+  version: 1
+  objective_id: pg-2-mutation
+  kind: short_answer
+  variant_family_id: pg-2-mutation
+  prompt_markdown: Потрібно видалити тільки замовлення id=9 з таблиці orders. Напишіть SQL-дію і поясніть, що станеться,
+    якщо забути WHERE.
+  reference_answer: '`DELETE FROM orders WHERE id=9;` Без WHERE `DELETE FROM orders` видалить усі рядки таблиці
+    (у межах поточної транзакції).'
+  explanation: У DELETE умова WHERE визначає, які рядки вилучити; її відсутність означає всі рядки.
+  rubric:
+  - criterion_id: sql
+    description: Наведено DELETE FROM orders WHERE id=9
+  - criterion_id: risk
+    description: Пояснено видалення всіх рядків без WHERE
+  required_lesson_ids:
+  - lesson-pg-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-2
+- item_id: pg-2-select-a
+  version: 1
+  objective_id: pg-2-select
+  kind: choice
+  variant_family_id: pg-2-select
+  prompt_markdown: 'У `orders` є `(id,total)`: (1,80), (2,120), (3,150). Що поверне `SELECT id FROM orders WHERE
+    total >= 100 ORDER BY total DESC LIMIT 1`?'
+  reference_answer: id 3
+  explanation: Після WHERE лишаються id 2 і 3; DESC ставить 150 першим, LIMIT 1 бере id 3.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених таблиць і умов
+  required_lesson_ids:
+  - lesson-pg-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-2
+  options:
+  - option_id: pg-2-select-a-0
+    text: id 3
+    misconception: null
+  - option_id: pg-2-select-a-1
+    text: id 2
+    misconception: 120 проходить WHERE, але 150 має більший total і йде першим DESC.
+  - option_id: pg-2-select-a-2
+    text: id 1
+    misconception: 80 не проходить умову total >= 100.
+  correct_option_id: pg-2-select-a-0
+- item_id: pg-2-select-b
+  version: 1
+  objective_id: pg-2-select
+  kind: short_answer
+  variant_family_id: pg-2-select
+  prompt_markdown: У таблиці orders(id,total) треба отримати два найбільші total серед замовлень із total>100. Напишіть
+    SELECT, який повертає id та total у спадному порядку.
+  reference_answer: '`SELECT id, total FROM orders WHERE total > 100 ORDER BY total DESC LIMIT 2;`'
+  explanation: WHERE відбирає відповідні рядки, ORDER BY ставить більші total першими, LIMIT 2 обмежує результат.
+  rubric:
+  - criterion_id: where
+    description: Вказано WHERE total > 100
+  - criterion_id: order_limit
+    description: Вказано ORDER BY total DESC і LIMIT 2
+  required_lesson_ids:
+  - lesson-pg-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-2
+- item_id: pg-2-null-a
+  version: 1
+  objective_id: pg-2-null
+  kind: choice
+  variant_family_id: pg-2-null
+  prompt_markdown: У `orders(shipped_at)` треба знайти ще не відправлені замовлення, де shipped_at є SQL NULL. Яка
+    умова WHERE правильна?
+  reference_answer: '`shipped_at IS NULL`'
+  explanation: NULL перевіряють через IS NULL; звичайне порівняння не знаходить такі рядки.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених таблиць і умов
+  required_lesson_ids:
+  - lesson-pg-2
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-2
+  options:
+  - option_id: pg-2-null-a-0
+    text: '`shipped_at IS NULL`'
+    misconception: null
+  - option_id: pg-2-null-a-1
+    text: '`shipped_at = NULL`'
+    misconception: Порівняння через = з NULL не дає TRUE; потрібен IS NULL.
+  - option_id: pg-2-null-a-2
+    text: '`shipped_at = ''''`'
+    misconception: Порожній рядок не тотожний SQL NULL і може не відповідати типу timestamp.
+  correct_option_id: pg-2-null-a-0
+- item_id: pg-2-null-b
+  version: 1
+  objective_id: pg-2-null
+  kind: short_answer
+  variant_family_id: pg-2-null
+  prompt_markdown: У `users(nickname)` деякі nickname дорівнюють NULL. Який SQL-вираз показуватиме рядок 'без ніка'
+    для NULL і початкове nickname для інших?
+  reference_answer: '`COALESCE(nickname, ''без ніка'')` повертає перший ненульовий аргумент: nickname або запасний
+    текст.'
+  explanation: COALESCE обирає перший аргумент, який не є SQL NULL.
+  rubric:
+  - criterion_id: function
+    description: Названо COALESCE
+  - criterion_id: arguments
+    description: Правильний порядок nickname, 'без ніка'
+  required_lesson_ids:
+  - lesson-pg-2
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-2
+- item_id: pg-3-fk-a
+  version: 1
+  objective_id: pg-3-fk
+  kind: choice
+  variant_family_id: pg-3-fk
+  prompt_markdown: '`orders.user_id` має FOREIGN KEY на `users.id`. Користувача id=99 немає. Що відбудеться при
+    INSERT замовлення з user_id=99, якщо перевірку FK не вимкнено?'
+  reference_answer: INSERT порушить foreign key
+  explanation: FK вимагає, щоб ненульовий user_id посилався на існуючий users.id.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених таблиць і умов
+  required_lesson_ids:
+  - lesson-pg-1
+  - lesson-pg-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-3
+  options:
+  - option_id: pg-3-fk-a-0
+    text: INSERT порушить foreign key
+    misconception: null
+  - option_id: pg-3-fk-a-1
+    text: Замовлення створиться, а user_id стане NULL
+    misconception: FK не перетворює довільний невідомий ID на NULL.
+  - option_id: pg-3-fk-a-2
+    text: PostgreSQL створить користувача 99 автоматично
+    misconception: FK перевіряє зв'язок, а не створює батьківський рядок.
+  correct_option_id: pg-3-fk-a-0
+- item_id: pg-3-fk-b
+  version: 1
+  objective_id: pg-3-fk
+  kind: short_answer
+  variant_family_id: pg-3-fk
+  prompt_markdown: Схема має `customers(id PRIMARY KEY)` і `invoices(customer_id)`. Яке обмеження на invoices.customer_id
+    гарантує посилання на наявного customer і що буде з неіснуючим ненульовим ID?
+  reference_answer: '`FOREIGN KEY (customer_id) REFERENCES customers(id)`; вставка неіснуючого ненульового ID порушить
+    обмеження.'
+  explanation: Foreign key підтримує посилальну цілісність між дочірнім і батьківським рядками.
+  rubric:
+  - criterion_id: constraint
+    description: Названо FK на customers(id)
+  - criterion_id: missing
+    description: Пояснено відмову для неіснуючого ненульового ID
+  required_lesson_ids:
+  - lesson-pg-1
+  - lesson-pg-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-3
+- item_id: pg-3-join-a
+  version: 1
+  objective_id: pg-3-join
+  kind: choice
+  variant_family_id: pg-3-join
+  prompt_markdown: Є users A і B; тільки A має один order. `users INNER JOIN orders ON users.id=orders.user_id`
+    поверне які користувачі?
+  reference_answer: Лише A
+  explanation: INNER JOIN повертає лише рядки, для яких умова з'єднання знайшла пару.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених таблиць і умов
+  required_lesson_ids:
+  - lesson-pg-2
+  - lesson-pg-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-3
+  options:
+  - option_id: pg-3-join-a-0
+    text: Лише A
+    misconception: null
+  - option_id: pg-3-join-a-1
+    text: A і B
+    misconception: INNER JOIN відкидає B без відповідного order.
+  - option_id: pg-3-join-a-2
+    text: Лише B
+    misconception: B не має пари в orders, а A має.
+  correct_option_id: pg-3-join-a-0
+- item_id: pg-3-join-b
+  version: 1
+  objective_id: pg-3-join
+  kind: short_answer
+  variant_family_id: pg-3-join
+  prompt_markdown: Є users A і B; лише A має order. Який JOIN від users до orders залишить обох користувачів у результаті
+    та що буде в колонках order для B?
+  reference_answer: '`users LEFT JOIN orders ON users.id=orders.user_id` збереже A і B; для B колонки з orders будуть
+    SQL NULL.'
+  explanation: LEFT JOIN зберігає всі рядки лівої таблиці, навіть якщо справа немає пари.
+  rubric:
+  - criterion_id: join
+    description: Названо LEFT JOIN із users зліва
+  - criterion_id: 'null'
+    description: Зазначено NULL у колонках orders для B
+  required_lesson_ids:
+  - lesson-pg-2
+  - lesson-pg-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-3
+- item_id: pg-3-many-a
+  version: 1
+  objective_id: pg-3-many
+  kind: choice
+  variant_family_id: pg-3-many
+  prompt_markdown: Один студент може відвідувати багато курсів, а курс — мати багато студентів. Яка схема представляє
+    ці зв'язки без списку ID у текстовому полі?
+  reference_answer: Окрема enrollments(student_id, course_id) з двома FK
+  explanation: Таблиця зв'язку містить пару ключів для кожного зарахування й посилання на обидві основні таблиці.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених таблиць і умов
+  required_lesson_ids:
+  - lesson-pg-3
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-3
+  options:
+  - option_id: pg-3-many-a-0
+    text: Окрема enrollments(student_id, course_id) з двома FK
+    misconception: null
+  - option_id: pg-3-many-a-1
+    text: Лише students.course_id
+    misconception: Один course_id у студенті не представляє кілька курсів.
+  - option_id: pg-3-many-a-2
+    text: Рядок `course_ids='1,2,3'` у students
+    misconception: Текстовий список не дає нормальних FK для кожного зв'язку й ускладнює запити.
+  correct_option_id: pg-3-many-a-0
+- item_id: pg-3-many-b
+  version: 1
+  objective_id: pg-3-many
+  kind: short_answer
+  variant_family_id: pg-3-many
+  prompt_markdown: Є books(id) і authors(id); кожна книга може мати кількох авторів, кожен автор — кілька книг.
+    Назвіть третю таблицю, її два FK та спосіб заборонити повтор тієї самої пари.
+  reference_answer: Створити book_authors(book_id REFERENCES books(id), author_id REFERENCES authors(id)); задати
+    складений PRIMARY KEY або UNIQUE(book_id, author_id).
+  explanation: Окрема таблиця зв'язків моделює кожну пару; унікальність пари запобігає дублюванню.
+  rubric:
+  - criterion_id: links
+    description: Названо book_id→books і author_id→authors
+  - criterion_id: unique
+    description: Названо складений PK або UNIQUE на парі
+  required_lesson_ids:
+  - lesson-pg-3
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-3
+- item_id: pg-4-index-a
+  version: 1
+  objective_id: pg-4-index
+  kind: choice
+  variant_family_id: pg-4-index
+  prompt_markdown: У таблиці `orders` мільйон рядків; часто шукають за `customer_id`, а готового індексу немає.
+    Яка зміна може прискорити вибірку `WHERE customer_id = 42`?
+  reference_answer: Додати індекс на orders(customer_id)
+  explanation: Індекс допомагає знайти потрібні ключі, хоча планувальник може обрати й послідовне сканування за
+    іншого розподілу даних.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-4
+  options:
+  - option_id: pg-4-index-a-0
+    text: Додати індекс на orders(customer_id)
+    misconception: null
+  - option_id: pg-4-index-a-1
+    text: Додати індекс лише на orders(created_at)
+    misconception: Індекс іншого стовпця не адресує заданий фільтр.
+  - option_id: pg-4-index-a-2
+    text: Замінити WHERE на ORDER BY customer_id
+    misconception: Сортування не замінює пошук за умовою.
+  correct_option_id: pg-4-index-a-0
+- item_id: pg-4-index-b
+  version: 1
+  objective_id: pg-4-index
+  kind: short_answer
+  variant_family_id: pg-4-index
+  prompt_markdown: У `events` 20 рядків. Ви створили індекс на `kind`, але план для `SELECT * FROM events WHERE
+    kind='click'` показує Seq Scan. Чи означає це помилку індексу? Поясніть.
+  reference_answer: Ні. Для малої таблиці або умови, що повертає значну частину рядків, послідовне сканування може
+    бути дешевшим; планувальник порівнює вартість.
+  explanation: Ні. Для малої таблиці або умови, що повертає значну частину рядків, послідовне сканування може бути
+    дешевшим; планувальник порівнює вартість.
+  rubric:
+  - criterion_id: first
+    description: Зазначено, що індекс не гарантує Index Scan
+  - criterion_id: second
+    description: Наведено конкретну причину можливого Seq Scan
+  required_lesson_ids:
+  - lesson-pg-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-4
+- item_id: pg-4-explain-a
+  version: 1
+  objective_id: pg-4-explain
+  kind: choice
+  variant_family_id: pg-4-explain
+  prompt_markdown: Ви хочете переглянути оцінений план `SELECT * FROM orders WHERE id=7` без фактичного виконання
+    запиту. Яку команду обрати?
+  reference_answer: EXPLAIN SELECT * FROM orders WHERE id=7
+  explanation: EXPLAIN показує оцінений план; ANALYZE додатково виконує запит і збирає фактичні виміри.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-4
+  options:
+  - option_id: pg-4-explain-a-0
+    text: EXPLAIN SELECT * FROM orders WHERE id=7
+    misconception: null
+  - option_id: pg-4-explain-a-1
+    text: EXPLAIN ANALYZE SELECT * FROM orders WHERE id=7
+    misconception: ANALYZE виконає SELECT; це не відповідає умові «без виконання».
+  - option_id: pg-4-explain-a-2
+    text: SELECT * FROM orders WHERE id=7
+    misconception: Звичайний SELECT поверне дані, але не план.
+  correct_option_id: pg-4-explain-a-0
+- item_id: pg-4-explain-b
+  version: 1
+  objective_id: pg-4-explain
+  kind: short_answer
+  variant_family_id: pg-4-explain
+  prompt_markdown: Перед аналізом `UPDATE orders SET status='sent' WHERE id=7` колега пропонує `EXPLAIN ANALYZE
+    UPDATE ...` на бойовій БД. Що робить ANALYZE і як безпечно перевірити план без зміни даних?
+  reference_answer: EXPLAIN ANALYZE справді виконує UPDATE. Для перегляду оціненого плану без зміни даних використати
+    EXPLAIN без ANALYZE.
+  explanation: EXPLAIN ANALYZE справді виконує UPDATE. Для перегляду оціненого плану без зміни даних використати
+    EXPLAIN без ANALYZE.
+  rubric:
+  - criterion_id: first
+    description: Сказано, що ANALYZE виконує команду
+  - criterion_id: second
+    description: Названо EXPLAIN без ANALYZE для оціненого плану
+  required_lesson_ids:
+  - lesson-pg-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-4
+- item_id: pg-4-partial-a
+  version: 1
+  objective_id: pg-4-partial
+  kind: choice
+  variant_family_id: pg-4-partial
+  prompt_markdown: Із 2 млн замовлень лише 1% мають `status='pending'`; типовий запит фільтрує саме їх за `created_at`.
+    Який індекс відповідає цій умові?
+  reference_answer: CREATE INDEX ON orders(created_at) WHERE status='pending'
+  explanation: Частковий індекс зберігає лише рядки з предикатом, який відповідає типовому запиту.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-2
+  - lesson-pg-4
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-4
+  options:
+  - option_id: pg-4-partial-a-0
+    text: CREATE INDEX ON orders(created_at) WHERE status='pending'
+    misconception: null
+  - option_id: pg-4-partial-a-1
+    text: CREATE INDEX ON orders(created_at) WHERE status='sent'
+    misconception: Предикат sent не охоплює pending рядки.
+  - option_id: pg-4-partial-a-2
+    text: CREATE INDEX ON orders(status) WHERE created_at IS NULL
+    misconception: Інший предикат не відповідає заданому фільтру.
+  correct_option_id: pg-4-partial-a-0
+- item_id: pg-4-partial-b
+  version: 1
+  objective_id: pg-4-partial
+  kind: short_answer
+  variant_family_id: pg-4-partial
+  prompt_markdown: Є індекс `CREATE INDEX ON orders(created_at) WHERE status='pending'`. Чому його не можна автоматично
+    вважати придатним для запиту `WHERE status='sent' ORDER BY created_at`?
+  reference_answer: Частковий індекс містить лише pending рядки; запит по sent не задовольняє предикат індексу,
+    тому цей індекс не покриває потрібні рядки.
+  explanation: Частковий індекс містить лише pending рядки; запит по sent не задовольняє предикат індексу, тому
+    цей індекс не покриває потрібні рядки.
+  rubric:
+  - criterion_id: first
+    description: Зазначено, які рядки містить індекс
+  - criterion_id: second
+    description: Пояснено невідповідність запиту предикату
+  required_lesson_ids:
+  - lesson-pg-2
+  - lesson-pg-4
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-4
+- item_id: pg-5-model-a
+  version: 1
+  objective_id: pg-5-model
+  kind: choice
+  variant_family_id: pg-5-model
+  prompt_markdown: У SQLAlchemy клас `User` має `__tablename__='users'`, `id` як primary key і `name` як стовпець.
+    Що визначає `__tablename__`?
+  reference_answer: Таблицю БД, з якою зіставлено модель
+  explanation: ORM зіставляє клас із таблицею, а стовпці — з її полями.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-1
+  - lesson-pg-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-5
+  options:
+  - option_id: pg-5-model-a-0
+    text: Таблицю БД, з якою зіставлено модель
+    misconception: null
+  - option_id: pg-5-model-a-1
+    text: Назву Python-файлу моделі
+    misconception: Назва файлу не задається через __tablename__.
+  - option_id: pg-5-model-a-2
+    text: Значення первинного ключа конкретного користувача
+    misconception: Первинний ключ описує стовпець, а не значення __tablename__.
+  correct_option_id: pg-5-model-a-0
+- item_id: pg-5-model-b
+  version: 1
+  objective_id: pg-5-model
+  kind: short_answer
+  variant_family_id: pg-5-model
+  prompt_markdown: Потрібна ORM-модель для таблиці `products(id, title)`. Назвіть роль `__tablename__` і позначку,
+    яку має отримати `id`, щоб однозначно визначати запис.
+  reference_answer: '`__tablename__=''products''` зіставляє клас із таблицею products; стовпець id позначається
+    primary_key=True.'
+  explanation: '`__tablename__=''products''` зіставляє клас із таблицею products; стовпець id позначається primary_key=True.'
+  rubric:
+  - criterion_id: first
+    description: Правильно визначено таблицю products
+  - criterion_id: second
+    description: id позначено первинним ключем
+  required_lesson_ids:
+  - lesson-pg-1
+  - lesson-pg-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-5
+- item_id: pg-5-session-a
+  version: 1
+  objective_id: pg-5-session
+  kind: choice
+  variant_family_id: pg-5-session
+  prompt_markdown: В одній SQLAlchemy Session ви змінили `user.name`, але після помилки хочете скасувати транзакцію.
+    Що викликати перед новою роботою в цій Session?
+  reference_answer: session.rollback()
+  explanation: Rollback відміняє незбережені зміни поточної транзакції та повертає Session у стан для подальшого
+    використання.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-5
+  options:
+  - option_id: pg-5-session-a-0
+    text: session.rollback()
+    misconception: null
+  - option_id: pg-5-session-a-1
+    text: session.flush()
+    misconception: Flush відправляє зміни до БД у поточній транзакції, а не скасовує її.
+  - option_id: pg-5-session-a-2
+    text: session.commit()
+    misconception: Commit фіксує транзакцію, а не скасовує.
+  correct_option_id: pg-5-session-a-0
+- item_id: pg-5-session-b
+  version: 1
+  objective_id: pg-5-session
+  kind: short_answer
+  variant_family_id: pg-5-session
+  prompt_markdown: Після `session.flush()` новий `order.id` уже доступний, але `session.commit()` ще не викликано.
+    Чи означає flush, що зміна зафіксована для інших транзакцій? Поясніть різницю.
+  reference_answer: Ні. Flush відправляє SQL у поточній транзакції й може надати id; commit фіксує транзакцію. До
+    commit зміни можна відкотити.
+  explanation: Ні. Flush відправляє SQL у поточній транзакції й може надати id; commit фіксує транзакцію. До commit
+    зміни можна відкотити.
+  rubric:
+  - criterion_id: first
+    description: Відповідь «ні» з роллю flush
+  - criterion_id: second
+    description: Згадано commit або rollback як межу транзакції
+  required_lesson_ids:
+  - lesson-pg-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-5
+- item_id: pg-5-relationship-a
+  version: 1
+  objective_id: pg-5-relationship
+  kind: choice
+  variant_family_id: pg-5-relationship
+  prompt_markdown: У БД `orders.user_id` посилається на `users.id`. Яка пара описує збережений зв'язок і зручний
+    доступ `user.orders` у SQLAlchemy?
+  reference_answer: ForeignKey у orders.user_id і relationship у моделі User
+  explanation: FK є обмеженням у схемі, relationship налаштовує навігацію між ORM-об'єктами.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-3
+  - lesson-pg-5
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-5
+  options:
+  - option_id: pg-5-relationship-a-0
+    text: ForeignKey у orders.user_id і relationship у моделі User
+    misconception: null
+  - option_id: pg-5-relationship-a-1
+    text: Лише relationship без FK у схемі
+    misconception: Навігація ORM не створює автоматично потрібне обмеження цілісності в цій схемі.
+  - option_id: pg-5-relationship-a-2
+    text: Лише рядок `user_id` без обмеження та relationship
+    misconception: Саме ім'я стовпця не гарантує посилальну цілісність і навігацію.
+  correct_option_id: pg-5-relationship-a-0
+- item_id: pg-5-relationship-b
+  version: 1
+  objective_id: pg-5-relationship
+  kind: short_answer
+  variant_family_id: pg-5-relationship
+  prompt_markdown: У моделях `Order.user_id` має `ForeignKey('users.id')`, а `User.orders` — `relationship('Order')`.
+    Поясніть, який елемент перевіряє посилання в БД, а який дає навігацію в Python.
+  reference_answer: ForeignKey на order.user_id забезпечує посилання на users.id у схемі БД; relationship налаштовує
+    доступ User.orders до пов'язаних ORM-об'єктів.
+  explanation: ForeignKey на order.user_id забезпечує посилання на users.id у схемі БД; relationship налаштовує
+    доступ User.orders до пов'язаних ORM-об'єктів.
+  rubric:
+  - criterion_id: first
+    description: FK пов'язано з обмеженням БД
+  - criterion_id: second
+    description: relationship пов'язано з доступом ORM
+  required_lesson_ids:
+  - lesson-pg-3
+  - lesson-pg-5
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-5
+- item_id: pg-6-revision-a
+  version: 1
+  objective_id: pg-6-revision
+  kind: choice
+  variant_family_id: pg-6-revision
+  prompt_markdown: Ви додали `nickname` у SQLAlchemy-модель User, але стару таблицю users не змінювали. Що потрібне,
+    щоб стовпець з'явився в уже створеній БД?
+  reference_answer: Створити і застосувати ревізію Alembic, яка додає стовпець
+  explanation: Зміна Python-моделі сама не змінює наявну схему БД.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-5
+  - lesson-pg-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-6
+  options:
+  - option_id: pg-6-revision-a-0
+    text: Створити і застосувати ревізію Alembic, яка додає стовпець
+    misconception: null
+  - option_id: pg-6-revision-a-1
+    text: Лише перезапустити API
+    misconception: Перезапуск читає новий код, але не змінює таблицю.
+  - option_id: pg-6-revision-a-2
+    text: Лише виконати SELECT users
+    misconception: SELECT читає дані, але не змінює схему.
+  correct_option_id: pg-6-revision-a-0
+- item_id: pg-6-revision-b
+  version: 1
+  objective_id: pg-6-revision
+  kind: short_answer
+  variant_family_id: pg-6-revision
+  prompt_markdown: До наявної таблиці `users` додано `nickname` у моделі. Назвіть два окремі кроки Alembic до використання
+    поля в запитах.
+  reference_answer: Підготувати ревізію з операцією додавання стовпця та застосувати її командою alembic upgrade
+    head до потрібної БД.
+  explanation: Підготувати ревізію з операцією додавання стовпця та застосувати її командою alembic upgrade head
+    до потрібної БД.
+  rubric:
+  - criterion_id: first
+    description: Названо створення/перевірку ревізії
+  - criterion_id: second
+    description: Названо її застосування до БД
+  required_lesson_ids:
+  - lesson-pg-5
+  - lesson-pg-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-6
+- item_id: pg-6-backfill-a
+  version: 1
+  objective_id: pg-6-backfill
+  kind: choice
+  variant_family_id: pg-6-backfill
+  prompt_markdown: У `users` вже є 100 рядків. Потрібен новий `tier TEXT NOT NULL`, але жоден старий рядок не має
+    tier. Який план не залишить старі рядки без значення?
+  reference_answer: Додати поле з початковим значенням або заповнити перед NOT NULL
+  explanation: Існуючі рядки мають отримати значення до остаточного обмеження NOT NULL.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-1
+  - lesson-pg-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-6
+  options:
+  - option_id: pg-6-backfill-a-0
+    text: Додати поле з початковим значенням або заповнити перед NOT NULL
+    misconception: null
+  - option_id: pg-6-backfill-a-1
+    text: Одразу додати NOT NULL без default і backfill
+    misconception: Старі рядки не матимуть значення для нового обов'язкового поля.
+  - option_id: pg-6-backfill-a-2
+    text: Видалити всі старі рядки перед міграцією
+    misconception: Видалення даних не є прийнятним планом для цього випадку.
+  correct_option_id: pg-6-backfill-a-0
+- item_id: pg-6-backfill-b
+  version: 1
+  objective_id: pg-6-backfill
+  kind: short_answer
+  variant_family_id: pg-6-backfill
+  prompt_markdown: До таблиці `orders` з існуючими записами треба додати `currency TEXT NOT NULL` зі значенням `UAH`
+    для попередніх записів. Опишіть безпечну послідовність зміни схеми й даних.
+  reference_answer: Міграція додає поле з default 'UAH' або тимчасово nullable; існуючі рядки заповнюють 'UAH';
+    після перевірки встановлюють NOT NULL.
+  explanation: Міграція додає поле з default 'UAH' або тимчасово nullable; існуючі рядки заповнюють 'UAH'; після
+    перевірки встановлюють NOT NULL.
+  rubric:
+  - criterion_id: first
+    description: Вказано значення для старих рядків
+  - criterion_id: second
+    description: NOT NULL вводиться після заповнення або з коректним default
+  required_lesson_ids:
+  - lesson-pg-1
+  - lesson-pg-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-6
+- item_id: pg-6-downgrade-a
+  version: 1
+  objective_id: pg-6-downgrade
+  kind: choice
+  variant_family_id: pg-6-downgrade
+  prompt_markdown: Міграція видаляє `users.legacy_code`, де ще є дані. Що слід з'ясувати до `downgrade` такої ревізії?
+  reference_answer: Чи можна відновити значення з backup або іншого джерела
+  explanation: Видалений стовпець втрачає дані; зворотне додавання стовпця не відтворює вміст.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-6
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-6
+  options:
+  - option_id: pg-6-downgrade-a-0
+    text: Чи можна відновити значення з backup або іншого джерела
+    misconception: null
+  - option_id: pg-6-downgrade-a-1
+    text: Чи існує команда alembic downgrade
+    misconception: Наявність команди не гарантує відновлення втрачених даних.
+  - option_id: pg-6-downgrade-a-2
+    text: Чи перезапустився frontend
+    misconception: Frontend не вирішує відновлення даних.
+  correct_option_id: pg-6-downgrade-a-0
+- item_id: pg-6-downgrade-b
+  version: 1
+  objective_id: pg-6-downgrade
+  kind: short_answer
+  variant_family_id: pg-6-downgrade
+  prompt_markdown: Ревізія перейменовує `users.full_name` на `users.display_name`. Де перевірити `upgrade` і `downgrade`
+    до бойового запуску та яку властивість даних підтвердити?
+  reference_answer: На окремій копії або тестовій БД із представницькими рядками виконати обидва напрями та підтвердити,
+    що значення і відповідність полів зберігаються.
+  explanation: На окремій копії або тестовій БД із представницькими рядками виконати обидва напрями та підтвердити,
+    що значення і відповідність полів зберігаються.
+  rubric:
+  - criterion_id: first
+    description: Названо окрему тестову БД/копію
+  - criterion_id: second
+    description: Перевірено збереження значень при обох переходах
+  required_lesson_ids:
+  - lesson-pg-6
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-6
+- item_id: pg-7-atomic-a
+  version: 1
+  objective_id: pg-7-atomic
+  kind: choice
+  variant_family_id: pg-7-atomic
+  prompt_markdown: Одна транзакція вставляє `orders` і два `order_items`. Друга вставка item порушує FK. Який результат
+    потрібен, щоб не залишити неповне замовлення?
+  reference_answer: Відкотити всю транзакцію
+  explanation: Атомарність зберігає або всі зміни транзакції, або жодну.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-7
+  options:
+  - option_id: pg-7-atomic-a-0
+    text: Відкотити всю транзакцію
+    misconception: null
+  - option_id: pg-7-atomic-a-1
+    text: Зафіксувати orders і перший item
+    misconception: Так у БД залишиться неповне замовлення.
+  - option_id: pg-7-atomic-a-2
+    text: Повторити лише невдалу вставку після commit
+    misconception: Commit перед виправленням закріпив би частковий стан.
+  correct_option_id: pg-7-atomic-a-0
+- item_id: pg-7-atomic-b
+  version: 1
+  objective_id: pg-7-atomic
+  kind: short_answer
+  variant_family_id: pg-7-atomic
+  prompt_markdown: У транзакції списали 100 з рахунку A, але додавання 100 на рахунок B завершилося помилкою. Яку
+    дію виконати і що має статися з першим списанням?
+  reference_answer: Зробити ROLLBACK; списання з A також скасовується, бо обидві зміни належать одній транзакції.
+  explanation: Зробити ROLLBACK; списання з A також скасовується, бо обидві зміни належать одній транзакції.
+  rubric:
+  - criterion_id: first
+    description: Названо ROLLBACK
+  - criterion_id: second
+    description: Списання A теж скасовується
+  required_lesson_ids:
+  - lesson-pg-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-7
+- item_id: pg-7-isolation-a
+  version: 1
+  objective_id: pg-7-isolation
+  kind: choice
+  variant_family_id: pg-7-isolation
+  prompt_markdown: Транзакція T1 виконала SELECT залишку; T2 змінила залишок і зробила COMMIT. T1 повторила SELECT
+    за PostgreSQL READ COMMITTED. Чи може результат відрізнятися?
+  reference_answer: Так, другий SELECT може побачити зміни T2
+  explanation: READ COMMITTED може дати різні результати двох SELECT в одній транзакції після чужого commit.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-7
+  options:
+  - option_id: pg-7-isolation-a-0
+    text: Так, другий SELECT може побачити зміни T2
+    misconception: null
+  - option_id: pg-7-isolation-a-1
+    text: Ні, увесь час T1 закріплено один snapshot
+    misconception: Один snapshot на всю транзакцію не є правилом READ COMMITTED.
+  - option_id: pg-7-isolation-a-2
+    text: Так, T1 завжди бачить ще незафіксовані зміни T2
+    misconception: READ COMMITTED не дозволяє dirty read незавершених змін.
+  correct_option_id: pg-7-isolation-a-0
+- item_id: pg-7-isolation-b
+  version: 1
+  objective_id: pg-7-isolation
+  kind: short_answer
+  variant_family_id: pg-7-isolation
+  prompt_markdown: T1 у READ COMMITTED двічі читає `accounts.balance`; між читаннями T2 змінює значення й робить
+    COMMIT. Поясніть, чому друге читання може відрізнятися, і чи бачила б T1 зміни до COMMIT T2.
+  reference_answer: Кожна команда READ COMMITTED починає зі свого snapshot; другий SELECT може побачити зафіксоване
+    T2 значення, але не незавершені зміни T2.
+  explanation: Кожна команда READ COMMITTED починає зі свого snapshot; другий SELECT може побачити зафіксоване T2
+    значення, але не незавершені зміни T2.
+  rubric:
+  - criterion_id: first
+    description: Пояснено окремі snapshot команд
+  - criterion_id: second
+    description: Незавершені зміни T2 не видимі
+  required_lesson_ids:
+  - lesson-pg-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-7
+- item_id: pg-7-pool-a
+  version: 1
+  objective_id: pg-7-pool
+  kind: choice
+  variant_family_id: pg-7-pool
+  prompt_markdown: API отримує Session з пулу на кожен запит. Після відповіді програміст не закриває Session. Який
+    ризик зростає під навантаженням?
+  reference_answer: Пул вичерпається і запити чекатимуть
+  explanation: Закриття Session після роботи повертає її ресурси, зокрема з'єднання, до пулу.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-5
+  - lesson-pg-7
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-7
+  options:
+  - option_id: pg-7-pool-a-0
+    text: Пул вичерпається і запити чекатимуть
+    misconception: null
+  - option_id: pg-7-pool-a-1
+    text: PostgreSQL автоматично створить необмежено нових з'єднань
+    misconception: Розмір пулу й ресурсів обмежений.
+  - option_id: pg-7-pool-a-2
+    text: Кожний запит почне бачити чужі незакомічені дані
+    misconception: Витік з'єднання сам по собі не означає dirty read.
+  correct_option_id: pg-7-pool-a-0
+- item_id: pg-7-pool-b
+  version: 1
+  objective_id: pg-7-pool
+  kind: short_answer
+  variant_family_id: pg-7-pool
+  prompt_markdown: У FastAPI dependency відкриває Session для одного запиту. Що має статися із Session після відповіді,
+    і навіщо це пулу?
+  reference_answer: Session потрібно закрити у гарантованому cleanup; це звільняє/повертає зайняте з'єднання, щоб
+    його могли використати інші запити.
+  explanation: Session потрібно закрити у гарантованому cleanup; це звільняє/повертає зайняте з'єднання, щоб його
+    могли використати інші запити.
+  rubric:
+  - criterion_id: first
+    description: Названо гарантоване закриття/cleanup Session
+  - criterion_id: second
+    description: Пояснено повернення ресурсу в пул
+  required_lesson_ids:
+  - lesson-pg-5
+  - lesson-pg-7
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-7
+- item_id: pg-8-group-a
+  version: 1
+  objective_id: pg-8-group
+  kind: choice
+  variant_family_id: pg-8-group
+  prompt_markdown: Таблиця `sales(shop_id, amount)`; треба знайти магазини з сумою продажів понад 1000. Яка умова
+    фільтрує вже згруповані магазини?
+  reference_answer: GROUP BY shop_id HAVING SUM(amount) > 1000
+  explanation: WHERE фільтрує рядки до групування, HAVING — групи після обчислення SUM.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-2
+  - lesson-pg-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-8
+  options:
+  - option_id: pg-8-group-a-0
+    text: GROUP BY shop_id HAVING SUM(amount) > 1000
+    misconception: null
+  - option_id: pg-8-group-a-1
+    text: WHERE SUM(amount) > 1000 GROUP BY shop_id
+    misconception: Агрегат SUM не застосовують у WHERE до групування.
+  - option_id: pg-8-group-a-2
+    text: ORDER BY SUM(amount) > 1000
+    misconception: Сортування не прибирає групи за умовою.
+  correct_option_id: pg-8-group-a-0
+- item_id: pg-8-group-b
+  version: 1
+  objective_id: pg-8-group
+  kind: short_answer
+  variant_family_id: pg-8-group
+  prompt_markdown: У `sales(shop_id, amount)` треба врахувати лише рядки з amount > 0, потім залишити магазини з
+    SUM(amount)>1000. Де поставити кожну умову?
+  reference_answer: WHERE amount > 0 до GROUP BY shop_id; HAVING SUM(amount) > 1000 після групування.
+  explanation: WHERE amount > 0 до GROUP BY shop_id; HAVING SUM(amount) > 1000 після групування.
+  rubric:
+  - criterion_id: first
+    description: Рядковий фільтр amount > 0 у WHERE
+  - criterion_id: second
+    description: Фільтр агрегованої суми в HAVING
+  required_lesson_ids:
+  - lesson-pg-2
+  - lesson-pg-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-8
+- item_id: pg-8-window-a
+  version: 1
+  objective_id: pg-8-window
+  kind: choice
+  variant_family_id: pg-8-window
+  prompt_markdown: У `sales(id, shop_id, amount)` потрібно показати кожен продаж і суму продажів його магазину в
+    сусідньому стовпці. Що збереже кожен рядок?
+  reference_answer: SUM(amount) OVER (PARTITION BY shop_id)
+  explanation: Віконна функція обчислює агрегат для групи, не згортаючи кожен продаж в один рядок.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-8
+  options:
+  - option_id: pg-8-window-a-0
+    text: SUM(amount) OVER (PARTITION BY shop_id)
+    misconception: null
+  - option_id: pg-8-window-a-1
+    text: GROUP BY shop_id з SUM(amount)
+    misconception: GROUP BY поверне по одному рядку на магазин, а не всі продажі.
+  - option_id: pg-8-window-a-2
+    text: WHERE amount = SUM(amount)
+    misconception: Агрегат не використовують так для збереження кожного рядка.
+  correct_option_id: pg-8-window-a-0
+- item_id: pg-8-window-b
+  version: 1
+  objective_id: pg-8-window
+  kind: short_answer
+  variant_family_id: pg-8-window
+  prompt_markdown: Для продажів (id 1, shop A, 10) і (id 2, shop A, 20) що дадуть значення `SUM(amount) OVER (PARTITION
+    BY shop_id)` в обох рядках і скільки рядків лишиться?
+  reference_answer: Значення 30 і 30; обидва рядки залишаться, бо вікно не згортає їх.
+  explanation: Значення 30 і 30; обидва рядки залишаться, бо вікно не згортає їх.
+  rubric:
+  - criterion_id: first
+    description: Обидва підсумки дорівнюють 30
+  - criterion_id: second
+    description: Лишається два рядки
+  required_lesson_ids:
+  - lesson-pg-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-8
+- item_id: pg-8-lag-a
+  version: 1
+  objective_id: pg-8-lag
+  kind: choice
+  variant_family_id: pg-8-lag
+  prompt_markdown: 'Є щоденні записи `metrics(day, value)` з 1: 10, 2: 15, 3: 12. Що поверне `LAG(value) OVER (ORDER
+    BY day)` для дня 3?'
+  reference_answer: '15'
+  explanation: LAG повертає значення попереднього рядка в заданому віконному порядку.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-8
+  options:
+  - option_id: pg-8-lag-a-0
+    text: '15'
+    misconception: null
+  - option_id: pg-8-lag-a-1
+    text: '10'
+    misconception: 10 — це значення дня 1, а не попереднього дня 2.
+  - option_id: pg-8-lag-a-2
+    text: '12'
+    misconception: 12 — поточне значення дня 3.
+  correct_option_id: pg-8-lag-a-0
+- item_id: pg-8-lag-b
+  version: 1
+  objective_id: pg-8-lag
+  kind: short_answer
+  variant_family_id: pg-8-lag
+  prompt_markdown: У `metrics` дні 1, 2, 3 мають значення 10, 15, 12. Запишіть різницю `value - LAG(value) OVER
+    (ORDER BY day)` для дня 3 і поясніть, звідки взялося попереднє значення.
+  reference_answer: 12 - 15 = -3; LAG бере 15 із попереднього рядка за ORDER BY day, тобто дня 2.
+  explanation: 12 - 15 = -3; LAG бере 15 із попереднього рядка за ORDER BY day, тобто дня 2.
+  rubric:
+  - criterion_id: first
+    description: Різниця -3
+  - criterion_id: second
+    description: Попередній рядок — день 2 зі значенням 15
+  required_lesson_ids:
+  - lesson-pg-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-8
+- item_id: pg-8-cte-a
+  version: 1
+  objective_id: pg-8-cte
+  kind: choice
+  variant_family_id: pg-8-cte
+  prompt_markdown: Потрібно двічі посилатися на підсумок `SELECT shop_id, SUM(amount) AS total FROM sales GROUP
+    BY shop_id` у складному читальному запиті. Яка SQL-конструкція дає назву проміжному набору в межах цього запиту?
+  reference_answer: WITH totals AS (...)
+  explanation: CTE через WITH задає іменований проміжний результат у межах запиту.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-2
+  - lesson-pg-8
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-8
+  options:
+  - option_id: pg-8-cte-a-0
+    text: WITH totals AS (...)
+    misconception: null
+  - option_id: pg-8-cte-a-1
+    text: CREATE TABLE totals AS ...
+    misconception: Створення таблиці змінює схему/дані і не є локальним CTE запиту.
+  - option_id: pg-8-cte-a-2
+    text: ORDER BY totals
+    misconception: ORDER BY лише сортує результат.
+  correct_option_id: pg-8-cte-a-0
+- item_id: pg-8-cte-b
+  version: 1
+  objective_id: pg-8-cte
+  kind: short_answer
+  variant_family_id: pg-8-cte
+  prompt_markdown: Є `WITH totals AS (SELECT shop_id, SUM(amount) AS total FROM sales GROUP BY shop_id)`. Як вибрати
+    з цього CTE лише магазини із total > 1000? Запишіть зовнішній SELECT.
+  reference_answer: SELECT shop_id FROM totals WHERE total > 1000;
+  explanation: SELECT shop_id FROM totals WHERE total > 1000;
+  rubric:
+  - criterion_id: first
+    description: Названо totals як джерело зовнішнього SELECT
+  - criterion_id: second
+    description: Вказано умову total > 1000
+  required_lesson_ids:
+  - lesson-pg-2
+  - lesson-pg-8
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-8
+- item_id: pg-9-pooler-a
+  version: 1
+  objective_id: pg-9-pooler
+  kind: choice
+  variant_family_id: pg-9-pooler
+  prompt_markdown: П'ять екземплярів API можуть відкрити по 20 DB-з'єднань. PostgreSQL дозволяє лише 60 для застосунку.
+    Що треба обмежити перед запуском?
+  reference_answer: Сумарну кількість серверних з'єднань
+  explanation: П'ять по двадцять потенційно дають 100, що перевищує доступний ліміт 60.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-7
+  - lesson-pg-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-9
+  options:
+  - option_id: pg-9-pooler-a-0
+    text: Сумарну кількість серверних з'єднань
+    misconception: null
+  - option_id: pg-9-pooler-a-1
+    text: Лише число HTTP-запитів на одному екземплярі
+    misconception: HTTP-запити і DB-з'єднання — різні ресурси.
+  - option_id: pg-9-pooler-a-2
+    text: Лише розмір таблиці users
+    misconception: Розмір таблиці не визначає бюджет з'єднань.
+  correct_option_id: pg-9-pooler-a-0
+- item_id: pg-9-pooler-b
+  version: 1
+  objective_id: pg-9-pooler
+  kind: short_answer
+  variant_family_id: pg-9-pooler
+  prompt_markdown: Три API-процеси мають пул по 25 серверних з'єднань, а бюджет PostgreSQL для них — 50. Який максимум
+    вони можуть спробувати відкрити й що треба змінити?
+  reference_answer: До 75; зменшити сумарні ліміти пулів або налаштувати пулер так, щоб до PostgreSQL одночасно
+    йшло не більш як 50.
+  explanation: До 75; зменшити сумарні ліміти пулів або налаштувати пулер так, щоб до PostgreSQL одночасно йшло
+    не більш як 50.
+  rubric:
+  - criterion_id: first
+    description: Пораховано 75 потенційних з'єднань
+  - criterion_id: second
+    description: Запропоновано втримати серверний бюджет <=50
+  required_lesson_ids:
+  - lesson-pg-7
+  - lesson-pg-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-9
+- item_id: pg-9-replica-a
+  version: 1
+  objective_id: pg-9-replica
+  kind: choice
+  variant_family_id: pg-9-replica
+  prompt_markdown: API записав нову нотатку на primary і відразу читає її з асинхронної read replica. Чому іноді
+    приходить 404?
+  reference_answer: Репліка може відставати від primary
+  explanation: Асинхронна реплікація допускає затримку; негайне читання може відставати від primary.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-9
+  options:
+  - option_id: pg-9-replica-a-0
+    text: Репліка може відставати від primary
+    misconception: null
+  - option_id: pg-9-replica-a-1
+    text: INSERT автоматично видаляє нотатку після COMMIT
+    misconception: COMMIT не видаляє створений рядок.
+  - option_id: pg-9-replica-a-2
+    text: Кожна репліка гарантовано читає незавершену транзакцію
+    misconception: Репліка не гарантує видимість навіть щойно зафіксованого запису.
+  correct_option_id: pg-9-replica-a-0
+- item_id: pg-9-replica-b
+  version: 1
+  objective_id: pg-9-replica
+  kind: short_answer
+  variant_family_id: pg-9-replica
+  prompt_markdown: Після збереження профілю користувач одразу відкриває його. Читання йде з асинхронної репліки.
+    Опишіть ризик і один спосіб забезпечити актуальний read-after-write для цього запиту.
+  reference_answer: Репліка може відставати й повернути старий профіль; цей чутливий до свіжості запит можна направити
+    на primary.
+  explanation: Репліка може відставати й повернути старий профіль; цей чутливий до свіжості запит можна направити
+    на primary.
+  rubric:
+  - criterion_id: first
+    description: Названо можливе відставання репліки
+  - criterion_id: second
+    description: Запропоновано читання з primary для негайного результату
+  required_lesson_ids:
+  - lesson-pg-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-9
+- item_id: pg-9-vacuum-a
+  version: 1
+  objective_id: pg-9-vacuum
+  kind: choice
+  variant_family_id: pg-9-vacuum
+  prompt_markdown: Після масових UPDATE таблиця накопичила мертві версії рядків, а планувальник має застарілу статистику.
+    Яка пара операцій відповідає цим двом проблемам?
+  reference_answer: VACUUM для мертвих версій, ANALYZE для статистики
+  explanation: Обслуговування простору і збір статистики мають різні цілі.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-4
+  - lesson-pg-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-9
+  options:
+  - option_id: pg-9-vacuum-a-0
+    text: VACUUM для мертвих версій, ANALYZE для статистики
+    misconception: null
+  - option_id: pg-9-vacuum-a-1
+    text: ANALYZE для мертвих версій, VACUUM для статистики
+    misconception: Ролі операцій переплутані.
+  - option_id: pg-9-vacuum-a-2
+    text: Тільки SELECT COUNT(*)
+    misconception: Підрахунок рядків не виконує обслуговування таблиці.
+  correct_option_id: pg-9-vacuum-a-0
+- item_id: pg-9-vacuum-b
+  version: 1
+  objective_id: pg-9-vacuum
+  kind: short_answer
+  variant_family_id: pg-9-vacuum
+  prompt_markdown: У `events` було багато UPDATE, після чого оцінки кількості рядків у EXPLAIN стали неточними.
+    Поясніть окремо роль VACUUM і ANALYZE.
+  reference_answer: VACUUM обробляє мертві версії рядків і повертає простір для повторного використання; ANALYZE
+    збирає статистику для планувальника.
+  explanation: VACUUM обробляє мертві версії рядків і повертає простір для повторного використання; ANALYZE збирає
+    статистику для планувальника.
+  rubric:
+  - criterion_id: first
+    description: Роль VACUUM описана коректно
+  - criterion_id: second
+    description: Роль ANALYZE описана коректно
+  required_lesson_ids:
+  - lesson-pg-4
+  - lesson-pg-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-9
+- item_id: pg-9-monitor-a
+  version: 1
+  objective_id: pg-9-monitor
+  kind: choice
+  variant_family_id: pg-9-monitor
+  prompt_markdown: Команда хоче знайти запити з найбільшим сумарним часом виконання за період. Який інструмент PostgreSQL
+    із уроку збирає агреговану статистику запитів після налаштування?
+  reference_answer: pg_stat_statements
+  explanation: Розширення збирає статистику виконання запитів, зокрема кількість викликів і сумарний час.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-4
+  - lesson-pg-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-9
+  options:
+  - option_id: pg-9-monitor-a-0
+    text: pg_stat_statements
+    misconception: null
+  - option_id: pg-9-monitor-a-1
+    text: pg_dump
+    misconception: pg_dump робить логічну копію БД, не збирає статистику запитів.
+  - option_id: pg-9-monitor-a-2
+    text: VACUUM
+    misconception: VACUUM обслуговує таблиці, не ранжує запити за часом.
+  correct_option_id: pg-9-monitor-a-0
+- item_id: pg-9-monitor-b
+  version: 1
+  objective_id: pg-9-monitor
+  kind: short_answer
+  variant_family_id: pg-9-monitor
+  prompt_markdown: 'У `pg_stat_statements` для запиту A: 1000 викликів, сумарно 50 с; B: 10 викликів, сумарно 20
+    с. Який має більший загальний внесок у витрачений час і чому не досить дивитися лише на середній час?'
+  reference_answer: A витратив 50 с проти 20 с у B. Середній час B більший, але частота робить сумарне навантаження
+    A вищим.
+  explanation: A витратив 50 с проти 20 с у B. Середній час B більший, але частота робить сумарне навантаження A
+    вищим.
+  rubric:
+  - criterion_id: first
+    description: 'Порівняно сумарний час: A 50 с > B 20 с'
+  - criterion_id: second
+    description: Згадано роль частоти викликів
+  required_lesson_ids:
+  - lesson-pg-4
+  - lesson-pg-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-9
+- item_id: pg-9-backup-a
+  version: 1
+  objective_id: pg-9-backup
+  kind: choice
+  variant_family_id: pg-9-backup
+  prompt_markdown: Ви виконали `pg_dump` у файл перед міграцією. Яка дія дає доказ, що цей файл придатний до відновлення?
+  reference_answer: Відновити в окрему БД і перевірити дані
+  explanation: Наявність файла не доводить працездатність процедури відновлення.
+  rubric:
+  - criterion_id: choice
+    description: Обрано правильний варіант для наведених даних і умов
+  required_lesson_ids:
+  - lesson-pg-9
+  estimated_seconds: 75
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-9
+  options:
+  - option_id: pg-9-backup-a-0
+    text: Відновити в окрему БД і перевірити дані
+    misconception: null
+  - option_id: pg-9-backup-a-1
+    text: Лише перевірити, що файл має ненульовий розмір
+    misconception: Розмір не підтверджує повноту й можливість відновлення.
+  - option_id: pg-9-backup-a-2
+    text: Видалити вихідну БД перед перевіркою
+    misconception: Руйнівна дія не потрібна для тесту відновлення.
+  correct_option_id: pg-9-backup-a-0
+- item_id: pg-9-backup-b
+  version: 1
+  objective_id: pg-9-backup
+  kind: short_answer
+  variant_family_id: pg-9-backup
+  prompt_markdown: Для бекапу PostgreSQL перед міграцією команда використовує custom format `pg_dump -Fc`. Якою
+    утилітою відновити цей формат на окремій тестовій БД і що перевірити після?
+  reference_answer: Використати pg_restore для custom format; після відновлення перевірити наявність очікуваних
+    таблиць і контрольних даних.
+  explanation: Використати pg_restore для custom format; після відновлення перевірити наявність очікуваних таблиць
+    і контрольних даних.
+  rubric:
+  - criterion_id: first
+    description: Названо pg_restore для -Fc
+  - criterion_id: second
+    description: Названо перевірку відновлених таблиць/даних
+  required_lesson_ids:
+  - lesson-pg-9
+  estimated_seconds: 110
+  publication_status: validated
+  source_type: lesson
+  source_id: lesson-pg-9

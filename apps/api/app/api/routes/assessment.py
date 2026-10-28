@@ -128,6 +128,8 @@ async def submit_node_quiz(
     user_id: str = Depends(current_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
+    if get_settings().retention_enabled:
+        raise HTTPException(status_code=409, detail={"code": "legacy_quiz_unavailable"})
     if not await session.get(RoadmapNode, node_id):
         raise HTTPException(status_code=404, detail="Модуль не знайдено")
     questions = {
@@ -166,7 +168,6 @@ async def submit_node_quiz(
         )
 
     # Sync memory cards for attempted quiz questions
-    from app.core.config import get_settings
     if not get_settings().retention_enabled:
         await sync_user_cards(session=session, user_id=user_id)
 

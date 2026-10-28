@@ -47,12 +47,12 @@ async def _validated_base_url(connection: AIConnection, settings: Settings,
 async def request_completion(connection: AIConnection, messages: list[dict[str, str]],
                              settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None) -> str:
     """Return only a nonempty content string within 15s and two requests."""
-    base = await _validated_base_url(connection, settings, skip_dns=transport is not None)
     models = [connection.model, *(connection.fallback_models[:1])]
     if len(models) == 1:
         models.append(models[0])
     try:
         async with asyncio.timeout(15):
+            base = await _validated_base_url(connection, settings, skip_dns=transport is not None)
             async with httpx.AsyncClient(
                 timeout=httpx.Timeout(7.0, connect=3.0), follow_redirects=False,
                 trust_env=False, transport=transport,

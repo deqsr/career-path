@@ -22,6 +22,7 @@ from app.services.note_recall import (
     create_manual_draft,
     edit_draft,
     generate_drafts,
+    note_revision,
     publish_draft,
     retention_schema_available,
     serialize_draft,
@@ -126,6 +127,7 @@ async def update_note(
     note = await session.get(Note, note_id)
     if not note or note.user_id != user_id:
         raise HTTPException(status_code=404, detail="Нотатку не знайдено")
+    previous_revision = note_revision(note)
     if payload.title is not None:
         note.title = payload.title
     if payload.content_markdown is not None:
@@ -140,9 +142,7 @@ async def update_note(
         note.tags = payload.tags
     if payload.is_pinned is not None:
         note.is_pinned = payload.is_pinned
-    if any(value is not None for value in (
-        payload.title, payload.content_markdown, payload.lesson_id, payload.node_id,
-    )) and await retention_schema_available(session):
+    if note_revision(note) != previous_revision and await retention_schema_available(session):
         await suspend_note_questions(session, user_id, note_id, deleted=False)
     await session.commit()
     await session.refresh(note)
