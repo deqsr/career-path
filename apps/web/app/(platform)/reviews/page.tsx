@@ -300,7 +300,7 @@ export default function ReviewsPage() {
   };
 
   if (loading) return <p className="p-6 text-stone-600" role="status">{t("Завантажуємо повторення…", "Loading reviews…")}</p>;
-  if (legacy) return <><p className="rounded-xl bg-stone-100 p-3 text-sm text-stone-600">{t("Старі картки використовують вихідну українську версію.", "Legacy flashcards use their original Ukrainian interface.")}</p><LegacyReviewsPage /></>;
+  if (legacy) return <><p className="rounded-xl bg-stone-100 p-3 text-sm text-stone-600">{t("Картки й авторські відповіді показано мовою оригіналу; оцінка пригадування є самооцінкою.", "Cards and authored reference answers stay in their source language; recall ratings are self-assessments.")}</p><LegacyReviewsPage /></>;
   return (
     <main className="mx-auto max-w-4xl space-y-5 pb-12">
       <p className="text-xs text-stone-500">{t("Запитання, відповіді й матеріали банку показано мовою оригіналу.", "Questions, reference answers, feedback and authored bank content are shown in their source language (usually Ukrainian).")}</p>

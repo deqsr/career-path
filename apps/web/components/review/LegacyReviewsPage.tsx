@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useTranslation } from "@/lib/i18n";
 import { api } from "@/lib/api";
 import { ReviewCard, ReviewStats } from "@/lib/types";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -22,6 +23,8 @@ import {
 } from "lucide-react";
 
 export default function ReviewsPage() {
+  const { locale } = useTranslation();
+  const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   const [cards, setCards] = React.useState<ReviewCard[]>([]);
   const [stats, setStats] = React.useState<ReviewStats | null>(null);
   const [currentIndex, setCurrentIndex] = React.useState(0);
@@ -142,13 +145,13 @@ export default function ReviewsPage() {
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 border border-indigo-200/70 mb-2">
             <Brain className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Науковий Active Recall & Інтервальні повторення</span>
+            <span>{tr("Науковий Active Recall & Інтервальні повторення", "Active recall & spaced repetition")}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
-            Картки пам'яті та розбір матеріалу
+            {tr("Картки пам'яті та розбір матеріалу", "Flashcards and material review")}
           </h1>
           <p className="text-stone-600 text-sm mt-1 max-w-2xl leading-relaxed">
-            Повторення за когнітивною ієрархією: спочатку фундаментальна теорія та ментальні моделі, потім квізи та співбесіда, а на завершення — практичні код-виклики та дебагінг.
+            {tr("Повторення за когнітивною ієрархією: спочатку фундаментальна теорія та ментальні моделі, потім квізи та співбесіда, а на завершення — практичні код-виклики та дебагінг.", "Recall fundamentals and mental models, then quizzes and interviews, and finally coding and debugging challenges.")}
           </p>
         </div>
 
@@ -159,7 +162,7 @@ export default function ReviewsPage() {
           className="self-start sm:self-auto px-4 py-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-xs font-semibold text-stone-700 flex items-center gap-2 transition-all shadow-2xs disabled:opacity-50 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${isSyncing ? "animate-spin" : ""}`} />
-          <span>{isSyncing ? "Синхронізація..." : "Синхронізувати з курсом"}</span>
+          <span>{isSyncing ? tr("Синхронізація...", "Syncing...") : tr("Синхронізувати з курсом", "Sync with course")}</span>
         </button>
       </div>
 
@@ -171,7 +174,7 @@ export default function ReviewsPage() {
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-              До повторення сьогодні
+              {tr("До повторення сьогодні", "Due today")}
             </p>
             <p className="text-2xl font-black text-stone-900 mt-0.5">
               {stats?.due_today ?? cards.length}
@@ -185,9 +188,10 @@ export default function ReviewsPage() {
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-              Міцно засвоєно
+              {tr("Довгий інтервал (старий режим)", "Long review interval (legacy)")}
             </p>
             <p className="text-2xl font-black text-stone-900 mt-0.5">{stats?.mastered ?? 0}</p>
+            <p className="text-[10px] text-stone-500">{tr("Це стан розкладу, не доказ засвоєння.", "Schedule state, not verified mastery.")}</p>
           </div>
         </div>
 
@@ -197,7 +201,7 @@ export default function ReviewsPage() {
           </div>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-              Всього карток у базі
+              {tr("Всього карток у базі", "Total cards")}
             </p>
             <p className="text-2xl font-black text-stone-900 mt-0.5">{stats?.total_cards ?? 0}</p>
           </div>
@@ -207,11 +211,11 @@ export default function ReviewsPage() {
       {/* Filter Tabs by Card Kind */}
       <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-stone-100/80 border border-stone-200/80">
         {[
-          { id: "all", label: "Всі картки", icon: Layers },
-          { id: "theory", label: "Теорія", icon: Brain },
-          { id: "quiz", label: "Квізи", icon: HelpCircle },
-          { id: "interview", label: "Співбесіда", icon: UserCheck },
-          { id: "micro_task", label: "Практика & Дебаг", icon: Code },
+          { id: "all", label: tr("Всі картки", "All cards"), icon: Layers },
+          { id: "theory", label: tr("Теорія", "Theory"), icon: Brain },
+          { id: "quiz", label: tr("Квізи", "Quizzes"), icon: HelpCircle },
+          { id: "interview", label: tr("Співбесіда", "Interview"), icon: UserCheck },
+          { id: "micro_task", label: tr("Практика & Дебаг", "Practice & debugging"), icon: Code },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = selectedKind === tab.id;
@@ -247,11 +251,11 @@ export default function ReviewsPage() {
           <div className="space-y-2">
             <div className="flex justify-between items-center text-xs font-medium text-stone-500">
               <span>
-                Картка <strong className="text-stone-900">{currentIndex + 1}</strong> з{" "}
+                {tr("Картка", "Card")} <strong className="text-stone-900">{currentIndex + 1}</strong> {tr("з", "of")}{" "}
                 <strong className="text-stone-900">{cards.length}</strong>
               </span>
               <span>
-                Успішність: <strong className="text-emerald-600">{accuracy}%</strong>
+                {tr("Самооцінка пригадування:", "Self-rated recall:")} <strong className="text-emerald-600">{accuracy}%</strong>
               </span>
             </div>
             <ProgressBar progress={progressPercent} />
@@ -274,10 +278,10 @@ export default function ReviewsPage() {
 
           <div className="space-y-2">
             <h2 className="text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">
-              Всі картки на сьогодні опрацьовано!
+              {tr("У цій черзі не показано карток", "No cards shown in this queue")}
             </h2>
             <p className="text-sm text-stone-600 leading-relaxed">
-              Ви пройшли всі заплановані повторення для завершених матеріалів. Картки генеруються за темами, які ви успішно завершили в курсі.
+              {tr("Картки генеруються для завершених тем курсу. Синхронізуйте після нових уроків або поверніться до навчання.", "Cards are generated for completed course topics. Sync after new lessons or return to learning.")}
             </p>
           </div>
 
@@ -288,14 +292,14 @@ export default function ReviewsPage() {
               className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Оновити картки з нових уроків</span>
+              <span>{tr("Оновити картки з нових уроків", "Sync cards from new lessons")}</span>
             </button>
 
             <Link
               href="/current"
               className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 font-medium text-xs flex items-center justify-center gap-2 transition-all shadow-2xs"
             >
-              <span>Перейти до вивчення уроків</span>
+              <span>{tr("Перейти до вивчення уроків", "Return to learning")}</span>
             </Link>
           </div>
         </div>
