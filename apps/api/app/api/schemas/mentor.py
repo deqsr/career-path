@@ -13,6 +13,7 @@ class AIConnectionInput(BaseModel):
 class MentorInput(AIConnectionInput):
     mode: Literal["mentor", "socratic"] = "mentor"
     explanation_style: Literal["example", "steps", "conceptual"] | None = None
+    response_locale: Literal["en", "uk"] | None = None
     message: str = Field(min_length=1, max_length=8_000)
     node_id: str | None = Field(default=None, max_length=64)
     code: str | None = Field(default=None, max_length=12_000)
