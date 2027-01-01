@@ -8,9 +8,10 @@ import type { NoteRecallDraft } from "@/lib/types";
 
 
 
-export function NoteRecallDrafts({ drafts, busy, onEdit, onPublish }: {
+export function NoteRecallDrafts({ drafts, busy, offline = false, onEdit, onPublish }: {
   drafts: NoteRecallDraft[];
   busy: boolean;
+  offline?: boolean;
   onEdit: (draft: NoteRecallDraft) => void;
   onPublish: (draftId: string) => void;
 }) {
@@ -50,7 +51,7 @@ export function NoteRecallDrafts({ drafts, busy, onEdit, onPublish }: {
       {(draft.status === "draft" || draft.status === "stale") && <div className="flex flex-wrap gap-2 border-t border-stone-100 pt-3">
         <button type="button" disabled={busy} onClick={() => { setConfirmId(null); onEdit(draft); }}
           className="rounded-xl border border-stone-300 px-3.5 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50">{t("Редагувати", "Edit")}</button>
-        {draft.status === "draft" && <button type="button" disabled={busy}
+        {draft.status === "draft" && <button type="button" disabled={busy || offline}
           onClick={() => setConfirmId(confirmId === draft.id ? null : draft.id)}
           className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">
           <CheckCircle2 className="h-4 w-4" /> {t("Підтвердити й додати в повторення", "Confirm and add to review")}
@@ -59,7 +60,7 @@ export function NoteRecallDrafts({ drafts, busy, onEdit, onPublish }: {
       {confirmId === draft.id && draft.status === "draft" && <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm">
         <p className="text-emerald-950">{t("Перевірили питання, еталон і критерії за фрагментом нотатки? Після підтвердження питання з’явиться в повторенні.", "Checked the question, reference and criteria against the note excerpt? Confirm to add it to review.")}</p>
         <div className="flex gap-2">
-          <button type="button" disabled={busy} onClick={() => { setConfirmId(null); onPublish(draft.id); }}
+          <button type="button" disabled={busy || offline} onClick={() => { setConfirmId(null); onPublish(draft.id); }}
             className="rounded-lg bg-emerald-700 px-3 py-2 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">{t("Так, додати в повторення", "Yes, add to reviews")}</button>
           <button type="button" disabled={busy} onClick={() => setConfirmId(null)}
             className="rounded-lg px-3 py-2 font-semibold text-stone-600 hover:bg-white">{t("Повернутися", "Back")}</button>

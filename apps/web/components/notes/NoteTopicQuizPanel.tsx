@@ -1,5 +1,6 @@
 "use client";
 
+import { isNotesOffline, useNotesOffline } from "./connection";
 import { useTranslation } from "@/lib/i18n";
 
 import * as React from "react";
@@ -13,6 +14,7 @@ export function NoteTopicQuizPanel({ isOpen, onClose, nodeId, lessonId, topicNam
   topicName: string;
 }) {
   const { locale } = useTranslation();
+  const offline = useNotesOffline();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const mentor = useMentorStore();
   const hydrate = useMentorStore((state) => state.hydrate);
@@ -26,7 +28,7 @@ export function NoteTopicQuizPanel({ isOpen, onClose, nodeId, lessonId, topicNam
   React.useEffect(() => { if (!isOpen) { setQuiz(null); setIndex(0); setAnswers([]); setError(null); } }, [isOpen]);
 
   const generate = async () => {
-    if (busy) return;
+    if (busy || isNotesOffline()) return;
     if (!nodeId && !lessonId) { setError(t("Прив’яжіть нотатку до теми, щоб створити квіз.", "Link the note to a topic before making a quiz.")); return; }
     if (!mentor.apiKey.trim() || !mentor.apiBaseUrl.trim() || !mentor.model.trim()) {
       setError(t("Спочатку налаштуйте AI-модель у параметрах наставника.", "Configure an AI model in mentor settings first.")); return;
@@ -58,8 +60,9 @@ export function NoteTopicQuizPanel({ isOpen, onClose, nodeId, lessonId, topicNam
   return <Modal isOpen={isOpen} onClose={onClose} title={t("Active Recall · квіз за нотатками теми", "Active Recall · topic notes quiz")}>
     <div className="max-h-[75vh] space-y-4 overflow-y-auto text-sm">
       <p className="text-stone-600">{t("Тема:", "Topic:")} <strong>{topicName}</strong>. {t("AI створить конкретне питання з кожної змістовної нотатки цієї теми.", "AI generates a concrete question from each substantive note in this topic.")}</p>
+      {offline && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{t("Немає з’єднання. Завантажений тренувальний квіз доступний; нова генерація потребує зв’язку.", "No connection. The loaded practice quiz remains available; new generation needs connectivity.")}</p>}
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-rose-800">{error}</p>}
-      {!quiz && <button type="button" onClick={generate} disabled={busy}
+      {!quiz && <button type="button" onClick={generate} disabled={busy || offline}
         className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white disabled:opacity-50">
         {busy ? t("Створюємо питання за всіма нотатками…", "Generating questions from all notes…") : t("Створити квіз з AI", "Create AI quiz")}
       </button>}
@@ -88,7 +91,7 @@ export function NoteTopicQuizPanel({ isOpen, onClose, nodeId, lessonId, topicNam
       {complete && <section className="space-y-3 rounded-xl bg-emerald-50 p-4" role="status">
         <p className="text-lg font-bold">{t("Результат:", "Result:")} {correct} {t("з", "of")} {quiz.questions.length}</p>
         <p>{t("Питання створено з ваших нотаток. Цей тренувальний квіз не змінює графік повторення.", "Questions are generated from your notes. This practice quiz does not change the review schedule.")}</p>
-        <button type="button" onClick={generate} disabled={busy} className="rounded-lg border border-emerald-700 px-4 py-2 font-semibold">{t("Створити новий варіант", "Create another version")}</button>
+        <button type="button" onClick={generate} disabled={busy || offline} className="rounded-lg border border-emerald-700 px-4 py-2 font-semibold">{t("Створити новий варіант", "Create another version")}</button>
       </section>}
     </div>
   </Modal>;
