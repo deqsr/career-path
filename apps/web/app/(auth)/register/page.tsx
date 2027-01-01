@@ -6,11 +6,13 @@ import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { isAuthOffline, useAuthOffline } from "../connection";
 import { useTranslation } from "@/lib/i18n";
 
 export default function RegisterPage() {
   const { t, locale } = useTranslation();
   const english = locale === "en";
+  const offline = useAuthOffline();
   const setAuth = useAuthStore((s) => s.setAuth);
   
   const [email, setEmail] = React.useState("");
@@ -22,7 +24,7 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting.current || registered) return;
+    if (submitting.current || registered || isAuthOffline()) return;
     setError("");
     
     if (password.length < 12) {
@@ -39,7 +41,7 @@ export default function RegisterPage() {
       setPassword("");
       setRegistered(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t("auth.register.error"));
+      setError(isAuthOffline() ? (english ? "Registration was not confirmed. The server may have received it. Reconnect and try signing in before retrying registration." : "Реєстрацію не підтверджено. Сервер міг отримати запит. Відновіть з’єднання й спробуйте увійти перед повторною реєстрацією.") : err instanceof Error ? err.message : t("auth.register.error"));
     } finally {
       submitting.current = false;
       setIsLoading(false);
@@ -94,6 +96,7 @@ export default function RegisterPage() {
       </div>
 
       <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+        {offline && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{english ? "Your browser reports no connection. You can keep editing this form. Creating an account requires connectivity; retry manually when connected. Nothing is sent automatically." : "Браузер повідомляє про відсутність з’єднання. Можна редагувати форму. Створення облікового запису потребує зв’язку; повторіть вручну після відновлення. Нічого не надсилається автоматично."}</p>}
         <div className="space-y-4">
           <Input
             label="Email"
@@ -119,7 +122,7 @@ export default function RegisterPage() {
           </div>
         )}
 
-        <Button type="submit" className="w-full" isLoading={isLoading}>
+        <Button type="submit" className="w-full" isLoading={isLoading} disabled={offline || isLoading}>
           {t("auth.register.submit")}
         </Button>
       </form>
