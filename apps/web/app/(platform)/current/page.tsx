@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { useTranslation } from "@/lib/i18n";
 import { RoadmapNode, LearningTask, Lesson } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -27,7 +28,18 @@ import {
 } from "lucide-react";
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 
+function CurrentTaskKindBadge({ kind, english }: { kind?: string; english: boolean }) {
+  if (!english) return <TaskKindBadge kind={kind} />;
+  const label = kind === "thinking" ? "Reasoning"
+    : kind === "cognitive" || kind === "abstract_thinking" ? "Cognitive practice"
+    : kind === "system_design" || kind === "architecture" ? "System design"
+    : kind === "creativity" || kind === "lateral" ? "Creativity" : "Code";
+  return <Badge variant={kind === "thinking" ? "warning" : "neutral"}>{label}</Badge>;
+}
+
 export default function CurrentModulePage() {
+  const { locale } = useTranslation();
+  const copy = (uk: string, en: string) => locale === "en" ? en : uk;
   const [node, setNode] = React.useState<RoadmapNode | null>(null);
   const [activeModuleNumber, setActiveModuleNumber] = React.useState(1);
   const [moduleCount, setModuleCount] = React.useState(0);
@@ -89,16 +101,16 @@ export default function CurrentModulePage() {
     return (
       <div className="text-center py-16 max-w-xl mx-auto">
         <p className="text-stone-600 mb-4" role={error ? "alert" : "status"}>
-          {error ? "Не вдалося завантажити навчальний маршрут. Спробуйте ще раз."
-            : noNextStep && moduleCount > 0 ? "Серед доступних модулів немає незавершених уроків або завдань. Це не оцінка знань: перевірте дорожню карту або повторіть матеріал."
-            : "Навчальні модулі поки недоступні."}
+          {error ? copy("Не вдалося завантажити навчальний маршрут. Спробуйте ще раз.", "Could not load your learning path. Try again.")
+            : noNextStep && moduleCount > 0 ? copy("Серед доступних модулів немає незавершених уроків або завдань. Це не оцінка знань: перевірте дорожню карту або повторіть матеріал.", "No unfinished lessons or tasks in the available modules. That is not a mastery assessment; check the roadmap or review what you have learned.")
+            : copy("Навчальні модулі поки недоступні.", "Learning modules are not available yet.")}
         </p>
         <div className="mb-3 flex flex-wrap justify-center gap-2">
-          {error && <Button type="button" onClick={() => setRetry(n => n + 1)}>Спробувати ще раз</Button>}
-          {!error && noNextStep && moduleCount > 0 && <Link href="/reviews" className="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white">До повторень</Link>}
+          {error && <Button type="button" onClick={() => setRetry(n => n + 1)}>{copy("Спробувати ще раз", "Try again")}</Button>}
+          {!error && noNextStep && moduleCount > 0 && <Link href="/reviews" className="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white">{copy("До повторень", "Go to review")}</Link>}
         </div>
         <Link href="/roadmap">
-          <Button variant="secondary">До дорожньої карти</Button>
+          <Button variant="secondary">{copy("До дорожньої карти", "View roadmap")}</Button>
         </Link>
       </div>
     );
@@ -123,12 +135,12 @@ export default function CurrentModulePage() {
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-xs font-semibold">
             <Compass className="w-3.5 h-3.5 text-indigo-600" />
-            <span>МОДУЛЬ {activeModuleNumber} З {moduleCount} • ПОТОЧНИЙ ЕТАП</span>
+            <span>{copy(`МОДУЛЬ ${activeModuleNumber} З ${moduleCount} • ПОТОЧНИЙ ЕТАП`, `MODULE ${activeModuleNumber} OF ${moduleCount} • CURRENT STAGE`)}</span>
           </div>
 
           <div className="flex items-center gap-2 text-xs text-stone-500 font-medium">
             <Clock className="w-4 h-4 text-stone-400" />
-            <span>Орієнтовно: ~{node.estimated_hours} годин практики</span>
+            <span>{copy(`Орієнтовно: ~${node.estimated_hours} годин практики`, `Approx. ${node.estimated_hours} hours of practice`)}</span>
           </div>
         </div>
 
@@ -141,7 +153,7 @@ export default function CurrentModulePage() {
 
         <div className="space-y-2.5 mb-6 max-w-xl">
           <div className="flex justify-between items-center text-xs font-semibold text-stone-700">
-            <span>Виконано завдань ({completedTasksCount} з {tasks.length})</span>
+            <span>{copy(`Виконано завдань (${completedTasksCount} з ${tasks.length})`, `Tasks completed (${completedTasksCount} of ${tasks.length})`)}</span>
             <span className="text-sm font-bold text-emerald-700">{progressPercent}%</span>
           </div>
           <div className="h-3 w-full bg-stone-200/90 rounded-full overflow-hidden p-0.5 border border-stone-200">
@@ -158,26 +170,26 @@ export default function CurrentModulePage() {
             <Link href={`/tasks/${nextUnlockedTask.id}`}>
               <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs text-sm sm:text-base px-6 py-2.5">
                 <Play className="w-4 h-4 mr-2 fill-current" />
-                {nextUnlockedTask.status === "in_progress" ? "Продовжити завдання" : "Виконати завдання"}: «{nextUnlockedTask.title}»
+                {nextUnlockedTask.status === "in_progress" ? copy("Продовжити завдання", "Resume task") : copy("Виконати завдання", "Start task")}: «{nextUnlockedTask.title}»
               </Button>
             </Link>
           ) : nextUnfinishedLesson ? (
             <Link href={`/lessons/${nextUnfinishedLesson.id}`}>
               <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs text-sm sm:text-base px-6 py-2.5">
                 <BookOpen className="w-4 h-4 mr-2" />
-                Продовжити навчання: «{nextUnfinishedLesson.title}»
+                {copy("Продовжити навчання:", "Continue learning:")} «{nextUnfinishedLesson.title}»
               </Button>
             </Link>
           ) : (
             <Link href={`/modules/${encodeURIComponent(node.id)}`} className="rounded-lg border border-indigo-300 bg-white px-4 py-3 text-sm font-semibold text-indigo-700">
-              Перевірити передумови незавершених завдань
+              {copy("Перевірити передумови незавершених завдань", "Check prerequisites for unfinished tasks")}
             </Link>
           )}
 
-          <Link href={`/mentor?prompt=${encodeURIComponent(`Я зараз на модулі "${node.title}". Допоможи спланувати сьогоднішнє заняття.`)}`}>
+          <Link href={`/mentor?prompt=${encodeURIComponent(copy(`Я зараз на модулі "${node.title}". Допоможи спланувати сьогоднішнє заняття.`, `I am studying "${node.title}". Help me plan today’s learning session.`))}`}>
             <Button variant="secondary" className="bg-white border-stone-200 text-stone-700 hover:bg-stone-50 font-medium shadow-xs">
               <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
-              План із наставником
+              {copy("План із наставником", "Plan with your mentor")}
             </Button>
           </Link>
         </div>
@@ -195,7 +207,7 @@ export default function CurrentModulePage() {
                   <BookOpen className="w-4 h-4" />
                 </div>
                 <h2 className="text-lg font-bold text-stone-900">
-                  Теоретичні уроки ({lessons.length})
+                  {copy(`Теоретичні уроки (${lessons.length})`, `Theory lessons (${lessons.length})`)}
                 </h2>
               </div>
             </div>
@@ -206,21 +218,21 @@ export default function CurrentModulePage() {
                   <Card className="p-4 sm:p-5 border-stone-200 hover:border-indigo-300 hover:shadow-xs transition-all bg-white rounded-xl flex items-center justify-between">
                     <div className="space-y-1 pr-4">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-stone-400">УРОК {idx + 1}</span>
+                        <span className="text-xs font-bold text-stone-400">{copy(`УРОК ${idx + 1}`, `LESSON ${idx + 1}`)}</span>
                         <h3 className="font-semibold text-stone-900 group-hover:text-indigo-600 transition-colors">
                           {lesson.title}
                         </h3>
                         {lesson.is_completed && (
                           <Badge variant="success">
                             <CheckCircle2 className="w-3 h-3 mr-1" />
-                            Пройдено
+                            {copy("Пройдено", "Completed")}
                           </Badge>
                         )}
                       </div>
                       <p className="text-xs text-stone-500 line-clamp-1">{lesson.outcome}</p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-xs text-indigo-600 font-medium hidden sm:inline">Читати</span>
+                      <span className="text-xs text-indigo-600 font-medium hidden sm:inline">{copy("Читати", "Read")}</span>
                       <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-indigo-600 transition-colors" />
                     </div>
                   </Card>
@@ -238,10 +250,10 @@ export default function CurrentModulePage() {
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-stone-900">
-                    Практичні завдання
+                    {copy("Практичні завдання", "Practice tasks")}
                   </h2>
                   <p className="text-xs text-stone-500">
-                    Розблоковано {unlockedTasks.length} з {tasks.length} • Виконано {completedTasksCount}
+                    {copy(`Розблоковано ${unlockedTasks.length} з ${tasks.length} • Виконано ${completedTasksCount}`, `Unlocked ${unlockedTasks.length} of ${tasks.length} • Completed ${completedTasksCount}`)}
                   </p>
                 </div>
               </div>
@@ -258,7 +270,7 @@ export default function CurrentModulePage() {
                   }`}
                 >
                   <Layers className="w-3.5 h-3.5" />
-                  <span>По уроках</span>
+                  <span>{copy("По уроках", "By lesson")}</span>
                 </button>
                 <button
                   type="button"
@@ -270,7 +282,7 @@ export default function CurrentModulePage() {
                   }`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Розблоковані ({unlockedTasks.length})</span>
+                  <span>{copy(`Розблоковані (${unlockedTasks.length})`, `Unlocked (${unlockedTasks.length})`)}</span>
                 </button>
                 <button
                   type="button"
@@ -282,7 +294,7 @@ export default function CurrentModulePage() {
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>🧩 На подумати ({thinkingTasks.length})</span>
+                  <span>{copy(`🧩 На подумати (${thinkingTasks.length})`, `🧩 Reasoning (${thinkingTasks.length})`)}</span>
                 </button>
                 <button
                   type="button"
@@ -294,7 +306,7 @@ export default function CurrentModulePage() {
                   }`}
                 >
                   <ListFilter className="w-3.5 h-3.5" />
-                  <span>Всі ({tasks.length})</span>
+                  <span>{copy(`Всі (${tasks.length})`, `All (${tasks.length})`)}</span>
                 </button>
               </div>
             </div>
@@ -340,7 +352,7 @@ export default function CurrentModulePage() {
                               </Link>
                             </div>
                             <span className="text-[11px] text-stone-500">
-                              Практика уроку: {lessonTasksDone} з {lessonTasks.length} виконано
+                              {copy(`Практика уроку: ${lessonTasksDone} з ${lessonTasks.length} виконано`, `Lesson practice: ${lessonTasksDone} of ${lessonTasks.length} complete`)}
                             </span>
                           </div>
                         </div>
@@ -349,13 +361,13 @@ export default function CurrentModulePage() {
                           {isLessonDone ? (
                             <Badge variant="success">
                               <CheckCircle2 className="w-3 h-3 mr-1" />
-                              Урок пройдено • Практика відкрита
+                              {copy("Урок пройдено • Практика відкрита", "Lesson complete • Practice available")}
                             </Badge>
                           ) : (
                             <Link href={`/lessons/${lesson.id}`}>
                               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors flex items-center gap-1">
                                 <Lock className="w-3 h-3 text-amber-600" />
-                                Пройдіть урок для розблокування →
+                                {copy("Пройдіть урок для розблокування →", "Complete the lesson to unlock →")}
                               </span>
                             </Link>
                           )}
@@ -399,18 +411,18 @@ export default function CurrentModulePage() {
                                     {isTaskCompleted && (
                                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
                                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                        Виконано (+50 XP)
+                                        {copy("Виконано (+50 XP)", "Completed (+50 XP)")}
                                       </span>
                                     )}
                                     {!isTaskCompleted && isUnlocked && (
                                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                        Розблоковано ✓
+                                        {copy("Розблоковано ✓", "Unlocked ✓")}
                                       </span>
                                     )}
                                     {!isUnlocked && (
                                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 border border-stone-200 flex items-center gap-1">
                                         <Lock className="w-3 h-3 text-stone-400" />
-                                        Потребує Урок {lIdx + 1}
+                                        {copy(`Потребує Урок ${lIdx + 1}`, `Requires Lesson ${lIdx + 1}`)}
                                       </span>
                                     )}
                                   </div>
@@ -422,7 +434,7 @@ export default function CurrentModulePage() {
                                 <div className="flex items-center gap-2 shrink-0 pt-0.5">
                                   <span className="text-xs text-stone-400 flex items-center gap-1">
                                     <Clock className="w-3.5 h-3.5" />
-                                    ~{task.estimated_minutes} хв
+                                    {copy(`~${task.estimated_minutes} хв`, `~${task.estimated_minutes} min`)}
                                   </span>
                                   <Button
                                     variant={isTaskCompleted ? "secondary" : isUnlocked ? "primary" : "ghost"}
@@ -435,7 +447,7 @@ export default function CurrentModulePage() {
                                         : "text-stone-400"
                                     }`}
                                   >
-                                    {isTaskCompleted ? "Повторити" : isUnlocked ? "Виконати" : "Переглянути"}
+                                    {isTaskCompleted ? copy("Повторити", "Review") : isUnlocked ? copy("Виконати", "Start") : copy("Переглянути", "Preview")}
                                   </Button>
                                 </div>
                               </div>
@@ -447,7 +459,7 @@ export default function CurrentModulePage() {
                   );
                 })}
 
-                {/* Milestone Capstone Block: Закріплення перших навичок */}
+                {/* Milestone Capstone Block */}
                 {(() => {
                   const thinkingTasksList = tasks.filter((t) => (t.task_kind || t.kind) === "thinking");
                   if (thinkingTasksList.length === 0) return null;
@@ -463,20 +475,20 @@ export default function CurrentModulePage() {
                           <div>
                             <div className="flex items-center gap-2">
                               <h3 className="font-bold text-base text-stone-900">
-                                Закріплення перших навичок
+                                {copy("Закріплення перших навичок", "Apply foundational skills")}
                               </h3>
                               <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
-                                15 комплексних завдань
+                                {copy(`${thinkingTasksList.length} комплексних завдань`, `${thinkingTasksList.length} integrated tasks`)}
                               </span>
                             </div>
                             <p className="text-xs text-stone-600 mt-0.5">
-                              Комплексна практика базових конструкцій: змінні, рядки, розгалуження, цикли та списки без підказок у коді • Виконано {thinkingDone} з {thinkingTasksList.length}
+                              {copy(`Комплексна практика базових конструкцій: змінні, рядки, розгалуження, цикли та списки без підказок у коді • Виконано ${thinkingDone} з ${thinkingTasksList.length}`, `Integrated practice of foundational concepts • Completed ${thinkingDone} of ${thinkingTasksList.length}`)}
                             </p>
                           </div>
                         </div>
 
                         <Badge variant="warning">
-                          На подумати (+75 XP)
+                          {copy("На подумати (+75 XP)", "Reasoning (+75 XP)")}
                         </Badge>
                       </div>
 
@@ -496,7 +508,7 @@ export default function CurrentModulePage() {
                               >
                                 <div className="space-y-1 flex-1">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <TaskKindBadge kind={task.task_kind || task.kind} />
+                                    <CurrentTaskKindBadge kind={task.task_kind || task.kind} english={locale === "en"} />
                                     <h4
                                       className={`text-sm font-semibold transition-colors ${
                                         isTaskCompleted
@@ -509,12 +521,12 @@ export default function CurrentModulePage() {
                                     {isTaskCompleted && (
                                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
                                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                        Виконано (+75 XP)
+                                        {copy("Виконано (+75 XP)", "Completed (+75 XP)")}
                                       </span>
                                     )}
                                     {!isTaskCompleted && isUnlocked && (
                                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                                        Розблоковано ✓
+                                        {copy("Розблоковано ✓", "Unlocked ✓")}
                                       </span>
                                     )}
                                   </div>
@@ -524,7 +536,7 @@ export default function CurrentModulePage() {
                                 <div className="flex items-center gap-2 shrink-0 pt-0.5">
                                   <span className="text-xs text-stone-400 flex items-center gap-1">
                                     <Clock className="w-3.5 h-3.5" />
-                                    ~{task.estimated_minutes} хв
+                                    {copy(`~${task.estimated_minutes} хв`, `~${task.estimated_minutes} min`)}
                                   </span>
                                   <Button
                                     variant={isTaskCompleted ? "secondary" : "primary"}
@@ -535,7 +547,7 @@ export default function CurrentModulePage() {
                                         : "bg-amber-600 text-white"
                                     }`}
                                   >
-                                    {isTaskCompleted ? "Повторити" : "Виконати"}
+                                    {isTaskCompleted ? copy("Повторити", "Review") : copy("Виконати", "Start")}
                                   </Button>
                                 </div>
                               </div>
@@ -578,10 +590,10 @@ export default function CurrentModulePage() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="space-y-1.5 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <TaskKindBadge kind={task.task_kind || task.kind} />
+                              <CurrentTaskKindBadge kind={task.task_kind || task.kind} english={locale === "en"} />
                               {task.target_lesson_title && (
                                 <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200/60">
-                                  {task.target_lesson_seq ? `Урок ${task.target_lesson_seq}` : "Урок"}: {task.target_lesson_title}
+                                  {task.target_lesson_seq ? copy(`Урок ${task.target_lesson_seq}`, `Lesson ${task.target_lesson_seq}`) : copy("Урок", "Lesson")}: {task.target_lesson_title}
                                 </span>
                               )}
                               <h3 className="font-semibold text-stone-900 group-hover:text-indigo-600 transition-colors">
@@ -590,18 +602,18 @@ export default function CurrentModulePage() {
                               {isTaskCompleted && (
                                 <Badge variant="success">
                                   <CheckCircle2 className="w-3 h-3 mr-1" />
-                                  Виконано (+50 XP)
+                                  {copy("Виконано (+50 XP)", "Completed (+50 XP)")}
                                 </Badge>
                               )}
                               {!isTaskCompleted && isUnlocked && (
                                 <Badge variant="info">
-                                  Розблоковано ✓
+                                  {copy("Розблоковано ✓", "Unlocked ✓")}
                                 </Badge>
                               )}
                               {!isUnlocked && (
                                 <Badge variant="neutral">
                                   <Lock className="w-3 h-3 mr-1 text-stone-400" />
-                                  Заблоковано
+                                  {copy("Заблоковано", "Locked")}
                                 </Badge>
                               )}
                             </div>
@@ -611,7 +623,7 @@ export default function CurrentModulePage() {
                           </div>
                           <div className="flex items-center gap-1.5 text-xs text-stone-400 shrink-0 pt-1">
                             <Clock className="w-3.5 h-3.5" />
-                            <span>~{task.estimated_minutes} хв</span>
+                            <span>{copy(`~${task.estimated_minutes} хв`, `~${task.estimated_minutes} min`)}</span>
                           </div>
                         </div>
                       </Card>
@@ -629,14 +641,14 @@ export default function CurrentModulePage() {
           <Card className="p-6 bg-gradient-to-br from-white to-amber-50/40 border border-amber-200/80 shadow-xs rounded-2xl space-y-4">
             <div className="flex items-center gap-2 text-amber-600">
               <Brain className="w-5 h-5" />
-              <h3 className="font-bold text-stone-900">Перевірка знань</h3>
+              <h3 className="font-bold text-stone-900">{copy("Перевірка знань", "Knowledge check")}</h3>
             </div>
             <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-              Пройдіть тематичний тест для цього модуля. Запитання розраховані на перевірку реального розуміння бекенд-концепцій.
+              {copy("Пройдіть тематичний тест для цього модуля. Запитання розраховані на перевірку реального розуміння бекенд-концепцій.", "Try the module quiz to check your understanding of backend concepts.")}
             </p>
             <Link href={`/modules/${node.id}`}>
               <Button className="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold shadow-xs">
-                Пройти квіз модуля
+                {copy("Пройти квіз модуля", "Take module quiz")}
               </Button>
             </Link>
           </Card>
@@ -645,14 +657,14 @@ export default function CurrentModulePage() {
           <Card className="p-6 bg-white border border-stone-200 shadow-xs rounded-2xl space-y-4">
             <div className="flex items-center gap-2 text-indigo-600">
               <StickyNote className="w-5 h-5" />
-              <h3 className="font-bold text-stone-900">Нотатки до модуля</h3>
+              <h3 className="font-bold text-stone-900">{copy("Нотатки до модуля", "Module notes")}</h3>
             </div>
             <p className="text-xs text-stone-600 leading-relaxed">
-              Записуйте важливі інсайти, фрагменти коду та нюанси, щоб пізніше скласти персональний квіз на пригадування.
+              {copy("Записуйте важливі інсайти, фрагменти коду та нюанси, щоб пізніше скласти персональний квіз на пригадування.", "Record insights, code examples and details for a personal recall quiz later.")}
             </p>
             <Link href={`/notes?module=${node.id}`}>
               <Button variant="secondary" className="w-full bg-white border-stone-200 text-stone-700 hover:bg-stone-50 font-medium">
-                Відкрити нотатки
+                {copy("Відкрити нотатки", "Open notes")}
               </Button>
             </Link>
           </Card>
@@ -660,7 +672,7 @@ export default function CurrentModulePage() {
           {/* Market Relevance */}
           <Card className="p-6 bg-stone-50/80 border border-stone-200 rounded-2xl space-y-2">
             <h4 className="text-xs font-bold uppercase tracking-wider text-stone-500">
-              Чому це питають на співбесідах:
+              {copy("Чому це питають на співбесідах:", "Why this matters in interviews:")}
             </h4>
             <p className="text-xs text-stone-700 leading-relaxed">
               {node.market_relevance}
