@@ -23,6 +23,16 @@
 > and is used daily by its author, but content review, onboarding and deployment are
 > still in progress. Expect breaking changes. See [Project status](#project-status).
 
+## Highlights
+
+- **AI grades that quote their evidence.** No quote from the learner's answer, no credit.
+- **Mastery you cannot click through.** Hints and self-ratings never count as success.
+- **Runs on your own model**, hosted or local; your key is never stored on the server.
+- **Untrusted code is isolated** in a separate sandbox with no network and no secrets.
+- **Content as code:** 91 lessons in reviewable YAML, changed through pull requests.
+
+📖 [Self-hosting](docs/SELF_HOSTING.md) · [Learning with Codex & ChatGPT](docs/guides/ai-coding-assistants.md) (Ukrainian)
+
 ## Why
 
 Most online courses measure progress by lessons opened and videos watched. That
