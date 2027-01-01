@@ -87,6 +87,7 @@ export default function ProfilePage() {
           <span>Рівень {profile.level} · {profile.xp} XP</span>
         </div>
         <DelayedRecallCard />
+        <Link href="/evidence" className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-800">Переглянути докази за цілями <ArrowRight size={16} /></Link>
         <Card className="space-y-4 p-5">
           <h2 className="text-xl font-semibold">Зробити зріз</h2>
           <p className="text-sm text-stone-600">До 12 останніх перевірених відповідей на завдання курсу. Підказки, повторні спроби та відкриті уроки не зараховуються.</p>

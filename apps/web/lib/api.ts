@@ -282,6 +282,7 @@ export const api = {
       body: JSON.stringify({ card_id: cardId, rating, duration_seconds: durationSeconds }),
     }),
   getReviewStats: () => request<ReviewStats>("/review/stats"),
+  getLearnerEvidence: () => request<{ objective_id: string; attempts: number; accuracy: number; average_seconds: number }[]>("/analytics/learner-model"),
   getReadiness: () => request<ReadinessData>("/analytics/readiness"),
   getWeeklyStats: () => request<WeeklyStats>("/analytics/weekly"),
   getDelayedRecall: () => request<{ kind: "observed_delayed_recall"; unit: "independent_daily_attempts_after_success"; windows: { min_gap_days: number; max_gap_days_exclusive: number | null; sample_count: number; correct: number; partial: number; incorrect: number; correct_percent: number | null }[] }>("/analytics/delayed-recall"),
@@ -341,5 +342,3 @@ export const api = {
       body: JSON.stringify(payload || {}),
     }),
 };
-
-
