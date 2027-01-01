@@ -2,10 +2,18 @@ from fastapi import APIRouter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import DBSession, UserId
+from app.core.config import get_settings
 from app.services.analytics import calculate_readiness, module_progress, weekly_stats
+from app.services.code_check_status import code_check_status
 from app.services.learner_model import objective_mastery
 
 router = APIRouter(tags=["analytics"])
+
+
+@router.get("/analytics/code-check-status")
+async def get_code_check_status(user_id: str = UserId) -> dict:
+    """Private on-demand status; does not run or verify learner code."""
+    return await code_check_status(get_settings())
 
 
 @router.get("/analytics/readiness")
