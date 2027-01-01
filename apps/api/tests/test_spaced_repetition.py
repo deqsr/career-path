@@ -1,5 +1,5 @@
+
 import pytest
-from datetime import UTC, datetime
 
 from app.services.spaced_repetition import calculate_schedule
 
@@ -81,6 +81,7 @@ def test_ease_factor_floor():
 @pytest.mark.asyncio
 async def test_review_endpoints():
     from httpx import ASGITransport, AsyncClient
+
     from app.core.security import create_access_token
     from app.db.base import Base
     from app.db.ensure_schema import ensure_schema

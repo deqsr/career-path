@@ -1,9 +1,8 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
-import yaml
-
 import pytest
+import yaml
 from sqlalchemy import select
 
 from app.db.models import ReviewState, UserLessonProgress

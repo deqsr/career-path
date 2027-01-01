@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
@@ -40,7 +41,7 @@ async def test_theory_cards_generated_strictly_for_completed_lessons():
         await session.commit()
 
         # Before completion: 0 theory cards
-        count_before = await sync_user_cards(session, user_id)
+        await sync_user_cards(session, user_id)
         cards = (
             await session.scalars(
                 select(ReviewCard).where(ReviewCard.user_id == user_id)

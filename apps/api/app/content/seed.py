@@ -54,7 +54,6 @@ async def sync_curriculum(session: AsyncSession) -> None:
     all_lessons: list[Lesson] = []
 
     # Shift existing node sequences to negative values to avoid collision during re-sequencing
-    from sqlalchemy import update
     await session.execute(update(RoadmapNode).values(sequence=RoadmapNode.sequence - 1000))
     await session.flush()
 
@@ -122,7 +121,7 @@ async def sync_curriculum(session: AsyncSession) -> None:
                 )
 
         # Clean up orphaned lessons for this module
-        valid_lesson_ids = [l["id"] for l in module_data.get("lessons", [])]
+        valid_lesson_ids = [lesson["id"] for lesson in module_data.get("lessons", [])]
         if valid_lesson_ids:
             orphaned_lesson_ids = list((await session.scalars(
                 select(Lesson.id)
@@ -307,6 +306,7 @@ async def seed_if_empty(session: AsyncSession) -> None:
 
 if __name__ == "__main__":
     import asyncio
+
     from app.db.session import SessionLocal
 
     async def _run():

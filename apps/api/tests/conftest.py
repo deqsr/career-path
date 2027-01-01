@@ -4,9 +4,9 @@ This module is loaded before test modules are imported.  app.db.session creates 
 engine at import time, so a function-scoped fixture would be too late.
 """
 
+import asyncio
 import os
 import tempfile
-import asyncio
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
