@@ -124,12 +124,12 @@ export const api = {
   previewGapSelfCheck: (objectiveId: string, locale: "en" | "uk") => request<
     { status: "ready"; preview: { objective_title: string; response_locale: "en" | "uk" };
       preview_digest: string; verified_attempts: number; imperfect_attempts: number; graded: false; published: false }
-    | { status: "no_verified_gap"; preview: null }
+    | { status: "no_verified_gap" | "active_session"; preview: null }
   >(`/retention/gap-self-check/${encodeURIComponent(objectiveId)}/preview?locale=${locale}`),
   generateGapSelfCheck: (objectiveId: string, payload: {
     consent: true; preview_digest: string; response_locale: "en" | "uk"; ai_connection: RetentionAIConnection;
   }) => request<{
-    status: "ai_draft" | "rule_based_fallback" | "no_verified_gap";
+    status: "ai_draft" | "rule_based_fallback" | "no_verified_gap" | "active_session";
     draft: { question: string } | null; graded: false; published: false; verified: false;
   }>(`/retention/gap-self-check/${encodeURIComponent(objectiveId)}/generate`, {
     method: "POST", body: JSON.stringify(payload),
