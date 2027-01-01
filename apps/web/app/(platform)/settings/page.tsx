@@ -18,12 +18,12 @@ function inspectModelDraft(draft: ModelDraft) {
   try {
     const url = new URL(draft.apiBaseUrl.trim());
     endpointValid = ["https:", "http:"].includes(url.protocol)
-      && !url.username && !url.password && !url.search && !url.hash;
+      && !url.username && !url.password && !url.search && !url.hash && draft.apiBaseUrl.trim() === draft.apiBaseUrl;
     insecureTransport = url.protocol === "http:";
   } catch { /* Invalid URL is reported without echoing credentials. */ }
   const primary = draft.model.trim();
   const fallback = draft.fallbacks.split(",").map(model => model.trim()).filter(Boolean);
-  const modelValid = Boolean(primary && primary.length <= 160);
+  const modelValid = Boolean(primary && primary.length <= 160 && primary === draft.model);
   const keyValid = Boolean(draft.apiKey.trim()) && draft.apiKey.length <= 512 && /^[\x20-\x7e]+$/.test(draft.apiKey);
   const fallbackValid = fallback.length <= 5 && fallback.every(model => model.length <= 160);
   const chain = primary ? [primary, ...fallback.filter(model => model !== primary)] : [];
@@ -36,7 +36,7 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
   const label = (en: string, uk: string) => english ? en : uk;
   const warnings = [
     !check.endpointValid && label("Enter an HTTP(S) base URL without credentials, query or fragment.", "Вкажи базову HTTP(S)-адресу без облікових даних, параметрів чи фрагмента."),
-    !check.modelValid && label("Enter the provider's exact model ID (1–160 characters).", "Вкажи точний ID моделі провайдера (1–160 символів)."),
+    !check.modelValid && label("Enter the provider's exact model ID (1–160 characters, no surrounding spaces).", "Вкажи точний ID моделі провайдера (1–160 символів, без пробілів по краях)."),
     !check.keyValid && label("An API key is needed for evidence-based AI features (up to 512 characters).", "Для доказових AI-функцій потрібен ключ API (до 512 символів)."),
     !check.fallbackValid && label("Use at most five fallback IDs of up to 160 characters each.", "Вкажи не більше п’яти резервних ID до 160 символів кожен."),
     check.insecureTransport && label("HTTP is not encrypted. For remote providers use HTTPS; private endpoints may be disabled by the server.", "HTTP не шифрується. Для віддаленого провайдера використовуй HTTPS; сервер може блокувати приватні адреси."),
@@ -56,8 +56,8 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
     const testedRevision = revision;
     try {
       const response = await api.preflightAIConnection({
-        api_base_url: draft.apiBaseUrl.trim(),
-        model: draft.model.trim(),
+        api_base_url: draft.apiBaseUrl,
+        model: draft.model,
         api_key: draft.apiKey,
         fallback_models: [],
       });
@@ -77,7 +77,7 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
     <section className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-4" aria-labelledby="model-readiness">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="model-readiness" className="font-semibold text-stone-900">{label("Model setup checklist", "Готовність налаштування моделей")}</h3>
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${valid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{valid ? label("Fields valid · not tested", "Поля коректні · без перевірки зв’язку") : label("Review fields", "Перевір поля")}</span>
+        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${valid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{valid ? label("Fields valid", "Поля коректні") : label("Review fields", "Перевір поля")}</span>
       </div>
       <p className="text-xs leading-relaxed text-stone-500">{label("The checklist validates fields locally. Only the test below sends a small request to the provider.", "Список перевіряє поля локально. Лише тест нижче надсилає короткий запит провайдеру.")}</p>
       <div className="space-y-2 rounded-lg border border-stone-200 bg-white p-3">
