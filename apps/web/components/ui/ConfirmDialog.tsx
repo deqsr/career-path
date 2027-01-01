@@ -4,6 +4,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, AlertCircle, Info, Trash2, RotateCcw, X, Loader2 } from "lucide-react";
 import { Button } from "./Button";
+import { registerOverlay } from "./overlayStack";
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -31,31 +32,26 @@ export function ConfirmDialog({
   isLoading = false,
 }: ConfirmDialogProps) {
   const [mounted, setMounted] = React.useState(false);
+  const root = React.useRef<HTMLDivElement>(null);
+  const panel = React.useRef<HTMLDivElement>(null);
+  const cancel = React.useRef<HTMLButtonElement>(null);
+  const closeButton = React.useRef<HTMLButtonElement>(null);
+  const close = React.useRef(onClose);
+  const loading = React.useRef(isLoading);
+  const titleId = React.useId();
+  const descriptionId = React.useId();
+  React.useEffect(() => { close.current = onClose; loading.current = isLoading; }, [onClose, isLoading]);
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
 
   React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
-      if (e.key === "Escape") {
-        onClose();
-      } else if (e.key === "Enter" && !isLoading) {
-        onConfirm();
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "hidden";
-    }
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "unset";
-    };
-  }, [isOpen, onClose, onConfirm, isLoading]);
+    if (!mounted || !isOpen || !root.current || !panel.current) return;
+    return registerOverlay({ root: root.current, panel: panel.current,
+      onEscape: () => { if (!loading.current) close.current(); },
+      initialFocus: () => cancel.current ?? closeButton.current });
+  }, [mounted, isOpen]);
 
   if (!mounted || !isOpen) return null;
 
@@ -105,32 +101,33 @@ export function ConfirmDialog({
 
   return createPortal(
     <div
+      ref={root}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
-      role="dialog"
-      aria-modal="true"
     >
       {/* Backdrop */}
-      <div
+      <div aria-hidden="true"
         className="fixed inset-0 bg-stone-950/60 backdrop-blur-sm transition-opacity"
         onClick={isLoading ? undefined : onClose}
       />
 
       {/* Modal Dialog Card */}
-      <div className="relative z-50 w-full max-w-md rounded-2xl bg-white p-6 sm:p-7 shadow-2xl border border-stone-200 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} className="relative z-50 w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-4 sm:p-7 shadow-2xl border border-stone-200 space-y-5 animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-4">
             {renderIcon()}
             <div className="space-y-1">
-              <h3 className="text-base sm:text-lg font-bold text-stone-900 leading-tight">
+              <h3 id={titleId} className="text-base sm:text-lg font-bold text-stone-900 leading-tight">
                 {title}
               </h3>
-              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed font-normal">
+              <p id={descriptionId} className="text-xs sm:text-sm text-stone-600 leading-relaxed font-normal">
                 {description}
               </p>
             </div>
           </div>
 
           <button
+            ref={closeButton}
+            type="button"
             onClick={onClose}
             disabled={isLoading}
             className="text-stone-400 hover:text-stone-600 p-1 rounded-lg hover:bg-stone-100 transition-colors"
@@ -141,9 +138,10 @@ export function ConfirmDialog({
         </div>
 
         {/* Buttons */}
-        <div className="flex items-center justify-end gap-3 pt-2">
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
           {cancelText && (
             <Button
+              ref={cancel}
               type="button"
               variant="secondary"
               size="sm"
