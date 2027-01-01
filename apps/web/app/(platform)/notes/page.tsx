@@ -63,6 +63,23 @@ export default function NotesPage() {
   // Modals & Popovers
   const [isEmojiPickerOpen, setIsEmojiPickerOpen] = React.useState(false);
   const [showTemplatesModal, setShowTemplatesModal] = React.useState(false);
+  const templateDialogRef = React.useRef<HTMLDivElement>(null);
+  const templateTrigger = React.useRef<HTMLElement | null>(null);
+  React.useEffect(() => {
+    if (!showTemplatesModal) { templateTrigger.current?.focus(); templateTrigger.current = null; return; }
+    const dialog = templateDialogRef.current;
+    dialog?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); setShowTemplatesModal(false); return; }
+      if (event.key !== "Tab" || !dialog) return;
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled)"));
+      const first = controls[0], last = controls.at(-1);
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    dialog?.addEventListener("keydown", onKey);
+    return () => dialog?.removeEventListener("keydown", onKey);
+  }, [showTemplatesModal]);
 
   // Owner-reviewed recall questions for the selected note.
   const [isQuizOpen, setIsQuizOpen] = React.useState(false);
@@ -374,15 +391,15 @@ export default function NotesPage() {
   const currentEmoji = extractNoteIcon(title || selectedNote?.title || "");
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+    <div className="space-y-6 w-full min-w-0 max-w-7xl mx-auto pb-12">
       {(offline || autosavePaused) && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
         {offline ? t("Браузер повідомляє про відсутність з’єднання. Редагуйте нотатку в цій вкладці й за потреби експортуйте Markdown. Не оновлюйте сторінку. Збереження та AI-дії потребують зв’язку.", "Your browser reports no connection. Edit this note in the open tab or export Markdown. Do not reload. Saving and AI actions require connectivity.") : t("Автозбереження призупинено. Натисніть «Зберегти зараз», щоб вручну підтвердити поточну чернетку та відновити автозбереження.", "Autosave is paused. Select Save now to explicitly save the current draft and resume autosave.")}
         {protectDraft && <span className="block mt-1">{t("Збережіть поточну нотатку перед переходом до іншої.", "Save the current note before switching.")}</span>}
       </p>}
       {/* Top Header: Title, Description & Active Recall Quiz action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-stone-200/80 shadow-2xs">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-3 sm:p-6 rounded-2xl border border-stone-200/80 shadow-2xs">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
               {t("База знань та нотатки", "Knowledge base and notes")}
             </h1>
@@ -397,25 +414,25 @@ export default function NotesPage() {
           {locale === "en" && <p className="text-xs text-stone-500">Note content, template text, course names and AI-generated questions retain their source language.</p>}
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           <Button
             onClick={handleOpenQuiz}
             disabled={!selectedNoteId || offline || saveStatus === "saving"}
             variant="secondary"
-            className="border-purple-200 text-purple-700 bg-purple-50 hover:bg-purple-100 hover:border-purple-300 font-semibold text-xs sm:text-sm"
+            className="h-auto min-h-11 max-w-full whitespace-normal py-2 border-purple-200 text-purple-700 bg-purple-50 hover:bg-purple-100 hover:border-purple-300 font-semibold text-xs sm:text-sm"
           >
             <Brain className="w-4 h-4 mr-1.5 text-purple-600" />
             {t("Квіз за всіма нотатками теми", "Quiz across topic notes")}
           </Button>
           <Button onClick={handleOpenRecallDraft} disabled={!selectedNoteId || offline || saveStatus === "saving"}
-            variant="secondary" className="text-xs sm:text-sm">{t("Власне питання", "My own question")}</Button>
+            variant="secondary" className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-xs sm:text-sm">{t("Власне питання", "My own question")}</Button>
         </div>
       </div>
 
       {/* Main Workspace Layout (Sidebar Explorer + Visual Document Canvas) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid min-w-0 grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Note Explorer & Search (4 cols) */}
-        <div className="lg:col-span-4 space-y-3">
+        <div className="min-w-0 lg:col-span-4 space-y-3">
           <Card className="p-3.5 bg-white border-stone-200 shadow-2xs space-y-3 rounded-2xl">
             {/* Explorer Header with the Single Primary t("Нова нотатка", "New note") Button */}
             <div className="flex items-center justify-between px-0.5 pb-1">
@@ -432,28 +449,30 @@ export default function NotesPage() {
                 size="sm"
                 disabled={offline || protectDraft || saveStatus === "saving"}
                 onClick={() => handleCreateNewNote()}
-                className="bg-stone-900 hover:bg-stone-800 text-white font-semibold text-xs h-7.5 px-3 rounded-xl shadow-2xs transition-all"
+                className="bg-stone-900 hover:bg-stone-800 text-white font-semibold text-xs min-h-11 h-auto whitespace-normal px-3 rounded-xl shadow-2xs transition-all"
               >
                 <Plus className="w-3.5 h-3.5 mr-1" /> {t("Нова нотатка", "New note")}
               </Button>
             </div>
 
-            <button type="button" disabled={offline || isLoading || protectDraft || saveStatus === "saving"} onClick={() => void loadNotes()} className="text-xs font-semibold text-indigo-700 underline disabled:opacity-50">{t("Оновити список", "Refresh list")}</button>
+            <button type="button" disabled={offline || isLoading || protectDraft || saveStatus === "saving"} onClick={() => void loadNotes()} className="min-h-11 text-xs font-semibold text-indigo-700 underline disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Оновити список", "Refresh list")}</button>
             {/* Search Input with Clear Button */}
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
               <input
-                type="text"
+                type="search"
+                aria-label={t("Пошук нотаток", "Search notes")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t("Пошук нотаток або #тегів...", "Search notes or #tags...")}
-                className="w-full pl-9 pr-8 py-2 bg-stone-50 text-xs sm:text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 text-stone-900"
+                className="min-h-11 w-full pl-9 pr-12 py-2 bg-stone-50 text-xs sm:text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 text-stone-900"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 p-0.5 cursor-pointer"
+                  aria-label={t("Очистити пошук", "Clear search")}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 min-h-11 min-w-11 flex items-center justify-center text-stone-400 hover:text-stone-600 focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -464,8 +483,9 @@ export default function NotesPage() {
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
               <button
                 type="button"
+                aria-pressed={onlyPinned}
                 onClick={() => setOnlyPinned(!onlyPinned)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer ${
+                className={`min-h-11 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer ${
                   onlyPinned
                     ? "bg-amber-100 text-amber-800 border border-amber-300"
                     : "bg-stone-100 text-stone-600 hover:bg-stone-200"
@@ -476,9 +496,10 @@ export default function NotesPage() {
               </button>
 
               <select
+                aria-label={t("Фільтр модуля", "Module filter")}
                 value={selectedModuleFilter}
                 onChange={(e) => setSelectedModuleFilter(e.target.value)}
-                className="bg-stone-100 text-stone-700 px-2.5 py-1 rounded-lg text-xs font-medium border-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                className="min-h-11 max-w-full bg-stone-100 text-stone-700 px-2.5 py-1 rounded-lg text-xs font-medium border-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
               >
                 <option value="all">{t("Усі модулі", "All modules")} ({notes.length})</option>
                 {MODULE_OPTIONS.map((m) => {
@@ -494,7 +515,7 @@ export default function NotesPage() {
           </Card>
 
           {/* Notes List */}
-          <div className="space-y-2 max-h-[680px] overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-[42vh] overflow-y-auto pr-1 lg:max-h-[680px]">
             {isLoading && notes.length === 0 ? <p role="status" className="p-4 text-sm text-stone-600">{t("Завантажуємо нотатки…", "Loading notes…")}</p> : loadFailed && notes.length === 0 ? <div role="alert" className="space-y-2 p-4 text-sm text-rose-800"><p>{t("Не вдалося завантажити нотатки.", "Could not load notes.")}</p><button type="button" disabled={offline} className="underline disabled:opacity-50" onClick={() => void loadNotes()}>{t("Повторити", "Retry")}</button></div> : filteredNotes.length === 0 ? (
               <div className="text-center py-12 px-4 bg-white rounded-2xl border border-dashed border-stone-200 text-stone-500 text-xs space-y-3 shadow-2xs">
                 <div className="w-10 h-10 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-center mx-auto text-stone-400">
@@ -518,14 +539,13 @@ export default function NotesPage() {
                 return (
                   <div
                     key={n.id}
-                    aria-disabled={protectDraft && !isSelected}
-                    onClick={() => handleSelectNote(n)}
                     className={`group relative w-full text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
                       isSelected
                         ? "bg-white border-indigo-400 shadow-sm ring-2 ring-indigo-500/10"
                         : "bg-white border-stone-200/80 hover:border-stone-300 hover:bg-stone-50/60 shadow-2xs"
                     }`}
                   >
+                    <button type="button" aria-current={isSelected ? "true" : undefined} aria-label={t("Відкрити нотатку:", "Open note:") + " " + displayTitle} disabled={protectDraft && !isSelected} onClick={() => handleSelectNote(n)} className="absolute inset-0 z-10 rounded-2xl focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-inset disabled:cursor-not-allowed" />
                     <div className="flex items-start justify-between gap-2 mb-1.5">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="text-lg shrink-0 leading-none">{icon}</span>
@@ -549,7 +569,8 @@ export default function NotesPage() {
                             e.stopPropagation();
                             handleDelete(n.id);
                           }}
-                          className="opacity-0 group-hover:opacity-100 p-1 text-stone-400 hover:text-rose-600 transition-opacity cursor-pointer"
+                          aria-label={t("Видалити нотатку:", "Delete note:") + " " + displayTitle}
+                          className="relative z-20 min-h-11 min-w-11 flex items-center justify-center text-stone-500 hover:text-rose-600 focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer"
                           title={t("Видалити", "Delete")}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -594,20 +615,22 @@ export default function NotesPage() {
         </div>
 
         {/* Right Column: Visual Document Canvas (WYSIWYG - 8 cols) */}
-        <div className="lg:col-span-8">
+        <div className="min-w-0 lg:col-span-8">
           {selectedNote ? (
             <Card className="bg-white border-stone-200/90 shadow-2xs rounded-2xl overflow-hidden">
               {/* Document Header (Notion-style) */}
-              <div className="p-6 sm:p-8 space-y-4 border-b border-stone-100">
+              <div className="p-3 sm:p-8 min-w-0 space-y-4 border-b border-stone-100">
                 {/* Icon & Document Title Row */}
-                <div className="flex items-start justify-between gap-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-start gap-3 flex-1 min-w-0">
                     {/* Clickable Emoji Picker */}
                     <div className="relative shrink-0 mt-0.5">
                       <button
                         type="button"
+                        aria-expanded={isEmojiPickerOpen}
+                        data-note-emoji-trigger
                         onClick={() => setIsEmojiPickerOpen(!isEmojiPickerOpen)}
-                        className="text-3xl sm:text-4xl p-1.5 rounded-xl hover:bg-stone-100 transition-colors cursor-pointer"
+                        className="min-h-11 min-w-11 text-3xl sm:text-4xl p-1.5 rounded-xl hover:bg-stone-100 transition-colors cursor-pointer"
                         title={t("Змінити іконку", "Change icon")}
                       >
                         {currentEmoji}
@@ -623,6 +646,7 @@ export default function NotesPage() {
                     {/* Clean Document Title Input */}
                     <input
                       id="note-title-input"
+                      aria-label={t("Заголовок нотатки", "Note title")}
                       type="text"
                       value={stripLeadingEmoji(title)}
                       onChange={(e) => {
@@ -630,8 +654,7 @@ export default function NotesPage() {
                         setTitle(`${currentEmoji} ${val}`);
                       }}
                       placeholder={t("Без назви...", "Untitled...")}
-                      style={{ outline: "none", boxShadow: "none" }}
-                      className="text-2xl sm:text-3xl font-extrabold text-stone-900 w-full bg-transparent border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-300 leading-tight"
+                      className="min-h-11 min-w-0 text-2xl sm:text-3xl font-extrabold text-stone-900 w-full bg-transparent border-none focus-visible:ring-2 focus-visible:ring-indigo-500 placeholder-stone-300 leading-tight"
                     />
                   </div>
 
@@ -640,8 +663,9 @@ export default function NotesPage() {
 
                     <button
                       type="button"
+                      aria-pressed={isPinned}
                       onClick={() => setIsPinned(!isPinned)}
-                      className={`p-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
+                      className={`min-h-11 min-w-11 p-2 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
                         isPinned
                           ? "bg-amber-50 text-amber-600 border-amber-200"
                           : "bg-white text-stone-400 border-stone-200 hover:text-stone-700"
@@ -655,7 +679,7 @@ export default function NotesPage() {
                       type="button"
                       disabled={offline || protectDraft || saveStatus === "saving"}
                       onClick={() => handleDelete(selectedNote.id)}
-                      className="p-2 rounded-xl border border-stone-200 text-stone-400 hover:text-rose-600 hover:border-rose-200 transition-colors cursor-pointer"
+                      className="min-h-11 min-w-11 p-2 rounded-xl border border-stone-200 text-stone-400 hover:text-rose-600 hover:border-rose-200 transition-colors cursor-pointer"
                       title={t("Видалити нотатку", "Delete note")}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -670,10 +694,11 @@ export default function NotesPage() {
                     <BookOpen className="w-3.5 h-3.5 text-stone-400" />
                     <span className="font-medium text-stone-500">{t("Модуль:", "Module:")}</span>
                     <select
+                      aria-label={t("Модуль нотатки", "Note module")}
                       value={nodeId}
                       onChange={(e) => setNodeId(e.target.value)}
                       style={{ outline: "none", boxShadow: "none" }}
-                      className="bg-transparent text-stone-800 font-semibold border-none outline-none focus:outline-none ring-0 focus:ring-0 cursor-pointer"
+                      className="min-h-11 min-w-0 max-w-full bg-transparent text-stone-800 font-semibold border-none outline-none focus:outline-none ring-0 focus:ring-0 cursor-pointer"
                     >
                       <option value="">{t("Не прив'язано", "Unlinked")}</option>
                       {MODULE_OPTIONS.map((m) => (
@@ -694,8 +719,9 @@ export default function NotesPage() {
                         #{t}
                         <button
                           type="button"
+                          aria-label={locale === "en" ? "Remove tag " + t : "Видалити тег " + t}
                           onClick={() => handleRemoveTag(t)}
-                          className="hover:text-indigo-900 text-stone-400 hover:font-bold ml-0.5 cursor-pointer"
+                          className="min-h-11 min-w-8 hover:text-indigo-900 text-stone-400 hover:font-bold ml-0.5 cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-500"
                         >
                           ×
                         </button>
@@ -703,18 +729,19 @@ export default function NotesPage() {
                     ))}
                     <input
                       type="text"
+                      aria-label={t("Додати тег", "Add tag")}
                       value={tagInput}
                       onChange={(e) => setTagInput(e.target.value)}
                       onKeyDown={handleAddTag}
                       placeholder={t("+ додати #тег...", "+ add #tag...")}
                       style={{ outline: "none", boxShadow: "none" }}
-                      className="w-24 text-xs bg-stone-50 px-2.5 py-1 rounded-lg border border-stone-200 border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-400"
+                      className="min-h-11 w-28 text-sm bg-stone-50 px-2.5 py-1 rounded-lg border border-stone-200 border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-400"
                     />
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <p role="status" className="text-xs text-stone-500">{saveStatus === "saving" ? t("Зберігаємо…", "Saving…") : hasUnsavedChanges || saveStatus === "unsaved" ? t("Незбережені / непідтверджені зміни", "Unsaved / unconfirmed changes") : t("Збережено", "Saved")}</p>
-                  <Button size="sm" variant="secondary" disabled={offline || saveStatus === "saving"} onClick={() => void handleManualSave()}>{t("Зберегти зараз", "Save now")}</Button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <p role="status" aria-atomic="true" className="text-xs text-stone-500">{saveStatus === "saving" ? t("Зберігаємо…", "Saving…") : hasUnsavedChanges || saveStatus === "unsaved" ? t("Незбережені / непідтверджені зміни", "Unsaved / unconfirmed changes") : t("Збережено", "Saved")}</p>
+                  <Button size="sm" variant="secondary" className="min-h-11 h-auto whitespace-normal py-2" disabled={offline || saveStatus === "saving"} onClick={() => void handleManualSave()}>{t("Зберегти зараз", "Save now")}</Button>
                 </div>
                 <NoteMarkdownExport key={selectedNote.id} title={title} body={contentMarkdown} />
               </div>
@@ -723,7 +750,7 @@ export default function NotesPage() {
               <NoteVisualCanvas
                 markdown={contentMarkdown}
                 onChangeMarkdown={setContentMarkdown}
-                onOpenTemplates={() => setShowTemplatesModal(true)}
+                onOpenTemplates={() => { templateTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setShowTemplatesModal(true); }}
               />
             </Card>
           ) : (
@@ -755,18 +782,19 @@ export default function NotesPage() {
       {/* Templates Modal (Accessible when clicking 'Шаблони' in Visual Canvas toolbar) */}
       {showTemplatesModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="relative bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl border border-stone-200 space-y-4 my-8 max-h-[90vh] overflow-y-auto">
+          <div ref={templateDialogRef} role="dialog" aria-modal="true" aria-labelledby="note-templates-title" tabIndex={-1} className="relative min-w-0 bg-white rounded-3xl max-w-4xl w-full p-3 sm:p-8 shadow-2xl border border-stone-200 space-y-4 my-8 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-2 border-b border-stone-100">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-amber-500" />
-                <h3 className="text-lg font-bold text-stone-900">
+                <h3 id="note-templates-title" className="text-lg font-bold text-stone-900">
                   {t("Виберіть інженерний шаблон", "Choose an engineering template")}
                 </h3>
               </div>
               <button
                 type="button"
+                aria-label={t("Закрити шаблони", "Close templates")}
                 onClick={() => setShowTemplatesModal(false)}
-                className="p-1.5 text-stone-400 hover:text-stone-700 rounded-xl hover:bg-stone-100 cursor-pointer transition-colors"
+                className="min-h-11 min-w-11 p-1.5 text-stone-400 hover:text-stone-700 rounded-xl hover:bg-stone-100 cursor-pointer transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
