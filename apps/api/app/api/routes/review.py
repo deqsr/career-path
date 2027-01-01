@@ -29,6 +29,11 @@ from app.core.config import get_settings
 from app.db.models import ReviewCard, ReviewLog, UserActivity
 from app.services.card_generator import sync_user_cards
 from app.services.gap_practice import recommend_gap_practice
+from app.services.gap_self_check import (
+    GapSelfCheckRequest,
+    generate_gap_self_check,
+    preview_gap_self_check,
+)
 from app.services.review_session import (
     change_session,
     dispute_attempt,
@@ -71,6 +76,23 @@ async def get_practice_formats(user_id: str = UserId, session: AsyncSession = DB
     from app.services.practice_format_preview import practice_formats
 
     return await practice_formats(session, user_id)
+
+
+@router.get("/retention/gap-self-check/{objective_id}/preview")
+async def get_gap_self_check_preview(objective_id: str, locale: str = Query("uk", pattern="^(en|uk)$"),
+                                     user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await preview_gap_self_check(session, user_id, objective_id, locale)
+
+
+@router.post("/retention/gap-self-check/{objective_id}/generate")
+async def post_gap_self_check(objective_id: str, payload: GapSelfCheckRequest,
+                              user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    from app.core.rate_limit import enforce_rate_limit
+
+    enforce_rate_limit(f"gap-self-check:{user_id}", maximum=4, window_seconds=60)
+    return await generate_gap_self_check(session, user_id, objective_id, payload)
 
 
 @router.get("/retention/home")
