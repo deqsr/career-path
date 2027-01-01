@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ReviewCard } from "@/lib/types";
 import {
   Brain,
@@ -29,14 +29,24 @@ export function ActiveRecallCard({ card, onGrade, isSubmitting }: ActiveRecallCa
   const [isRevealed, setIsRevealed] = useState(false);
   const [userNotes, setUserNotes] = useState("");
   const [selectedOptionIndex, setSelectedOptionIndex] = useState<number | null>(null);
-  const [startTime] = useState<number>(Date.now());
+  // Time spent is measured per card, not per component mount.
+  const startTimeRef = useRef<number>(0);
 
   // Reset local state when card changes
   useEffect(() => {
+    startTimeRef.current = Date.now();
     setIsRevealed(false);
     setUserNotes("");
     setSelectedOptionIndex(null);
   }, [card.id]);
+
+  const handleSelectGrade = useCallback(
+    (rating: number) => {
+      const duration = Math.round((Date.now() - startTimeRef.current) / 1000);
+      onGrade(rating, duration);
+    },
+    [onGrade],
+  );
 
   // Keyboard shortcut listener: Space to reveal, 1-4 to grade
   useEffect(() => {
@@ -75,12 +85,7 @@ export function ActiveRecallCard({ card, onGrade, isSubmitting }: ActiveRecallCa
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isRevealed, isSubmitting, card.id]);
-
-  const handleSelectGrade = (rating: number) => {
-    const duration = Math.round((Date.now() - startTime) / 1000);
-    onGrade(rating, duration);
-  };
+  }, [isRevealed, isSubmitting, handleSelectGrade]);
 
   const getKindBadge = () => {
     if (card.challenge_type === "bug_hunt") {

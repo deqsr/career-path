@@ -20,14 +20,12 @@ function PracticeBridgeCardComponent({
   lessonTitle,
   lessonId,
 }: PracticeBridgeCardProps) {
-  if (!tasks || tasks.length === 0) return null;
-
   // Track completed lessons from localStorage
   const [completedLessonIds, setCompletedLessonIds] = React.useState<string[]>([]);
 
   React.useEffect(() => {
     const completed: string[] = [];
-    tasks.forEach((t) => {
+    (tasks || []).forEach((t) => {
       (t.prerequisites || []).forEach((p) => {
         try {
           const saved = localStorage.getItem(`cp_lesson_progression_${p.lesson_id}`);
@@ -47,7 +45,7 @@ function PracticeBridgeCardComponent({
 
   // Evaluate task readiness honestly
   const evaluatedTasks = React.useMemo(() => {
-    return tasks.map((task) => {
+    return (tasks || []).map((task) => {
       const prereqs = task.prerequisites || [];
       const evaluatedPrereqs = prereqs.map((p) => {
         const isCurrentLesson = lessonId ? p.lesson_id === lessonId : false;
@@ -92,6 +90,8 @@ function PracticeBridgeCardComponent({
 
   const allTasksFullyUnlocked = isLessonCompleted && evaluatedTasks.length > 0 && evaluatedTasks.every((t) => t.isFullyUnlocked);
   const doneTasksCount = evaluatedTasks.filter((t) => t.isTaskDone).length;
+
+  if (!tasks || tasks.length === 0) return null;
 
   return (
     <div className="bg-gradient-to-br from-indigo-950 via-slate-900 to-stone-950 text-white p-6 sm:p-8 rounded-2xl shadow-xl border border-indigo-800/40 space-y-6">
