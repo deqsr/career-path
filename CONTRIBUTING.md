@@ -1,7 +1,11 @@
 # Як долучитися
 
 Дякуємо за інтерес до Career Path! Підійдуть виправлення багів, покращення
-UI, нові уроки та задачі, переклади й правки тексту.
+UI, нові уроки та задачі, переклади й правки тексту. Що плануємо далі, описано
+в [ROADMAP.md](ROADMAP.md). English-speaking contributors are welcome too:
+issues and PRs in English are fine.
+
+Беручи участь, ви погоджуєтеся з [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Локальний запуск
 
