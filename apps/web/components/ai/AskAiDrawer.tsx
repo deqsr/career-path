@@ -1,5 +1,6 @@
 "use client";
 
+import { isDrawerOffline, useDrawerOffline } from "./connection";
 import { createClientId } from "@/lib/ids";
 import * as React from "react";
 import { api } from "@/lib/api";
@@ -58,6 +59,7 @@ interface AskAiDrawerProps {
 export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
   const { locale } = useTranslation();
   const english = locale === "en";
+  const offline = useDrawerOffline();
   const [messages, setMessages] = React.useState<Message[]>([]);
   const [inputMessage, setInputMessage] = React.useState("");
   const [responseLanguage, setResponseLanguage] = React.useState<ResponseLanguage>("");
@@ -70,6 +72,8 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
   const configuredModels = Array.from(new Set([mentorStore.model, ...fallbacks])).filter(Boolean);
   const selectionValid = !nextModel || (configured && configuredModels.includes(nextModel));
   const [isLoading, setIsLoading] = React.useState(false);
+  const [sendFailed, setSendFailed] = React.useState(false);
+  const [failedQuickPrompt, setFailedQuickPrompt] = React.useState<string | null>(null);
   const [showContextPreview, setShowContextPreview] = React.useState(false);
   const [include, setInclude] = React.useState<Record<ContextGroup, boolean>>({ task: true, theory: true, code: true, output: true });
   const available: Record<ContextGroup, boolean> = {
@@ -167,8 +171,10 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
 
   const handleSendMessage = async (textToSend?: string) => {
     const query = (textToSend || inputMessage).trim();
-    if (!query || isLoading || sendLock.current || !settingsReady || !selectionValid) return;
+    if (!query || isLoading || sendLock.current || !settingsReady || !selectionValid || isDrawerOffline()) return;
     sendLock.current = true;
+    setSendFailed(false);
+    setFailedQuickPrompt(null);
     const requestedModel = nextModel || undefined;
     const appDefaultRequested = !configured;
     const requestedLocale = responseLanguage === "app" ? locale : responseLanguage;
@@ -185,10 +191,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
       timestamp: new Date().toISOString(),
     };
 
-    setMessages((prev) => [...prev, userMsg]);
-    if (textToSend === undefined) setInputMessage("");
-    setResponseLanguage("");
-    setNextModel("");
+    // Keep the typed draft and next-request choices until a response is confirmed.
     setIsLoading(true);
 
     try {
@@ -223,20 +226,14 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
         } : undefined,
         timestamp: new Date().toISOString(),
       };
-      setMessages((prev) => [...prev, aiMsg]);
+      setMessages((prev) => [...prev, userMsg, aiMsg]);
+      if (textToSend === undefined) setInputMessage("");
+      setResponseLanguage("");
+      setNextModel("");
     } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: createClientId("err"),
-          role: "assistant",
-          content: "",
-          requestedModel,
-          appDefaultRequested,
-          localNotice: "error",
-          timestamp: new Date().toISOString(),
-        },
-      ]);
+      setSendFailed(true);
+      // A quick-prompt failure must not overwrite a separately typed draft.
+      setFailedQuickPrompt(textToSend === undefined ? null : query);
     } finally {
       sendLock.current = false;
       setIsLoading(false);
@@ -393,6 +390,10 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
           )}
         </div>
 
+        {offline && <p role="status" className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+          {english ? "Your browser reports no connection. The draft, selected context, model, language and history stay in this open drawer. Reconnect to send manually; nothing is queued or resent automatically."
+            : "Браузер повідомляє про відсутність з’єднання. Чернетка, обраний контекст, модель, мова й історія залишаються в цій панелі. Після відновлення зв’язку надішліть вручну; автоматичного надсилання немає."}
+        </p>}
         {/* Messages Scroll Area */}
         <div ref={chatContainerRef} className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-4">
           {messages.map((m) => (
@@ -525,7 +526,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                 key={idx}
                 type="button"
                 onClick={() => handleSendMessage(qp.prompt)}
-                disabled={isLoading || !settingsReady || !selectionValid}
+                disabled={isLoading || offline || !settingsReady || !selectionValid}
                 className="shrink-0 px-2.5 py-1 text-[11px] font-medium text-stone-700 bg-white hover:bg-stone-100 border border-stone-200/80 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Icon className="w-3 h-3 text-indigo-600" />
@@ -537,6 +538,11 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
 
         {/* Input Bar */}
         <div className="p-3 sm:p-4 border-t border-stone-200 bg-white shrink-0">
+          {sendFailed && <div role="alert" className="mb-2 space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
+            <p>{english ? "No mentor response was confirmed. The server may already have received the request; verify connectivity and model settings before retrying manually. Your draft and choices remain." : "Відповідь наставника не підтверджено. Сервер міг уже отримати запит; перевірте зв’язок і налаштування моделі перед ручним повтором. Чернетка й параметри залишилися."}</p>
+            {failedQuickPrompt && <><p className="whitespace-pre-wrap break-words">{failedQuickPrompt}</p>
+              <button type="button" disabled={offline || isLoading || !settingsReady || !selectionValid} onClick={() => void handleSendMessage(failedQuickPrompt)} className="font-semibold underline disabled:opacity-50">{english ? "Retry this quick question using current context choices" : "Повторити це швидке запитання з поточним вибором контексту"}</button></>}
+          </div>}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -550,7 +556,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   handleSendMessage();
                 }
@@ -563,7 +569,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
 
             <button
               type="submit"
-              disabled={isLoading || !settingsReady || !selectionValid || !inputMessage.trim()}
+              disabled={isLoading || offline || !settingsReady || !selectionValid || !inputMessage.trim()}
               className="p-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl disabled:opacity-40 transition-colors cursor-pointer shadow-xs shrink-0"
               title={english ? "Send message" : "Надіслати повідомлення"}
             >
