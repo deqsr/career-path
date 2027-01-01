@@ -22,7 +22,12 @@ from app.db.models import (
     UserTaskProgress,
 )
 from app.services.analytics import calculate_readiness
-from app.services.profile_report import NO_DATA, coaching_question, recent_evidence
+from app.services.profile_report import (
+    NO_DATA,
+    coaching_action_narrative,
+    coaching_question,
+    recent_evidence,
+)
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
@@ -151,8 +156,13 @@ async def generate_evaluation(
     evidence = await recent_evidence(session, user_id) if settings.retention_enabled else []
     focus = next((e for e in evidence if e.status != "correct"), evidence[0] if evidence else None)
     question = None
+    narrative = None
     if focus and payload.ai_connection:
-        question = await coaching_question(focus, payload.ai_connection, settings)
+        if payload.ai_report_kind == "action_narrative":
+            narrative = await coaching_action_narrative(focus, payload.ai_connection, settings)
+            question = narrative[0] if narrative else None
+        else:
+            question = await coaching_question(focus, payload.ai_connection, settings)
     correct = sum(e.status == "correct" for e in evidence)
     label = "Точність останніх відповідей" if evidence else NO_DATA
     summary = (f"{correct} із {len(evidence)} останніх самостійних відповідей правильні. "
@@ -167,6 +177,10 @@ async def generate_evaluation(
     if not settings.retention_enabled:
         action = "Коли доказове повторення стане доступним, перевірте одну тему без підказки."
     report = [summary, "Наступний крок: " + (question or action)]
+    action_plan = [{"step": 1, "title": "Наступна перевірка", "desc": question or action}]
+    if narrative:
+        report.append("Потім перевірте прогноз: " + narrative[1])
+        action_plan.append({"step": 2, "title": "Перевірка прогнозу", "desc": narrative[1]})
     if focus:
         report.append("Підстава для наступного кроку: " + focus.citation())
     if evidence:
@@ -175,7 +189,7 @@ async def generate_evaluation(
         report.append("Ваш коментар (не використано як доказ): " + payload.focus_notes)
     evaluation = StudentEvaluation(
         user_id=user_id, evaluator_type="hybrid" if question else "rules",
-        evaluator_name="Докази + AI-питання" if question else "За перевіреними даними",
+        evaluator_name="Докази + AI-план" if narrative else ("Докази + AI-питання" if question else "За перевіреними даними"),
         version_title="Звіт за перевіреними спробами",
         # The legacy, non-null database column is never exposed as a measured zero for no data.
         overall_score=round(10 * correct / len(evidence), 1) if evidence else 0,
@@ -184,7 +198,7 @@ async def generate_evaluation(
                     "evidence": e.citation()} for e in evidence if e.status == "correct"][:3],
         bottlenecks=[{"title": e.topic, "desc": e.citation(), "remedy": "Спробуйте новий приклад без підказки."}
                      for e in evidence if e.status != "correct"][:3],
-        theory_mastery={}, action_plan=[{"step": 1, "title": "Наступна перевірка", "desc": question or action}],
+        theory_mastery={}, action_plan=action_plan,
         full_report_markdown="\n\n".join(report),
     )
     session.add(evaluation)
