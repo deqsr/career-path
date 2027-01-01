@@ -282,6 +282,12 @@ export const api = {
       body: JSON.stringify({ card_id: cardId, rating, duration_seconds: durationSeconds }),
     }),
   getReviewStats: () => request<ReviewStats>("/review/stats"),
+  getDetailedLearnerEvidence: () => request<{
+    objective_id: string; title: string; lesson_id: string | null; current_content_revision: number;
+    independent_attempts: number; independent_correct: number; independent_accuracy: number | null;
+    average_seconds: number | null; assisted_attempts: number; assisted_correct: number;
+    transfer_correct: number; delayed_correct: number;
+  }[]>("/analytics/learner-evidence"),
   getLearnerEvidence: () => request<{ objective_id: string; attempts: number; accuracy: number; average_seconds: number }[]>("/analytics/learner-model"),
   getReadiness: () => request<ReadinessData>("/analytics/readiness"),
   getWeeklyStats: () => request<WeeklyStats>("/analytics/weekly"),
