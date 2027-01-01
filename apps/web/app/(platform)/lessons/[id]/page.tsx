@@ -88,6 +88,18 @@ export default function LessonPage() {
   const currentStep = progression.currentStep;
   const activeStep = steps[currentStep];
   const activeMicroTask = progression.activeMicroTask;
+  const stepFocus = React.useRef(false);
+  React.useEffect(() => {
+    if (!stepFocus.current) return;
+    stepFocus.current = false;
+    document.getElementById("lesson-active-step")?.focus();
+  }, [currentStep]);
+  const retryFocus = React.useRef(false);
+  React.useEffect(() => {
+    if (isLoading || !retryFocus.current) return;
+    retryFocus.current = false;
+    if (document.activeElement === document.body) document.getElementById("lesson-page-title")?.focus();
+  }, [isLoading]);
 
   const progressPercent =
     totalSteps > 0
@@ -115,8 +127,9 @@ export default function LessonPage() {
   // --- Early returns AFTER all hooks ---
   if (isLoading) {
     return (
-      <div className="space-y-6 animate-pulse p-6 max-w-4xl mx-auto">
-        <div className="h-6 w-48 bg-stone-200 rounded"></div>
+      <div className="space-y-6 motion-safe:animate-pulse p-3 sm:p-6 max-w-4xl mx-auto">
+        <p role="status" className="sr-only">{tr("Завантажуємо урок…", "Loading lesson…")}</p>
+        <div className="h-6 max-w-full w-48 bg-stone-200 rounded"></div>
         <div className="h-36 bg-stone-200 rounded-2xl"></div>
         <div className="h-64 bg-stone-200 rounded-2xl"></div>
       </div>
@@ -125,18 +138,16 @@ export default function LessonPage() {
 
   if (!lesson || lesson.id !== id) {
     return (
-      <div className="p-12 text-center max-w-xl mx-auto space-y-4">
-        <p role="alert" className="text-stone-600">{offline ? tr("Браузер повідомляє про відсутність з’єднання. Урок не завантажено.", "Your browser reports no connection. Lesson not loaded.") : tr("Не вдалося завантажити урок. Повторіть запит.", "Could not load lesson. Retry the request.")}</p>
-        <Button disabled={offline} onClick={() => { if (!isLessonOffline()) setLessonRetry(value => value + 1); }}>{tr("Повторити", "Retry")}</Button>
-        <Link href="/roadmap">
-          <Button variant="secondary">{tr("До карти знань", "View roadmap")}</Button>
-        </Link>
+      <div className="p-4 sm:p-12 text-center min-w-0 max-w-xl mx-auto space-y-4">
+        <p id="lesson-page-title" tabIndex={-1} role="alert" className="text-stone-600 focus-visible:ring-2 focus-visible:ring-indigo-500">{offline ? tr("Браузер повідомляє про відсутність з’єднання. Урок не завантажено.", "Your browser reports no connection. Lesson not loaded.") : tr("Не вдалося завантажити урок. Повторіть запит.", "Could not load lesson. Retry the request.")}</p>
+        <Button disabled={offline} onClick={() => { if (!isLessonOffline()) { retryFocus.current = true; setLessonRetry(value => value + 1); } }}>{tr("Повторити", "Retry")}</Button>
+        <Link href="/roadmap" className="inline-flex min-h-11 max-w-full items-center justify-center rounded-md border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-900 hover:bg-stone-50 focus-visible:ring-2 focus-visible:ring-indigo-500">{tr("До карти знань", "View roadmap")}</Link>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="w-full min-w-0 max-w-4xl mx-auto space-y-6">
       {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
         {tr("Браузер повідомляє про відсутність з’єднання. Можна читати завантажену теорію, редагувати код і переглядати наявні підказки. Нові запуски, перевірки, AI-запити та завершення уроку потребують зв’язку; повторіть їх вручну після відновлення. Автоматичного повторного надсилання немає; стан уже відправлених запитів може бути невідомим.", "Your browser reports no connection. You can read loaded theory, edit code and use available hints. New runs, checks, AI requests and lesson completion need connectivity; retry manually when connected. Nothing is resubmitted automatically; previously sent requests may have an unknown outcome.")}
       </p>}
@@ -147,10 +158,10 @@ export default function LessonPage() {
         {tr("Сервер не підтвердив завершення уроку. Ваш прогрес залишився тут; повторіть завершення вручну.", "The server did not confirm lesson completion. Your progress remains here; retry completion manually.")}
       </p>}
       {/* Top Header & Navigation */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href={`/modules/${lesson.node_id}`}
-          className="inline-flex items-center text-sm font-medium text-stone-600 hover:text-stone-900 transition-colors"
+          className="inline-flex min-h-11 max-w-full items-center text-sm font-medium text-stone-600 hover:text-stone-900 transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500"
         >
           <ArrowLeft className="w-4 h-4 mr-1.5" /> {tr("До списку уроків модуля", "Back to module lessons")}
         </Link>
@@ -158,20 +169,15 @@ export default function LessonPage() {
           href={`/mentor?prompt=${encodeURIComponent(
             tr(`Поясни детальніше тему уроку: ${translated?.title ?? lesson.title}`, `Explain the lesson topic: ${translated?.title ?? lesson.title}`)
           )}`}
+          className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
         >
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 font-medium"
-          >
-            <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
-            {tr("Запитати наставника про урок", "Ask mentor about the lesson")}
-          </Button>
+          <Sparkles className="w-4 h-4 shrink-0 text-amber-500" aria-hidden="true" />
+          {tr("Запитати наставника про урок", "Ask mentor about the lesson")}
         </Link>}
       </div>
 
       {/* Lesson Meta Banner */}
-      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-stone-200 shadow-xs">
+      <div className="min-w-0 bg-white p-4 sm:p-8 rounded-2xl border border-stone-200 shadow-xs">
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <Badge variant="info">{tr("Теоретичний модуль", "Theory module")}</Badge>
           <span className="rounded-lg bg-stone-100 px-3 py-1 text-xs font-medium text-stone-700" role="status">{localeLabel}</span>
@@ -183,22 +189,22 @@ export default function LessonPage() {
             </Badge>
           )}
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-stone-900 mb-3 tracking-tight">
+        <h1 id="lesson-page-title" tabIndex={-1} className="[overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-indigo-500 text-2xl sm:text-3xl font-bold text-stone-900 mb-3 tracking-tight">
           {translated?.title ?? lesson.title}
         </h1>
-        <p className="text-stone-600 text-sm sm:text-base leading-relaxed">
+        <p className="[overflow-wrap:anywhere] text-stone-600 text-sm sm:text-base leading-relaxed">
           {translated?.outcome ?? lesson.outcome}
         </p>
 
         {totalSteps > 1 && (
           <div className="mt-6 pt-6 border-t border-stone-100 space-y-2">
-            <div className="flex items-center justify-between text-xs font-semibold text-stone-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-stone-500">
               <span>
                 {tr(`Крок ${currentStep + 1} з ${totalSteps}`, `Step ${currentStep + 1} of ${totalSteps}`)}
               </span>
               <span>{tr(`Опрацьовано: ${progressPercent}%`, `Completed: ${progressPercent}%`)}</span>
             </div>
-            <ProgressBar progress={progressPercent} />
+            <div role="progressbar" aria-label={tr("Опрацьовані кроки", "Completed steps")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent} aria-valuetext={tr(`${progression.completedSteps.length} з ${totalSteps}`, `${progression.completedSteps.length} of ${totalSteps}`)}><ProgressBar progress={progressPercent} /></div>
           </div>
         )}
       </div>
@@ -211,13 +217,13 @@ export default function LessonPage() {
           completedSteps={progression.completedSteps}
           partiallyCompletedSteps={progression.partiallyCompletedSteps}
           isStepLocked={progression.isStepLocked}
-          onSelectStep={progression.goToStep}
+          onSelectStep={idx => { if (idx !== currentStep && !progression.isStepLocked(idx)) stepFocus.current = true; progression.goToStep(idx); }}
         />
       )}
 
       {/* Active Step Content */}
       {activeStep && (
-        <div className="space-y-6">
+        <div id="lesson-active-step" tabIndex={-1} role="region" aria-label={tr(`Крок ${currentStep + 1}: ${activeStep.title}`, `Step ${currentStep + 1}: ${activeStep.title}`)} className="min-w-0 space-y-6 focus-visible:ring-2 focus-visible:ring-indigo-500">
           {/* Step Theory Viewer */}
           <TheoryViewer
             title={activeStep.title}
@@ -273,8 +279,8 @@ export default function LessonPage() {
             isMicroTaskPassed={isMicroTaskPassed}
             isCurrentStepCompleted={isCurrentStepCompleted}
             isLessonCompleted={progression.isCompleted}
-            onPrev={progression.goToPrevStep}
-            onNext={progression.goToNextStep}
+            onPrev={() => { if (currentStep > 0) stepFocus.current = true; progression.goToPrevStep(); }}
+            onNext={() => { if (isCurrentStepCompleted && currentStep + 1 < totalSteps) stepFocus.current = true; progression.goToNextStep(); }}
             onCompleteLesson={handleCompleteLesson}
             isCompleting={progression.isCompleting}
             offline={offline}
