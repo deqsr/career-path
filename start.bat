@@ -82,12 +82,6 @@ if "%LOCAL_REV%"=="%REMOTE_REV%" (
 git merge-base --is-ancestor HEAD origin/main >nul 2>&1
 if %errorlevel% equ 0 (
     echo [Git] New updates found on origin/main. Pulling latest changes...
-    git diff --quiet apps/api/career.db >nul 2>&1
-    if errorlevel 1 (
-        echo [Git] Backing up local career.db and updating to remote version...
-        copy /y "%ROOT%apps\api\career.db" "%ROOT%apps\api\career.local_backup.db" >nul 2>&1
-        git checkout -- apps/api/career.db >nul 2>&1
-    )
     git pull origin main
     if %errorlevel% equ 0 (
         echo [Git] Successfully updated to latest version!
