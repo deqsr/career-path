@@ -5,6 +5,21 @@ alpha; minor versions may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.2.0-alpha] - 2027-01-02
+
+### Added
+- `GET /analytics/learner-model`: per-objective independent accuracy (first slice of #3).
+- Typed i18n dictionary and an English registration page (first slice of #1).
+- Validator for translated curriculum files (first slice of #2).
+- Self-hosting guide, AI coding assistants guide, `AGENTS.md`.
+
+### Changed
+- The profile progress report is labelled as rule-based instead of AI.
+
+### Fixed
+- Personal email removed from the login page.
+- Docker images no longer include local `.env` files or databases.
+
 ### Added
 - English README, roadmap, code of conduct, contributing and security guides.
 - MIT license.
