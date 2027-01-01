@@ -3,6 +3,7 @@
 import * as React from "react";
 import { api } from "@/lib/api";
 import { useTranslation } from "@/lib/i18n";
+import { isBrowserOffline } from "@/components/review/connection";
 
 type Result = Awaited<ReturnType<typeof api.practiceFormats>>;
 type Format = Result["formats"][number];
@@ -22,17 +23,49 @@ export function PracticeFormatChooser({ offline, busy, hasActivePractice, onStar
   const [retry, setRetry] = React.useState(0);
   const [selected, setSelected] = React.useState("");
   const [objective, setObjective] = React.useState("");
+  const [pending, setPending] = React.useState(true);
+  const [stale, setStale] = React.useState(false);
+  const epoch = React.useRef(0);
+  const activePractice = React.useRef(hasActivePractice);
 
   React.useEffect(() => {
-    if (offline || hasActivePractice || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+    const invalidate = () => { epoch.current += 1; setStale(true); setPending(false); };
+    if (isBrowserOffline()) invalidate();
+    window.addEventListener("offline", invalidate);
+    return () => window.removeEventListener("offline", invalidate);
+  }, []);
+  React.useEffect(() => {
+    activePractice.current = hasActivePractice;
+    if (hasActivePractice) { epoch.current += 1; setStale(true); setPending(false); }
+  }, [hasActivePractice]);
+
+  React.useEffect(() => {
+    if (activePractice.current || isBrowserOffline()) { setStale(true); setPending(false); return; }
     let current = true;
+    const requestEpoch = ++epoch.current;
+    const valid = () => current && requestEpoch === epoch.current;
+    setPending(true);
     api.practiceFormats().then(data => {
-      if (current) { setResult(data); setFailed(false); }
+      if (valid()) { setResult(data); setFailed(false); setStale(false); }
     }).catch(() => {
-      if (current) setFailed(true);
-    });
+      if (valid()) { setFailed(true); setStale(true); }
+    }).finally(() => { if (valid()) setPending(false); });
     return () => { current = false; };
-  }, [retry, offline, hasActivePractice]);
+  }, [retry]); // Reconnect or a changed session does not trigger reads.
+
+  const freshnessUnconfirmed = offline || stale || failed || pending;
+  const refresh = () => {
+    if (offline || pending || hasActivePractice || isBrowserOffline()) return;
+    setPending(true); setRetry(value => value + 1);
+  };
+  const freshness = freshnessUnconfirmed && <div role="status" className="mt-3 text-sm text-amber-800">
+    {pending ? t("Перевіряємо доступні приклади…", "Checking available examples…")
+      : result ? t("Раніше завантажені формати; актуальність не підтверджено. Оновіть перед запуском.", "Previously loaded formats; freshness unconfirmed. Refresh before starting.")
+      : t("Формати недоступні. ", "Formats unavailable. ")}
+    {" "}<button type="button" disabled={offline || pending} onClick={refresh}
+      className="min-h-11 font-semibold underline disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Повторити вручну", "Retry manually")}</button>
+  </div>;
+
 
   const format = result?.formats.find(item => formatKey(item) === selected) ?? result?.formats[0];
   const choice = format?.choices.find(item => item.objective_id === objective) ?? format?.choices[0];
@@ -57,24 +90,17 @@ export function PracticeFormatChooser({ offline, busy, hasActivePractice, onStar
             {t("Продовжити практику", "Resume practice")}
           </button>
         </div>
-      ) : offline ? (
-        <p role="status" className="mt-3 text-sm text-stone-600">{t("Нові приклади можна перевірити після відновлення з’єднання.", "Fresh examples can be checked after reconnecting.")}</p>
-      ) : failed ? (
-        <p role="status" className="mt-3 text-sm text-stone-600">
-          {t("Формати поки недоступні. ", "Practice formats are temporarily unavailable. ")}
-          <button type="button" onClick={() => { setFailed(false); setRetry(value => value + 1); }}
-            className="font-semibold text-indigo-700 underline">{t("Повторити", "Retry")}</button>
-        </p>
       ) : !result ? (
-        <p role="status" className="mt-3 text-sm text-stone-600">{t("Перевіряємо доступні приклади…", "Checking available examples…")}</p>
+        freshness
       ) : !format || !choice ? (
-        <p className="mt-3 text-sm text-stone-600">{t("Зараз немає доступних свіжих авторських варіантів для пройдених цілей.", "No fresh eligible authored variants for completed objectives are available right now.")}</p>
+        <>{freshness}<p className="mt-3 text-sm text-stone-600">{freshnessUnconfirmed ? t("У попередній вибірці не було нових варіантів.", "No fresh variants in the previous snapshot.") : t("Зараз немає доступних свіжих авторських варіантів для пройдених цілей.", "No fresh eligible authored variants for completed objectives are available right now.")}</p></>
       ) : (
         <>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {freshness}
+          <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
             <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold">
               {t("Формат", "Format")}
-              <select value={formatKey(format)} disabled={busy} onChange={event => {
+              <select value={formatKey(format)} disabled={busy || freshnessUnconfirmed} onChange={event => {
                 setSelected(event.target.value); setObjective("");
               }} className="min-w-0 rounded-lg border border-stone-300 bg-white p-2 text-sm font-normal">
                 {result.formats.map(item => <option key={formatKey(item)} value={formatKey(item)}>{label(item)} · {item.available_objectives}</option>)}
@@ -98,7 +124,7 @@ export function PracticeFormatChooser({ offline, busy, hasActivePractice, onStar
           {format.category === "practice_only" && <p className="mt-1 text-xs text-stone-600">
             {t("Цей авторський варіант призначено лише для практики; це не доказ переносу знань.", "This authored variant is designated practice-only; it is not proof of transfer.")}
           </p>}
-          <button type="button" disabled={busy} onClick={() => void onStart(choice.objective_id)}
+          <button type="button" disabled={busy || freshnessUnconfirmed} onClick={() => { if (!isBrowserOffline() && !freshnessUnconfirmed) void onStart(choice.objective_id); }}
             className="mt-3 rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
             {t("Почати практику обраної цілі", "Start practice for this objective")}
           </button>
