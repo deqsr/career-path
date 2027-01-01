@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { isCurrentOffline, useCurrentOffline } from "./connection";
 import { useTranslation } from "@/lib/i18n";
 import { RoadmapNode, LearningTask, Lesson } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
@@ -39,11 +40,14 @@ function CurrentTaskKindBadge({ kind, english }: { kind?: string; english: boole
 
 export default function CurrentModulePage() {
   const { locale } = useTranslation();
+  const offline = useCurrentOffline();
   const copy = (uk: string, en: string) => locale === "en" ? en : uk;
   const [node, setNode] = React.useState<RoadmapNode | null>(null);
   const [activeModuleNumber, setActiveModuleNumber] = React.useState(1);
   const [moduleCount, setModuleCount] = React.useState(0);
   const [error, setError] = React.useState(false);
+  const [needsRefresh, setNeedsRefresh] = React.useState(false);
+  React.useEffect(() => { if (offline) setNeedsRefresh(true); }, [offline]);
   const [retry, setRetry] = React.useState(0);
   const [noNextStep, setNoNextStep] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -57,31 +61,40 @@ export default function CurrentModulePage() {
 
   React.useEffect(() => {
     let cancelled = false;
+    if (isCurrentOffline()) { setNeedsRefresh(true); setError(true); setIsLoading(false); return; }
     setIsLoading(true);
     setError(false);
-    setNoNextStep(false);
-    setNode(null);
     async function loadCurrent() {
       try {
-        const { nodes: roadmapNodes = [] } = await api.roadmap();
+        const { nodes: roadmapNodes } = await api.roadmap();
+        if (!Array.isArray(roadmapNodes)) throw new Error("Learning path not confirmed");
         const ordered = [...roadmapNodes].sort((a, b) => a.sequence - b.sequence);
         if (cancelled) return;
-        setModuleCount(ordered.length);
         for (const [index, summary] of ordered.entries()) {
           if (!summary.unlocked) continue;
+          if (isCurrentOffline()) throw new Error("Connection unavailable");
           const detail = await api.getModule(summary.id);
           if (cancelled) return;
+          if (detail.id !== summary.id || !Array.isArray(detail.lessons) || !Array.isArray(detail.tasks)) throw new Error("Module detail not confirmed");
           const needsLesson = (detail.lessons ?? []).some(l => l.is_completed === false);
           const needsTask = (detail.tasks ?? []).some(t => t.status !== "completed");
           if (needsLesson || needsTask) {
             setNode(detail);
+            setModuleCount(ordered.length);
+            setNoNextStep(false);
+            setNeedsRefresh(isCurrentOffline());
             setActiveModuleNumber(index + 1);
             return;
           }
         }
-        if (!cancelled) setNoNextStep(true);
+        if (!cancelled) {
+          setNode(null);
+          setModuleCount(ordered.length);
+          setNoNextStep(true);
+          setNeedsRefresh(isCurrentOffline());
+        }
       } catch {
-        if (!cancelled) setError(true);
+        if (!cancelled) { setError(true); setNeedsRefresh(true); }
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -90,7 +103,13 @@ export default function CurrentModulePage() {
     return () => { cancelled = true; };
   }, [retry]);
 
-  if (isLoading) {
+  const refresh = () => {
+    if (isCurrentOffline() || isLoading) return;
+    retryFocus.current = true;
+    setRetry(n => n + 1);
+  };
+
+  if (isLoading && !node && !noNextStep) {
     return (
       <div className="space-y-6 min-w-0 max-w-5xl mx-auto p-3 sm:p-6 motion-safe:animate-pulse">
         <p role="status" className="sr-only">{copy("Завантажуємо навчальний маршрут…", "Loading your learning path…")}</p>
@@ -108,13 +127,15 @@ export default function CurrentModulePage() {
     return (
       <div className="text-center py-16 w-full min-w-0 max-w-xl mx-auto">
         <p id="current-page-title" tabIndex={-1} className="text-stone-600 mb-4 focus-visible:ring-2 focus-visible:ring-indigo-500" role={error ? "alert" : "status"}>
-          {error ? copy("Не вдалося завантажити навчальний маршрут. Спробуйте ще раз.", "Could not load your learning path. Try again.")
+          {offline ? copy("Браузер повідомляє про відсутність з’єднання. Поточний маршрут не підтверджено.", "Your browser reports no connection. The current learning path is unconfirmed.")
+            : isLoading ? copy("Оновлюємо навчальний маршрут…", "Refreshing the learning path…")
+            : error || needsRefresh ? copy("Не вдалося підтвердити актуальний навчальний маршрут. Спробуйте ще раз.", "Could not confirm your current learning path. Try again.")
             : noNextStep && moduleCount > 0 ? copy("Серед доступних модулів немає незавершених уроків або завдань. Це не оцінка знань: перевірте дорожню карту або повторіть матеріал.", "No unfinished lessons or tasks in the available modules. That is not a mastery assessment; check the roadmap or review what you have learned.")
             : copy("Навчальні модулі поки недоступні.", "Learning modules are not available yet.")}
         </p>
         <div className="mb-3 flex flex-wrap justify-center gap-2">
-          {error && <Button type="button" onClick={() => { retryFocus.current = true; setRetry(n => n + 1); }} className="h-auto min-h-11 max-w-full whitespace-normal py-2">{copy("Спробувати ще раз", "Try again")}</Button>}
-          {!error && noNextStep && moduleCount > 0 && <Link href="/reviews" className="inline-flex min-h-11 max-w-full items-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-indigo-500">{copy("До повторень", "Go to review")}</Link>}
+          <Button type="button" disabled={offline || isLoading} onClick={refresh} className="h-auto min-h-11 max-w-full whitespace-normal py-2">{error || needsRefresh ? copy("Спробувати ще раз", "Try again") : copy("Оновити маршрут", "Refresh path")}</Button>
+          {noNextStep && moduleCount > 0 && <Link href="/reviews" className="inline-flex min-h-11 max-w-full items-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-indigo-500">{copy("До повторень", "Go to review")}</Link>}
         </div>
         <Link href="/roadmap" className="inline-flex min-h-11 max-w-full items-center justify-center rounded-md border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-900 hover:bg-stone-50 focus-visible:ring-2 focus-visible:ring-indigo-500">{copy("До дорожньої карти", "View roadmap")}</Link>
       </div>
@@ -137,6 +158,13 @@ export default function CurrentModulePage() {
 
   return (
     <div className="w-full min-w-0 max-w-5xl space-y-8 mx-auto">
+      <div className="rounded-xl border border-stone-200 bg-white p-3 text-sm text-stone-700">
+        {offline ? <p role="status" className="text-amber-900">{copy("Браузер повідомляє про відсутність з’єднання. Залишаємо раніше завантажені уроки й завдання; їхня актуальність не підтверджена.", "Your browser reports no connection. Previously loaded lessons and tasks remain visible; freshness is not confirmed.")}</p> :
+          isLoading ? <p role="status">{copy("Оновлюємо маршрут; попередні дані залишаються доступними.", "Refreshing your path; previous data remains available.")}</p> :
+          needsRefresh || error ? <p role="status" className="text-amber-900">{copy("Актуальність маршруту не підтверджено. Показано попередній завантажений стан; оновіть вручну.", "Path freshness is unconfirmed. Showing the previously loaded state; refresh manually.")}</p> :
+          <p role="status">{copy("Навчальний маршрут отримано від сервера.", "Learning path received from the server.")}</p>}
+        <Button type="button" variant="secondary" size="sm" disabled={offline || isLoading} onClick={refresh} className="mt-2">{copy("Оновити маршрут", "Refresh path")}</Button>
+      </div>
       {/* Header & Quick Resume Hero */}
       <div className="bg-gradient-to-br from-white via-indigo-50/20 to-emerald-50/20 rounded-2xl border border-stone-200 p-4 sm:p-8 shadow-xs relative overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
