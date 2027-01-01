@@ -92,6 +92,25 @@ def generate_educational_fallback(payload: MentorInput) -> str:
     )
 
 
+def _mentor_failure_status(http_status: int) -> str:
+    """Same sanitized diagnostic vocabulary as model tests, never a guessed cause."""
+    if http_status in (401, 403):
+        return "authorization_rejected"
+    if http_status == 429:
+        return "rate_limited"
+    if http_status == 404:
+        return "model_or_endpoint_not_found"
+    if 500 <= http_status <= 599:
+        return "provider_unavailable"
+    return "unconfirmed"
+
+
+def _rule_based_receipt(result: dict[str, str], reasons: list[str]) -> dict[str, str]:
+    # Every failed endpoint/model attempt must agree before reporting a reason.
+    reason = reasons[0] if reasons and len(set(reasons)) == 1 else "unconfirmed"
+    return {**result, "response_kind": "rule_based", "fallback_reason": reason}
+
+
 async def ask_mentor(
     payload: MentorInput,
     context: list[str],
@@ -220,12 +239,14 @@ async def ask_mentor(
         f"{endpoint}/completions",
     ]
 
+    failure_reasons: list[str] = []
     try:
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(45.0, connect=5.0), follow_redirects=True
         ) as client:
             for model in models:
                 for target_url in url_candidates:
+                    response = None
                     try:
                         response = await client.post(
                             target_url,
@@ -265,16 +286,23 @@ async def ask_mentor(
                                 if payload.response_locale is not None:
                                     result["response_locale_requested"] = payload.response_locale
                                 return result
-                    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
-                        continue
+                            failure_reasons.append("invalid_response")
+                        else:
+                            failure_reasons.append(_mentor_failure_status(response.status_code))
+                    except httpx.TimeoutException:
+                        failure_reasons.append("timeout")
+                    except httpx.HTTPError:
+                        failure_reasons.append("unconfirmed")
+                    except (KeyError, IndexError, TypeError, ValueError):
+                        failure_reasons.append("invalid_response" if response is not None and response.status_code == 200 else "unconfirmed")
     except Exception:
-        pass
+        failure_reasons.append("unconfirmed")
 
     # The selected-locale fallback contains only honest generic guidance, not a model analysis.
     if payload.response_locale is not None:
-        return localized_mentor_fallback(payload)
+        return _rule_based_receipt(localized_mentor_fallback(payload), failure_reasons)
 
-    # Intelligent, rich educational fallback guarantees zero 502/downtime errors
+    # Existing educational fallback; the provider response is not confirmed.
     if payload.mode == "socratic":
         question = {
             "example": "Який інший приклад дозволить перевірити твоє припущення без підглядання?",
@@ -284,25 +312,25 @@ async def ask_mentor(
             "Який один спостережуваний результат підтвердить, що рішення відповідає умові "
             "на граничному випадку? Назви вхід, очікуваний результат і спосіб перевірки."
         ))
-        return {
+        return _rule_based_receipt({
             "content": "AI зараз недоступний. Це шаблон самоперевірки, а не аналіз твого коду.\n\n" + question,
             "model": "rule-based-socratic",
             "mode": "socratic",
-        }
+        }, failure_reasons)
     if payload.explanation_style is not None:
         prompts = {
             "example": "Візьми інший короткий приклад з уроку. Передбач результат і перевір його.",
             "steps": "Сформулюй мету, назви одне припущення, потім обери спосіб його перевірки.",
             "conceptual": "Назви правило, що пояснює поведінку, і випадок, де воно не спрацьовує.",
         }
-        return {
+        return _rule_based_receipt({
             "content": "AI зараз недоступний. Це загальна вправа, а не персональне пояснення.\n\n"
                        + prompts[payload.explanation_style],
             "model": "rule-based-explanation",
             "mode": payload.mode,
-        }
+        }, failure_reasons)
     fallback_content = generate_educational_fallback(payload)
-    return {"content": fallback_content, "model": "mentor-pedagogical-engine"}
+    return _rule_based_receipt({"content": fallback_content, "model": "mentor-pedagogical-engine"}, failure_reasons)
 
 
 def localized_mentor_fallback(payload: MentorInput) -> dict[str, str]:
