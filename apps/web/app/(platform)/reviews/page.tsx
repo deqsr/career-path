@@ -10,6 +10,7 @@ import { SessionPlayer } from "@/components/review/SessionPlayer";
 import { ReviewFeedback } from "@/components/review/ReviewFeedback";
 import { SessionSummary } from "@/components/review/SessionSummary";
 import { MarkdownView } from "@/components/ui/MarkdownView";
+import { GapPracticePanel } from "./GapPracticePanel";
 
 type Home = Awaited<ReturnType<typeof api.retentionHome>>;
 
@@ -89,6 +90,16 @@ export default function ReviewsPage() {
     setBusy(true); setError(null);
     try { setSnapshot(await api.startRetentionPractice()); }
     catch (failure) { await handleError(failure); }
+    finally { setBusy(false); }
+  };
+  const startGapPractice = async (objectiveId: string) => {
+    if (busy) return;
+    setBusy(true); setError(null);
+    try {
+      let current = await api.startObjectivePractice(objectiveId);
+      if (current.status === "paused") current = await api.changeRetentionSession(current.id, "resume", current.version);
+      setSnapshot(current);
+    } catch (failure) { await handleError(failure); }
     finally { setBusy(false); }
   };
   const resume = async (practice = false) => {
@@ -286,6 +297,9 @@ export default function ReviewsPage() {
         }</pre>
         <button type="button" onClick={() => setConflictAnswer(null)} className="mt-2 text-indigo-700 underline">Приховати</button>
       </div>}
+      {!snapshot && home && !quiz && <GapPracticePanel busy={busy}
+        hasActivePractice={Boolean(home.active_practice_session_id)}
+        onStart={startGapPractice} onResume={() => resume(true)} />}
       {!snapshot && home && <SessionStart home={home} busy={busy} onStart={start}
         onResume={() => resume()} onPractice={startPractice} onResumePractice={() => resume(true)} onHistory={openHistory} />}
       {!snapshot && home && <section className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">

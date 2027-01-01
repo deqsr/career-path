@@ -106,6 +106,16 @@ export const api = {
     code_available: boolean;
     quiz_modules: { module_id: string; title: string; question_count: number }[] }>("/retention/home"),
   retentionMetrics: () => request<RetentionMetrics>("/retention/metrics"),
+  gapPracticeRecommendations: () => request<{
+    status: "recommended" | "retention_disabled" | "no_evidence" | "no_observed_gap" | "no_fresh_eligible_practice";
+    recommendations: {
+      objective_id: string; skill: string; item_id: string; item_version: number;
+      kind: string; estimated_seconds: number; independent_attempts: number; independent_accuracy: number;
+    }[];
+  }>("/retention/gap-practice"),
+  startObjectivePractice: (objectiveId: string) => request<RetentionSnapshot>("/retention/sessions", {
+    method: "POST", body: JSON.stringify({ mode: "practice", objective_id: objectiveId, limit: 1 }),
+  }),
   startRetentionSession: (budgetSeconds: 600 | 900) =>
     request<RetentionSnapshot>("/retention/sessions", {
       method: "POST", body: JSON.stringify({ mode: "daily", budget_seconds: budgetSeconds }),
@@ -340,5 +350,3 @@ export const api = {
       body: JSON.stringify(payload || {}),
     }),
 };
-
-
