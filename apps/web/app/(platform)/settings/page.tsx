@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Save, User, Bot, Server } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
-import { api, ApiError } from "@/lib/api";
+import { api } from "@/lib/api";
+import { classifyModelFailure, modelFailureMessage, type ModelFailure } from "./modelTestFailure";
 import { ModelBenchmark } from "./ModelBenchmark";
 
 type ModelDraft = { apiBaseUrl: string; model: string; apiKey: string; fallbacks: string };
@@ -45,7 +46,7 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
   ].filter(Boolean);
   const valid = check.endpointValid && check.modelValid && check.keyValid && check.fallbackValid;
   const [testing, setTesting] = React.useState(false);
-  const [result, setResult] = React.useState<{ revision: number; status: "ok" | "invalid" | "unavailable" | "missing" } | null>(null);
+  const [result, setResult] = React.useState<{ revision: number; status: "ok" | ModelFailure } | null>(null);
   const locked = React.useRef(false);
   const visibleResult = result?.revision === revision ? result.status : null;
 
@@ -63,11 +64,10 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
         fallback_models: [],
       });
       setResult({ revision: testedRevision, status: response.status === "ok" &&
-        response.capability === "json_completion" && response.model_selection === "primary" ? "ok" : "unavailable" });
+        response.capability === "json_completion" && response.model_selection === "primary" ? "ok" : "unconfirmed" });
     } catch (failure: unknown) {
       // Never display upstream errors or the actual connection payload.
-      setResult({ revision: testedRevision, status: failure instanceof ApiError && failure.status === 422 ? "invalid"
-        : failure instanceof ApiError && failure.status === 404 ? "missing" : "unavailable" });
+      setResult({ revision: testedRevision, status: classifyModelFailure(failure) });
     } finally {
       locked.current = false;
       setTesting(false);
@@ -90,9 +90,7 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
         <div role="status" className="text-sm leading-relaxed">
           {testing ? <p className="text-stone-600">{label("Waiting for the connection check…", "Очікуємо перевірки підключення…")}</p> :
             visibleResult === "ok" ? <p className="font-semibold text-emerald-800">{label("Primary model returned the required JSON. This is not a quality score.", "Основна модель повернула потрібний JSON. Це не оцінка якості.")}</p> :
-            visibleResult === "invalid" ? <p className="text-amber-900">{label("Settings rejected. Check the URL, model and key format.", "Налаштування відхилено. Перевір формат URL, моделі та ключа.")}</p> :
-            visibleResult === "missing" ? <p className="text-stone-600">{label("Connection test is not available on this server.", "Тест підключення недоступний на цьому сервері.")}</p> :
-            visibleResult === "unavailable" ? <p className="text-amber-900">{label("Not confirmed. Check provider access, model availability, quota or endpoint policy and retry.", "Не підтверджено. Перевір доступ провайдера, доступність моделі, ліміт або політику адрес сервера й повтори.")}</p> :
+            visibleResult ? <p className="text-amber-900">{modelFailureMessage(visibleResult, english)}</p> :
             <p className="text-stone-600">{label("Current settings are untested.", "Поточні налаштування не перевірено.")}</p>}
         </div>
       </div>
