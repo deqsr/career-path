@@ -7,6 +7,7 @@ import { Dashboard, DailyPlan, ReadinessData, RetentionMetrics, WeeklyStats, XPP
 import { Card } from "@/components/ui/Card";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { ReviewSpotlight } from "./ReviewSpotlight";
 import { XPBar } from "@/components/ui/XPBar";
 import { Button } from "@/components/ui/Button";
 import { ArrowRight, CheckCircle2, RotateCcw, BrainCircuit, Activity, Calendar, Sparkles } from "lucide-react";
@@ -48,10 +49,13 @@ export default function DashboardPage() {
   }, []);
 
 
+  const dueCount = retentionStatus === "ready" ? retentionMetrics?.due_objectives
+    : retentionStatus === "legacy" ? dashboard?.reviews_due : null;
+
   if (isLoading) {
     return (
-      <div className="space-y-6 animate-pulse">
-        <div className="h-48 bg-stone-200 rounded-2xl"></div>
+      <div className="space-y-8">
+        <ReviewSpotlight plan={dailyPlan} metrics={retentionMetrics} due={dueCount} />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="h-32 bg-stone-200 rounded-2xl"></div>
           <div className="h-32 bg-stone-200 rounded-2xl"></div>
@@ -62,13 +66,12 @@ export default function DashboardPage() {
   }
 
   const overallScore = readiness?.overall_percent ?? dashboard?.readiness_percent ?? 0;
-  const dueCount = retentionStatus === "ready" ? retentionMetrics?.due_objectives
-    : retentionStatus === "legacy" ? dashboard?.reviews_due : null;
   const quizPercent = retentionStatus === "ready" ? retentionMetrics?.quiz_percent
     : retentionStatus === "legacy" ? dashboard?.quiz_average_percent : null;
 
   return (
     <div className="space-y-8">
+      <ReviewSpotlight plan={dailyPlan} metrics={retentionMetrics} due={dueCount} />
       {/* Gamification Level Banner */}
       {xpProfile && <XPBar profile={xpProfile} />}
 
@@ -237,7 +240,7 @@ export default function DashboardPage() {
           ) : (
             <Card className="p-6 text-center text-stone-500">
               <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-              <p className="font-medium text-stone-800">Усі завдання на сьогодні виконано!</p>
+              <p className="font-medium text-stone-800">{dailyPlan ? "У плані більше немає практичних завдань." : "Не вдалося завантажити план на сьогодні."}</p>
               <p className="text-xs text-stone-500 mt-1">Оберіть наступний модуль у карті знань.</p>
             </Card>
           )}
