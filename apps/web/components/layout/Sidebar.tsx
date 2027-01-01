@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Compass, Map as MapIcon, RotateCcw, StickyNote, Bot, Briefcase, Settings, LogOut, X, Sparkles, Zap, GraduationCap } from "lucide-react";
+import { LayoutDashboard, Compass, Map as MapIcon, RotateCcw, StickyNote, Bot, Briefcase, Settings, LogOut, X, Sparkles, Zap, GraduationCap, Code2, Bug } from "lucide-react";
 import { useAuthStore } from "@/lib/store";
 import { cn } from "@/components/ui/Button";
 import { api } from "@/lib/api";
@@ -19,6 +19,8 @@ const NAV_ITEMS = [
   { href: "/reinforcement", label: "nav.reinforcement", icon: Sparkles },
   { href: "/notes", label: "nav.notes", icon: StickyNote },
   { href: "/mentor", label: "nav.mentor", icon: Bot },
+  { href: "/ai-workbench", label: "nav.aiWorkbench", icon: Code2 },
+  { href: "/debugging-lab", label: "nav.debuggingLab", icon: Bug },
   { href: "/interviews", label: "nav.interviews", icon: Briefcase },
   { href: "/settings", label: "nav.settings", icon: Settings },
 ] as const;
@@ -77,12 +79,13 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
         <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
           {NAV_ITEMS.map((item) => {
-            const isActive = pathname.startsWith(item.href);
+            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={onClose}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors relative",
                   isActive
