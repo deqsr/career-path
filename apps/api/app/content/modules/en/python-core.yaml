@@ -1,5 +1,5 @@
-# English prose editorial draft for Python Core lessons 1–15 only.
-# Later lessons, code, exercises, and other curriculum data retain canonical source content.
+# English prose editorial draft for Python Core all 19 Python Core lessons.
+# Code, exercises, and other curriculum data retain canonical source content.
 id: python-core
 title: 'Python: від абсолютного початківця до надійного бекенд-інженера'
 summary: 'Глибокий фундаментальний курс вивчення Python 3.14 для бекенд-розробки.
@@ -3810,30 +3810,23 @@ lessons:
 - id: lesson-python-core-16
   translation_status: draft
   node_id: python-core
-  title: Інженерний дебагінг, читання Traceback та логування (logging)
-  outcome: Опануєте анатомію стеку викликів Python Traceback, швидку діагностику типових
-    помилок бекенду (TypeError, AttributeError, KeyError), причини повної заборони
-    print() у продакшні та налаштування модуля logging з рівнями DEBUG, INFO, WARNING,
-    ERROR, CRITICAL.
+  title: "Engineering debugging, reading tracebacks, and logging"
+  outcome: "Understand Python tracebacks, diagnose common backend errors (TypeError, AttributeError, KeyError), prefer structured logging to ad hoc print calls in production, and use DEBUG, INFO, WARNING, ERROR, and CRITICAL logging levels."
   sequence: 16
   steps:
-  - title: 'Анатомія Python Traceback: як читати стек викликів'
-    content: 'Коли у програмі виникає необроблена помилка, Python генерує звіт про
-      стан стеку викликів — Traceback.
+  - title: "Anatomy of a Python traceback: reading the call stack"
+    content: |
+      When an exception is reported, Python can produce a traceback showing the call stack that led to it.
 
+      ### How to read a traceback
 
-      ### Як правильно читати Traceback
+      Start at the bottom and work upward:
 
-      У Python Traceback читається ЗНИЗУ ВГОРУ:
+      1. The bottom usually identifies the exception type and message, such as ZeroDivisionError: division by zero or KeyError: 'user_id'.
+      2. The final traceback frame identifies the file, line number, and often the relevant code where the exception occurred.
+      3. Earlier frames show the sequence of function calls that led there, from the entry point toward the failing operation.
 
-      1. Найнижчий рядок містить точний тип помилки та повідомлення (наприклад, `ZeroDivisionError:
-      division by zero` або `KeyError: ''user_id''`).
-
-      2. Рядок безпосередньо над ним вказує на точний файл, номер рядка та фрагмент
-      коду, де безпосередньо сталася помилка.
-
-      3. Усі рядки вище — це стек викликів функцій, що призвели до цього місця (від
-      точки входу в програму).'
+      For chained exceptions, read each reported traceback and its relationship to the others.
     code_example: "# Демонстрація ланцюжка викликів у Traceback\ndef step_c(val):\n\
       \    return 100 / val\n\ndef step_b(val):\n    return step_c(val)\n\ndef step_a(val):\n\
       \    return step_b(val)\n\ntry:\n    step_a(0)\nexcept ZeroDivisionError as\
@@ -3894,35 +3887,25 @@ lessons:
         content: "Код розв'язку:\ndef safe_lookup(mapping, key):\n    try:\n     \
           \   return mapping[key]\n    except KeyError as e:\n        return f'Missing\
           \ key: {e}'\nres = safe_lookup({'status': 200}, 'user_id')\nprint(res)"
-  - title: Чому print() заборонено в продакшні та налаштування модуля logging
-    content: 'У реальних бекенд-системах виклики `print()` категорично заборонені:
+  - title: "Why production services favor logging over ad hoc print()"
+    content: |
+      Production backend services generally use structured logging instead of ad hoc print() calls:
 
-      1. Відсутність рівнів важливості: неможливо відфільтрувати інформаційні логи
-      від критичних аварій.
+      1. Severity levels: informational messages can be separated from critical errors.
+      2. Context: a logging formatter can add time, service name, and source location automatically.
+      3. I/O costs: synchronous output can slow request handling under load. Logging is also not automatically nonblocking; configure handlers and queues deliberately.
 
-      2. Відсутність контексту: print не додає автоматично дату, час, ім''я сервісу
-      чи номер рядка.
+      ### The standard logging module
 
-      3. Блокування I/O: синхронний print уповільнює обробку запитів під навантаженням.
+      Python's built-in logging module defines these common severity levels:
 
+      - DEBUG (10): detailed diagnostic information useful during debugging.
+      - INFO (20): confirmation of normal operations, such as startup or a completed order.
+      - WARNING (30): an unusual situation needing attention, such as a slow request.
+      - ERROR (40): a failure that prevented a specific operation from completing.
+      - CRITICAL (50): a severe failure that may prevent the service from continuing.
 
-      ### Стандартний модуль logging
-
-      Python містить вбудований модуль logging з 5 рівнями важливості:
-
-      - DEBUG (10): детальна діагностична інформація для розробника під час відладки.
-
-      - INFO (20): підтвердження нормальної роботи системи (запуск сервера, оформлення
-      замовлення).
-
-      - WARNING (30): нештатна ситуація, яка не зламала систему, але потребує уваги
-      (повільний запит).
-
-      - ERROR (40): помилка, через яку конкретна операція не змогла виконатися (помилка
-      оплати).
-
-      - CRITICAL (50): катастрофічний збій, через який сервіс не може продовжувати
-      роботу (база недоступна).'
+      Avoid including secrets or personal data in logs.
     code_example: "import logging\n\n# Базове налаштування формату логування\nlogging.basicConfig(\n\
       \    level=logging.INFO,\n    format=\"%(asctime)s [%(levelname)s] %(name)s:\
       \ %(message)s\"\n)\n\nlogger = logging.getLogger(\"billing_service\")\n\n# Запис\
@@ -4012,35 +3995,24 @@ lessons:
 - id: lesson-python-core-17
   translation_status: draft
   node_id: python-core
-  title: Чистий код, стандарти PEP 8 та статична типізація (typing)
-  outcome: 'Опануєте правила стандарту коду PEP 8, написання інформативних Docstrings
-    та сучасні анотації типів (Type Hints у Python 3.10+): union (|), list[str], dict[str,
-    Any] та переваги статичного аналізу коду.'
+  title: "Clean code, PEP 8 conventions, and static typing"
+  outcome: "Understand PEP 8 style conventions, write informative docstrings, use modern type annotations (union |, list[str], dict[str, Any]), and understand the benefits of static code analysis."
   sequence: 17
   steps:
-  - title: Стандарти стилю PEP 8 та якісні Docstrings
-    content: 'PEP 8 — це офіційний стандарт оформлення коду мовою Python. Код читається
-      значно частіше, ніж пишеться, тому дотримання стандарту критично важливе для
-      командної розробки.
+  - title: "PEP 8 style conventions and useful docstrings"
+    content: |
+      PEP 8 is Python's widely used style guide. Code is read more often than it is written, so consistent style matters in team development.
 
+      ### Key PEP 8 conventions
 
-      ### Ключові вимоги PEP 8
+      - Indentation: four spaces per level.
+      - Maximum line length: PEP 8 recommends 79 characters; teams and formatters may agree on alternatives such as 88.
+      - Naming: snake_case for functions and variables, CapWords (PascalCase) for classes, UPPER_CASE for constants.
+      - Use spaces around operators (=, +, ==), but no spaces around = in an unannotated default parameter (def fn(timeout=30):). Annotated defaults have different spacing.
 
-      - Відступи: рівно 4 пробіли на рівень вкладеності.
+      ### Docstrings (PEP 257)
 
-      - Максимальна довжина рядка: 79-88 символів.
-
-      - Іменування: snake_case для функцій та змінних, PascalCase для класів, UPPER_CASE
-      для констант.
-
-      - Пробіли навколо операторів (=, +, ==), але БЕЗ пробілів навколо знака = при
-      передачі дефолтних параметрів у функціях (`def fn(timeout=30):`).
-
-
-      ### Формат Docstrings (PEP 257)
-
-      Багаторядкові коментарі у потрійних лапках `"""` одразу під заголовком функції
-      чи класу описують їх призначення, параметри та значення, що повертаються.'
+      A string literal enclosed in triple quotes and placed as the first statement of a function or class is its docstring, not a comment. Use docstrings to explain purpose, parameters, return values, and other important parts of the contract where relevant.
     code_example: "def calculate_total_tax(amount: float, tax_rate: float = 0.2) ->\
       \ float:\n    \"\"\"Розраховує суму податку для переданого платежу.\n\n    Args:\n\
       \        amount: Базова сума транзакції.\n        tax_rate: Податкова ставка\
@@ -4106,19 +4078,14 @@ lessons:
           \ str) -> bool:\n    \"\"\"Перевіряє, чи відповідає довжина пароля вимогам\
           \ безпеки.\"\"\"\n    return len(password) >= MIN_PASSWORD_LENGTH\nres =\
           \ is_password_secure('Secret123!')\nprint(res)"
-  - title: Сучасні анотації типів (Type Hints у Python 3.10+)
-    content: 'Починаючи з Python 3.10+, синтаксис анотацій типів став лаконічним і
-      природним:
+  - title: "Modern type annotations (Python 3.10+)"
+    content: |
+      Modern Python provides convenient type annotation syntax:
 
-      - Об''єднання типів: `str | None` замість застарілого `Optional[str]`.
+      - Union types: str | None (Python 3.10+) or the equivalent Optional[str].
+      - Built-in generic collections: list[str], dict[str, int], tuple[int, ...] (available since Python 3.9), rather than their older typing aliases.
 
-      - Вбудовані колекції: `list[str]`, `dict[str, int]`, `tuple[int, ...]` замість
-      імпорту з модуля `typing`.
-
-
-      Анотації типів не уповільнюють виконання програми, але дають точне автодоповнення
-      в IDE та дозволяють інструментам на кшталт FastAPI та Pydantic автоматично валідувати
-      вхідні дані веб-запитів.'
+      Annotations help IDEs provide autocomplete and help static analysis tools catch mismatched types. Python does not enforce them as runtime validation by itself. Frameworks such as FastAPI and Pydantic can inspect annotations and use them to validate web request data. That framework work can incur runtime cost.
     code_example: "def format_user_summary(\n    user_id: int,\n    tags: list[str],\n\
       \    nickname: str | None = None\n) -> dict[str, str | int]:\n    return {\n\
       \        \"id\": user_id,\n        \"name\": nickname or f\"User_{user_id}\"\
@@ -4180,30 +4147,20 @@ lessons:
 - id: lesson-python-core-18
   translation_status: draft
   node_id: python-core
-  title: Архітектурна декомпозиція та структурне зіставлення (match / case)
-  outcome: Опануєте структурне зіставлення патернів (Structural Pattern Matching)
-    оператором match / case (Python 3.10+), зіставлення літералів, словників та послідовностей,
-    захисні умови (guards) та чисту маршрутизацію вебхуків.
+  title: "Architectural decomposition and structural pattern matching (match / case)"
+  outcome: "Use structural pattern matching with match / case (Python 3.10+), match literals, mappings, and sequences, apply guards, and route webhook events cleanly."
   sequence: 18
   steps:
-  - title: Оператор match / case та захисні умови (guards)
-    content: 'Починаючи з Python 3.10, мова отримала одну з найпотужніших конструкцій
-      — структурне зіставлення патернів (Structural Pattern Matching): оператор `match
-      / case`.
+  - title: "The match / case statement and guards"
+    content: |
+      Python 3.10 introduced structural pattern matching with the match / case statement.
 
+      Unlike a conventional switch/case in many other languages, Python's match / case can:
 
-      На відміну від звичайного switch/case в інших мовах, `match / case` у Python
-      вміє:
-
-      - Зіставляти складні структури даних (словники, кортежі, списки).
-
-      - Перевіряти наявність конкретних ключів у словнику та автоматично витягувати
-      їх у локальні змінні.
-
-      - Використовувати захисні умови (guards) через `if`: `case {''status'': ''ERROR''}
-      if code >= 500:`
-
-      - `case _:` слугує дефолтною гілкою (wildcard), якщо жоден патерн не підійшов.'
+      - Match complex data structures such as dictionaries, tuples, and lists.
+      - Check for particular mapping keys and bind their values to local names.
+      - Use guards with if, for example: case {'status': 'ERROR'} if code >= 500: (where code is already defined).
+      - Use case _: as a wildcard fallback when no earlier pattern matches.
     code_example: "def process_event(event):\n    match event:\n        case {\"type\"\
       : \"PAYMENT\", \"status\": \"SUCCESS\", \"amount\": val}:\n            return\
       \ f\"Оплата {val} UAH успішна\"\n        case {\"type\": \"PAYMENT\", \"status\"\
@@ -4280,37 +4237,25 @@ lessons:
 - id: lesson-python-core-19
   translation_status: draft
   node_id: python-core
-  title: Інженерне мислення та підходи до вирішення проблем (Mental Models)
-  outcome: 'Опануєте фундаментальні ментальні моделі інженера: мислення від перших
-    принципів (First Principles), інверсію мислення від можливих збоїв (Mental Inversion),
-    аналіз архітектурних компромісів (Trade-offs) та швидку оцінку ресурсів Фермі
-    (Fermi Estimation).'
+  title: "Engineering thinking and problem-solving approaches (mental models)"
+  outcome: "Understand engineering mental models: first principles, thinking backward from potential failures, architectural trade-offs, and quick resource estimation with Fermi calculations."
   sequence: 19
   steps:
-  - title: Перші принципи (First Principles) та оцінка Фермі (Fermi Estimation)
-    content: 'Junior-розробник часто намагається скопіювати готовий код зі StackOverflow
-      або AI, не розуміючи, як працює система. Strong Junior та Middle інженери мислять
-      від перших принципів:
+  - title: "First principles and Fermi estimation"
+    content: |
+      A junior developer may copy code from a forum or an AI assistant without understanding how the system works. Develop the habit of reasoning from first principles.
 
+      ### First principles
 
-      ### Перші принципи (First Principles)
+      Break a complex business problem into fundamental constraints and facts such as time, memory, network bandwidth, and disk capacity. Use them to evaluate solutions rather than relying solely on assumptions.
 
-      Розбиття складної бізнес-проблеми на фундаментальні базові істини (час, пам''ять,
-      мережа, диск), щоб знайти оптимальне рішення без упереджень.
+      ### Fermi estimation
 
+      Estimate workload roughly on paper or mentally before writing code:
 
-      ### Оцінка Фермі (Fermi Estimation)
-
-      Вміння швидко зробити приблизний розрахунок навантаження в умі або на чернетці
-      перед написанням коду:
-
-      - 1 день = 86 400 секунд (приблизно 10^5 сек).
-
-      - Якщо сервіс обслуговує 10 мільйонів запитів на день: 10^7 / 10^5 ≈ 100-200
-      запитів на секунду (RPS) у середньому, і до 500-1000 RPS у пікові години.
-
-      - Знаючи середній розмір запиту (наприклад, 2 КБ), можна миттєво порахувати
-      необхідну пропускну здатність каналу та обсяг оперативної пам''яті під кеш.'
+      - One day is 86,400 seconds (approximately 10^5 seconds).
+      - If a service receives ten million requests per day, 10^7 / 86,400 is about 116 requests per second (RPS) on average, or roughly 100–200 RPS for order-of-magnitude reasoning. If peaks were 500–1000 RPS, design and test for those values; the actual peaks must be measured or established from additional assumptions.
+      - Given an average request size (for example, 2 KB), estimate bandwidth from request rate. Estimate cache memory from the number and size of cached entries, including overhead; request size alone does not establish memory needs.
     code_example: "# Проста утиліта оцінки Fermi для бекенду\ndef estimate_daily_traffic_mb(requests_per_day,\
       \ avg_response_kb):\n    total_kb = requests_per_day * avg_response_kb\n   \
       \ total_mb = total_kb / 1024\n    return round(total_mb, 2)\n\nprint(\"Трафік\
