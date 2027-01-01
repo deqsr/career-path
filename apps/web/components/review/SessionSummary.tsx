@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+
 import Link from "next/link";
 import { Award, RotateCw, ArrowRight } from "lucide-react";
 import type { RetentionSummary } from "@/lib/types";
@@ -19,22 +21,24 @@ export function SessionSummary({
   retention,
   onRestartSession,
 }: SessionSummaryProps) {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   if (retention) {
     return (
       <section className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-stone-200 bg-white p-6 sm:p-8">
-        <h2 className="text-2xl font-bold text-stone-900">Сесію завершено</h2>
+        <h2 className="text-2xl font-bold text-stone-900">{t("Сесію завершено", "Session complete")}</h2>
         <p className="text-stone-600">
-          {retention.finalized} із {retention.unique_total} різних завдань опрацьовано.
-          {retention.retry_count > 0 && ` Додаткових спроб: ${retention.retry_count}.`}
+          {retention.finalized} {t("із", "of")} {retention.unique_total} {t("різних завдань опрацьовано.", "distinct tasks processed.")}
+          {retention.retry_count > 0 && ` ${t("Додаткових спроб:", "Additional attempts:")} ${retention.retry_count}.`}
         </p>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {([
-            ["Самостійно перевірено", retention.independent],
-            ["Із допомогою або частково", retention.assisted],
-            ["Самоперевірка", retention.self_checked],
-            ["Поки не згадав", retention.failed],
-            ["Очікують перевірки", retention.pending],
-            ["Відкладено", retention.deferred],
+            [t("Самостійно перевірено", "Independently verified"), retention.independent],
+            [t("Із допомогою або частково", "Assisted or partial"), retention.assisted],
+            [t("Самоперевірка", "Self-check"), retention.self_checked],
+            [t("Поки не згадав", "Not recalled"), retention.failed],
+            [t("Очікують перевірки", "Awaiting verification"), retention.pending],
+            [t("Відкладено", "Deferred"), retention.deferred],
           ] as const).map(([label, value]) => (
             <div key={label} className="rounded-xl bg-stone-50 p-3">
               <dt className="text-xs text-stone-600">{label}</dt><dd className="text-2xl font-bold text-stone-900">{value}</dd>
@@ -42,10 +46,10 @@ export function SessionSummary({
           ))}
         </dl>
         <p className="rounded-xl bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-950">
-          Нараховано за цю сесію: +{retention.xp_awarded} XP
+          {t("Нараховано за цю сесію:", "Awarded this session:")} +{retention.xp_awarded} XP
         </p>
         {retention.scheduled.length > 0 && <div className="space-y-3">
-          <h3 className="text-sm font-bold text-stone-900">Наступні повторення</h3>
+          <h3 className="text-sm font-bold text-stone-900">{t("Наступні повторення", "Next reviews")}</h3>
           <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 px-4">
             {retention.scheduled.map((item, index) => <li key={`${item.title}-${index}`}
               className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -56,8 +60,8 @@ export function SessionSummary({
             </li>)}
           </ul>
         </div>}
-        <p className="text-sm text-stone-600">Недоступна перевірка й самоперевірка не зараховані як самостійно підтверджена відповідь.</p>
-        <Link href="/current" className="inline-flex rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white">До навчання</Link>
+        <p className="text-sm text-stone-600">{t("Недоступна перевірка й самоперевірка не зараховані як самостійно підтверджена відповідь.", "Unavailable checks and self-checks are not counted as independently verified answers.")}</p>
+        <Link href="/current" className="inline-flex rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white">{t("До навчання", "Back to learning")}</Link>
       </section>
     );
   }
@@ -70,10 +74,10 @@ export function SessionSummary({
 
       <div className="space-y-2">
         <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
-          Сесію повторення завершено!
+          {t("Сесію повторення завершено!", "Review session complete!")}
         </h2>
         <p className="text-sm text-stone-600 leading-relaxed max-w-md mx-auto">
-          Активне пригадування зміцнило ментальні моделі та захистило вивчені знання від кривої забування Еббінгауза.
+          {t("Активне пригадування зміцнило ментальні моделі та захистило вивчені знання від кривої забування Еббінгауза.", "Recall practice helps expose what you remember; this is not proof of lasting mastery.")}
         </p>
       </div>
 
@@ -81,15 +85,15 @@ export function SessionSummary({
       <div className="grid grid-cols-3 gap-3 p-4 rounded-2xl bg-stone-50 border border-stone-200/80">
         <div className="space-y-1">
           <div className="text-2xl font-black text-stone-900">{cardsReviewed ?? 0}</div>
-          <div className="text-xs text-stone-500 font-medium">Опрацьовано</div>
+          <div className="text-xs text-stone-500 font-medium">{t("Опрацьовано", "Processed")}</div>
         </div>
         <div className="space-y-1 border-x border-stone-200">
           <div className="text-2xl font-black text-emerald-600">{accuracyPercent ?? 0}%</div>
-          <div className="text-xs text-stone-500 font-medium">Точність recall</div>
+          <div className="text-xs text-stone-500 font-medium">{t("Точність recall", "Recall accuracy")}</div>
         </div>
         <div className="space-y-1">
           <div className="text-2xl font-black text-amber-600">+{xpEarned ?? 0}</div>
-          <div className="text-xs text-stone-500 font-medium">Балів XP</div>
+          <div className="text-xs text-stone-500 font-medium">{t("Балів XP", "XP")}</div>
         </div>
       </div>
 
@@ -99,7 +103,7 @@ export function SessionSummary({
           href="/current"
           className="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm flex items-center justify-center gap-2 shadow-xs transition-all"
         >
-          <span>До вивчення курсу</span>
+          <span>{t("До вивчення курсу", "Back to course")}</span>
           <ArrowRight className="w-4 h-4" />
         </Link>
 
@@ -110,7 +114,7 @@ export function SessionSummary({
             className="w-full sm:w-auto px-6 py-3 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 font-medium text-sm flex items-center justify-center gap-2 transition-all shadow-2xs cursor-pointer"
           >
             <RotateCw className="w-4 h-4" />
-            <span>Переглянути ще раз</span>
+            <span>{t("Переглянути ще раз", "Review again")}</span>
           </button>
         )}
       </div>
