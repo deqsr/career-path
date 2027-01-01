@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+import { MentorWorkflowPicker, mentorWorkflows, type MentorWorkflowId } from "./MentorWorkflowPicker";
 import { createClientId } from "@/lib/ids";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
@@ -34,6 +36,10 @@ type Message = {
 
 function MentorChatContent() {
   const searchParams = useSearchParams();
+  const { locale } = useTranslation();
+  const english = locale === "en";
+  const [workflow, setWorkflow] = React.useState<MentorWorkflowId | null>(null);
+  const [customInstruction, setCustomInstruction] = React.useState<string | null>(null);
   const initialPrompt = searchParams.get("prompt");
 
   const mentorStore = useMentorStore();
@@ -101,20 +107,29 @@ function MentorChatContent() {
   }, [messages, isLoading]);
 
 
-  const handleSend = async (textToSend?: string) => {
-    const text = textToSend || input;
-    if (!text.trim() && !codeSnippet.trim()) return;
+  const preset = workflow ? mentorWorkflows[workflow][locale] : null;
+  const instruction = preset ? (customInstruction ?? preset.instruction) : "";
+  const parts = [instruction.trim(), input.trim()];
+  if (codeSnippet.trim()) parts.push(`\`\`\`python\n${codeSnippet}\n\`\`\``);
+  const outgoing = parts.filter(Boolean).join("\n\n");
+  const tooLong = Array.from(outgoing).length > 8_000;
+  const canSend = !isLoading && !tooLong && !!(input.trim() || codeSnippet.trim());
+
+  const handleSend = async () => {
+    if (!canSend) return;
 
     isInitialScrollDoneRef.current = true;
 
     const userMsg: Message = {
       id: createClientId(),
       sender: "user",
-      content: codeSnippet.trim() ? `${text}\n\n\`\`\`python\n${codeSnippet}\n\`\`\`` : text,
+      content: outgoing,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     };
 
     setMessages((prev) => [...prev, userMsg]);
+    setWorkflow(null);
+    setCustomInstruction(null);
     setInput("");
     setCodeSnippet("");
     setShowCodeInput(false);
@@ -154,10 +169,6 @@ function MentorChatContent() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleQuickPrompt = (prompt: string) => {
-    setInput(prompt);
   };
 
   const handleCopy = (id: string, text: string) => {
@@ -321,24 +332,13 @@ function MentorChatContent() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Quick Prompts */}
-      <div className="py-2 flex items-center gap-2 overflow-x-auto scrollbar-none">
-        {[
-          "Поясни різницю між asyncio.gather та TaskGroup",
-          "Як правильно індексувати Foreign Key у PostgreSQL?",
-          "Змоделюй для мене 3 технічні запитання по FastAPI",
-          "Як запобігти N+1 запитам в SQLAlchemy 2.0?",
-        ].map((prompt, idx) => (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => handleQuickPrompt(prompt)}
-            className="px-3 py-1 rounded-full text-xs bg-stone-100 hover:bg-stone-200/80 text-stone-700 whitespace-nowrap transition-colors border border-stone-200/60"
-          >
-            {prompt}
-          </button>
-        ))}
-      </div>
+      <MentorWorkflowPicker
+        locale={locale}
+        selected={workflow}
+        instruction={instruction}
+        onEdit={setCustomInstruction}
+        onSelect={(id) => { setWorkflow(id); setCustomInstruction(null); }}
+      />
 
       {/* Code Snippet Drawer if open */}
       {showCodeInput && (
@@ -389,25 +389,36 @@ function MentorChatContent() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 handleSend();
               }
             }}
-            rows={1}
-            placeholder="Запитайте що завгодно про Python, бази даних, завдання курсу..."
+            rows={preset ? 2 : 1}
+            aria-label={english ? "Your question or context" : "Твоє запитання або контекст"}
+            placeholder={preset?.hint ?? (english ? "Ask a question about your code or course…" : "Запитай про свій код чи завдання курсу…")}
             className="flex-1 max-h-32 resize-none px-2 py-1.5 text-sm focus:outline-hidden text-stone-900 placeholder:text-stone-400"
           />
 
           <Button
             type="submit"
-            disabled={isLoading || (!input.trim() && !codeSnippet.trim())}
+            disabled={!canSend}
+            aria-label={english ? "Send message" : "Надіслати повідомлення"}
             size="sm"
             className="rounded-xl px-4 h-9 bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs"
           >
             <Send className="w-4 h-4" />
           </Button>
         </form>
+        {tooLong ? (
+          <p role="alert" className="mt-1 text-xs text-rose-700">
+            {english ? "Over 8,000 characters. Shorten the instruction, context or code before sending." : "Понад 8 000 символів. Скороти інструкцію, контекст або код перед надсиланням."}
+          </p>
+        ) : (preset || showCodeInput || codeSnippet) && (
+          <p className="mt-1 text-xs text-stone-500">
+            {english ? "Remove API keys, tokens and personal data before sending." : "Перед надсиланням прибери ключі API, токени та персональні дані."}
+          </p>
+        )}
       </div>
     </div>
   );
