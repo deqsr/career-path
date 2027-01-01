@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import DBSession, UserId
 from app.services.analytics import calculate_readiness, module_progress, weekly_stats
+from app.services.learner_model import objective_mastery
 
 router = APIRouter(tags=["analytics"])
 
@@ -20,3 +21,8 @@ async def get_weekly(user_id: str = UserId, session: AsyncSession = DBSession) -
 @router.get("/analytics/modules")
 async def get_modules(user_id: str = UserId, session: AsyncSession = DBSession) -> list:
     return await module_progress(user_id, session)
+
+
+@router.get("/analytics/learner-model")
+async def get_learner_model(user_id: str = UserId, session: AsyncSession = DBSession) -> list:
+    return await objective_mastery(session, user_id)
