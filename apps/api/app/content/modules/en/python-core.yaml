@@ -1,4 +1,4 @@
-# English prose editorial draft for Python Core lessons 1–9 only.
+# English prose editorial draft for Python Core lessons 1–12 only.
 # Later lessons, code, exercises, and other curriculum data retain canonical source content.
 id: python-core
 title: 'Python: від абсолютного початківця до надійного бекенд-інженера'
@@ -2821,25 +2821,32 @@ lessons:
 - id: lesson-python-core-10
   translation_status: draft
   node_id: python-core
-  title: Обробка винятків (try / except / finally) та надійність бекенду
-  outcome: Опануєте перехоплення та коректну обробку помилок за допомогою конструкції
-    try / except / else / finally, зрозумієте ієрархію базових винятків (ValueError,
-    KeyError, ZeroDivisionError), заборону голого except та інструкцію raise для генерації
-    помилок.
+  title: "Exception handling (try / except / finally) and backend reliability"
+  outcome: "Catch and handle errors with try / except / else / finally, understand common exception types (ValueError, KeyError, ZeroDivisionError), avoid bare except, and raise exceptions explicitly."
   sequence: 10
   steps:
-  - title: Концепція винятків та блок try / except
-    content: "Виняток (Exception) — це сигнал про помилку, яка виникає під час виконання\
-      \ програми (наприклад, ділення на нуль, звернення до відсутнього ключа чи невдала\
-      \ спроба перетворити рядок 'abc' на число int).\n\nЯкщо виняток не перехопити,\
-      \ інтерпретатор Python аварійно зупинить процес бекенду (crash).\n\n### Блок\
-      \ try / except\nКонструкція try / except дозволяє перехопити помилку та виконати\
-      \ альтернативний сценарій без падіння сервера:\n```python\ntry:\n    number\
-      \ = int(raw_string)\nexcept ValueError:\n    number = 0  # резервне значення\n\
-      ```\n\n### Заборона голого except\nКатегорично заборонено писати `except:` без\
-      \ вказання типу винятку! Це приховує баги і перехоплює системні сигнали зупинки\
-      \ процесу (KeyboardInterrupt, SystemExit). Завжди вказуйте конкретні типи помилок\
-      \ (`except (ValueError, KeyError):`)."
+  - title: "Exceptions and the try / except block"
+    content: |
+      An exception signals an exceptional condition during program execution, such as division by zero, accessing a missing dictionary key, or attempting to convert the string 'abc' to an int.
+
+      An unhandled exception interrupts the current execution path; how far it propagates depends on the program and framework.
+
+      ### The try / except block
+
+      try / except lets us catch an expected error and follow an alternative path:
+
+      ~~~python
+      try:
+          number = int(raw_string)
+      except ValueError:
+          number = 0  # fallback value
+      ~~~
+
+      Use a fallback only if it matches the business contract; invalid inputs may instead need to be rejected.
+
+      ### Avoid bare except
+
+      Avoid writing except: without an exception type. It can conceal bugs and catch shutdown-related exceptions such as KeyboardInterrupt and SystemExit. Prefer specific exceptions (for example, except (ValueError, KeyError):).
     code_example: "# Безпечний парсер віку користувача\ndef parse_user_age(raw_age):\n\
       \    try:\n        age = int(raw_age)\n        return age\n    except ValueError:\n\
       \        print(f\"Попередження: некоректне значення віку '{raw_age}'\")\n  \
@@ -2898,27 +2905,20 @@ lessons:
         content: "Код розв'язку:\ndef safe_divide(a, b):\n    try:\n        return\
           \ a / b\n    except ZeroDivisionError:\n        return None\nres = safe_divide(10,\
           \ 0)\nprint(res)"
-  - title: Блоки else, finally та створення винятків інструкцією raise
-    content: 'Повна конструкція обробки винятків має 4 блоки:
+  - title: "else, finally, and raising exceptions"
+    content: |
+      A full exception-handling construct can contain four blocks:
 
+      1. try: code that may raise an exception.
+      2. except: handles a specified exception.
+      3. else: runs if the try block finishes normally without an exception.
+      4. finally: runs as control leaves the try statement, including on exceptions or return, under normal Python execution. Use it to close files and database connections or release locks.
 
-      1. try — код, який потенційно може викликати помилку.
+      ### The raise statement
 
-      2. except — обробка конкретної помилки.
+      Use raise to explicitly raise an exception when input violates a business rule:
 
-      3. else — виконується ТІЛЬКИ тоді, коли в блоці try НЕ виникло жодного винятку.
-
-      4. finally — виконується ЗАВЖДИ (навіть якщо виникла невідома помилка або спрацював
-      return). Використовується для закриття файлів, з''єднань із базою даних чи звільнення
-      блокувань.
-
-
-      ### Інструкція raise
-
-      Інструкція raise дозволяє самостійно згенерувати виняток, якщо вхідні параметри
-      порушують бізнес-правила:
-
-      `raise ValueError("Сума платежу повинна бути більшою за 0")`'
+      raise ValueError("Payment amount must be greater than 0")
     code_example: "# Валідація суми поповнення рахунку\ndef deposit(amount):\n   \
       \ if amount <= 0:\n        raise ValueError(\"Сума поповнення має бути більшою\
       \ за нуль\")\n    return f\"Успішно поповнено на {amount} UAH\"\n\ntry:\n  \
@@ -2974,27 +2974,21 @@ lessons:
 - id: lesson-python-core-11
   translation_status: draft
   node_id: python-core
-  title: 'Просунуті функції: *args, **kwargs, замикання та лямбди'
-  outcome: Опануєте роботу з варіативною кількістю аргументів *args та **kwargs, техніку
-    розпакування списків та словників у викликах функцій, концепцію першокласних функцій
-    (First-Class Citizens) та створення замикань (closures).
+  title: "Advanced functions: *args, **kwargs, closures, and lambdas"
+  outcome: "Work with variable argument counts using *args and **kwargs, unpack lists and dictionaries in function calls, understand first-class functions, and create closures."
   sequence: 11
   steps:
-  - title: 'Варіативні аргументи: *args та **kwargs'
-    content: 'Іноді функція повинна приймати довільну кількість позиційних або іменованих
-      параметрів (наприклад, функція логування подій або побудови URL-запиту).
+  - title: "Variable arguments: *args and **kwargs"
+    content: |
+      Sometimes a function must accept an arbitrary number of positional or keyword arguments, such as an event-logging utility or a URL-building function.
 
+      ### The *args syntax
 
-      ### Синтаксис *args
+      The star before a parameter such as *args collects all extra positional arguments into a tuple.
 
-      Символ зірочки перед параметром `*args` збирає всі додаткові позиційні аргументи
-      в один кортеж (tuple).
+      ### The **kwargs syntax
 
-
-      ### Синтаксис **kwargs
-
-      Подвійна зірочка `**kwargs` (keyword arguments) збирає всі додаткові іменовані
-      аргументи в один словник (dict).'
+      Double stars before a parameter such as **kwargs (keyword arguments) collect all extra keyword arguments into a dictionary.
     code_example: "# Функція, що приймає довільні параметри\ndef log_event(event_name,\
       \ *tags, **metadata):\n    print(f\"Подія: {event_name}\")\n    print(\"Теги\
       \ (args tuple):\", tags)\n    print(\"Контекстні дані (kwargs dict):\", metadata)\n\
@@ -3051,22 +3045,17 @@ lessons:
       - level: 2
         content: "Код розв'язку:\ndef sum_metrics(*values):\n    return sum(values)\n\
           total = sum_metrics(10, 25, 40, 5)\nprint(total)"
-  - title: Функції вищого порядку та замикання (Closures)
-    content: 'У Python функції є об''єктами першого класу (First-Class Citizens).
-      Це означає, що функцію можна:
+  - title: "Higher-order functions and closures"
+    content: |
+      Python functions are first-class objects. This means a function can be:
 
-      - Зберегти у змінну
+      - Assigned to a variable.
+      - Passed as an argument to another function.
+      - Returned as the result of another function.
 
-      - Передати як аргумент в іншу функцію
+      ### Closures
 
-      - Повернути як результат з іншої функції
-
-
-      ### Замикання (Closure)
-
-      Замикання — це внутрішня функція, яка запам''ятовує змінні зі своєї зовнішньої
-      (охоплюючої) функції навіть після того, як зовнішня функція завершила своє виконання.
-      Замикання є фундаментом для створення декораторів.'
+      A closure is an inner function that can retain access to bindings in its enclosing function's scope even after that outer function has finished executing. Closures are a foundation for building decorators.
     code_example: "# Фабрика функцій для додавання префікса до повідомлень\ndef create_logger(prefix):\n\
       \    def log_message(text):\n        return f\"[{prefix}] {text}\"\n    return\
       \ log_message\n\n# Створення спеціалізованих логерів\nauth_log = create_logger(\"\
@@ -3132,22 +3121,27 @@ lessons:
 - id: lesson-python-core-12
   translation_status: draft
   node_id: python-core
-  title: 'Декоратори та генератори: ліниві обчислення'
-  outcome: Опануєте створення кастомних декораторів з синтаксисом @, збереження метаданих
-    за допомогою functools.wraps, створення генераторів через оператор yield для економії
-    оперативної пам'яті та генераторні вирази.
+  title: "Decorators and generators: lazy computation"
+  outcome: "Create custom decorators with @ syntax, preserve metadata using functools.wraps, create generators with yield to avoid unnecessary memory use, and understand generator expressions."
   sequence: 12
   steps:
-  - title: Патерн 'Декоратор' та збереження метаданих через functools.wraps
-    content: "Декоратор — це функція, яка приймає іншу функцію як аргумент, додає\
-      \ до неї додаткову поведінку (наприклад, логування, аутентифікацію чи замір\
-      \ часу виконання) та повертає змінену функцію.\n\n### Синтаксичний цукор @decorator\n\
-      Замість ручного переприсвоєння `fn = my_decorator(fn)` у Python використовується\
-      \ символ `@`:\n```python\n@my_decorator\ndef handle_request():\n    pass\n```\n\
-      \n### Навіщо потрібен functools.wraps\nКоли функція обертається в декоратор,\
-      \ її системне ім'я `__name__` та документація `__doc__` перезаписуються внутрішньою\
-      \ функцією wrapper. Декоратор `@functools.wraps(fn)` копіює оригінальні метадані\
-      \ назад, що критично важливо для діагностики та фреймворків (FastAPI, Flask)."
+  - title: "The decorator pattern and preserving metadata with functools.wraps"
+    content: |
+      A decorator is a callable that receives a function and returns a replacement or wrapper that can add behavior such as logging, authentication, or measuring execution time.
+
+      ### Syntactic sugar: @decorator
+
+      Instead of manually reassigning fn = my_decorator(fn), Python provides @ syntax:
+
+      ~~~python
+      @my_decorator
+      def handle_request():
+          pass
+      ~~~
+
+      ### Why use functools.wraps?
+
+      When a function is wrapped by a decorator, the wrapper's metadata such as __name__ and __doc__ may otherwise replace the original function's metadata. Applying @functools.wraps(fn) to the wrapper preserves useful original metadata and a reference to the wrapped function. This helps diagnostics and frameworks such as FastAPI or Flask.
     code_example: "import functools\n\ndef log_execution(fn):\n    @functools.wraps(fn)\n\
       \    def wrapper(*args, **kwargs):\n        print(f\"Початок виклику: {fn.__name__}\"\
       )\n        result = fn(*args, **kwargs)\n        print(f\"Завершення виклику:\
@@ -3223,23 +3217,17 @@ lessons:
           \        return fn(*args, **kwargs)\n    return wrapper\n@log_action\ndef\
           \ get_user_status(user_id):\n    return f'User {user_id} ACTIVE'\nres =\
           \ get_user_status(77)\nprint(res)"
-  - title: 'Генератори та оператор yield: ліниві потокові обчислення'
-    content: 'Якщо звичайна функція обробляє великий файл на 10 мільйонів рядків і
-      повертає список (list), вона спробує завантажити всі гігабайти даних у оперативну
-      пам''ять одночасно, що призведе до помилки Out of Memory (OOM Crash).
+  - title: "Generators and yield: lazy streaming computation"
+    content: |
+      If a normal function processes a large file with ten million lines and constructs a list of all results, it may try to load gigabytes of data into memory at once and run out of memory.
 
+      ### The yield expression
 
-      ### Оператор yield
+      A generator function produces values on demand using yield.
 
-      Генератор — це функція, яка повертає значення по одному за запитом за допомогою
-      оператора `yield`.
-
-      - При зустрічі `yield` виконання функції тимчасово заморожується, а значення
-      віддається споживачеві.
-
-      - При наступному виклику функція відновлює роботу рівно з того місця, де зупинилася.
-
-      - Пам''ять витрачається лише на одне поточне значення (O(1) за пам''яттю)!'
+      - When execution reaches yield, the generator pauses and provides the yielded value to the consumer.
+      - When the consumer advances the same generator, execution resumes at the point where it paused.
+      - A generator can process items one at a time instead of retaining every result. Memory can be O(1) in the number of items if the generator and consumer keep only bounded state, but generators do not inherently guarantee constant memory.
     code_example: "# Генератор порцій даних (пагінація)\ndef generate_ids(count):\n\
       \    for i in range(1, count + 1):\n        yield f\"ID_{i}\"\n\n# Використання\
       \ генератора в циклі\nfor item_id in generate_ids(3):\n    print(\"Отримано\
