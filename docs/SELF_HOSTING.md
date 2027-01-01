@@ -30,7 +30,19 @@ The check is read-only: it does not install, pull, build, start or print the
 resolved environment. Start explicitly builds and runs a separate local
 Compose project; register a normal local account at
 <http://localhost:3000/register>. Ctrl+C stops the foreground session.
-This is still development-only, not a production security guarantee.
+In a second terminal, after starting the preview, run:
+
+```bash
+bash scripts/local_preview.sh --status
+```
+
+It reads only this local Compose project's service status, checks the fixed
+loopback registration page and API health endpoint, and uses Docker’s existing
+Postgres and sandbox socket health results. It never creates an account,
+executes learner code or calls an AI model. A passing result means basic
+readiness, not successful signup, persistence or code verification.
+The runner remains unpublished; its Docker health only confirms socket
+connectivity. This is still development-only, not a production security guarantee.
 The wrapper refuses a non-development environment or a non-local Docker
 endpoint. Do not use `start.sh` as an isolation boundary for untrusted code;
 the isolated Docker sandbox is the local-preview path.
