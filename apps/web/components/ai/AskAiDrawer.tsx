@@ -37,7 +37,10 @@ interface Message {
   model?: string;
   timestamp: string;
   localNotice?: "welcome" | "error";
+  localeNotice?: { requested: "en" | "uk"; acknowledged: boolean };
 }
+
+type ResponseLanguage = "" | "app" | "en" | "uk";
 
 interface AskAiDrawerProps {
   isOpen: boolean;
@@ -50,6 +53,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
   const english = locale === "en";
   const [messages, setMessages] = React.useState<Message[]>([]);
   const [inputMessage, setInputMessage] = React.useState("");
+  const [responseLanguage, setResponseLanguage] = React.useState<ResponseLanguage>("");
   const [isLoading, setIsLoading] = React.useState(false);
   const [showContextPreview, setShowContextPreview] = React.useState(false);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
@@ -131,6 +135,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
   const handleSendMessage = async (textToSend?: string) => {
     const query = (textToSend || inputMessage).trim();
     if (!query || isLoading) return;
+    const requestedLocale = responseLanguage === "app" ? locale : responseLanguage;
 
     isInitialScrollDoneRef.current = true;
 
@@ -143,6 +148,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
 
     setMessages((prev) => [...prev, userMsg]);
     setInputMessage("");
+    setResponseLanguage("");
     setIsLoading(true);
 
     try {
@@ -155,6 +161,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
         step_title: context.stepTitle || undefined,
         theory_context: context.theoryContext || undefined,
         code_output: context.codeOutput || undefined,
+        ...(requestedLocale ? { response_locale: requestedLocale } : {}),
       });
 
       const aiMsg: Message = {
@@ -162,6 +169,10 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
         role: "assistant",
         content: res.content,
         model: res.model,
+        localeNotice: requestedLocale ? {
+          requested: requestedLocale,
+          acknowledged: "response_locale_requested" in res && res.response_locale_requested === requestedLocale,
+        } : undefined,
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, aiMsg]);
@@ -342,6 +353,12 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                     : "bg-stone-100/90 text-stone-900 border border-stone-200/80 rounded-tl-xs"
                 }`}
               >
+                {m.localeNotice && <p role="status" className="text-xs text-stone-600">
+                  {m.localeNotice.requested === "en" ? "English" : "Українська"}:{" "}
+                  {m.localeNotice.acknowledged
+                    ? (english ? "Language request acknowledged; actual reply language is not verified." : "Запит мови підтверджено; фактичну мову відповіді не перевірено.")
+                    : (english ? "The server did not acknowledge the selected language." : "Сервер не підтвердив обрану мову.")}
+                </p>}
                 <div className="whitespace-pre-wrap font-sans">
                   {renderFormattedContent(m.localNotice === "welcome"
                     ? (english
@@ -384,6 +401,21 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
           )}
 
           <div ref={messagesEndRef} />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-stone-200 bg-white px-4 py-2 text-xs text-stone-600 shrink-0">
+          <label htmlFor="drawer-response-language" className="font-semibold">
+            {english ? "Next reply language" : "Мова наступної відповіді"}
+          </label>
+          <select id="drawer-response-language" value={responseLanguage} disabled={isLoading}
+            onChange={event => setResponseLanguage(event.target.value as ResponseLanguage)}
+            className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 disabled:opacity-50">
+            <option value="">{english ? "Model default" : "За замовчуванням моделі"}</option>
+            <option value="app">{english ? "Interface language" : "Мова інтерфейсу"}</option>
+            <option value="en">English</option>
+            <option value="uk">Українська</option>
+          </select>
+          <span>{english ? "New prose only; code and quotes stay original." : "Лише нове пояснення; код і цитати залишаються оригінальними."}</span>
         </div>
 
         {/* Quick Question Chips */}
