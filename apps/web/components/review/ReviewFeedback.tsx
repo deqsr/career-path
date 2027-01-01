@@ -35,16 +35,17 @@ export function ReviewFeedback({ result, busy, onNext, onSelfCheck, onRecheck, o
   }[result.evaluation_status] ?? t("Самоперевірка збережена", "Self-check saved") :
     labels[result.evaluation_status] ?? result.evaluation_status;
   return (
-    <section className="space-y-6 rounded-[28px] border border-stone-200 bg-white p-5 shadow-[0_16px_48px_-28px_rgba(28,25,23,0.35)] sm:p-8" aria-live="polite">
+    <section className="min-w-0 space-y-6 [overflow-wrap:anywhere] rounded-[28px] border border-stone-200 bg-white p-3 shadow-[0_16px_48px_-28px_rgba(28,25,23,0.35)] sm:p-8">
       <div className={`rounded-2xl border p-4 sm:p-5 ${success ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
         <p className={`text-xs font-bold uppercase tracking-[0.14em] ${success ? "text-emerald-700" : "text-amber-700"}`}>{t("Результат", "Result")}</p>
-        <h2 className="mt-1 text-xl font-bold text-stone-950 sm:text-2xl">{outcomeLabel}</h2>
+        <h2 id="review-feedback-heading" tabIndex={-1} className="mt-1 text-xl font-bold focus-visible:ring-2 focus-visible:ring-indigo-500 text-stone-950 sm:text-2xl">{outcomeLabel}</h2>
+        <p className="sr-only" role="status" aria-atomic="true">{outcomeLabel}</p>
         {result.feedback && <p className="mt-2 text-sm text-stone-700 sm:text-base">{result.feedback}</p>}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
       {result.answer_payload && (
         <div className="min-w-0"><h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-stone-500">{t("Ваша відповідь", "Your answer")}</h3>
-          <pre className="min-h-14 overflow-x-auto whitespace-pre-wrap break-words rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-900">
+          <pre tabIndex={0} className="min-h-14 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-900">
             {"text" in result.answer_payload ? result.answer_payload.text :
               "stdout" in result.answer_payload ? result.answer_payload.stdout :
                 "code" in result.answer_payload ? result.answer_payload.code :
@@ -54,7 +55,7 @@ export function ReviewFeedback({ result, busy, onNext, onSelfCheck, onRecheck, o
       )}
       {result.reference_answer && (
         <div className="min-w-0"><h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-stone-500">{t("Еталон", "Reference")}</h3>
-          <pre className="min-h-14 overflow-x-auto whitespace-pre-wrap break-words rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-900">{result.reference_answer}</pre>
+          <pre tabIndex={0} className="min-h-14 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 overflow-x-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-900">{result.reference_answer}</pre>
         </div>
       )}
       </div>
@@ -65,7 +66,7 @@ export function ReviewFeedback({ result, busy, onNext, onSelfCheck, onRecheck, o
           {([['hard', t("Складно", "Hard")], ['good', t("Звично", "Normal")], ['easy', t("Легко", "Easy")]] as const).map(([value, label]) =>
             <button key={value} type="button" onClick={() => onEffortChange(value)} disabled={busy}
               aria-pressed={result.effort === value}
-              className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition disabled:opacity-50 ${result.effort === value
+              className={`min-h-11 rounded-full border px-4 py-1.5 focus-visible:ring-2 focus-visible:ring-indigo-500 text-sm font-semibold transition disabled:opacity-50 ${result.effort === value
                 ? "border-indigo-600 bg-indigo-600 text-white shadow-sm" : "border-stone-200 bg-white text-stone-700 hover:border-indigo-300"}`}>
               {label}
             </button>)}
@@ -86,7 +87,7 @@ export function ReviewFeedback({ result, busy, onNext, onSelfCheck, onRecheck, o
       </div>}
       {result.item_kind === "code" && result.evaluation_status === "unavailable" && (
         <button type="button" disabled={busy} onClick={onRecheck}
-          className="rounded-xl border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 disabled:opacity-50">
+          className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 disabled:opacity-50">
           {t("Повторити перевірку збереженого коду", "Recheck saved code")}
         </button>
       )}
@@ -94,44 +95,44 @@ export function ReviewFeedback({ result, busy, onNext, onSelfCheck, onRecheck, o
         <div className="space-y-2 border-t border-stone-200 pt-4">
           <label htmlFor="dispute-reason" className="block text-sm font-semibold text-stone-800">{t("Причина оскарження AI-оцінки", "Reason for disputing the AI grade")}</label>
           <textarea id="dispute-reason" value={disputeReason} onChange={(event) => setDisputeReason(event.target.value)}
-            maxLength={2000} rows={2} className="w-full rounded-lg border border-stone-300 bg-white p-2" />
+            maxLength={2000} rows={2} className="w-full min-w-0 max-w-full resize-y rounded-lg border border-stone-300 bg-white p-2 focus-visible:ring-2 focus-visible:ring-indigo-500" />
           <button type="button" disabled={busy || disputeReason.trim().length < 5} onClick={() => onDispute(disputeReason.trim())}
-            className="rounded-xl border border-amber-300 px-4 py-2 font-semibold text-amber-900 disabled:opacity-50">{t("Оскаржити оцінку", "Dispute grade")}</button>
+            className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl border border-amber-300 px-4 py-2 font-semibold text-amber-900 disabled:opacity-50">{t("Оскаржити оцінку", "Dispute grade")}</button>
         </div>
       )}
       {result.item_kind === "short_answer" && ["disputed", "unavailable"].includes(result.evaluation_status) && (
         <button type="button" disabled={busy} onClick={onReevaluate}
-          className="rounded-xl border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 disabled:opacity-50">
+          className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 disabled:opacity-50">
           {t("Повторити AI-перевірку збереженої відповіді", "Repeat AI check of saved answer")}
         </button>
       )}
       {result.item_kind === "short_answer" && result.evaluation_status === "unavailable" && result.rubric.length > 0 && (
-        <fieldset className="space-y-3 border-t border-stone-200 pt-4">
+        <fieldset className="min-w-0 space-y-3 border-t border-stone-200 pt-4">
           <legend className="font-semibold text-stone-800">{t("Самоперевірка за критеріями", "Self-check against criteria")}</legend>
           {result.rubric.map((criterion) => (
-            <div key={criterion.criterion_id} className="rounded-lg bg-white p-3">
-              <p className="mb-2 text-sm text-stone-800">{criterion.description}</p>
+            <fieldset key={criterion.criterion_id} className="min-w-0 rounded-lg bg-white p-3">
+              <legend className="mb-2 text-sm text-stone-800">{criterion.description}</legend>
               <div className="flex flex-wrap gap-3">
                 {(["met", "partial", "missed"] as const).map((status) => (
-                  <label key={status} className="flex items-center gap-1 text-sm text-stone-700">
+                  <label key={status} className="flex min-h-11 items-center gap-1 text-sm text-stone-700">
                     <input type="radio" name={`criterion-${criterion.criterion_id}`} checked={decisions[criterion.criterion_id] === status}
-                      onChange={() => setDecisions((current) => ({ ...current, [criterion.criterion_id]: status }))} />
+                      onChange={() => setDecisions((current) => ({ ...current, [criterion.criterion_id]: status }))} className="size-5 shrink-0 accent-indigo-600" />
                     {status === "met" ? t("Виконав", "Met") : status === "partial" ? t("Частково", "Partial") : t("Не виконав", "Missed")}
                   </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
           ))}
           <button type="button" disabled={!canSelfCheck || busy}
             onClick={() => onSelfCheck(result.rubric.map((criterion) => ({ criterion_id: criterion.criterion_id, status: decisions[criterion.criterion_id] })))}
-            className="rounded-xl border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 disabled:opacity-50">
+            className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 disabled:opacity-50">
             {t("Зберегти самоперевірку · без XP", "Save self-check · no XP")}
           </button>
         </fieldset>
       )}
       <div className="flex flex-wrap items-center gap-3 border-t border-stone-200 pt-4">
         <button type="button" onClick={onNext} disabled={busy}
-          className="rounded-xl bg-stone-900 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{t("Далі", "Next")}</button>
+          className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl bg-stone-900 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{t("Далі", "Next")}</button>
         {result.source_type === "lesson" && result.source_id && <Link
           href={`/lessons/${result.source_id}`} className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-stone-100">
           {t("Повернутися до уроку", "Return to lesson")}
