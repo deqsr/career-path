@@ -26,7 +26,7 @@ function StepTabsComponent({
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   return (
-    <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
+    <div role="navigation" aria-label={tr("Кроки уроку", "Lesson steps")} className="flex min-w-0 max-w-full flex-wrap gap-2 pb-2">
       {steps.map((step, idx) => {
         const isCurrent = currentStep === idx;
         const isCompleted = completedSteps.includes(idx);
@@ -34,7 +34,7 @@ function StepTabsComponent({
         const locked = isStepLocked(idx);
 
         let buttonClasses =
-          "px-4 py-2.5 rounded-xl font-medium text-xs sm:text-sm whitespace-nowrap transition-all flex items-center gap-2 ";
+          "min-h-11 min-w-0 max-w-full px-3 py-2.5 rounded-xl font-medium text-xs sm:text-sm text-left transition-all flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 ";
 
         if (isCurrent) {
           buttonClasses +=
@@ -56,6 +56,8 @@ function StepTabsComponent({
         return (
           <button
             key={step.id || idx}
+            type="button"
+            aria-current={isCurrent ? "step" : undefined}
             disabled={locked}
             onClick={() => onSelectStep(idx)}
             title={
@@ -70,7 +72,7 @@ function StepTabsComponent({
             className={buttonClasses}
           >
             <span className="font-semibold">{idx + 1}.</span>
-            <span className="max-w-[200px] truncate">{step.title}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{step.title}</span>
 
             {/* Status Icons */}
             {isCompleted && (
@@ -91,7 +93,7 @@ function StepTabsComponent({
                 title={tr("Частково пройдено (потрібно вирішити мікрозадачу)", "Partially complete (exercise remaining)")}
               >
                 <AlertCircle className="w-2.5 h-2.5" />
-                50%
+                <span className="sr-only">{tr("Теорію опрацьовано, вправа очікує.", "Theory reviewed, exercise pending.")}</span>50%
               </span>
             )}
 
