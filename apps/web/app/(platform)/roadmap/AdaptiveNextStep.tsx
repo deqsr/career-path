@@ -62,7 +62,7 @@ export function AdaptiveNextStep({ offline }: { offline: boolean }) {
   };
   const freshness = result && (offline || failed || pending) && <p role="status" className="mt-2 text-xs text-amber-800">
     {t("Previously loaded priorities; freshness unconfirmed.", "Раніше завантажені пріоритети; актуальність не підтверджено.")}{" "}
-    <button type="button" onClick={retry} disabled={offline || pending} className="font-semibold underline disabled:opacity-50">{t("Retry", "Повторити")}</button>
+    <button type="button" onClick={retry} disabled={offline || pending} className="inline-flex min-h-11 items-center font-semibold underline disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Retry", "Повторити")}</button>
   </p>;
   if (!result) {
     return (
@@ -70,7 +70,7 @@ export function AdaptiveNextStep({ offline }: { offline: boolean }) {
         {failed ? (
           <>
             {t("Recommendation temporarily unavailable. You can continue learning below.", "Рекомендація тимчасово недоступна. Навчання можна продовжити нижче.")}
-            <button type="button" disabled={offline || pending} className="ml-2 font-semibold text-indigo-700 underline disabled:opacity-50" onClick={retry}>{t("Try again", "Спробувати знову")}</button>
+            <button type="button" disabled={offline || pending} className="ml-2 inline-flex min-h-11 items-center font-semibold text-indigo-700 underline disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-indigo-500" onClick={retry}>{t("Try again", "Спробувати знову")}</button>
           </>
         ) : t("Finding revision priorities from verified answers…", "Шукаємо пріоритети повторення за перевіреними відповідями…")}
       </section>
@@ -95,7 +95,7 @@ export function AdaptiveNextStep({ offline }: { offline: boolean }) {
         </p>
         {fallbackNote}
         {freshness}
-        <Link href="/reviews" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700">
+        <Link href="/reviews" className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">
           {t("Go to review", "Перейти до повторення")} <ArrowRight className="h-4 w-4" />
         </Link>
       </section>
@@ -126,8 +126,8 @@ export function AdaptiveNextStep({ offline }: { offline: boolean }) {
               <span className="text-2xl font-extrabold tabular-nums text-indigo-800">{percent(step.independent_accuracy)}</span>
               <span className="text-sm text-stone-600">{t(`correct across ${step.independent_attempts} verified independent attempts`, `правильних із ${step.independent_attempts} самостійних перевірених спроб`)}</span>
             </div>
-            <p className="mt-2 text-sm text-stone-700">{prompt(step)}</p>
-            <Link className={`mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ${index === 0 ? "bg-indigo-700 text-white hover:bg-indigo-800" : "border border-indigo-300 text-indigo-800"}`}
+            <p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere] text-sm text-stone-700">{prompt(step)}</p>
+            <Link className={`mt-3 inline-flex min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ${index === 0 ? "bg-indigo-700 text-white hover:bg-indigo-800" : "border border-indigo-300 text-indigo-800"}`}
               href={`/lessons/${encodeURIComponent(step.lesson_id)}`}>
               {t("Verify with this lesson", "Перевірити себе в уроці")} <ArrowRight className="h-4 w-4 shrink-0" />
             </Link>
