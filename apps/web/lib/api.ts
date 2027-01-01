@@ -156,6 +156,17 @@ export const api = {
     }),
   // Existing endpoints
   roadmap: () => request<{ nodes: RoadmapNode[] }>("/roadmap"),
+  roadmapRevisionSequence: () => request<{
+    status: "recommended" | "retention_disabled" | "no_evidence" | "no_eligible_evidence" | "no_observed_gap";
+    steps: {
+      objective_id: string; skill: string; lesson_id: string;
+      independent_attempts: number; independent_accuracy: number;
+      action: { kind: "revisit_lesson"; href: string }; prompt: string;
+      position: number; reason: "observed_imperfect_independent_accuracy";
+    }[];
+    ranking: "observed_accuracy_with_neutral_prior_and_sample_size";
+    evidence_scope: "historical_independent_answers"; changes_curriculum: false;
+  }>("/roadmap/revision-sequence"),
   roadmapNextStep: () => request<{
     status: "recommended" | "retention_disabled" | "no_evidence" | "no_eligible_evidence" | "no_observed_gap";
     next_step: {
