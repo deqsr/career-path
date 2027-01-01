@@ -13,7 +13,7 @@ from app.db.models import (
     UserLessonProgress,
     UserTaskProgress,
 )
-from app.services.adaptive_path import recommend_next_step
+from app.services.adaptive_path import recommend_next_step, recommend_revision_sequence
 
 router = APIRouter(tags=["roadmap"])
 
@@ -22,6 +22,12 @@ router = APIRouter(tags=["roadmap"])
 async def get_next_step(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
     """Suggest a single reviewable skill; never change the learner's plan or score."""
     return await recommend_next_step(session, user_id)
+
+
+@router.get("/roadmap/revision-sequence")
+async def get_revision_sequence(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    """Suggest up to three eligible authored revision priorities, without changing access."""
+    return await recommend_revision_sequence(session, user_id)
 
 
 @router.get("/roadmap")
