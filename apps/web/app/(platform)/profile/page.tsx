@@ -26,6 +26,14 @@ export default function ProfilePage() {
   const [aiMode, setAiMode] = useState<"question" | "action_narrative">("question");
   const [requestedPlanReportId, setRequestedPlanReportId] = useState<string | null>(null);
   const generateLock = useRef(false);
+  const reportHeading = useRef<HTMLHeadingElement>(null);
+  const reportFocus = useRef(false);
+  const [reportStatus, setReportStatus] = useState<"generated" | "opened" | null>(null);
+  useEffect(() => {
+    if (!reportFocus.current) return;
+    reportFocus.current = false;
+    reportHeading.current?.focus();
+  }, [report]);
   const mentor = useMentorStore();
   const configured = Boolean(mentor.apiKey.trim() && mentor.apiBaseUrl.trim() && mentor.model.trim());
 
@@ -47,6 +55,8 @@ export default function ProfilePage() {
   const generate = async () => {
     if (busy || generateLock.current) return;
     generateLock.current = true;
+    const trigger = document.activeElement;
+    setReportStatus(null);
     setBusy(true);
     setError("");
     const useNarrative = withAI && configured && aiMode === "action_narrative";
@@ -59,6 +69,8 @@ export default function ProfilePage() {
           fallback_models: mentor.fallbacks.split(",").map((it) => it.trim()).filter(Boolean).slice(0, 1),
         } : undefined,
       });
+      reportFocus.current = document.activeElement === trigger || document.activeElement === document.body;
+      setReportStatus("generated");
       setReport(next);
       setRequestedPlanReportId(useNarrative ? next.id : null);
       setProfile((previous) => previous && ({
@@ -74,9 +86,16 @@ export default function ProfilePage() {
   };
 
   const openReport = async (id: string) => {
+    const trigger = document.activeElement;
+    setReportStatus(null);
     setBusy(true);
     setError("");
-    try { setReport(await api.getEvaluation(id)); }
+    try {
+      const next = await api.getEvaluation(id);
+      reportFocus.current = document.activeElement === trigger || document.activeElement === document.body;
+      setReportStatus("opened");
+      setReport(next);
+    }
     catch { setError("Цей звіт не вдалося відкрити."); }
     finally { setBusy(false); }
   };
@@ -84,16 +103,16 @@ export default function ProfilePage() {
   const isCurrentFormat = report?.version_title === "Звіт за перевіреними спробами";
   const nextStep = isCurrentFormat ? report?.action_plan[0]?.desc : null;
   return (
-    <main className="mx-auto max-w-4xl space-y-6 pb-12">
-      <section className="rounded-3xl bg-indigo-950 p-6 text-white sm:p-9">
+    <main className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-12">
+      <section className="min-w-0 rounded-3xl bg-indigo-950 p-4 text-white sm:p-9">
         <div className="flex items-center gap-2 text-sm text-indigo-200"><ClipboardCheck size={20} /> {t("Мій профіль · перевірка знань", "My profile · evidence of knowledge")}</div>
-        <h1 className="mt-4 max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="mt-4 max-w-3xl [overflow-wrap:anywhere] text-2xl font-bold tracking-tight sm:text-4xl">
           {busy && !profile ? t("Завантажуємо профіль…", "Loading profile…") : nextStep || t("Що я можу перевірити без підказки?", "What can I verify without hints?")}
         </h1>
-        <p className="mt-3 text-indigo-100">{report?.summary || t("Почніть з однієї самостійної відповіді. Звіт покаже, що вдалося і який приклад перевірити далі.", "Start with one independent answer. The report shows what worked and a next example to verify.")}</p>
-        <Link href="/reviews" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-amber-300 px-4 py-2 font-semibold text-indigo-950">{t("До повторення", "Start review")} <ArrowRight size={16} /></Link>
+        <p className="mt-3 [overflow-wrap:anywhere] text-indigo-100">{report?.summary || t("Почніть з однієї самостійної відповіді. Звіт покаже, що вдалося і який приклад перевірити далі.", "Start with one independent answer. The report shows what worked and a next example to verify.")}</p>
+        <Link href="/reviews" className="mt-5 inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-amber-300 px-4 py-2 font-semibold text-indigo-950 focus-visible:ring-2 focus-visible:ring-white">{t("До повторення", "Start review")} <ArrowRight size={16} className="shrink-0" aria-hidden="true" /></Link>
       </section>
-      {error && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-900">{locale === "en" ? localError[error] ?? error : error} {!profile && <button onClick={refresh} className="underline">{t("Повторити", "Retry")}</button>}</div>}
+      {error && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-900">{locale === "en" ? localError[error] ?? error : error} {!profile && <button type="button" onClick={refresh} className="min-h-11 underline focus-visible:ring-2 focus-visible:ring-rose-700">{t("Повторити", "Retry")}</button>}</div>}
       {profile && <>
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-600">
           <span>{profile.stats.completed_lessons_count} {t("уроків завершено", "lessons completed")}</span>
@@ -101,33 +120,34 @@ export default function ProfilePage() {
           <span>{t("Рівень", "Level")} {profile.level} · {profile.xp} XP</span>
         </div>
         <DelayedRecallCard />
-        <Link href="/evidence" className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-800">{t("Переглянути докази за цілями", "View evidence by objective")} <ArrowRight size={16} /></Link>
-        <Card className="space-y-4 p-5">
+        <Link href="/evidence" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Переглянути докази за цілями", "View evidence by objective")} <ArrowRight size={16} className="shrink-0" aria-hidden="true" /></Link>
+        <Card className="min-w-0 space-y-4 p-3 sm:p-5">
           <h2 className="text-xl font-semibold">{t("Зробити зріз", "Generate snapshot")}</h2>
           <p className="text-sm text-stone-600">{t("До 12 останніх перевірених відповідей на завдання курсу. Підказки, повторні спроби та відкриті уроки не зараховуються.", "Up to 12 recent verified course answers. Hints, retries and opened lessons do not count.")}</p>
           <label className="block text-sm">{t("Мій коментар (необов’язково)", "My comment (optional)")}
-            <textarea maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="mt-1 block w-full rounded-xl border p-3" />
+            <textarea maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="mt-1 block w-full min-w-0 max-w-full resize-y rounded-xl border p-3 focus-visible:ring-2 focus-visible:ring-indigo-500" />
           </label>
           {configured && <div className="space-y-2 rounded-xl border border-stone-200 p-3">
             <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" checked={withAI} disabled={busy} onChange={(e) => setWithAI(e.target.checked)} />
+              <input type="checkbox" className="mt-1 size-5 shrink-0 accent-indigo-600" checked={withAI} disabled={busy} onChange={(e) => setWithAI(e.target.checked)} />
               <span>{t("Додати навчальну підказку від мого AI. Лише після натискання «Сформувати звіт» провайдер може отримати тему, вердикт і критерії однієї спроби без ідентифікаторів учня, відповіді, коду чи коментаря.", "Add coaching from my AI. Only after clicking Generate report may the provider receive one attempt’s topic, verdict and criteria, not learner identifiers, answers, code or comments.")}</span>
             </label>
             {withAI && <label className="block text-sm font-medium">{t("Формат навчальної підказки", "Coaching format")}
               <select disabled={busy} value={aiMode} onChange={event => setAiMode(event.target.value === "action_narrative" ? "action_narrative" : "question")}
-                className="mt-1 block w-full rounded-xl border border-stone-200 p-2 text-sm">
+                className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-stone-200 p-2 text-sm focus-visible:ring-2 focus-visible:ring-indigo-500">
                 <option value="question">{t("Одне запитання для самоперевірки", "One self-check question")}</option>
                 <option value="action_narrative">{t("Два кроки: прогноз → перевірка", "Two steps: predict → verify")}</option>
               </select>
               <span className="mt-1 block text-xs text-stone-500">{t("Обидва формати використовують ті самі анонімізовані дані. AI може запропонувати лише майбутні дії, не оцінки чи докази знань.", "Both formats use the same anonymized metadata. AI can suggest future actions, not grades or evidence of your knowledge.")}</span>
             </label>}
           </div>}
-          <Button disabled={busy} onClick={generate}><RefreshCw size={16} /> {busy ? t("Зачекайте…", "Please wait…") : t("Сформувати звіт", "Generate report")}</Button>
+          <Button type="button" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={busy} onClick={generate}><RefreshCw size={16} className="shrink-0 mr-2" aria-hidden="true" /> {busy ? t("Зачекайте…", "Please wait…") : t("Сформувати звіт", "Generate report")}</Button>
         </Card>
-        {report && <Card className="space-y-3 p-5" aria-live="polite">
+        <p role="status" aria-atomic="true" className="text-sm text-stone-600">{busy ? t("Завантажуємо звіт…", "Loading report…") : reportStatus === "generated" ? t("Звіт сформовано.", "Report generated.") : reportStatus === "opened" ? t("Звіт відкрито.", "Report opened.") : ""}</p>
+        {report && <Card className="min-w-0 space-y-3 [overflow-wrap:anywhere] p-3 sm:p-5">
           <p className="text-xs text-stone-500">{t("Звіт показано мовою оригіналу.", "Generated reports and authored topic names are shown in their source language.")}</p>
           <div className="text-sm text-stone-500">{new Date(report.created_at).toLocaleDateString(locale === "en" ? "en-US" : "uk-UA")} · {report.evaluator_name}</div>
-          <h2 className="text-xl font-semibold">{report.version_title}</h2>
+          <h2 ref={reportHeading} tabIndex={-1} className="text-xl font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{report.version_title}</h2>
           <p>{report.summary}</p>
           {isCurrentFormat && report.action_plan.length > 0 && <section className="space-y-2 rounded-xl bg-stone-50 p-3">
             <h3 className="font-semibold">{report.evaluator_type === "hybrid" ? t("AI-підказка для наступної перевірки", "AI coaching for the next check") : t("Наступна перевірка за правилами", "Rule-based next check")}</h3>
@@ -139,13 +159,13 @@ export default function ProfilePage() {
             </ol>
           </section>}
           {report.overall_score != null && <p className="text-sm">{report.current_level_label}: {report.overall_score}/10</p>}
-          <details><summary className="cursor-pointer font-semibold">{t("Підстави та повний звіт", "Evidence and full report")}</summary><div className="mt-3 whitespace-pre-wrap break-words">{report.full_report_markdown}</div></details>
+          <details><summary className="cursor-pointer py-2 font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Підстави та повний звіт", "Evidence and full report")}</summary><div className="mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]">{report.full_report_markdown}</div></details>
         </Card>}
         {report && isCurrentFormat && <PortfolioEvidenceExport key={report.id} report={report} />}
         {profile.evaluations_history.length > 1 && <section>
           <h2 className="mb-2 text-lg font-semibold">{t("Попередні звіти", "Previous reports")}</h2>
           <ul className="space-y-2">{profile.evaluations_history.map((entry) => <li key={entry.id}>
-            <button disabled={busy} onClick={() => openReport(entry.id)} className="text-left text-indigo-700 underline">{new Date(entry.created_at).toLocaleString(locale === "en" ? "en-US" : "uk-UA")} · {entry.version_title}</button>
+            <button type="button" disabled={busy} onClick={() => openReport(entry.id)} className="min-h-11 max-w-full [overflow-wrap:anywhere] text-left text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">{new Date(entry.created_at).toLocaleString(locale === "en" ? "en-US" : "uk-UA")} · {entry.version_title}</button>
           </li>)}</ul>
         </section>}
       </>}
