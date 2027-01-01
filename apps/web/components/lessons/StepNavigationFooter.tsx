@@ -58,10 +58,10 @@ function StepNavigationFooterComponent({
   const blockReason = getBlockReason();
 
   return (
-    <div className="bg-white p-5 sm:p-6 rounded-2xl border border-stone-200 shadow-xs space-y-3">
+    <div className="min-w-0 bg-white p-3 sm:p-6 rounded-2xl border border-stone-200 shadow-xs space-y-3">
       {/* Current Step Checklist */}
       <div className="flex flex-wrap items-center justify-between text-xs text-stone-600 gap-3 pb-3 border-b border-stone-100">
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
           <span className="font-semibold text-stone-800">
             {tr(`Вимоги кроку ${currentStep + 1}:`, `Step ${currentStep + 1} requirements:`)}
           </span>
@@ -95,7 +95,7 @@ function StepNavigationFooterComponent({
         </div>
 
         {isCurrentStepCompleted ? (
-          <span className="text-emerald-700 font-bold flex items-center gap-1">
+          <span role="status" className="text-emerald-700 font-bold flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
             {tr("Крок виконано на 100%", "Step 100% complete")}
           </span>
@@ -130,12 +130,12 @@ function StepNavigationFooterComponent({
       )}
 
       {/* Navigation Buttons */}
-      <div className="flex items-center justify-between gap-3 pt-1">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 pt-1">
         <Button
           variant="secondary"
           onClick={onPrev}
           disabled={isFirstStep}
-          className="text-stone-700 font-medium"
+          className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-stone-700 font-medium"
         >
           <ArrowLeft className="w-4 h-4 mr-1.5" />
           {tr("Попередній крок", "Previous step")}
@@ -146,7 +146,7 @@ function StepNavigationFooterComponent({
             variant="primary"
             onClick={onCompleteLesson}
             disabled={!isCurrentStepCompleted || isCompleting || offline}
-            className={`font-bold shadow-xs transition-all ${
+            className={`h-auto min-h-11 max-w-full whitespace-normal py-2 font-bold shadow-xs transition-all ${
               isCurrentStepCompleted
                 ? "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
                 : "bg-stone-200 text-stone-400 cursor-not-allowed"
@@ -174,14 +174,18 @@ function StepNavigationFooterComponent({
                 onNext();
               } else {
                 if (!isTheoryRead) {
-                  document.getElementById("theory-viewer-block")?.scrollIntoView({ behavior: "smooth" });
+                  const theory = document.getElementById("theory-viewer-block");
+                  theory?.focus();
+                  theory?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
                 } else if (hasMicroTask && !isMicroTaskPassed) {
-                  document.getElementById("micro-task-editor")?.scrollIntoView({ behavior: "smooth" });
+                  const editor = document.getElementById("micro-task-editor");
+                  editor?.focus();
+                  editor?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
                 }
               }
             }}
             title={blockReason || undefined}
-            className={`font-semibold shadow-xs transition-all ${
+            className={`h-auto min-h-11 max-w-full whitespace-normal py-2 font-semibold shadow-xs transition-all ${
               isCurrentStepCompleted
                 ? "bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
                 : "bg-amber-100/90 text-amber-900 hover:bg-amber-200 border border-amber-300 cursor-pointer"
