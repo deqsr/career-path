@@ -52,6 +52,12 @@ export function SessionPlayer({ snapshot, step, answer, busy, onChange, onSubmit
           <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-700">Умова</p>
           <MarkdownView content={displayPrompt(step.prompt_markdown)} className="review-prompt !text-base sm:!text-lg" />
         </div>
+        <aside className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-sm leading-relaxed text-stone-700">
+          <strong className="text-indigo-950">Спочатку без зовнішньої допомоги.</strong>{" "}
+          Сформулюйте відповідь або передбачте поведінку коду до перевірки.
+          Якщо не згадали, оберіть відповідну дію; після пояснення спробуйте новий приклад.
+          Самоперевірка та правильна відповідь після допомоги не є самостійним підтвердженням знань.
+        </aside>
         <RecallInput sessionId={snapshot.id} step={step} answer={answer} onChange={onChange} onSubmit={onSubmit}
           onDontRemember={onDontRemember} onSkip={onSkip} busy={busy} />
       </div>
