@@ -64,6 +64,15 @@ async def get_gap_practice(user_id: str = UserId, session: AsyncSession = DBSess
     return await recommend_gap_practice(session, user_id)
 
 
+@router.get("/retention/practice-formats")
+async def get_practice_formats(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    """Preview formats of available authored examples; no session is started."""
+    _require_retention()
+    from app.services.practice_format_preview import practice_formats
+
+    return await practice_formats(session, user_id)
+
+
 @router.get("/retention/home")
 async def get_retention_home(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
     _require_retention()
