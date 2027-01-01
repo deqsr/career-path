@@ -4,8 +4,10 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.api.deps import DBSession, UserId
+from app.content.locales import localize_lesson
 from app.db.models import (
     LearningTask,
     Lesson,
@@ -27,7 +29,7 @@ router = APIRouter(tags=["lessons"])
 
 @router.get("/lessons/{lesson_id}")
 async def get_lesson(
-    lesson_id: str, user_id: str = UserId, session: AsyncSession = DBSession
+    lesson_id: str, user_id: str = UserId, session: AsyncSession = DBSession, locale: str | None = None
 ) -> dict:
     lesson = await session.get(Lesson, lesson_id)
     if not lesson:
@@ -106,7 +108,7 @@ async def get_lesson(
     # Prioritize tasks that are directly unlocked by completing this lesson
     recommended_tasks = unlocked_tasks if unlocked_tasks else related_tasks
 
-    return {
+    detail = {
         "id": lesson.id,
         "title": lesson.title,
         "outcome": lesson.outcome,
@@ -127,6 +129,10 @@ async def get_lesson(
         "is_completed": is_completed,
         "step_data": lesson_progress.step_data if lesson_progress else None,
     }
+
+    if locale is None:
+        return detail
+    return await run_in_threadpool(localize_lesson, detail, locale)
 
 
 @router.post("/lessons/{lesson_id}/step-progress")
@@ -222,4 +228,3 @@ async def complete_lesson(
 
     await session.commit()
     return {"status": "ok", "is_completed": True}
-
