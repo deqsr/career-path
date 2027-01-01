@@ -310,7 +310,8 @@ export const api = {
     }),
   deleteNote: (id: string) =>
     request<{ success: boolean }>(`/notes/${id}`, { method: "DELETE" }),
-  getModule: (nodeId: string) => request<RoadmapNode>(`/modules/${nodeId}`),
+  getModule: (nodeId: string, locale?: "uk" | "en") =>
+    request<RoadmapNode & { module_text_locale?: string }>(`/modules/${nodeId}${locale ? `?locale=${encodeURIComponent(locale)}` : ""}`),
   
   // XP & Gamification
   xpProfile: () => request<XPProfile>("/xp/profile"),
