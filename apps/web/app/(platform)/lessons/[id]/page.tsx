@@ -15,6 +15,7 @@ import { StepTabs } from "@/components/lessons/StepTabs";
 import { TheoryViewer } from "@/components/lessons/TheoryViewer";
 import { MicroTaskEditor } from "@/components/lessons/MicroTaskEditor";
 import { StepNavigationFooter } from "@/components/lessons/StepNavigationFooter";
+import { AiStudyBrief } from "@/components/lessons/AiStudyBrief";
 import { PracticeBridgeCard } from "@/components/lessons/PracticeBridgeCard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
@@ -204,6 +205,9 @@ export default function LessonPage() {
               isPassed={isMicroTaskPassed}
             />
           )}
+
+          <AiStudyBrief key={`${lesson.id}:${activeStep.id}`} title={lesson.title} outcome={lesson.outcome}
+            step={activeStep} editorCode={progression.currentStepCode} />
 
           {/* Step Bottom Navigation Bar */}
           <StepNavigationFooter
