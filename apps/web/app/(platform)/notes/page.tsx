@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+
 import * as React from "react";
 import { api } from "@/lib/api";
 import { NoteDetail } from "@/lib/types";
@@ -35,12 +37,16 @@ import {
 } from "lucide-react";
 
 export default function NotesPage() {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
+  const englishAlerts: Record<string, string> = { "Нотатку не збережено": "Note not saved", "Спробуйте ще раз перед створенням питань.": "Try again before creating questions.", "Помилка видалення": "Delete failed", "Не вдалося видалити нотатку. Спробуйте ще раз.": "Could not delete the note. Try again." };
   const [notes, setNotes] = React.useState<NoteDetail[]>([]);
   const [selectedNoteId, setSelectedNoteId] = React.useState<string | null>(null);
   const [search, setSearch] = React.useState("");
   const [selectedModuleFilter, setSelectedModuleFilter] = React.useState<string>("all");
   const [onlyPinned, setOnlyPinned] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [loadFailed, setLoadFailed] = React.useState(false);
 
   // Editor State
   const [title, setTitle] = React.useState("");
@@ -80,6 +86,7 @@ export default function NotesPage() {
 
   const loadNotes = React.useCallback(async () => {
     setIsLoading(true);
+    setLoadFailed(false);
     try {
       const data = await api.notes();
       const loaded = data.notes || [];
@@ -90,6 +97,7 @@ export default function NotesPage() {
       }
     } catch (err) {
       console.warn("Помилка завантаження нотаток:", err);
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -196,7 +204,7 @@ export default function NotesPage() {
     const initialTitle =
       template && template.id !== "blank"
         ? `${template.icon} ${template.title}`
-        : "📝 Нова нотатка";
+        : t("📝 Нова нотатка", "📝 New note");
     const initialContent = template ? template.content : "";
     const defaultModule =
       selectedModuleFilter !== "all" ? selectedModuleFilter : "python-core";
@@ -231,11 +239,11 @@ export default function NotesPage() {
 
   const handleSelectTemplate = (tmpl: NoteTemplate) => {
     if (tmpl.id === "blank") {
-      setTitle("📝 Нова нотатка");
+      setTitle(t("📝 Нова нотатка", "📝 New note"));
       setContentMarkdown("");
     } else {
       const cleanTitle = stripLeadingEmoji(title).trim();
-      if (!cleanTitle || cleanTitle === "Нова нотатка") {
+      if (!cleanTitle || (cleanTitle === "Нова нотатка" || cleanTitle === "New note")) {
         setTitle(`${tmpl.icon} ${tmpl.title}`);
       }
       setContentMarkdown(tmpl.content);
@@ -328,16 +336,17 @@ export default function NotesPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
-              База знань та нотатки
+              {t("База знань та нотатки", "Knowledge base and notes")}
             </h1>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/60 px-2.5 py-0.5 rounded-full">
               <Sparkles className="w-3 h-3 text-amber-500" />
-              Візуальний редактор
+              {t("Візуальний редактор", "Visual editor")}
             </span>
           </div>
           <p className="text-stone-500 text-xs sm:text-sm leading-relaxed">
-            Зберігайте інженерні інсайти, рішення проблем, таблиці та блоки коду. Повторюйте матеріал через Active Recall.
+            {t("Зберігайте інженерні інсайти, рішення проблем, таблиці та блоки коду. Повторюйте матеріал через Active Recall.", "Save engineering insights, solutions, tables, and code blocks. Review material with Active Recall.")}
           </p>
+          {locale === "en" && <p className="text-xs text-stone-500">Note content, template text, course names and AI-generated questions retain their source language.</p>}
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
@@ -348,10 +357,10 @@ export default function NotesPage() {
             className="border-purple-200 text-purple-700 bg-purple-50 hover:bg-purple-100 hover:border-purple-300 font-semibold text-xs sm:text-sm"
           >
             <Brain className="w-4 h-4 mr-1.5 text-purple-600" />
-            Квіз за всіма нотатками теми
+            {t("Квіз за всіма нотатками теми", "Quiz across topic notes")}
           </Button>
           <Button onClick={handleOpenRecallDraft} disabled={!selectedNoteId}
-            variant="secondary" className="text-xs sm:text-sm">Власне питання</Button>
+            variant="secondary" className="text-xs sm:text-sm">{t("Власне питання", "My own question")}</Button>
         </div>
       </div>
 
@@ -360,11 +369,11 @@ export default function NotesPage() {
         {/* Left Column: Note Explorer & Search (4 cols) */}
         <div className="lg:col-span-4 space-y-3">
           <Card className="p-3.5 bg-white border-stone-200 shadow-2xs space-y-3 rounded-2xl">
-            {/* Explorer Header with the Single Primary "Нова нотатка" Button */}
+            {/* Explorer Header with the Single Primary t("Нова нотатка", "New note") Button */}
             <div className="flex items-center justify-between px-0.5 pb-1">
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-bold text-stone-600 uppercase tracking-wider">
-                  Нотатки
+                  {t("Нотатки", "Notes")}
                 </span>
                 <span className="text-[11px] bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full font-semibold">
                   {notes.length}
@@ -376,7 +385,7 @@ export default function NotesPage() {
                 onClick={() => handleCreateNewNote()}
                 className="bg-stone-900 hover:bg-stone-800 text-white font-semibold text-xs h-7.5 px-3 rounded-xl shadow-2xs transition-all"
               >
-                <Plus className="w-3.5 h-3.5 mr-1" /> Нова нотатка
+                <Plus className="w-3.5 h-3.5 mr-1" /> {t("Нова нотатка", "New note")}
               </Button>
             </div>
 
@@ -387,7 +396,7 @@ export default function NotesPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Пошук нотаток або #тегів..."
+                placeholder={t("Пошук нотаток або #тегів...", "Search notes or #tags...")}
                 className="w-full pl-9 pr-8 py-2 bg-stone-50 text-xs sm:text-sm border border-stone-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-indigo-500 text-stone-900"
               />
               {search && (
@@ -413,7 +422,7 @@ export default function NotesPage() {
                 }`}
               >
                 <Pin className={`w-3 h-3 ${onlyPinned ? "fill-current" : ""}`} />
-                Закріплені
+                {t("Закріплені", "Pinned")}
               </button>
 
               <select
@@ -421,7 +430,7 @@ export default function NotesPage() {
                 onChange={(e) => setSelectedModuleFilter(e.target.value)}
                 className="bg-stone-100 text-stone-700 px-2.5 py-1 rounded-lg text-xs font-medium border-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
               >
-                <option value="all">Усі модулі ({notes.length})</option>
+                <option value="all">{t("Усі модулі", "All modules")} ({notes.length})</option>
                 {MODULE_OPTIONS.map((m) => {
                   const count = notes.filter((n) => n.node_id === m.id).length;
                   return (
@@ -436,15 +445,15 @@ export default function NotesPage() {
 
           {/* Notes List */}
           <div className="space-y-2 max-h-[680px] overflow-y-auto pr-1">
-            {filteredNotes.length === 0 ? (
+            {isLoading && notes.length === 0 ? <p role="status" className="p-4 text-sm text-stone-600">{t("Завантажуємо нотатки…", "Loading notes…")}</p> : loadFailed && notes.length === 0 ? <div role="alert" className="space-y-2 p-4 text-sm text-rose-800"><p>{t("Не вдалося завантажити нотатки.", "Could not load notes.")}</p><button type="button" className="underline" onClick={() => void loadNotes()}>{t("Повторити", "Retry")}</button></div> : filteredNotes.length === 0 ? (
               <div className="text-center py-12 px-4 bg-white rounded-2xl border border-dashed border-stone-200 text-stone-500 text-xs space-y-3 shadow-2xs">
                 <div className="w-10 h-10 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-center mx-auto text-stone-400">
                   <FileText className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="font-bold text-stone-700">Нотаток не знайдено</p>
+                  <p className="font-bold text-stone-700">{t("Нотаток не знайдено", "No notes found")}</p>
                   <p className="text-stone-400 mt-0.5">
-                    {search ? "Спробуйте змінити пошуковий запит" : "Створіть вашу першу нотатку прямо зараз"}
+                    {search ? t("Спробуйте змінити пошуковий запит", "Try changing your search") : t("Створіть вашу першу нотатку прямо зараз", "Create your first note now")}
                   </p>
                 </div>
               </div>
@@ -452,7 +461,7 @@ export default function NotesPage() {
               filteredNotes.map((n) => {
                 const isSelected = n.id === selectedNoteId;
                 const icon = extractNoteIcon(n.title);
-                const displayTitle = stripLeadingEmoji(n.title).trim() || "Без назви";
+                const displayTitle = stripLeadingEmoji(n.title).trim() || t("Без назви", "Untitled");
                 const snippet = stripMarkdown(n.content_markdown || "");
                 const moduleOption = MODULE_OPTIONS.find((m) => m.id === n.node_id);
 
@@ -489,7 +498,7 @@ export default function NotesPage() {
                             handleDelete(n.id);
                           }}
                           className="opacity-0 group-hover:opacity-100 p-1 text-stone-400 hover:text-rose-600 transition-opacity cursor-pointer"
-                          title="Видалити"
+                          title={t("Видалити", "Delete")}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -498,7 +507,7 @@ export default function NotesPage() {
 
                     {/* Plaintext snippet */}
                     <p className="text-xs text-stone-500 line-clamp-2 leading-relaxed mb-2.5 pl-6">
-                      {snippet || "Порожня нотатка..."}
+                      {snippet || t("Порожня нотатка...", "Empty note...")}
                     </p>
 
                     <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] pl-6">
@@ -522,7 +531,7 @@ export default function NotesPage() {
                       </div>
 
                       <span className="text-stone-400 font-medium">
-                        {formatFriendlyDate(n.updated_at)}
+                        {locale === "en" && n.updated_at ? new Date(n.updated_at).toLocaleDateString("en-US") : formatFriendlyDate(n.updated_at)}
                       </span>
                     </div>
                   </div>
@@ -547,7 +556,7 @@ export default function NotesPage() {
                         type="button"
                         onClick={() => setIsEmojiPickerOpen(!isEmojiPickerOpen)}
                         className="text-3xl sm:text-4xl p-1.5 rounded-xl hover:bg-stone-100 transition-colors cursor-pointer"
-                        title="Змінити іконку"
+                        title={t("Змінити іконку", "Change icon")}
                       >
                         {currentEmoji}
                       </button>
@@ -568,7 +577,7 @@ export default function NotesPage() {
                         const val = e.target.value;
                         setTitle(`${currentEmoji} ${val}`);
                       }}
-                      placeholder="Без назви..."
+                      placeholder={t("Без назви...", "Untitled...")}
                       style={{ outline: "none", boxShadow: "none" }}
                       className="text-2xl sm:text-3xl font-extrabold text-stone-900 w-full bg-transparent border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-300 leading-tight"
                     />
@@ -585,7 +594,7 @@ export default function NotesPage() {
                           ? "bg-amber-50 text-amber-600 border-amber-200"
                           : "bg-white text-stone-400 border-stone-200 hover:text-stone-700"
                       }`}
-                      title={isPinned ? "Відкріпити" : "Закріпити зверху"}
+                      title={isPinned ? t("Відкріпити", "Unpin") : t("Закріпити зверху", "Pin to top")}
                     >
                       <Pin className={`w-4 h-4 ${isPinned ? "fill-current" : ""}`} />
                     </button>
@@ -594,7 +603,7 @@ export default function NotesPage() {
                       type="button"
                       onClick={() => handleDelete(selectedNote.id)}
                       className="p-2 rounded-xl border border-stone-200 text-stone-400 hover:text-rose-600 hover:border-rose-200 transition-colors cursor-pointer"
-                      title="Видалити нотатку"
+                      title={t("Видалити нотатку", "Delete note")}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -606,14 +615,14 @@ export default function NotesPage() {
                   {/* Module Pill */}
                   <div className="flex items-center gap-1.5 bg-stone-50 px-2.5 py-1 rounded-xl border border-stone-200 text-stone-600">
                     <BookOpen className="w-3.5 h-3.5 text-stone-400" />
-                    <span className="font-medium text-stone-500">Модуль:</span>
+                    <span className="font-medium text-stone-500">{t("Модуль:", "Module:")}</span>
                     <select
                       value={nodeId}
                       onChange={(e) => setNodeId(e.target.value)}
                       style={{ outline: "none", boxShadow: "none" }}
                       className="bg-transparent text-stone-800 font-semibold border-none outline-none focus:outline-none ring-0 focus:ring-0 cursor-pointer"
                     >
-                      <option value="">Не прив'язано</option>
+                      <option value="">{t("Не прив'язано", "Unlinked")}</option>
                       {MODULE_OPTIONS.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.label}
@@ -644,12 +653,13 @@ export default function NotesPage() {
                       value={tagInput}
                       onChange={(e) => setTagInput(e.target.value)}
                       onKeyDown={handleAddTag}
-                      placeholder="+ додати #тег..."
+                      placeholder={t("+ додати #тег...", "+ add #tag...")}
                       style={{ outline: "none", boxShadow: "none" }}
                       className="w-24 text-xs bg-stone-50 px-2.5 py-1 rounded-lg border border-stone-200 border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-400"
                     />
                   </div>
                 </div>
+                <p role="status" className="text-xs text-stone-500">{saveStatus === "saved" ? t("Збережено", "Saved") : saveStatus === "saving" ? t("Зберігаємо…", "Saving…") : t("Незбережені зміни", "Unsaved changes")}</p>
                 <NoteMarkdownExport key={selectedNote.id} title={title} body={contentMarkdown} />
               </div>
 
@@ -668,17 +678,17 @@ export default function NotesPage() {
               </div>
               <div className="space-y-1">
                 <h3 className="text-xl font-bold text-stone-900">
-                  Оберіть нотатку або створіть нову
+                  {t("Оберіть нотатку або створіть нову", "Select or create a note")}
                 </h3>
                 <p className="text-xs sm:text-sm text-stone-500 max-w-sm mx-auto">
-                  Створюйте конспекти, фіксуйте рішення проблем, таблиці та закріплюйте матеріал за допомогою Active Recall.
+                  {t("Створюйте конспекти, фіксуйте рішення проблем, таблиці та закріплюйте матеріал за допомогою Active Recall.", "Make notes, record problem solutions and tables, and reinforce material with Active Recall.")}
                 </p>
               </div>
               <Button
                 onClick={() => handleCreateNewNote()}
                 className="bg-stone-900 hover:bg-stone-800 text-white font-semibold text-xs sm:text-sm"
               >
-                <Plus className="w-4 h-4 mr-1.5" /> Створити нотатку
+                <Plus className="w-4 h-4 mr-1.5" /> {t("Створити нотатку", "Create note")}
               </Button>
             </div>
           )}
@@ -693,7 +703,7 @@ export default function NotesPage() {
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-amber-500" />
                 <h3 className="text-lg font-bold text-stone-900">
-                  Виберіть інженерний шаблон
+                  {t("Виберіть інженерний шаблон", "Choose an engineering template")}
                 </h3>
               </div>
               <button
@@ -721,10 +731,10 @@ export default function NotesPage() {
         isOpen={Boolean(deleteTargetId)}
         onClose={() => setDeleteTargetId(null)}
         onConfirm={confirmDeleteAction}
-        title="Видалити цю нотатку?"
-        description="Цю дію неможливо буде скасувати. Всі записи та пов'язані матеріали буде видалено назавжди."
-        confirmText="Видалити назавжди"
-        cancelText="Скасувати"
+        title={t("Видалити цю нотатку?", "Delete this note?")}
+        description={t("Цю дію неможливо буде скасувати. Всі записи та пов'язані матеріали буде видалено назавжди.", "This cannot be undone. All note content and associated material will be deleted permanently.")}
+        confirmText={t("Видалити назавжди", "Delete permanently")}
+        cancelText={t("Скасувати", "Cancel")}
         variant="danger"
         iconType="trash"
         isLoading={isDeleting}
@@ -739,17 +749,17 @@ export default function NotesPage() {
       />
       <NoteTopicQuizPanel isOpen={isQuizOpen} onClose={() => setIsQuizOpen(false)}
         nodeId={selectedNote?.node_id ?? null} lessonId={selectedNote?.lesson_id ?? null}
-        topicName={MODULE_OPTIONS.find((option) => option.id === selectedNote?.node_id)?.label ?? selectedNote?.title ?? "Нотатки"} />
+        topicName={MODULE_OPTIONS.find((option) => option.id === selectedNote?.node_id)?.label ?? selectedNote?.title ?? t("Нотатки", "Notes")} />
 
       {/* Alert Dialog */}
       <ConfirmDialog
         isOpen={Boolean(alertInfo)}
         onClose={() => setAlertInfo(null)}
         onConfirm={() => setAlertInfo(null)}
-        title={alertInfo?.title || "Повідомлення"}
-        description={alertInfo?.message || ""}
-        confirmText="Зрозуміло"
-        cancelText="Закрити"
+        title={alertInfo?.title ? (locale === "en" ? englishAlerts[alertInfo.title] ?? alertInfo.title : alertInfo.title) : t("Повідомлення", "Notice")}
+        description={alertInfo?.message ? (locale === "en" ? englishAlerts[alertInfo.message] ?? alertInfo.message : alertInfo.message) : ""}
+        confirmText={t("Зрозуміло", "Understood")}
+        cancelText={t("Закрити", "Close")}
         variant="info"
         iconType="info"
       />
