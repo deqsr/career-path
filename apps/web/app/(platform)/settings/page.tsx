@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Save, User, Bot, Server } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
+import { api, ApiError } from "@/lib/api";
 
 type ModelDraft = { apiBaseUrl: string; model: string; apiKey: string; fallbacks: string };
 
@@ -23,14 +24,14 @@ function inspectModelDraft(draft: ModelDraft) {
   const primary = draft.model.trim();
   const fallback = draft.fallbacks.split(",").map(model => model.trim()).filter(Boolean);
   const modelValid = Boolean(primary && primary.length <= 160);
-  const keyValid = Boolean(draft.apiKey.trim()) && draft.apiKey.length <= 512;
+  const keyValid = Boolean(draft.apiKey.trim()) && draft.apiKey.length <= 512 && /^[\x20-\x7e]+$/.test(draft.apiKey);
   const fallbackValid = fallback.length <= 5 && fallback.every(model => model.length <= 160);
   const chain = primary ? [primary, ...fallback.filter(model => model !== primary)] : [];
   const duplicate = new Set([primary, ...fallback]).size !== [primary, ...fallback].length;
   return { endpointValid, insecureTransport, keyValid, modelValid, fallbackValid, chain, duplicate, fallback };
 }
 
-function ModelReadiness({ draft, english }: { draft: ModelDraft; english: boolean }) {
+function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; english: boolean; revision: number }) {
   const check = inspectModelDraft(draft);
   const label = (en: string, uk: string) => english ? en : uk;
   const warnings = [
@@ -42,6 +43,35 @@ function ModelReadiness({ draft, english }: { draft: ModelDraft; english: boolea
     check.duplicate && label("Repeated model IDs may retry the same provider model instead of giving a useful alternative.", "Повторені ID можуть повторно викликати ту саму модель замість корисної альтернативи."),
   ].filter(Boolean);
   const valid = check.endpointValid && check.modelValid && check.keyValid && check.fallbackValid;
+  const [testing, setTesting] = React.useState(false);
+  const [result, setResult] = React.useState<{ revision: number; status: "ok" | "invalid" | "unavailable" | "missing" } | null>(null);
+  const locked = React.useRef(false);
+  const visibleResult = result?.revision === revision ? result.status : null;
+
+  async function testPrimary() {
+    if (locked.current || !valid) return;
+    locked.current = true;
+    setTesting(true);
+    setResult(null);
+    const testedRevision = revision;
+    try {
+      const response = await api.preflightAIConnection({
+        api_base_url: draft.apiBaseUrl.trim(),
+        model: draft.model.trim(),
+        api_key: draft.apiKey,
+        fallback_models: [],
+      });
+      setResult({ revision: testedRevision, status: response.status === "ok" &&
+        response.capability === "json_completion" && response.model_selection === "primary" ? "ok" : "unavailable" });
+    } catch (failure: unknown) {
+      // Never display upstream errors or the actual connection payload.
+      setResult({ revision: testedRevision, status: failure instanceof ApiError && failure.status === 422 ? "invalid"
+        : failure instanceof ApiError && failure.status === 404 ? "missing" : "unavailable" });
+    } finally {
+      locked.current = false;
+      setTesting(false);
+    }
+  }
 
   return (
     <section className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-4" aria-labelledby="model-readiness">
@@ -49,7 +79,22 @@ function ModelReadiness({ draft, english }: { draft: ModelDraft; english: boolea
         <h3 id="model-readiness" className="font-semibold text-stone-900">{label("Model setup checklist", "Готовність налаштування моделей")}</h3>
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${valid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{valid ? label("Fields valid · not tested", "Поля коректні · без перевірки зв’язку") : label("Review fields", "Перевір поля")}</span>
       </div>
-      <p className="text-xs leading-relaxed text-stone-500">{label("Local format checks only. No requests are sent to the provider, and reachability, access, cost and response quality are not verified.", "Лише локальна перевірка формату. Запити провайдеру не надсилаються; доступність, права, вартість та якість відповідей не перевірено.")}</p>
+      <p className="text-xs leading-relaxed text-stone-500">{label("The checklist validates fields locally. Only the test below sends a small request to the provider.", "Список перевіряє поля локально. Лише тест нижче надсилає короткий запит провайдеру.")}</p>
+      <div className="space-y-2 rounded-lg border border-stone-200 bg-white p-3">
+        <h4 className="text-sm font-semibold">{label("Test the selected primary model", "Перевірити обрану основну модель")}</h4>
+        <p className="text-xs leading-relaxed text-stone-600">{label("Uses the entered key and a tiny fixed JSON prompt via the server. No learner code, notes or fallback models. This may use provider quota. It tests JSON completion only, not quality or reliability.", "Сервер використовує введений ключ і короткий фіксований JSON-запит. Без коду, нотаток чи резервних моделей. Це може використати ліміт провайдера. Перевіряється лише JSON-відповідь, а не якість чи надійність.")}</p>
+        <Button type="button" variant="secondary" onClick={testPrimary} disabled={testing || !valid}>
+          {testing ? label("Testing…", "Перевіряємо…") : label("Test primary model", "Перевірити основну модель")}
+        </Button>
+        <div role="status" className="text-sm leading-relaxed">
+          {testing ? <p className="text-stone-600">{label("Waiting for the connection check…", "Очікуємо перевірки підключення…")}</p> :
+            visibleResult === "ok" ? <p className="font-semibold text-emerald-800">{label("Primary model returned the required JSON. This is not a quality score.", "Основна модель повернула потрібний JSON. Це не оцінка якості.")}</p> :
+            visibleResult === "invalid" ? <p className="text-amber-900">{label("Settings rejected. Check the URL, model and key format.", "Налаштування відхилено. Перевір формат URL, моделі та ключа.")}</p> :
+            visibleResult === "missing" ? <p className="text-stone-600">{label("Connection test is not available on this server.", "Тест підключення недоступний на цьому сервері.")}</p> :
+            visibleResult === "unavailable" ? <p className="text-amber-900">{label("Not confirmed. Check provider access, model availability, quota or endpoint policy and retry.", "Не підтверджено. Перевір доступ провайдера, доступність моделі, ліміт або політику адрес сервера й повтори.")}</p> :
+            <p className="text-stone-600">{label("Current settings are untested.", "Поточні налаштування не перевірено.")}</p>}
+        </div>
+      </div>
       {warnings.length > 0 && <ul className="space-y-1 text-sm text-amber-900">{warnings.map((warning, index) => <li key={index}>• {warning}</li>)}</ul>}
       <div className="rounded-lg bg-white p-3 text-sm">
         <h4 className="font-semibold">{label("Mentor retry order", "Порядок моделей наставника")}</h4>
@@ -73,6 +118,12 @@ export default function SettingsPage() {
   });
 
   const [isSaved, setIsSaved] = React.useState(false);
+  const [settingsRevision, setSettingsRevision] = React.useState(0);
+  const editSettings = (field: keyof ModelDraft, value: string) => {
+    setMentorSettings(previous => ({ ...previous, [field]: value }));
+    setSettingsRevision(previous => previous + 1);
+    setIsSaved(false);
+  };
 
   const handleSaveMentor = (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,14 +176,14 @@ export default function SettingsPage() {
             <Input
               label="API Base URL"
               value={mentorSettings.apiBaseUrl}
-              onChange={(e) => setMentorSettings({ ...mentorSettings, apiBaseUrl: e.target.value })}
+              onChange={(e) => editSettings("apiBaseUrl", e.target.value)}
               placeholder="http://localhost:20128/v1"
             />
             
             <Input
               label={t("settings.model")}
               value={mentorSettings.model}
-              onChange={(e) => setMentorSettings({ ...mentorSettings, model: e.target.value })}
+              onChange={(e) => editSettings("model", e.target.value)}
               placeholder="auto/claude-opus"
             />
             
@@ -140,7 +191,7 @@ export default function SettingsPage() {
               label={t("settings.key")}
               type="password"
               value={mentorSettings.apiKey}
-              onChange={(e) => setMentorSettings({ ...mentorSettings, apiKey: e.target.value })}
+              onChange={(e) => editSettings("apiKey", e.target.value)}
               placeholder="sk-..."
               helperText={t("settings.key.hint")}
             />
@@ -148,11 +199,11 @@ export default function SettingsPage() {
             <Input
               label={t("settings.fallbacks")}
               value={mentorSettings.fallbacks}
-              onChange={(e) => setMentorSettings({ ...mentorSettings, fallbacks: e.target.value })}
+              onChange={(e) => editSettings("fallbacks", e.target.value)}
               placeholder="auto/claude-sonnet,auto/gpt-4o"
             />
 
-            <ModelReadiness draft={mentorSettings} english={locale === "en"} />
+            <ModelReadiness draft={mentorSettings} english={locale === "en"} revision={settingsRevision} />
 
             <div className="pt-4 flex items-center gap-4 border-t border-stone-100">
               <Button type="submit">
