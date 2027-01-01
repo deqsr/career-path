@@ -9,18 +9,34 @@ from app.core.config import get_settings
 from app.db.models import (
     CatalogLessonPublication,
     LearningObjective,
+    Lesson,
     ReviewState,
+    RoadmapNode,
     UserLessonProgress,
 )
 from app.services.learner_model import objective_mastery
 
 
-async def _ranked_steps(db: AsyncSession, user_id: str, limit: int) -> tuple[str, list[dict]]:
+async def _ranked_steps(
+    db: AsyncSession, user_id: str, limit: int, focus_module_id: str | None = None,
+) -> tuple[str, list[dict]]:
     if not get_settings().retention_enabled:
         return "retention_disabled", []
 
+    if focus_module_id is not None and await db.get(RoadmapNode, focus_module_id) is None:
+        return "focus_unavailable", []
+
     evidence = {row["objective_id"]: row for row in await objective_mastery(db, user_id)}
-    if not evidence:
+    if focus_module_id is not None:
+        # Use the actual authored lesson's module relation, never an ID prefix.
+        focus_objectives = set(await db.scalars(
+            select(LearningObjective.id).join(Lesson, Lesson.id == LearningObjective.lesson_id)
+            .where(Lesson.node_id == focus_module_id, LearningObjective.owner_user_id.is_(None))
+        ))
+        evidence = {key: sample for key, sample in evidence.items() if key in focus_objectives}
+        if not evidence:
+            return "no_evidence_in_focus", []
+    elif not evidence:
         return "no_evidence", []
 
     # Completion is an access prerequisite only, never a mastery signal.
@@ -76,8 +92,10 @@ async def recommend_next_step(db: AsyncSession, user_id: str) -> dict:
     return {"status": status, "next_step": steps[0] if steps else None}
 
 
-async def recommend_revision_sequence(db: AsyncSession, user_id: str) -> dict:
-    status, steps = await _ranked_steps(db, user_id, 3)
+async def recommend_revision_sequence(
+    db: AsyncSession, user_id: str, focus_module_id: str | None = None,
+) -> dict:
+    status, steps = await _ranked_steps(db, user_id, 3, focus_module_id)
     return {
         "status": status,
         "steps": [
@@ -91,4 +109,5 @@ async def recommend_revision_sequence(db: AsyncSession, user_id: str) -> dict:
         "ranking": "observed_accuracy_with_neutral_prior_and_sample_size",
         "evidence_scope": "historical_independent_answers",
         "changes_curriculum": False,
+        "focus_module_id": focus_module_id,
     }
