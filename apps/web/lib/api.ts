@@ -187,6 +187,9 @@ export const api = {
   register: (email: string, password: string) => authRequest("/auth/register", { email, password }),
   login: (email: string, password: string) => authRequest("/auth/login", { email, password }),
   restoreDevSession: () => authRequest("/auth/restore-dev-session", {}),
+  getModelReviewBenchmark: () => request<{ case_id: string; requirement: string; code: string; rubric: { id: string; description: string }[]; limitations: string }>("/ai/review-benchmark"),
+  runModelReviewBenchmark: (connection: RetentionAIConnection) =>
+    request<{ case_id: string; checks: { id: string; description: string; met: boolean }[]; met_count: number; check_count: number; executed: boolean; limitations: string }>("/ai/review-benchmark", { method: "POST", body: JSON.stringify(connection) }),
   preflightAIConnection: (connection: RetentionAIConnection) =>
     request<{ status: "ok"; capability: "json_completion"; model_selection: "primary" }>("/ai/connection/preflight", { method: "POST", body: JSON.stringify(connection) }),
   mentor: (payload: Record<string, unknown>) =>
