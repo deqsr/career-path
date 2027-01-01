@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+
 import * as React from "react";
 import { Modal } from "@/components/ui/Modal";
 import { NoteRecallDrafts } from "@/components/notes/NoteRecallDrafts";
@@ -14,6 +16,8 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
   isOpen: boolean; onClose: () => void; noteId: string | null; noteTitle?: string;
   noteContent?: string;
 }) {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const mentor = useMentorStore();
   const hydrateMentor = useMentorStore((state) => state.hydrate);
   const [drafts, setDrafts] = React.useState<NoteRecallDraft[]>([]);
@@ -35,7 +39,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     setEditing(null);
     setPrompt(""); setReference(""); setRubric(emptyRubric());
     api.noteRecallDrafts(noteId).then((result) => { if (active) { setDrafts(result.drafts); setLoadedNoteId(noteId); } })
-      .catch((failure) => { if (active) setError(failure instanceof Error ? failure.message : "Не вдалося завантажити питання."); });
+      .catch((failure) => { if (active) setError(failure instanceof Error ? failure.message : t("Не вдалося завантажити питання.", "Could not load questions.")); });
     return () => { active = false; };
   }, [isOpen, noteId]);
 
@@ -55,14 +59,14 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
       setDrafts((current) => [draft, ...(loadedNoteId === noteId ? current.filter((item) => item.id !== draft.id) : [])]);
       setLoadedNoteId(noteId);
       setPrompt(""); setReference(""); setRubric(emptyRubric()); setEditing(null);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Не вдалося зберегти питання."); }
+    } catch (failure) { setError(failure instanceof Error ? failure.message : t("Не вдалося зберегти питання.", "Could not save question.")); }
     finally { setBusy(false); }
   };
 
   const generate = async () => {
     if (!noteId || busy) return;
     if (!mentor.apiKey.trim() || !mentor.apiBaseUrl.trim() || !mentor.model.trim()) {
-      setError("Налаштуйте AI у параметрах наставника або створіть питання вручну.");
+      setError(t("Налаштуйте AI у параметрах наставника або створіть питання вручну.", "Configure AI in mentor settings or create a question manually."));
       return;
     }
     setBusy(true); setError(null);
@@ -73,7 +77,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
       });
       setDrafts((current) => [...result.drafts, ...(loadedNoteId === noteId ? current : [])]);
       setLoadedNoteId(noteId);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Не вдалося створити чернетки."); }
+    } catch (failure) { setError(failure instanceof Error ? failure.message : t("Не вдалося створити чернетки.", "Could not create drafts.")); }
     finally { setBusy(false); }
   };
 
@@ -82,7 +86,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     try {
       await api.publishNoteRecallDraft(draftId);
       setDrafts((current) => current.map((item) => item.id === draftId ? { ...item, status: "published" } : item));
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Не вдалося опублікувати питання."); }
+    } catch (failure) { setError(failure instanceof Error ? failure.message : t("Не вдалося опублікувати питання.", "Could not publish question.")); }
     finally { setBusy(false); }
   };
 
@@ -97,13 +101,13 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     setEditing(null); setPrompt(""); setReference(""); setRubric(emptyRubric());
   };
 
-  return <Modal isOpen={isOpen} onClose={onClose} title="Питання для активного пригадування">
+  return <Modal isOpen={isOpen} onClose={onClose} title={t("Питання для активного пригадування", "Active recall questions")}>
     <div className="max-h-[75vh] space-y-5 overflow-y-auto pr-1 text-sm">
-      <p className="text-stone-600"><strong className="text-stone-900">{noteTitle || "Нотатка"}</strong>: перевірте джерело, питання, еталон і критерії перед додаванням у повторення.</p>
+      <p className="text-stone-600"><strong className="text-stone-900">{noteTitle || t("Нотатка", "Note")}</strong>: {t("перевірте джерело, питання, еталон і критерії перед додаванням у повторення.", "check the source, question, reference and criteria before adding to reviews.")}</p>
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-rose-800">{error}</p>}
       <button type="button" onClick={generate} disabled={busy || !noteId}
         className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 font-semibold text-indigo-800 transition-colors hover:bg-indigo-100 disabled:opacity-50">
-        {busy ? "Зачекайте…" : "Запропонувати 3 чернетки з AI"}
+        {busy ? t("Зачекайте…", "Please wait…") : t("Запропонувати 3 чернетки з AI", "Suggest 3 drafts with AI")}
       </button>
       <NoteRecallEditor sourceExcerpt={(noteContent || "").slice(0, 500)} prompt={prompt}
         reference={reference} rubric={rubric} editing={Boolean(editing)} busy={busy}
