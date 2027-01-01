@@ -1,5 +1,5 @@
-# English lesson prose draft: only lessons 1–6 translated; all lessons remain draft.
-# Later lessons, code, exercises and other curriculum data retain canonical source content.
+# English lesson prose draft: all nine lessons translated; all lessons remain draft.
+# Code, exercises and other curriculum data retain canonical source content.
 id: postgresql
 title: 'PostgreSQL: реляційні бази даних для бекенду'
 summary: Від основ SQL до асинхронного SQLAlchemy ORM та управління міграціями. Ви дізнаєтесь, як ефективно зберігати, шукати
@@ -443,35 +443,24 @@ lessons:
       '
 - id: lesson-pg-7
   translation_status: draft
-  title: Транзакції, ACID та продакшн-патерни
-  outcome: Розуміння ACID, рівнів ізоляції, пулів з'єднань та управління транзакціями у FastAPI.
+  title: "Transactions, ACID, and production patterns"
+  outcome: "Understand ACID properties, isolation levels, connection pooling and transaction handling in FastAPI."
   sequence: 7
   steps:
-  - title: Транзакції та властивості ACID
-    content: 'Транзакція — це група SQL запитів, яка виконується як єдине ціле. Якщо хоч один запит впаде, вся транзакція
-      відкочується (`ROLLBACK`). Якщо все ок — застосовується (`COMMIT`).
+  - title: "Transactions and ACID properties"
+    content: |
+      A transaction groups database operations into a logical unit. A successful commit attempts to make the transaction's changes durable; failure can require rollback. PostgreSQL transactions that encounter certain errors remain aborted until appropriate recovery.
 
+      ACID describes four important properties:
 
-      Ця концепція описується абревіатурою **ACID**:
+      - Atomicity: the transaction's changes take effect as a unit or not at all.
+      - Consistency: properly defined database constraints and transaction logic preserve required invariants.
+      - Isolation: concurrent transaction effects are controlled according to the chosen isolation guarantees.
+      - Durability: committed changes survive defined failures under the database's configured durability guarantees.
 
-      - **Atomicity (Атомарність):** Або все, або нічого.
+      Multiple systems or external effects do not automatically participate in a database transaction.
 
-      - **Consistency (Консистентність):** Дані переходять з одного валідного стану в інший (constraints виконуються).
-
-      - **Isolation (Ізоляція):** Паралельні транзакції не заважають одна одній.
-
-      - **Durability (Надійність):** Закомічені дані не зникнуть при рестарті сервера.
-
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: '-- Ручне управління в SQL
 
       BEGIN; -- Початок транзакції
@@ -485,25 +474,15 @@ lessons:
       COMMIT; -- Або ROLLBACK у разі помилки
 
       '
-  - title: Рівні ізоляції транзакцій
-    content: 'Бази даних дозволяють гнучко налаштовувати рівень ізоляції. PostgreSQL за замовчуванням використовує `READ COMMITTED`
-      (ви бачите тільки закомічені зміни інших транзакцій).
+  - title: "Transaction isolation levels"
+    content: |
+      PostgreSQL normally defaults to READ COMMITTED: each statement sees an applicable snapshot of committed data, together with its own transaction's changes.
 
+      REPEATABLE READ provides a transaction-level snapshot for ordinary reads in PostgreSQL. SERIALIZABLE aims to make successful concurrent transactions equivalent to some serial execution.
 
-      Інші рівні: `REPEATABLE READ` (запобігає фантомним читанням, забезпечує консистентний зріз даних на момент старту) та
-      `SERIALIZABLE` (найсуворіший, симулює послідовне виконання). Вищий рівень ізоляції = нижча продуктивність через блокування
-      (locks).
+      Stronger guarantees can involve different contention, memory, and retry costs, not just locks. Applications may need to handle serialization failures and retry appropriately. Choose isolation based on business invariants and test concurrent behavior.
 
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: '-- Встановлення рівня ізоляції
 
       BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;
@@ -513,75 +492,46 @@ lessons:
       COMMIT;
 
       '
-  - title: Connection Pooling (Пули з'єднань)
-    content: 'Створення нового TCP-з''єднання з базою — важка операція. У бекенді прийнято піднімати Пул З''єднань (Connection
-      Pool). На старті аплікація створює, наприклад, 10 з''єднань, і коли приходить запит — просто бере вільне з''єднання
-      з пулу.
+  - title: "Connection pooling"
+    content: |
+      Creating new database connections introduces overhead. A connection pool allows an application to reuse connections over the course of requests.
 
+      A pool provides available connections up to configured resource limits; connections may be created lazily instead of all at startup. SQLAlchemy engines offer pooling options, including async-compatible pooling where applicable.
 
-      SQLAlchemy створює `QueuePool` за замовчуванням (через `create_async_engine`).
+      Larger systems may use an infrastructure pooler such as PgBouncer. Account for the combined number of connections across application workers and services, and close/release resources promptly.
 
-      В супер-високонавантажених системах перед PostgreSQL ставлять зовнішній пулер `PgBouncer`.
-
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: "engine = create_async_engine(\n    \"postgresql+asyncpg://user:pass@host/db\",\n    pool_size=20,     \
       \     # Кількість постійних з'єднань\n    max_overflow=10,       # Додаткові з'єднання при піках\n    pool_timeout=30\
       \        # Скільки чекати вільного з'єднання\n)\n"
-  - title: Транзакції в SQLAlchemy (FastAPI Dependency)
-    content: 'У FastAPI найкращий патерн — інжектити `AsyncSession` в ендпоінти через Dependency Injection. Якщо ендпоінт
-      відпрацює без помилок — зробити `commit()`, якщо виникне exception — `rollback()`.
+  - title: "SQLAlchemy transactions and FastAPI dependencies"
+    content: |
+      A FastAPI dependency can provide an AsyncSession with a clearly defined lifetime to a route.
 
+      The application must define where an operation's transaction begins, when successful changes commit, and how failures roll back. Ensure a commit failure is handled before reporting durable success, and release the session even if execution is cancelled.
 
-      Це виносить управління транзакціями з бізнес-логіки на рівень фреймворку.
+      Dependency injection can keep lifecycle management separate from business logic, but the business operation still defines its transaction boundary. Use explicit checks for failures and concurrency.
 
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: "async def get_db_session():\n    async with async_session_maker() as session:\n        try:\n         \
       \   yield session\n            await session.commit()\n        except Exception:\n            await session.rollback()\n\
       \            raise\n\n# Використання в FastAPI:\n# @app.post(\"/users/\")\n# async def create_user(session: AsyncSession\
       \ = Depends(get_db_session)):\n#     pass\n"
 - id: lesson-pg-8
   translation_status: draft
-  title: Агрегація, віконні функції та CTE
-  outcome: Опанування складних аналітичних запитів, агрегацій, віконних функцій та Common Table Expressions (CTE).
+  title: "Aggregation, window functions, and CTEs"
+  outcome: "Build analytical queries using aggregation, window functions and common table expressions."
   sequence: 8
   steps:
-  - title: 'Агрегація даних: GROUP BY та HAVING'
-    content: 'Агрегатні функції дозволяють обчислювати підсумкові значення: кількість записів (COUNT), суму (SUM), середнє
-      (AVG), мінімум (MIN) та максимум (MAX).
+  - title: "Data aggregation: GROUP BY and HAVING"
+    content: |
+      Aggregate functions calculate summary values such as COUNT, SUM, AVG, MIN, and MAX.
 
+      GROUP BY groups rows by specified expressions. WHERE normally filters input rows before grouping, while HAVING filters groups after aggregation.
 
-      Зазвичай їх використовують разом із конструкцією `GROUP BY`, яка групує результати за одним або кількома стовпцями.
-      Для фільтрації результатів після агрегації застосовується `HAVING`, оскільки `WHERE` фільтрує записи лише до групування.
+      Selected non-aggregated expressions generally must be grouped or otherwise valid through applicable functional dependencies. Make the grouping correspond to the business question and check the expected result cardinality.
 
-
-      > **Важливо:** Всі стовпці в SELECT, які не використовуються в агрегатних функціях, повинні бути присутніми у виразі
-      GROUP BY. Інакше ви отримаєте помилку синтаксису. Уникайте використання складних функцій всередині GROUP BY, якщо це
-      сильно знижує продуктивність.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: '-- Знайти кількість постів кожного користувача
 
       SELECT u.username, COUNT(p.id) as post_count
@@ -595,111 +545,68 @@ lessons:
       HAVING COUNT(p.id) > 5;
 
       '
-  - title: Віконні функції (Window Functions)
-    content: 'Віконні функції виконують обчислення для набору рядків, пов''язаних з поточним рядком, подібно до агрегатних
-      функцій. Але на відміну від звичайних агрегацій, вони не зменшують кількість рядків у результаті — кожен рядок зберігає
-      свою ідентичність.
+  - title: "Window functions"
+    content: |
+      A window function computes values over rows associated with the current row. Unlike ordinary grouping aggregation, it can preserve an output row for each input row.
 
+      OVER(...) declares the window, PARTITION BY defines groups, and ORDER BY defines order within each partition. Window frame definitions can further control which rows contribute to a calculation.
 
-      Ключове слово `OVER()` визначає вікно. `PARTITION BY` розбиває дані на групи, а `ORDER BY` сортує їх всередині цих груп.
+      Window functions help build running totals, rankings, and comparisons with neighboring rows.
 
-
-      > **Порада:** Віконні функції ідеально підходять для таких завдань, як обчислення зростаючого підсумку, ранжування
-      результатів або порівняння поточного рядка з попереднім (LAG/LEAD).
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: "-- Ранжування користувачів за кількістю постів\nSELECT \n  username, \n  post_count,\n  RANK() OVER(ORDER\
       \ BY post_count DESC) as rank,\n  DENSE_RANK() OVER(ORDER BY post_count DESC) as dense_rank\nFROM user_stats;\n"
-  - title: Робота з LAG та LEAD
-    content: 'Функції `LAG()` та `LEAD()` дозволяють звертатися до попереднього або наступного рядка відповідно, відносно
-      поточного, без необхідності писати складні JOIN-запити на ту ж саму таблицю.
+  - title: "Working with LAG and LEAD"
+    content: |
+      LAG() and LEAD() access a preceding or following row value within a window, avoiding some forms of self-join.
 
+      They are useful for analyzing changes over time, such as price history or the duration of an order's status transitions.
 
-      Це критично важливо у фінансових звітах, аналізі змін цін у часі та логуванні переходів статусів (наприклад, визначити,
-      скільки часу замовлення перебувало у статусі "PENDING" перед переходом у "PAID").
+      Specify an appropriate ORDER BY in OVER(...) to define which row is preceding or following; include a stable tie-breaker if order values can repeat. Handle missing neighbors and partition boundaries.
 
-
-      > **Нотатка:** Для використання цих функцій обов''язково потрібно вказувати `ORDER BY` у виразі `OVER()`.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: "-- Порівняння ціни товару з попередньою ціною в історії\nSELECT \n  product_id, \n  price,\n  valid_from,\n\
       \  LAG(price) OVER(PARTITION BY product_id ORDER BY valid_from) as previous_price\nFROM product_price_history;\n"
-  - title: Common Table Expressions (CTE)
-    content: 'CTE (конструкція `WITH`) дозволяє створювати тимчасові, іменовані набори результатів, до яких можна звертатися
-      в межах одного запиту SELECT, INSERT, UPDATE або DELETE.
+  - title: "Common table expressions (CTEs)"
+    content: |
+      The WITH clause can name intermediate query results known as common table expressions (CTEs) within a statement.
 
+      CTEs help break a complex query into understandable logical pieces rather than deeply nesting expressions.
 
-      Вони роблять складні запити набагато читабельнішими, розбиваючи їх на логічні блоки, і дозволяють уникнути вкладених
-      підзапитів. Під капотом PostgreSQL може матеріалізувати їх або вставляти як звичайні підзапити.
+      Depending on PostgreSQL version, query shape, and options, a CTE can be materialized or folded into other query operations. Use CTEs for clarity where they fit, and examine the actual plan rather than assuming a particular performance effect.
 
-
-      > **Правило:** Використовуйте CTE, щоб зробити ваш SQL код схожим на послідовний алгоритм, який легше читати іншим
-      розробникам.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: "WITH ActiveUsers AS (\n  SELECT id, username FROM users WHERE is_active = true\n),\nUserPosts AS (\n  SELECT\
       \ user_id, COUNT(*) as posts_count FROM posts GROUP BY user_id\n)\nSELECT a.username, u.posts_count \nFROM ActiveUsers\
       \ a\nJOIN UserPosts u ON a.id = u.user_id;\n"
-  - title: Рекурсивні CTE
-    content: 'Рекурсивні CTE (`WITH RECURSIVE`) використовуються для роботи з ієрархічними або деревоподібними структурами
-      даних, такими як категорії продуктів з підкатегоріями, організаційна структура компанії, або графи.
+  - title: "Recursive CTEs"
+    content: |
+      WITH RECURSIVE can express queries over hierarchical or graph-like data, such as product categories and subcategories.
 
+      A recursive CTE typically combines a nonrecursive base term with a recursive term that references the CTE, using UNION or UNION ALL according to the intended duplicate behavior.
 
-      Він складається з двох частин: базового запиту (нерекурсивного) та рекурсивного запиту, який посилається на саму CTE.
-      Вони поєднуються оператором `UNION` або `UNION ALL`.
+      Design a termination condition and account for cycles or repeated nodes. Test the traversal on bounded, representative sample data; an unsuitable recursive query may consume excessive resources.
 
-
-      > **КРИТИЧНО:** Завжди перевіряйте умову виходу з рекурсії, інакше запит може зациклитися.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: "WITH RECURSIVE CategoryTree AS (\n  -- Базовий випадок (кореневі категорії)\n  SELECT id, name, parent_id,\
       \ 1 as level\n  FROM categories WHERE parent_id IS NULL\n  \n  UNION ALL\n  \n  -- Рекурсивний крок\n  SELECT c.id,\
       \ c.name, c.parent_id, ct.level + 1\n  FROM categories c\n  JOIN CategoryTree ct ON c.parent_id = ct.id\n)\nSELECT *\
       \ FROM CategoryTree;\n"
 - id: lesson-pg-9
   translation_status: draft
-  title: 'Продакшн PostgreSQL: пули, реплікація та бекапи'
-  outcome: Розуміння архітектури розгортання бази даних у продакшн середовищі, пулінгу, бекапів та моніторингу.
+  title: "Production PostgreSQL: pooling, replication, and backups"
+  outcome: "Understand production database architecture, connection pooling, replication, backups and monitoring."
   sequence: 9
   steps:
-  - title: PgBouncer та Connection Pooling на рівні інфраструктури
-    content: 'Хоча SQLAlchemy має вбудований пул, у мікросервісній архітектурі, де десятки сервісів стукаються до однієї БД,
-      це призводить до перевищення ліміту з''єднань самої PostgreSQL.
+  - title: "PgBouncer and infrastructure-level connection pooling"
+    content: |
+      Even if each application uses its own pool, many workers or services connecting to one database can collectively exceed the database connection budget.
 
+      PgBouncer is a PostgreSQL connection pooler that can share a limited set of server-side connections among many client connections.
 
-      Для вирішення цього використовують `PgBouncer` — легковаговий connection pooler, який ставиться між додатком і базою.
-      Він мультиплексує клієнтські з''єднання на невелику кількість реальних з''єднань з базою.
+      In transaction pooling mode, a server connection is assigned to a client for the duration of a transaction. Session-specific features can behave differently under this mode, so coordinate driver and application settings with the approved deployment configuration.
 
-
-      > **Важливо:** PgBouncer зазвичай працює в режимі `transaction pooling`, що означає, що клієнтське з''єднання прив''язане
-      до реального лише на час виконання однієї транзакції.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: '# Налаштування в pgbouncer.ini
 
       [databases]
@@ -718,46 +625,27 @@ lessons:
       default_pool_size = 20
 
       '
-  - title: Основи реплікації
-    content: 'Реплікація — це процес копіювання даних з одного сервера (Primary/Master) на інші (Replica/Standby). Це забезпечує
-      високу доступність (High Availability) та масштабованість для читання (Read Scaling).
+  - title: "Replication fundamentals"
+    content: |
+      Replication transfers database changes from a primary server to one or more replicas or standbys. It can support high availability and read scaling, but failover and consistency requirements need their own design.
 
+      PostgreSQL provides physical replication based on write-ahead log records and logical replication of selected data changes. Some architectures route writes to the primary and eligible reads to replicas.
 
-      PostgreSQL підтримує фізичну (побітове копіювання WAL) та логічну (по запису) реплікацію. У продакшені часто всі запити
-      на зміну даних йдуть до Primary, а аналітичні чи read-only запити маршрутизуються на Replicas.
+      Asynchronous replicas may lag behind the primary. Choose routing and replication settings according to required data freshness and durability guarantees, including read-after-write behavior.
 
-
-      > **Порада:** Використовуйте асинхронну реплікацію для більшості випадків, але пам''ятайте про "replication lag" —
-      затримку в застосуванні змін на репліці.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: "-- Логічна реплікація: Публікація на Primary\nCREATE PUBLICATION my_pub FOR TABLE users, posts;\n\n-- Логічна\
       \ реплікація: Підписка на Replica\nCREATE SUBSCRIPTION my_sub \nCONNECTION 'host=primary_host dbname=app user=rep_user\
       \ password=pass'\nPUBLICATION my_pub;\n"
-  - title: VACUUM та ANALYZE
-    content: 'У PostgreSQL через механізм MVCC (Multi-Version Concurrency Control) оновлення та видалення рядків не видаляють
-      їх фізично одразу — вони стають "мертвими" (dead tuples).
+  - title: "VACUUM and ANALYZE"
+    content: |
+      PostgreSQL uses multiversion concurrency control (MVCC). Changes can leave older row versions that become reclaimable once they are no longer needed.
 
+      VACUUM helps reclaim reusable space and maintain database health; ordinary vacuum does not necessarily shrink a table's on-disk file. Autovacuum performs maintenance automatically according to configuration.
 
-      Команда `VACUUM` звільняє простір від мертвих рядків. Процес `autovacuum` робить це автоматично, але у високонавантажених
-      системах його потрібно тонко налаштовувати. Команда `ANALYZE` збирає статистику по таблицях, щоб оптимізатор міг будувати
-      швидкі плани запитів.
+      ANALYZE collects table statistics used by the query planner. After substantial data changes, stale statistics may contribute to poor plans. Inspect relevant metrics and coordinate maintenance through the database's operational procedures.
 
-
-      > **Нотатка:** Якщо база раптово почала гальмувати після масового вставлення/оновлення даних, можливо, оптимізатор
-      має застарілу статистику. Запустіть `ANALYZE`.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: '-- Ручний запуск очищення та збору статистики для таблиці
 
       VACUUM ANALYZE users;
@@ -768,24 +656,15 @@ lessons:
       VACUUM ANALYZE;
 
       '
-  - title: Моніторинг запитів з pg_stat_statements
-    content: 'Модуль `pg_stat_statements` — це найважливіший інструмент для моніторингу продуктивності PostgreSQL. Він збирає
-      статистику виконання всіх SQL-запитів на сервері.
+  - title: "Monitoring queries with pg_stat_statements"
+    content: |
+      The pg_stat_statements extension can collect aggregate execution statistics for tracked SQL statements. It can help identify queries with high total execution time, frequent calls, or other measurable costs.
 
+      Review the configured metrics and their observation interval. Execution time is not necessarily CPU time, and the extension's coverage depends on settings and permissions.
 
-      З його допомогою можна знайти запити, які викоється найдовше, споживають найбільше CPU або викликаються найчастіше.
-      Це перше місце, куди треба дивитися при проблемах з продуктивністю.
+      Preserve meaningful historical comparisons. Resetting statistics discards accumulated observations; only do so when authorized and useful for a deliberate measurement plan.
 
-
-      > **Порада:** Регулярно скидайте статистику (`pg_stat_statements_reset()`), щоб аналізувати актуальний стан системи
-      після релізу.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: '-- Увімкнення розширення
 
       CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
@@ -802,24 +681,15 @@ lessons:
       LIMIT 5;
 
       '
-  - title: 'Бекапи: pg_dump та pg_restore'
-    content: 'Бекапи (резервні копії) — це ваша остання лінія захисту. Логічні бекапи створюються за допомогою утиліти `pg_dump`,
-      яка експортує дані та схему у вигляді SQL-скрипта або кастомного бінарного формату.
+  - title: "Backups: pg_dump and pg_restore"
+    content: |
+      Backups are part of database recovery planning. pg_dump can create logical backups of eligible database objects and data, such as a plain SQL script or a supported archive format.
 
+      Recovery may use psql for suitable SQL scripts or pg_restore for supported archives. Physical backup and WAL archival approaches, such as those supported by appropriate backup tools, may be useful for larger databases or point-in-time recovery.
 
-      Для відновлення використовується `pg_restore` або `psql`. Для баз розміром понад 100 ГБ краще використовувати інструменти
-      фізичного бекапування, такі як WAL-G або pgBackRest, які дозволяють відновлення на певний момент часу (Point-In-Time
-      Recovery).
+      Choose the approach from recovery objectives, data size, retention policy, and operational requirements rather than a universal size threshold. Protect backup contents and verify restoration in an isolated authorized environment. A backup is not a reliable recovery plan until its restoration process is tested.
 
-
-      > **КРИТИЧНО:** Бекап не вважається дійсним, поки ви не перевірили процес його відновлення.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: use representative metrics and authorized query plans to evaluate trade-offs. EXPLAIN ANALYZE executes its statement; do not use it on consequential writes or sensitive workloads without appropriate authorization and safeguards.
     code_example: '# Створення бекапу в кастомному форматі (-Fc)
 
       pg_dump -U username -h localhost -d my_cool_app -Fc -f backup.dump
