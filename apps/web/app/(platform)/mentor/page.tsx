@@ -1,6 +1,7 @@
 "use client";
 
 import { isMentorOffline, useMentorOffline } from "./connection";
+import { getMentorFallbackReason, mentorFallbackMessage, type MentorFallbackReason } from "./fallback";
 import { useTranslation } from "@/lib/i18n";
 import { TutorModePicker, type TutorMode } from "./TutorModePicker";
 import { MentorWorkflowPicker, mentorWorkflows, type MentorWorkflowId } from "./MentorWorkflowPicker";
@@ -33,6 +34,7 @@ type Message = {
   sender: "user" | "mentor";
   content: string;
   model?: string;
+  fallbackReason?: MentorFallbackReason;
   requestedModel?: string;
   modeNotice?: boolean;
   styleNotice?: boolean;
@@ -195,6 +197,7 @@ function MentorChatContent() {
         sender: "mentor",
         content: res.content,
         model: res.model,
+        fallbackReason: getMentorFallbackReason(res) ?? undefined,
         requestedModel,
         modeNotice: tutorMode === "socratic" && !("mode" in res && res.mode === "socratic"),
         styleNotice: Boolean(explanationStyle),
@@ -333,6 +336,8 @@ function MentorChatContent() {
       <div ref={chatContainerRef} className="flex-1 overflow-y-auto py-6 space-y-5 pr-1 scrollbar-thin">
         {messages.map((msg) => {
           const isUser = msg.sender === "user";
+          // Older history stores only the legacy model marker, not diagnostic details.
+          const fallbackReason = !isUser ? (msg.fallbackReason ?? getMentorFallbackReason(msg)) : null;
           const content = msg.localNotice === "welcome"
             ? (english ? "Hi! I am your Python Backend learning mentor. Ask about a concept, a bug, or interview practice. What would you like to explore?"
               : "Привіт! Я твій персональний ІІ-наставник з Python Backend розробки. Допоможу розібрати складні концепції (AsyncIO, архітектуру FastAPI, транзакції PostgreSQL, патерни проектування), знайти баг у коді або провести тренувальну співбесіду. Чим можу допомогти сьогодні?")
@@ -368,6 +373,11 @@ function MentorChatContent() {
                       : "bg-white border border-stone-200/90 text-stone-800 rounded-tl-xs shadow-xs"
                   }`}
                 >
+                  {fallbackReason && <p role="status" className="mb-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-950">
+                    <strong>{english ? "Rule-based guidance (not AI)." : "Підказка за правилами (не ШІ)."}</strong>{" "}
+                    {mentorFallbackMessage(fallbackReason, english)}{" "}
+                    <Link href="/settings" className="font-semibold underline">{english ? "Model settings" : "Налаштування моделі"}</Link>
+                  </p>}
                   {msg.modeNotice && <p role="status" className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">{english ? "The server did not confirm Socratic mode. This is not a confirmed Socratic response." : "Сервер не підтвердив сократівський режим. Цю відповідь не підтверджено як сократівську."}</p>}
                   {msg.styleNotice && <p className="mb-2 text-xs text-stone-600">{english ? "Explanation format requested; the server does not confirm that the model followed it." : "Формат пояснення запитано; сервер не підтверджує, що модель його дотрималася."}</p>}
                   {msg.localeNotice && <p role="status" className="mb-2 text-xs text-stone-600">
@@ -378,7 +388,7 @@ function MentorChatContent() {
                   </p>}
                   {msg.requestedModel && <p className={`mb-2 text-xs ${isUser ? "text-indigo-100" : "text-stone-600"}`} role="status">
                     {english ? "Requested model: " : "Запитана модель: "}{msg.requestedModel}.{" "}
-                    {!isUser && (msg.model === msg.requestedModel
+                    {!isUser && (!fallbackReason && msg.model === msg.requestedModel
                       ? (english ? "Server reported the requested model ID; provider identity is not independently verified." : "Сервер повідомив запитаний ID; фактичного провайдера незалежно не перевірено.")
                       : (english ? "No response from this model was confirmed. Any rule-based guidance is not AI." : "Відповідь цієї моделі не підтверджено. Підказка за правилами не є ШІ."))}
                   </p>}
@@ -397,10 +407,10 @@ function MentorChatContent() {
 
                 <div className={`flex items-center gap-2 text-[10px] text-stone-400 px-1 ${isUser ? "justify-end" : "justify-start"}`}>
                   <span>{timestamp}</span>
-                  {msg.model && msg.model !== "error" && (
+                  {(fallbackReason || (msg.model && msg.model !== "error")) && (
                     <>
                       <span>•</span>
-                      <span>{(msg.model === "rule-based-socratic" || msg.model === "rule-based-explanation" || msg.model === "mentor-pedagogical-engine") ? (english ? "Rule-based self-check (not AI)" : "Шаблон самоперевірки (не ШІ)") : msg.model}</span>
+                      <span>{fallbackReason ? (english ? "Rule-based self-check (not AI)" : "Шаблон самоперевірки (не ШІ)") : msg.model}</span>
                     </>
                   )}
                   {!isUser && (
