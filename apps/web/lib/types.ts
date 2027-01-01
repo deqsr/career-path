@@ -247,6 +247,7 @@ export type RecommendedPracticeTask = {
 };
 
 export type LessonDetail = {
+  lesson_text_locale?: string;
   id: string;
   node_id: string;
   title: string;
