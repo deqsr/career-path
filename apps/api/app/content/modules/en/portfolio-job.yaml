@@ -1,5 +1,5 @@
-# English lesson prose draft: only lessons 1–6 translated; all lessons remain draft.
-# Later lessons, code, exercises and other curriculum data retain canonical source content.
+# English lesson prose draft: all nine lessons translated; all lessons remain draft.
+# Code, exercises and other curriculum data retain canonical source content.
 id: portfolio-job
 title: Портфоліо-проєкт та працевлаштування
 summary: Створення фінального комплексного портфоліо-проєкту, оформлення резюме та GitHub-профілю, а також комплексна підготовка
@@ -761,35 +761,26 @@ lessons:
       # for user in users:\n#     print(f\"{user.name} has {len(user.posts)} posts\")\n"
 - id: lesson-portfolio-7
   translation_status: draft
-  title: 'Підготовка до співбесіди: поведінкова частина та перші 90 днів'
-  outcome: Студент зможе успішно проходити поведінкові (Soft skills) інтерв'ю використовуючи метод STAR та розуміти процес
-    онбордингу.
+  title: "Behavioral interview preparation and the first 90 days"
+  outcome: "Practice behavioral interviews using STAR and understand the onboarding process."
   sequence: 7
   steps:
-  - title: Поведінкове інтерв'ю та Метод STAR
-    content: 'Роботодавці наймають людей, а не роботів. Їм важливо, як ви реагуєте на стрес, як працюєте в команді та чи визнаєте
-      помилки.
+  - title: "Behavioral interviews and the STAR method"
+    content: |
+      Employers assess how you collaborate, handle pressure and learn from mistakes, not only your technical knowledge.
 
+      For questions such as "Tell me about a time you made a mistake," the **STAR** framework can help you give a clear, factual answer:
 
-      На питання типу "Розкажіть про випадок, коли ви зробили помилку" ЗАВЖДИ відповідайте за фреймворком **STAR**:
+      - **S (Situation):** Explain the context.
+      - **T (Task):** Describe the challenge and your responsibility.
+      - **A (Action):** Explain what you personally did.
+      - **R (Result):** Describe the observed outcome and what you learned.
 
+      Use real experience, including educational or personal projects where appropriate; never invent a result.
 
-      - **S (Situation)** - Ситуація (Контекст).
-
-      - **T (Task)** - Завдання (В чому була проблема/виклик).
-
-      - **A (Action)** - Дія (Що конкретно ВИ зробили).
-
-      - **R (Result)** - Результат (Чим усе закінчилось, які висновки зробили).
-
-
-
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через
-      нерозуміння базових принципів, тому завжди тестуйте код на реальних об''ємах даних.
-
-
-      > **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу,
-      потім зробіть його читабельним, і лише після цього — швидким.'
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: "# Питання: Розкажіть про найскладніший баг, який ви фіксили.\n\n# Відповідь по STAR:\n\n# [Situation] \"\
       В моєму портфоліо-проєкті я розробляв систему аналітики переходів.\"\n# [Task] \"Коли я запустив навантажувальне тестування,\
       \ база даних почала \n#         падати (Connection timeout) при 100 запитах на секунду.\"\n# [Action] \"Я дослідив логи\
@@ -798,89 +789,53 @@ lessons:
       \ Redis і робив один bulk insert в Postgres.\"\n# [Result] \"В результаті, API змогло витримувати понад 1000 запитів\
       \ на \n#           секунду без збоїв бази даних. Я навчився застосовувати \n#           асинхронні патерни для IO-bound\
       \ задач.\"\n"
-  - title: Ваші питання до компанії (Reverse Interviewing)
-    content: 'Наприкінці будь-якої співбесіди вас запитають: "Чи є у вас запитання до нас?".
+  - title: "Questions to ask the company (reverse interviewing)"
+    content: |
+      An interviewer may ask whether you have any questions. An interview is a two-way process: you are also assessing whether the company and role are right for you.
 
-      Сказати "Ні, все зрозуміло" — це величезна помилка. Це показує відсутність інтересу. Співбесіда — це двосторонній процес,
-      ви також обираєте компанію!
+      Useful questions include:
+      - What does a typical developer workday look like on this team?
+      - How does the team handle code review and testing?
+      - What would you expect from someone in this role in the first three months?
+      - What technical changes is the team considering?
 
+      > Ask questions about leave, compensation and benefits at an appropriate point, often with a recruiter or manager. These are legitimate considerations.
 
-      Хороші питання, які варто задати:
-
-      - "Як виглядає типовий робочий день розробника у вашій команді?"
-
-      - "Які процеси Code Review та тестування у вас налаштовані?"
-
-      - "Чого ви очікуєте від людини на цій посаді в перші 3 місяці роботи?"
-
-      - "Який стек технологій планується впроваджувати в майбутньому?"
-
-
-      > Уникайте питань на першій технічній співбесіді про відпустки чи бонуси. Залиште це для HR/менеджера.
-
-
-
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через
-      нерозуміння базових принципів, тому завжди тестуйте код на реальних об''ємах даних.
-
-
-      > **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу,
-      потім зробіть його читабельним, і лише після цього — швидким.'
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: "# Чому питання про очікування таке важливе?\n\n# Коли ви запитуєте: \"Чого ви очікуєте від джуна в перші\
       \ 3 місяці?\", \n# ви:\n# 1. Фокусуєте менеджера на вашому успіху.\n# 2. Дізнаєтесь реальні критерії проходження випробувального\
       \ терміну.\n# 3. Показуєте зрілість (націленість на результат).\n"
-  - title: Процес оферу та переговори (Salary Negotiation)
-    content: 'Ось ви отримали офер (Job Offer)! Вітаємо!
+  - title: "The offer process and salary negotiation"
+    content: |
+      If you receive a job offer, congratulations. Review it carefully before committing.
 
-      Як поводитись?
+      1. **Take time:** If the deadline permits, request a day or two to consider the details. For example: "Thank you for the offer. I'm interested in the project and would like a day to review the details."
+      2. **Discuss terms:** If you genuinely have another offer, you can disclose relevant information if comfortable and ask whether the compensation can be reconsidered. You can also negotiate based on responsibilities and evidence without a competing offer.
+      3. **Look beyond salary:** Equipment, insurance, working hours, mentoring and the nature of the work can affect the overall value. A lower-paying role with strong mentoring may suit some candidates better.
 
-
-      1. **Не погоджуйтесь миттєво.** Завжди беріть 1-2 дні на роздуми (навіть якщо ви готові погодитись). Скажіть: "Дякую
-      за пропозицію! Мені дуже подобається проєкт. Я б хотів(ла) взяти день, щоб уважно ознайомитися з деталями".
-
-      2. **Переговори:** Для першої роботи простір для переговорів невеликий. Але якщо у вас є кілька пропозицій, ви можете
-      чемно сказати: "У мене є офер від іншої компанії на X$. Чи могли б ви переглянути фінансову частину до X$?".
-
-      3. **Не тільки гроші:** Офер включає техніку, страховку, графік, менторство. Іноді краще піти на меншу ЗП туди, де є
-      крутий Senior-ментор і сучасний стек.
-
-
-
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через
-      нерозуміння базових принципів, тому завжди тестуйте код на реальних об''ємах даних.
-
-
-      > **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу,
-      потім зробіть його читабельним, і лише після цього — швидким.'
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: "# Як прийняти офер (Email):\n\nDear [Name],\n\nThank you so much for offering me the Junior Python Developer\
       \ position \nat [Company Name]. I am thrilled to accept your offer!\n\nI have reviewed the terms and signed the attached\
       \ documents. Please let \nme know if you need anything else from me before my start date on [Date].\n\nI'm looking forward\
       \ to joining the team!\n\nBest regards,\n[Your Name]\n"
-  - title: Перші 90 днів на роботі (Onboarding)
-    content: 'Отримати роботу — це пів справи. Треба ще пройти випробувальний термін (probation period), який зазвичай триває
-      3 місяці.
+  - title: "The first 90 days at work (onboarding)"
+    content: |
+      Getting a job is one step; learning how your new team works is the next. Probation periods and expectations vary by employer.
 
+      An illustrative 90-day strategy:
+      - **Month 1 (Learn):** Set up the development environment, read documentation and understand the team's existing approach. Avoid immediately proposing sweeping rewrites. Try to find answers independently for a short time, then ask a mentor when stuck.
+      - **Month 2 (Contribute):** Take small bug fixes and tasks, learn CI/CD and team style, and treat code review as feedback about the work rather than a personal judgment.
+      - **Month 3 (Build independence):** If appropriate, take larger features, practice breaking them down and follow through to completion.
 
-      **Стратегія на перші 90 днів:**
+      Agree expectations with your manager; there is no universal timeline.
 
-      - **Місяць 1 (Губка):** Слухайте і вчіться. Налаштуйте оточення. Читайте документацію проєкту. Не намагайтеся відразу
-      "переписати все на краще". Задавайте багато питань, але перед цим спробуйте знайти відповідь самостійно (Правило 15
-      хвилин: шукай сам 15 хв, якщо не знайшов - питай ментора).
-
-      - **Місяць 2 (Контриб''ютор):** Виконуйте дрібні багфікси та таски. Звикайте до процесу CI/CD та стилю коду команди.
-      Адекватно сприймайте критику на Code Review (вона стосується коду, а не вас).
-
-      - **Місяць 3 (Самостійність):** Беріть більші фічі. Показуйте, що ви можете самостійно декомпозувати задачу і довести
-      її до кінця.
-
-
-
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через
-      нерозуміння базових принципів, тому завжди тестуйте код на реальних об''ємах даних.
-
-
-      > **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу,
-      потім зробіть його читабельним, і лише після цього — швидким.'
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: '# Правило формування питань для Senior/Ментора:
 
 
@@ -905,55 +860,37 @@ lessons:
       '
 - id: lesson-portfolio-8
   translation_status: draft
-  title: Зарплатні переговори та оцінка оферів
-  outcome: Студент зможе ефективно аналізувати ринок, торгуватися за зарплату та оцінювати загальний пакет компенсації.
+  title: "Salary negotiation and evaluating offers"
+  outcome: "Research compensation, practice negotiating and compare overall compensation packages."
   sequence: 8
   steps:
-  - title: Дослідження ринку та зарплатних вилок
-    content: 'Перед тим як називати бажану зарплату, необхідно провести ретельне дослідження ринку.
+  - title: "Researching the market and salary ranges"
+    content: |
+      Before stating your salary expectations, investigate comparable roles using recent sources rather than rumors or outdated articles.
 
+      Examples of sources to consult:
+      - **DOU.ua:** Salary surveys for Ukrainian technology roles. Examine the median, quartiles, sample size and survey date.
+      - **Djinni.co:** Hiring-market information where available; check dates and methodology.
+      - **Glassdoor and Levels.fyi:** Potential sources for international compensation comparisons, subject to data availability.
 
-      Багато джунів помиляються, орієнтуючись на чутки або застарілі статті. Натомість, використовуйте актуальні джерела:
+      > A range can be a useful way to frame expectations, with currency, period and responsibilities clearly stated. Use a researched range for your location and role rather than assuming an illustrative number represents today's market.
 
-      - **DOU.ua:** Найбільша статистика зарплат українського ІТ. Дивіться медіану, але звертайте увагу на перший і третій
-      квартиль.
-
-      - **Djinni.co:** Аналітика зарплат по наймах. Це найбільш живий показник того, скільки компанії готові платити прямо
-      зараз.
-
-      - **Glassdoor & Levels.fyi:** Для міжнародного ринку.
-
-
-      > **Порада:** Завжди називайте ''вилку'' (range), а не конкретну суму. Наприклад: ''Я розглядаю пропозиції від $800
-      до $1200, залежно від загального компенсаційного пакету та обов''язків''.
-
-
-      Не забувайте про ''загальний пакет'' (Total Compensation). Він включає не лише ставку, але й бонуси, страховку, техніку,
-      оплату навчання та опціони (Equity).'
+      Consider total compensation, including salary, bonuses, insurance, equipment, training and equity, with equity risk and conditions assessed separately.
     code_example: "# Приклад підготовки до переговорів:\n\n# 1. Мій мінімум (Walk-away point): $600\n# 2. Моя ціль (Target):\
       \ $900\n# 3. Вилка, яку я озвучую (Anchor): $800 - $1100\n\n# Скрипт відповіді рекрутеру:\n# \"Спираючись на моє дослідження\
       \ ринку та мій рівень навичок \n# (FastAPI, Docker, CI/CD, що підтверджено моїми проєктами),\n# я орієнтуюсь на вилку\
       \ $800-$1100. Але фінальна сума залежить \n# від бонусів, формату роботи та перспектив росту в команді.\""
-  - title: Стратегія переговорів та контр-офери
-    content: 'Переговори починаються ще на першому інтерв''ю. Ніколи не погоджуйтеся на перший-ліпший оффер одразу, навіть
-      якщо він вам подобається. Візьміть паузу на 1-2 дні.
+  - title: "Negotiation and counteroffers"
+    content: |
+      Salary discussions may begin early in the interview process. Review the offer before accepting, if the timeline allows.
 
+      1. **Thank the employer and request review time:** "Thank you for the offer. Could I have two days to review the details?"
+      2. **Clarify probation and expectations:** Ask what success looks like, how it is assessed and what support is available.
+      3. **Counteroffer:** If you have a genuine competing offer, you may refer to it when discussing compensation. Negotiate respectfully and consider the full package.
 
-      Як діяти, коли отримали оффер:
+      > **Mistake:** Claiming to have competing offers when you do not. Honest negotiation protects trust.
 
-      1. **Подякуйте та візьміть час:** ''Дуже дякую за пропозицію! Мені потрібно 2 дні, щоб детально з нею ознайомитись''.
-
-      2. **Оцініть випробувальний термін (Trial period):** Чітко дізнайтесь критерії проходження. Що саме ви маєте зробити
-      за 3 місяці, щоб залишитись у компанії?
-
-      3. **Контр-офер:** Якщо у вас є кілька офферів, ви можете використовувати їх для підняття ставки. Але робіть це екологічно.
-
-
-      > **Помилка:** Блефувати про наявність інших офферів, якщо їх немає. Ринок тісний, і обман може зіпсувати вашу репутацію.
-
-
-      Також звертайте увагу на умови релокації, якщо вони є. Дізнайтесь, чи покриває компанія витрати на переїзд, житло на
-      перший місяць та юридичну підтримку.'
+      If relocation is involved, clarify covered expenses, temporary housing and available relocation assistance in the written terms.
     code_example: "# Шаблон листа з проханням про перегляд суми офферу:\n\n\"\"\"\nПривіт, [Ім'я рекрутера],\n\nДуже дякую\
       \ за оффер! Мені надзвичайно сподобалась команда \nта проєкт, особливо те, як ви вирішуєте проблему [назва проблеми].\n\
       \nОднак, зважаючи на те, що мій поточний інший процес \nзавершується з пропозицією на [Сума + 20%], я б хотів \nдізнатись,\
@@ -961,46 +898,31 @@ lessons:
       \ компанії, \nоскільки бачу тут великий потенціал для розвитку.\n\nЗ повагою,\n[Ваше Ім'я]\n\"\"\""
 - id: lesson-portfolio-9
   translation_status: draft
-  title: Перші 90 днів на роботі та кар'єрний розвиток
-  outcome: Студент складе план на перші 30/60/90 днів та зрозуміє шлях росту від Junior до Middle.
+  title: "The first 90 days at work and career development"
+  outcome: "Draft a 30/60/90-day plan and understand skills associated with progression from junior to mid-level."
   sequence: 9
   steps:
-  - title: 'Успішний онбординг: 30/60/90 Day Plan'
-    content: 'Перші місяці на новій роботі визначають вашу репутацію. Найкращий спосіб пройти випробувальний термін — скласти
-      та погодити з менеджером план на 30, 60 та 90 днів.
+  - title: "Successful onboarding: a 30/60/90-day plan"
+    content: |
+      The first months at a new job help establish working relationships and expectations. Agree a realistic 30/60/90-day plan with your manager.
 
+      **First 30 days (Learning):**
+      - Understand the business domain and product.
+      - Set up and run the project locally.
+      - Make a small useful contribution, even a documentation correction.
+      - Meet team members and understand whom to ask for help.
 
-      **Перші 30 днів (Навчання):**
+      **By 60 days (Contribution):**
+      - Begin handling small tasks independently.
+      - Understand the main module's architecture.
+      - Ask questions after a short focused attempt to find the answer.
 
-      - Зрозуміти бізнес-домен та продукт.
+      **By 90 days (Independence):**
+      - Work on appropriately scoped tasks with less supervision.
+      - Identify and propose a small evidence-based improvement.
+      - Request feedback from the technical lead.
 
-      - Налаштувати локальне середовище, запустити проєкт.
-
-      - Зробити перший коміт (навіть якщо це виправлення описки в документації).
-
-      - Познайомитися з командою (1-on-1 мітинги).
-
-
-      **60 днів (Внесок):**
-
-      - Почати брати невеликі таски самостійно.
-
-      - Розібратися в архітектурі основного модуля.
-
-      - Активно ставити питання (але спочатку шукати відповіді 15-20 хвилин самостійно).
-
-
-      **90 днів (Самостійність):**
-
-      - Виконувати задачі середньої складності без постійного контролю.
-
-      - Запропонувати невелике покращення (оптимізація запиту, рефакторинг).
-
-      - Отримати фідбек від тімліда.
-
-
-      > **Важливо:** Не бійтеся ставити питання. Найгірший джун — це той, хто мовчки сидить 3 дні над таскою, яку мідл міг
-      би пояснити за 5 хвилин.'
+      > Ask for help when stuck rather than remaining blocked silently for days. Adapt goals to the team's needs.
     code_example: '# Чек-ліст для першого тижня:
 
       # [x] Отримати доступи (GitLab, Jira, Slack, AWS)
@@ -1014,32 +936,22 @@ lessons:
       # [x] Знайти свого ментора/бадді та домовитись про формат зв''язку
 
       # [x] Виконати перший "Good First Issue"'
-  - title: Шлях від Junior до Middle та технічне лідерство
-    content: 'Перехід від Junior до Middle розробника полягає не лише в знанні більшої кількості фреймворків, а у зміні мислення.
+  - title: "Progressing from junior to mid-level and technical leadership"
+    content: |
+      Progression involves more than learning additional frameworks. It also requires changes in engineering judgment and responsibility.
 
+      Common mid-level expectations include:
+      1. **Independence:** Investigate problems using documentation and source code, asking for support when needed.
+      2. **Business understanding:** Connect engineering work to user and organizational value.
+      3. **Architectural perspective:** Consider load, reliability, maintainability and testability.
 
-      **Ключові відмінності Middle:**
+      **Continuous learning:**
+      - Read engineering blogs, including posts from teams such as Netflix, Uber and Cloudflare; evaluate them in context.
+      - Contribute to open-source projects where appropriate.
+      - Explain lessons learned in articles or talks without disclosing confidential material.
+      - Participate in developer communities, such as Python UA or local meetups.
 
-      1. **Самостійність:** Ви самі можете знайти рішення проблеми, використовуючи документацію та вихідний код бібліотек.
-
-      2. **Розуміння бізнесу:** Ви пишете код, який приносить гроші/користь компанії, а не просто "гарний код".
-
-      3. **Архітектурне бачення:** Ви думаєте про те, як ваш код працюватиме під навантаженням та як його тестувати.
-
-
-      **План безперервного навчання (Continuous Learning):**
-
-      - Читайте технічні блоги (Engineering Blogs від Netflix, Uber, Cloudflare).
-
-      - Долучайтесь до open-source проєктів. Це дасть досвід роботи зі світовими спеціалістами.
-
-      - Готуйтесь до написання власних статей на Medium/Dev.to. Навчаючи інших, ви краще розумієте матеріал.
-
-      - Беріть участь у спільноті (Python UA, локальні мітапи).
-
-
-      > **Порада:** Завжди просіть конструктивний фідбек. На мітингах 1-on-1 питайте: "Що я можу покращити в наступному
-      місяці?"'
+      > Request constructive feedback in one-on-ones: "What could I improve next month?" Promotion criteria vary by organization.
     code_example: '# Як просити фідбек (приклад повідомлення ліду):
 
 
