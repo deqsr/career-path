@@ -187,6 +187,8 @@ export const api = {
   register: (email: string, password: string) => authRequest("/auth/register", { email, password }),
   login: (email: string, password: string) => authRequest("/auth/login", { email, password }),
   restoreDevSession: () => authRequest("/auth/restore-dev-session", {}),
+  preflightAIConnection: (connection: RetentionAIConnection) =>
+    request<{ status: "ok"; capability: "json_completion"; model_selection: "primary" }>("/ai/connection/preflight", { method: "POST", body: JSON.stringify(connection) }),
   mentor: (payload: Record<string, unknown>) =>
     request<{ content: string; model: string }>("/mentor/message", { method: "POST", body: JSON.stringify(payload) }),
   mentorHistory: () =>
