@@ -37,9 +37,10 @@ type Props = {
   plan: DailyPlan | null;
   metrics: RetentionMetrics | null;
   due: number | null | undefined;
+  stale?: boolean;
 };
 
-export function ReviewSpotlight({ plan, metrics, due }: Props) {
+export function ReviewSpotlight({ plan, metrics, due, stale = false }: Props) {
   const { locale } = useTranslation();
   const t = copy[locale];
   const [selected, choose] = useState<number | null>(null);
@@ -88,6 +89,7 @@ export function ReviewSpotlight({ plan, metrics, due }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-700 px-5 py-3 sm:px-7 lg:px-9">
         <span className="min-w-0 max-w-full break-words text-sm text-stone-300 [overflow-wrap:anywhere]">
           {reviewDue ? `${t.due} ${due}` : firstTask?.title ?? (metrics ? (metrics.sample_count ? `${t.independent} ${metrics.verified_independent}` : t.none) : t.demo)}
+          {stale && (reviewDue || firstTask || metrics) && <span className="block text-xs text-amber-200">{locale === "en" ? "Previously loaded · freshness unconfirmed" : "Раніше завантажено · свіжість не підтверджено"}</span>}
         </span>
         <Link className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg px-2 text-sm font-semibold text-emerald-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2" href={href}>
           {nextLabel}<ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
