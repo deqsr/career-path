@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { useMentorStore } from "@/lib/store";
 import type { EvaluationDetail, ProfileResponse } from "@/lib/types";
 import { PortfolioEvidenceExport } from "./PortfolioEvidenceExport";
+import { DelayedRecallCard } from "./DelayedRecallCard";
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
@@ -85,6 +86,7 @@ export default function ProfilePage() {
           <span>{profile.stats.completed_tasks_count} задач виконано</span>
           <span>Рівень {profile.level} · {profile.xp} XP</span>
         </div>
+        <DelayedRecallCard />
         <Card className="space-y-4 p-5">
           <h2 className="text-xl font-semibold">Зробити зріз</h2>
           <p className="text-sm text-stone-600">До 12 останніх перевірених відповідей на завдання курсу. Підказки, повторні спроби та відкриті уроки не зараховуються.</p>
