@@ -34,11 +34,13 @@ type Message = {
   model?: string;
   modeNotice?: boolean;
   styleNotice?: boolean;
+  localeNotice?: { requested: "en" | "uk"; acknowledged: boolean };
   localNotice?: "welcome" | "cleared";
   timestamp: string;
 };
 
 type ExplanationStyle = "" | "example" | "steps" | "conceptual";
+type ResponseLanguage = "" | "app" | "en" | "uk";
 
 function MentorChatContent() {
   const searchParams = useSearchParams();
@@ -46,6 +48,7 @@ function MentorChatContent() {
   const english = locale === "en";
   const [tutorMode, setTutorMode] = React.useState<TutorMode>("mentor");
   const [explanationStyle, setExplanationStyle] = React.useState<ExplanationStyle>("");
+  const [responseLanguage, setResponseLanguage] = React.useState<ResponseLanguage>("");
   const [workflow, setWorkflow] = React.useState<MentorWorkflowId | null>(null);
   const [customInstruction, setCustomInstruction] = React.useState<string | null>(null);
   const initialPrompt = searchParams.get("prompt");
@@ -125,6 +128,7 @@ function MentorChatContent() {
 
   const handleSend = async () => {
     if (!canSend) return;
+    const requestedLocale = responseLanguage === "app" ? locale : responseLanguage;
 
     isInitialScrollDoneRef.current = true;
 
@@ -142,6 +146,7 @@ function MentorChatContent() {
     setCodeSnippet("");
     setShowCodeInput(false);
     setExplanationStyle("");
+    setResponseLanguage("");
     setIsLoading(true);
 
     try {
@@ -157,6 +162,7 @@ function MentorChatContent() {
         message: userMsg.content,
         ...(tutorMode === "socratic" ? { mode: tutorMode } : {}),
         ...(explanationStyle ? { explanation_style: explanationStyle } : {}),
+        ...(requestedLocale ? { response_locale: requestedLocale } : {}),
       });
 
       const mentorMsg: Message = {
@@ -166,6 +172,10 @@ function MentorChatContent() {
         model: res.model,
         modeNotice: tutorMode === "socratic" && !("mode" in res && res.mode === "socratic"),
         styleNotice: Boolean(explanationStyle),
+        localeNotice: requestedLocale ? {
+          requested: requestedLocale,
+          acknowledged: "response_locale_requested" in res && res.response_locale_requested === requestedLocale,
+        } : undefined,
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, mentorMsg]);
@@ -249,6 +259,7 @@ function MentorChatContent() {
               isInitialScrollDoneRef.current = false;
               setTutorMode("mentor");
               setExplanationStyle("");
+              setResponseLanguage("");
               setMessages([
                 {
                   id: "welcome",
@@ -314,6 +325,12 @@ function MentorChatContent() {
                 >
                   {msg.modeNotice && <p role="status" className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">{english ? "The server did not confirm Socratic mode. This is not a confirmed Socratic response." : "Сервер не підтвердив сократівський режим. Цю відповідь не підтверджено як сократівську."}</p>}
                   {msg.styleNotice && <p className="mb-2 text-xs text-stone-600">{english ? "Explanation format requested; the server does not confirm that the model followed it." : "Формат пояснення запитано; сервер не підтверджує, що модель його дотрималася."}</p>}
+                  {msg.localeNotice && <p role="status" className="mb-2 text-xs text-stone-600">
+                    {msg.localeNotice.requested === "en" ? "English" : "Українська"}:{" "}
+                    {msg.localeNotice.acknowledged
+                      ? (english ? "Language request acknowledged; the model’s actual response language is not verified." : "Сервер підтвердив запит мови; фактичну мову відповіді моделі не перевірено.")
+                      : (english ? "The server did not acknowledge the requested language." : "Сервер не підтвердив запит обраної мови.")}
+                  </p>}
                   <div className={`prose prose-sm max-w-none ${isUser ? "prose-invert" : "prose-stone"}`}>
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
                   </div>
@@ -379,6 +396,20 @@ function MentorChatContent() {
         </select>
         {tutorMode === "socratic" && <span>{english ? "Shapes the hint or question, not a ready-made solution."
           : "Змінює підказку чи запитання, а не дає готовий розв’язок."}</span>}
+      </div>
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-stone-600">
+        <label htmlFor="mentor-response-language" className="font-semibold">
+          {english ? "Next reply language" : "Мова наступної відповіді"}
+        </label>
+        <select id="mentor-response-language" value={responseLanguage} disabled={isLoading}
+          onChange={event => setResponseLanguage(event.target.value as ResponseLanguage)}
+          className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 disabled:opacity-50">
+          <option value="">{english ? "Model default" : "За замовчуванням моделі"}</option>
+          <option value="app">{english ? "Use interface language" : "Мова інтерфейсу"}</option>
+          <option value="en">English</option>
+          <option value="uk">Українська</option>
+        </select>
+        <span>{english ? "Affects new explanatory text only; code and quotes stay original." : "Лише для нового пояснення; код і цитати залишаються оригінальними."}</span>
       </div>
       <MentorWorkflowPicker
         locale={locale}
