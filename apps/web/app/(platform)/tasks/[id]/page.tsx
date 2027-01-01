@@ -52,8 +52,8 @@ function WorkspaceKindBadge({ kind, english }: { kind?: string; english: boolean
 const TaskBrief = React.memo(function TaskBrief({ title, brief }: { title: string; brief: string }) {
   return (
     <div>
-      <h1 className="text-xl font-bold text-stone-900 mb-2">{title}</h1>
-      <MarkdownView content={brief} />
+      <h1 id="task-page-title" tabIndex={-1} className="[overflow-wrap:anywhere] text-xl font-bold text-stone-900 mb-2 focus-visible:ring-2 focus-visible:ring-indigo-500">{title}</h1>
+      <div className="min-w-0 max-w-full overflow-x-auto [overflow-wrap:anywhere]"><MarkdownView content={brief} /></div>
     </div>
   );
 });
@@ -77,7 +77,7 @@ const TaskHintsList = React.memo(function TaskHintsList({
       {hints.map((hint, idx) => (
         <div
           key={idx}
-          className="p-3 bg-amber-50/70 rounded-xl border border-amber-200 text-xs text-stone-800 leading-relaxed"
+          className="min-w-0 [overflow-wrap:anywhere] p-3 bg-amber-50/70 rounded-xl border border-amber-200 text-xs text-stone-800 leading-relaxed"
         >
           <span className="font-bold text-amber-900 block mb-1">
             {tr(`Підказка ${hint.hint_level}:`, `Hint ${hint.hint_level}:`)}
@@ -129,6 +129,49 @@ function TaskWorkspace({ id }: { id: string }) {
   const [failedAttempts, setFailedAttempts] = React.useState(0);
   const [showSolution, setShowSolution] = React.useState(false);
   const [isCopiedSolution, setIsCopiedSolution] = React.useState(false);
+  const editorHost = React.useRef<HTMLDivElement>(null);
+  const ratingHost = React.useRef<HTMLDivElement>(null);
+  const celebrationHost = React.useRef<HTMLDivElement>(null);
+  const modalTrigger = React.useRef<HTMLElement | null>(null);
+  const retryFocus = React.useRef(false);
+  React.useEffect(() => {
+    const host = editorHost.current;
+    if (!host) return;
+    const label = () => {
+      const editor = host.querySelector<HTMLElement>(".cm-content");
+      editor?.setAttribute("aria-label", locale === "en" ? "Python code editor" : "Редактор Python-коду");
+      editor?.setAttribute("aria-describedby", "task-editor-keyboard-help");
+      return Boolean(editor);
+    };
+    if (label()) return;
+    const observer = new MutationObserver(() => { if (label()) observer.disconnect(); });
+    observer.observe(host, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [task?.id, locale, isLoading]);
+  React.useEffect(() => {
+    if (isLoading || !retryFocus.current) return;
+    retryFocus.current = false;
+    if (document.activeElement === document.body) document.getElementById("task-page-title")?.focus();
+  }, [isLoading]);
+  React.useEffect(() => {
+    const host = isCelebrationOpen ? celebrationHost.current : isModalOpen ? ratingHost.current : null;
+    if (!host) { modalTrigger.current?.focus(); modalTrigger.current = null; return; }
+    const dialog = host.closest<HTMLElement>('[role="dialog"]');
+    if (!dialog) return;
+    dialog.setAttribute("aria-label", isCelebrationOpen ? (locale === "en" ? "Task completed" : "Завдання завершено") : (locale === "en" ? "Task completion and self-rating" : "Завершення завдання та самооцінка"));
+    dialog.querySelector<HTMLButtonElement>('button[aria-label="Закрити"], button[aria-label="Close dialog"]')?.setAttribute("aria-label", locale === "en" ? "Close dialog" : "Закрити");
+    if (!dialog.contains(document.activeElement)) host.focus();
+    function keepTab(event: KeyboardEvent) {
+      if (event.key !== "Tab" || !dialog) return;
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex="0"]')).filter(el => el.getClientRects().length > 0);
+      const first = items[0], last = items[items.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === host)) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+    dialog.addEventListener("keydown", keepTab);
+    return () => dialog.removeEventListener("keydown", keepTab);
+  }, [isModalOpen, isCelebrationOpen, locale]);
 
   React.useEffect(() => {
     try {
@@ -329,11 +372,9 @@ function TaskWorkspace({ id }: { id: string }) {
   if (!task) {
     return (
       <div className="p-12 text-center">
-        <p role="alert" className="text-stone-600 mb-4">{offline ? tr("Браузер повідомляє про відсутність з’єднання. Завдання не завантажено.", "Your browser reports no connection. Task not loaded.") : tr("Не вдалося завантажити завдання. Повторіть запит.", "Could not load task. Retry the request.")}</p>
-        <Button className="mb-3 mr-2" disabled={offline} onClick={() => fetchTask()}>{tr("Повторити", "Retry")}</Button>
-        <Link href="/roadmap">
-          <Button variant="secondary">{tr("До карти знань", "View roadmap")}</Button>
-        </Link>
+        <p id="task-page-title" tabIndex={-1} role="alert" className="text-stone-600 mb-4 focus-visible:ring-2 focus-visible:ring-indigo-500">{offline ? tr("Браузер повідомляє про відсутність з’єднання. Завдання не завантажено.", "Your browser reports no connection. Task not loaded.") : tr("Не вдалося завантажити завдання. Повторіть запит.", "Could not load task. Retry the request.")}</p>
+        <Button className="mb-3 mr-2" disabled={offline} onClick={() => { retryFocus.current = true; fetchTask(); }}>{tr("Повторити", "Retry")}</Button>
+        <Link href="/roadmap" className="inline-flex min-h-11 max-w-full items-center justify-center rounded-md border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-900 hover:bg-stone-50 focus-visible:ring-2 focus-visible:ring-indigo-500">{tr("До карти знань", "View roadmap")}</Link>
       </div>
     );
   }
@@ -342,7 +383,7 @@ function TaskWorkspace({ id }: { id: string }) {
   const isSolutionUnlocked = isCompleted || failedAttempts >= 3 || (totalHints > 0 && hintsUsed >= totalHints);
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-6">
       {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
         {tr("Браузер повідомляє про відсутність з’єднання. Редактор та локальні чернетки доступні у відкритій вкладці. Запуск коду, підказки, збереження результатів та AI-запити призупинено. Після відновлення зв’язку повторіть дію вручну; автоматичного надсилання немає. Стан уже відправлених запитів може бути невідомим.", "Your browser reports no connection. The editor and local drafts remain available in this open tab. Code runs, hints, result saves and AI requests are paused. Retry manually when connected; nothing is resubmitted automatically. Previously sent requests may have an unknown outcome.")}
       </p>}
@@ -360,7 +401,7 @@ function TaskWorkspace({ id }: { id: string }) {
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href={`/modules/${task.node_id}`}
-            className="inline-flex items-center text-xs sm:text-sm font-medium text-stone-500 hover:text-stone-900 transition-colors"
+            className="inline-flex min-h-11 max-w-full items-center text-xs sm:text-sm font-medium text-stone-500 hover:text-stone-900 transition-colors"
           >
             <ArrowLeft className="w-4 h-4 mr-1.5" /> {tr("Модуль", "Module")}
           </Link>
@@ -369,11 +410,11 @@ function TaskWorkspace({ id }: { id: string }) {
               <span className="text-stone-300">/</span>
               <Link
                 href={`/lessons/${task.target_lesson_id}`}
-                className="inline-flex items-center text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/70 px-2.5 py-1 rounded-lg transition-colors max-w-[240px] truncate"
+                className="inline-flex items-center text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/70 px-2.5 py-1 rounded-lg transition-colors min-h-11 min-w-0 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500"
                 title={task.target_lesson_title || tr("Перейти до уроку", "Open lesson")}
               >
                 <BookOpen className="w-3.5 h-3.5 mr-1.5 text-indigo-600 shrink-0" />
-                <span className="truncate">{task.target_lesson_title || tr("Урок", "Lesson")}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{task.target_lesson_title || tr("Урок", "Lesson")}</span>
               </Link>
             </>
           )}
@@ -389,46 +430,32 @@ function TaskWorkspace({ id }: { id: string }) {
 
         <div className="flex flex-wrap items-center gap-2">
           {task.prev_task && (
-            <Link href={`/tasks/${task.prev_task.id}`}>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs text-stone-600 hover:text-stone-900 h-8 px-2.5"
-                title={tr(`Попередня: ${task.prev_task.title}`, `Previous: ${task.prev_task.title}`)}
-              >
+            <Link href={`/tasks/${task.prev_task.id}`} aria-label={tr(`Попередня: ${task.prev_task.title}`, `Previous: ${task.prev_task.title}`)} className="inline-flex min-h-11 max-w-full items-center rounded-md px-3 py-2 text-xs text-stone-600 hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500">
                 <ArrowLeft className="w-3.5 h-3.5 mr-1" />
-                <span className="hidden sm:inline">{tr("Попередня", "Previous")}</span>
-              </Button>
-            </Link>
+                <span className="">{tr("Попередня", "Previous")}</span>
+              </Link>
           )}
           {task.next_task && (
-            <Link href={`/tasks/${task.next_task.id}`}>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs text-indigo-700 hover:text-indigo-900 bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200/60 h-8 px-2.5 font-medium"
-                title={tr(`Наступна: ${task.next_task.title}`, `Next: ${task.next_task.title}`)}
-              >
-                <span className="hidden sm:inline">{tr("Наступна", "Next")}</span>
+            <Link href={`/tasks/${task.next_task.id}`} aria-label={tr(`Наступна: ${task.next_task.title}`, `Next: ${task.next_task.title}`)} className="inline-flex min-h-11 max-w-full items-center rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-100 focus-visible:ring-2 focus-visible:ring-indigo-500">
+                <span className="">{tr("Наступна", "Next")}</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1" />
-              </Button>
-            </Link>
+              </Link>
           )}
           <Button
             variant="ghost"
             size="sm"
             disabled={offline}
             onClick={() => { if (!isTaskOffline()) setIsAiDrawerOpen(true); }}
-            className="text-indigo-600 hover:bg-indigo-50 border border-indigo-200/80 shadow-2xs h-8"
+            className="text-indigo-600 hover:bg-indigo-50 border border-indigo-200/80 shadow-2xs min-h-11"
           >
             <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
             {tr("Спитати ШІ", "Ask AI")}
           </Button>
           <Button
             disabled={offline}
-            onClick={() => { if (!isTaskOffline()) setIsModalOpen(true); }}
+            onClick={() => { if (!isTaskOffline()) { modalTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setIsModalOpen(true); } }}
             variant={isCompleted ? "secondary" : "primary"}
-            className={isCompleted ? "border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 h-8" : "bg-emerald-600 hover:bg-emerald-500 text-white h-8"}
+            className={isCompleted ? "border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 min-h-11" : "bg-emerald-600 hover:bg-emerald-500 text-white min-h-11"}
           >
             <CheckCircle className="w-4 h-4 mr-1.5" />
             {isCompleted ? tr("Оновити оцінку", "Update self-rating") : tr("Завершити завдання", "Mark task complete")}
@@ -456,39 +483,33 @@ function TaskWorkspace({ id }: { id: string }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {task.target_lesson_id && (
-              <Link href={`/lessons/${task.target_lesson_id}`}>
-                <Button variant="secondary" size="sm" className="bg-white border-emerald-300 text-emerald-900 hover:bg-emerald-100/60 text-xs font-semibold h-8">
+              <Link href={`/lessons/${task.target_lesson_id}`} className="inline-flex min-h-11 max-w-full items-center justify-center rounded-md px-3 py-2 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-white border-emerald-300 text-emerald-900 hover:bg-emerald-100/60 text-xs font-semibold min-h-11">
                   <BookOpen className="w-3.5 h-3.5 mr-1.5 text-emerald-700" />
                   {tr("До уроку", "Open lesson")}
-                </Button>
-              </Link>
+                </Link>
             )}
             {task.next_task ? (
-              <Link href={`/tasks/${task.next_task.id}`}>
-                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs h-8 shadow-xs">
+              <Link href={`/tasks/${task.next_task.id}`} className="inline-flex min-h-11 max-w-full items-center justify-center rounded-md px-3 py-2 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs min-h-11 shadow-xs">
                   <span>{tr("Наступна задача", "Next task")}</span>
                   <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-                </Button>
-              </Link>
+                </Link>
             ) : (
-              <Link href={`/modules/${task.node_id}`}>
-                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs h-8 shadow-xs">
+              <Link href={`/modules/${task.node_id}`} className="inline-flex min-h-11 max-w-full items-center justify-center rounded-md px-3 py-2 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs min-h-11 shadow-xs">
                   <span>{tr("До списку завдань", "View tasks")}</span>
                   <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-                </Button>
-              </Link>
+                </Link>
             )}
           </div>
         </div>
       )}
 
       {/* Main Grid: Left Spec, Right Editor */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid min-w-0 grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Brief, Criteria & Hints */}
-        <div className="lg:col-span-5 space-y-6">
-          <Card className="p-6 space-y-5">
+        <div className="min-w-0 lg:col-span-5 space-y-6">
+          <Card className="min-w-0 p-3 sm:p-6 space-y-5">
             <TaskBrief title={task.title} brief={task.brief} />
 
             {/* Prerequisites & Required Competencies */}
@@ -508,22 +529,17 @@ function TaskWorkspace({ id }: { id: string }) {
                   {task.acceptance_criteria.map((criterion, idx) => {
                     const isChecked = !!checkedCriteria[idx];
                     return (
-                      <div
+                      <label
                         key={idx}
-                        onClick={() => handleToggleCriteria(idx)}
-                        className={`flex items-start gap-2.5 p-2.5 rounded-lg cursor-pointer transition-all border text-xs sm:text-sm ${
+                        className={`flex min-h-11 min-w-0 items-start gap-2.5 p-2.5 rounded-lg cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500 transition-all border text-xs sm:text-sm ${
                           isChecked
                             ? "bg-emerald-50/60 border-emerald-200 text-emerald-950"
                             : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100/70"
                         }`}
                       >
-                        {isChecked ? (
-                          <CheckSquare className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
-                        ) : (
-                          <Square className="w-4 h-4 text-stone-400 mt-0.5 shrink-0" />
-                        )}
-                        <span className={isChecked ? "line-through text-stone-500" : ""}>{criterion}</span>
-                      </div>
+                        <input type="checkbox" checked={isChecked} onChange={() => handleToggleCriteria(idx)} className="mt-0.5 size-5 shrink-0 accent-emerald-600" />
+                        <span className={`min-w-0 [overflow-wrap:anywhere] ${isChecked ? "line-through text-stone-500" : ""}`}>{criterion}</span>
+                      </label>
                     );
                   })}
                 </div>
@@ -532,7 +548,7 @@ function TaskWorkspace({ id }: { id: string }) {
 
             {/* Progressive Hints Section */}
             <div className="pt-4 border-t border-stone-100">
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
                   <Lightbulb className="w-4 h-4 text-amber-500" />
                   {tr(`Підказки (${hintsUsed}/${totalHints || hints.length})`, `Hints (${hintsUsed}/${totalHints || hints.length})`)}
@@ -543,7 +559,7 @@ function TaskWorkspace({ id }: { id: string }) {
                     size="sm"
                     onClick={handleGetHint}
                     disabled={isLoadingHint || offline}
-                    className="text-xs text-amber-700 hover:bg-amber-50 h-7 px-2"
+                    className="text-xs text-amber-700 hover:bg-amber-50 h-auto min-h-11 max-w-full whitespace-normal py-2 px-2"
                   >
                     {isLoadingHint ? tr("Завантаження...", "Loading...") : tr(`Відкрити підказку #${hintsUsed + 1}`, `Reveal hint #${hintsUsed + 1}`)}
                   </Button>
@@ -556,7 +572,7 @@ function TaskWorkspace({ id }: { id: string }) {
             {/* Gated Canonical Solution Section */}
             {task.solution_code && (
               <div className="pt-4 border-t border-stone-100">
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
                     {isSolutionUnlocked ? (
                       <Unlock className="w-4 h-4 text-emerald-600" />
@@ -569,8 +585,8 @@ function TaskWorkspace({ id }: { id: string }) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setShowSolution((prev) => !prev)}
-                      className="text-xs text-indigo-700 hover:bg-indigo-50 h-7 px-2"
+                      aria-expanded={showSolution} onClick={() => setShowSolution((prev) => !prev)}
+                      className="text-xs text-indigo-700 hover:bg-indigo-50 h-auto min-h-11 max-w-full whitespace-normal py-2 px-2"
                     >
                       {showSolution ? tr("Сховати", "Hide") : tr("Переглянути", "View")}
                     </Button>
@@ -595,7 +611,7 @@ function TaskWorkspace({ id }: { id: string }) {
                 {isSolutionUnlocked && showSolution && (
                   <div className="space-y-3 mt-3 animate-in fade-in duration-200">
                     <div className="p-3.5 bg-indigo-50/60 rounded-xl border border-indigo-200 text-xs text-indigo-950 space-y-2">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-indigo-900 flex items-center gap-1.5">
                           <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
                           {tr("Зразок інженерного рішення", "Reference engineering solution")}
@@ -610,7 +626,7 @@ function TaskWorkspace({ id }: { id: string }) {
                               setTimeout(() => setIsCopiedSolution(false), 2000);
                             }
                           }}
-                          className="h-6 px-2 text-[11px] bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50 shadow-2xs"
+                          className="h-auto min-h-11 max-w-full whitespace-normal py-2 px-2 text-[11px] bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50 shadow-2xs"
                         >
                           {isCopiedSolution ? (
                             <>
@@ -626,8 +642,8 @@ function TaskWorkspace({ id }: { id: string }) {
                         </Button>
                       </div>
 
-                      <div className="relative rounded-lg overflow-hidden bg-[#1e1e1e] border border-stone-800 text-stone-200 font-mono text-[11px] p-3 leading-relaxed max-h-60 overflow-y-auto">
-                        <pre className="whitespace-pre-wrap">{task.solution_code}</pre>
+                      <div tabIndex={0} role="region" aria-label={tr("Еталонний код", "Reference code")} className="relative min-w-0 max-w-full overflow-auto focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg bg-[#1e1e1e] border border-stone-800 text-stone-200 font-mono text-[11px] p-3 leading-relaxed max-h-60 overflow-y-auto">
+                        <pre className="whitespace-pre-wrap [overflow-wrap:anywhere]">{task.solution_code}</pre>
                       </div>
 
                       {task.solution_explanation && (
@@ -647,11 +663,11 @@ function TaskWorkspace({ id }: { id: string }) {
         </div>
 
         {/* Right Column: Code Editor & Console */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="min-w-0 lg:col-span-7 space-y-4">
           {/* Quick Theory & Syntax Guidelines Panel (Above Editor) */}
           {task.prerequisites && task.prerequisites.length > 0 && (
             <div className="bg-gradient-to-r from-indigo-50/90 via-white to-sky-50/80 border border-indigo-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
                   <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-950">
@@ -673,7 +689,7 @@ function TaskWorkspace({ id }: { id: string }) {
                       <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0" />
                       <span className="break-words">{p.topic}:</span>
                     </div>
-                    <div className="text-stone-700 leading-relaxed font-normal">
+                    <div className="min-w-0 [overflow-wrap:anywhere] text-stone-700 leading-relaxed font-normal">
                       {p.what_to_know || tr("Базові конструкції та правила, описані в теоретичному уроці.", "Basic concepts and rules from the lesson.")}
                     </div>
                   </div>
@@ -682,10 +698,10 @@ function TaskWorkspace({ id }: { id: string }) {
             </div>
           )}
 
-          <Card className="bg-[#1e1e1e] border-stone-800 overflow-hidden shadow-lg">
+          <Card className="min-w-0 bg-[#1e1e1e] border-stone-800 overflow-hidden shadow-lg">
             {/* Editor Toolbar */}
-            <div className="flex items-center justify-between px-4 py-2.5 bg-[#252526] border-b border-stone-800 text-xs">
-              <div className="flex items-center gap-2 text-stone-300">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-[#252526] border-b border-stone-800 text-xs">
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-stone-300">
                 {task.task_kind === "cognitive" || task.task_kind === "abstract_thinking" ? (
                   <>
                     <Brain className="w-4 h-4 text-purple-400" />
@@ -702,13 +718,13 @@ function TaskWorkspace({ id }: { id: string }) {
                   </>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
                 <Button
                   variant="ghost"
                   size="sm"
                   disabled={offline}
                   onClick={() => { if (!isTaskOffline()) setIsAiDrawerOpen(true); }}
-                  className="text-amber-400 hover:text-amber-300 hover:bg-amber-950/40 border border-amber-500/30 h-7 px-2.5 text-xs font-medium"
+                  className="text-amber-400 hover:text-amber-300 hover:bg-amber-950/40 border border-amber-500/30 h-auto min-h-11 max-w-full whitespace-normal py-2 px-2.5 text-xs font-medium"
                 >
                   <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-400" /> {tr("Спитати ШІ", "Ask AI")}
                 </Button>
@@ -716,7 +732,7 @@ function TaskWorkspace({ id }: { id: string }) {
                   variant="ghost"
                   size="sm"
                   onClick={handleResetCode}
-                  className="text-stone-400 hover:text-stone-200 hover:bg-stone-800 h-7 px-2.5 text-xs"
+                  className="text-stone-400 hover:text-stone-200 hover:bg-stone-800 h-auto min-h-11 max-w-full whitespace-normal py-2 px-2.5 text-xs"
                 >
                   <RotateCcw className="w-3.5 h-3.5 mr-1" /> {tr("Скинути", "Reset")}
                 </Button>
@@ -724,7 +740,7 @@ function TaskWorkspace({ id }: { id: string }) {
                   size="sm"
                   onClick={handleRunCode}
                   disabled={isRunning || offline}
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium h-7 px-3 text-xs"
+                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium h-auto min-h-11 max-w-full whitespace-normal py-2 px-3 text-xs"
                 >
                   <Play className="w-3.5 h-3.5 mr-1 fill-current" />
                   {isRunning ? tr("Виконання...", "Running...") : tr("Запустити код", "Run code")}
@@ -733,17 +749,18 @@ function TaskWorkspace({ id }: { id: string }) {
             </div>
 
             {/* CodeMirror Workspace */}
-            <div className="p-1">
+            <p id="task-editor-keyboard-help" className="px-3 pt-2 text-xs text-stone-300">{tr("Tab додає відступ. Щоб вийти з редактора клавіатурою, натисніть Escape, потім Tab.", "Tab indents. To leave the editor by keyboard, press Escape, then Tab.")}</p>
+            <div ref={editorHost} className="min-w-0 p-1">
               <CodeEditor
                 value={code}
                 onChange={handleCodeChange}
-                className="min-h-[420px] max-h-[580px] border-none rounded-none"
+                className="h-[min(55vh,420px)] min-h-[240px] max-w-full border-none rounded-none sm:h-[420px] [&_.cm-editor]:h-full [&_.cm-scroller]:overflow-auto [&_.cm-focused]:ring-2 [&_.cm-focused]:ring-inset [&_.cm-focused]:ring-indigo-500"
               />
             </div>
 
             {/* Console Output Terminal */}
             <div className="bg-[#18181b] border-t border-stone-800 p-4 font-mono text-xs">
-              <div className="flex items-center justify-between text-stone-400 mb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-stone-400 mb-2">
                 <div className="flex items-center gap-2">
                   <Terminal className="w-4 h-4" />
                   <span className="font-semibold uppercase tracking-wider text-[11px]">{tr("Термінал / Вивід", "Terminal / output")}</span>
@@ -761,13 +778,14 @@ function TaskWorkspace({ id }: { id: string }) {
                 )}
               </div>
 
+            <p role="status" aria-atomic="true" className="sr-only">{isRunning ? tr("Виконуємо код…", "Running code…") : output?.status === "runner_unavailable" ? tr("Середовище не повернуло результат.", "Runner returned no result.") : output ? tr("Вивід запуску доступний.", "Run output available.") : ""}</p>
             {output ? (
-                <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                <div tabIndex={0} role="region" aria-label={tr("Вивід термінала", "Terminal output")} className="min-w-0 max-w-full space-y-1.5 max-h-48 overflow-auto focus-visible:ring-2 focus-visible:ring-indigo-300">
                   {output.stdout && (
-                    <pre className="text-emerald-300 whitespace-pre-wrap">{output.stdout}</pre>
+                    <pre className="text-emerald-300 whitespace-pre-wrap [overflow-wrap:anywhere]">{output.stdout}</pre>
                   )}
                   {output.stderr && (
-                    <pre className="text-rose-400 whitespace-pre-wrap">{output.stderr}</pre>
+                    <pre className="text-rose-400 whitespace-pre-wrap [overflow-wrap:anywhere]">{output.stderr}</pre>
                   )}
                   {!output.stdout && !output.stderr && (
                     <p className="text-stone-500 italic">{tr("Код завершився без виводу в stdout/stderr.", "Code ended without output in stdout/stderr.")}</p>
@@ -781,7 +799,7 @@ function TaskWorkspace({ id }: { id: string }) {
 
               {/* Success feedback banner */}
               {output && !isCompleted && output.exit_code === 0 && output.status === "success" && !output.stderr?.trim() && (
-                <div className="mt-3 p-3 bg-emerald-900/50 border border-emerald-600/50 rounded-xl text-xs text-emerald-200 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                <div className="mt-3 p-3 bg-emerald-900/50 border border-emerald-600/50 rounded-xl text-xs text-emerald-200 flex flex-wrap items-center justify-between gap-3 motion-safe:animate-in motion-safe:fade-in">
                   <div className="flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span>
@@ -792,8 +810,8 @@ function TaskWorkspace({ id }: { id: string }) {
                   <button
                     type="button"
                     disabled={offline}
-                    onClick={() => { if (!isTaskOffline()) setIsModalOpen(true); }}
-                    className="shrink-0 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                    onClick={() => { if (!isTaskOffline()) { modalTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setIsModalOpen(true); } }}
+                    className="min-h-11 max-w-full px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                   >
                     {tr("Завершити ✓", "Mark complete ✓")}
                   </button>
@@ -845,8 +863,9 @@ function TaskWorkspace({ id }: { id: string }) {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={tr("Завершення завдання та оцінка засвоєння", "Task completion and self-rating")}
+        className="min-w-0 max-w-[calc(100%_-_1rem)] p-3 sm:max-w-lg sm:p-6"
       >
-        <div className="p-6 space-y-6">
+        <div ref={ratingHost} tabIndex={-1} className="min-w-0 [overflow-wrap:anywhere] p-2 sm:p-6 space-y-6 focus-visible:ring-2 focus-visible:ring-indigo-500">
           {offline && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{tr("Немає з’єднання. Оцінка залишиться у відкритій формі; підтвердьте вручну після відновлення.", "No connection. Your rating stays in this open form; confirm manually when connected.")}</p>}
           {actionFailure === "completion" && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{tr("Збереження не підтверджено. Перевірте зв’язок перед повторною спробою.", "Save not confirmed. Check connectivity before retrying.")}</p>}
           <p className="text-sm text-stone-600 leading-relaxed">
@@ -875,7 +894,7 @@ function TaskWorkspace({ id }: { id: string }) {
                   value={option.val}
                   checked={rating === option.val}
                   onChange={() => setRating(option.val)}
-                  className="mt-1 text-emerald-600 focus:ring-emerald-500"
+                  className="mt-1 size-5 shrink-0 accent-emerald-600 focus:ring-emerald-500"
                 />
                 <div>
                   <span className="font-semibold block text-sm">{option.label}</span>
@@ -885,7 +904,7 @@ function TaskWorkspace({ id }: { id: string }) {
             ))}
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-stone-100">
+          <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-stone-100">
             <Button variant="ghost" onClick={() => setIsModalOpen(false)}>
               {tr("Скасувати", "Cancel")}
             </Button>
@@ -905,8 +924,9 @@ function TaskWorkspace({ id }: { id: string }) {
         isOpen={isCelebrationOpen}
         onClose={() => setIsCelebrationOpen(false)}
         title={tr("🎉 Вітаємо з успішним виконанням!", "🎉 Task completed!")}
+        className="min-w-0 max-w-[calc(100%_-_1rem)] p-3 sm:max-w-lg sm:p-6"
       >
-        <div className="p-6 space-y-6 text-center">
+        <div ref={celebrationHost} tabIndex={-1} className="min-w-0 [overflow-wrap:anywhere] p-2 sm:p-6 space-y-6 text-center focus-visible:ring-2 focus-visible:ring-indigo-500">
           <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-400 to-emerald-400 flex items-center justify-center text-white shadow-md">
             <Sparkles className="w-8 h-8 fill-current" />
           </div>
@@ -920,17 +940,17 @@ function TaskWorkspace({ id }: { id: string }) {
             </p>
           </div>
 
-          <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200/80 flex items-center justify-around">
+          <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-200/80 flex flex-wrap items-center justify-around gap-2">
             <div className="text-center">
               <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">{tr("Нагорода", "Reward")}</span>
               <span className="text-2xl font-black text-emerald-800">+{task.bonus_xp || 50} XP</span>
             </div>
-            <div className="h-8 w-px bg-emerald-200" />
+            <div className="hidden sm:block h-8 w-px bg-emerald-200" />
             <div className="text-center">
               <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">{tr("Оцінка SM-2", "SM-2 self-rating")}</span>
               <span className="text-2xl font-black text-emerald-800">{rating}/5</span>
             </div>
-            <div className="h-8 w-px bg-emerald-200" />
+            <div className="hidden sm:block h-8 w-px bg-emerald-200" />
             <div className="text-center">
               <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">{tr("Статус", "Status")}</span>
               <span className="text-xs font-bold text-emerald-700 mt-1 block">{tr("Виконано ✓", "Completed ✓")}</span>
@@ -944,7 +964,7 @@ function TaskWorkspace({ id }: { id: string }) {
                   setIsCelebrationOpen(false);
                   router.push(`/tasks/${task.next_task!.id}`);
                 }}
-                className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                className="h-auto min-h-11 max-w-full whitespace-normal w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 flex items-center justify-center gap-2 shadow-xs cursor-pointer"
               >
                 <span>{tr(`Наступне завдання: «${task.next_task.title}»`, `Next task: “${task.next_task.title}”`)}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -958,14 +978,14 @@ function TaskWorkspace({ id }: { id: string }) {
                   setIsCelebrationOpen(false);
                   router.push(`/lessons/${task.target_lesson_id}`);
                 }}
-                className="w-full border-stone-200 text-stone-700 hover:bg-stone-50 font-medium py-2.5 flex items-center justify-center gap-2 cursor-pointer"
+                className="h-auto min-h-11 max-w-full whitespace-normal w-full border-stone-200 text-stone-700 hover:bg-stone-50 font-medium py-2.5 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <BookOpen className="w-4 h-4 text-indigo-600" />
                 <span>{tr("Повернутися до уроку:", "Return to lesson:")} «{task.target_lesson_title || tr("Теорія уроку", "Lesson theory")}»</span>
               </Button>
             )}
 
-            <div className="flex items-center justify-between gap-3 pt-3 border-t border-stone-100">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-stone-100">
               <Button
                 variant="ghost"
                 size="sm"
