@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslation } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 
 export type TaskRunSnapshot = {
@@ -27,12 +28,29 @@ const pythonAdvice: Record<string, string> = {
   EOFError: "Цей редактор запускає код без інтерактивного вводу. Для пробного запуску задайте невеликий приклад прямо в коді.",
 };
 
-export function describeRun(run: TaskRunSnapshot): { label: string; advice: string; line?: number } {
+const englishAdvice: Record<string, string> = {
+  "SyntaxError": "Check parentheses, quotes and trailing colons, including the previous line.",
+  "IndentationError": "Compare indentation with adjacent lines in the same block. if, for and def need a nested block.",
+  "TabError": "Use a single indentation style consistently instead of mixing tabs and spaces.",
+  "NameError": "Find the first assignment. Check spelling, scope and whether it ran.",
+  "TypeError": "Inspect type(...) for each value and compare with the expected operand types.",
+  "AttributeError": "Check type(...) and whether the value is None before accessing the attribute.",
+  "ValueError": "Inspect repr(...) of the input. Does its format support the conversion?",
+  "KeyError": "Check the requested key and available dictionary keys. Decide how to handle missing keys.",
+  "IndexError": "Compare index and sequence length. Try empty and single-item lists.",
+  "ZeroDivisionError": "Inspect the denominator immediately before division. What does the requirement say about zero?",
+  "AssertionError": "Reproduce a single check: record input, expected value and actual result.",
+  "RecursionError": "Trace a tiny example manually: does each call move toward the base case?",
+  "EOFError": "This editor runs without interactive input. For a test, define a small sample input directly in code."
+};
+
+export function describeRun(run: TaskRunSnapshot, english = false): { label: string; advice: string; line?: number } {
+  const tr = (uk: string, en: string) => english ? en : uk;
   if (run.status === "runner_unavailable") {
-    return { label: "Середовище не повернуло результат", advice: "Не змінюйте код лише через цей статус. Повторіть запуск пізніше: причину помилки у вашому коді не встановлено." };
+    return { label: tr("Середовище не повернуло результат", "Runner returned no result"), advice: tr("Не змінюйте код лише через цей статус. Повторіть запуск пізніше: причину помилки у вашому коді не встановлено.", "Do not change your code based on this status alone. Retry later; no code error was diagnosed.") };
   }
   if (run.status === "timeout") {
-    return { label: "Час вичерпано", advice: "Спробуйте найменший вхідний приклад. У циклі перевірте, чи змінюється умова виходу на кожному кроці." };
+    return { label: tr("Час вичерпано", "Timed out"), advice: tr("Спробуйте найменший вхідний приклад. У циклі перевірте, чи змінюється умова виходу на кожному кроці.", "Try the smallest input. Check whether a loop's exit condition changes each iteration.") };
   }
 
   const error = [...run.stderr.matchAll(/^([A-Za-z_][\w.]*Error)\b/gm)].at(-1)?.[1]
@@ -41,8 +59,8 @@ export function describeRun(run: TaskRunSnapshot): { label: string; advice: stri
   const frame = [...run.stderr.matchAll(/^\s*File "(?:[^"\n]*[/\\]main\.py|main\.py|<string>)", line (\d+)/gm)].at(-1);
   const line = Number(frame?.[1] ?? /\(рядок (\d+)\)/u.exec(run.stderr)?.[1]);
   return {
-    label: error ?? "Помилка виконання",
-    advice: (error && pythonAdvice[error]) || "Знайдіть останній рядок повідомлення про помилку. На найменшому прикладі перевірте значення перед операцією, яка не виконалася.",
+    label: error ?? tr("Помилка виконання", "Execution error"),
+    advice: (error && (english ? englishAdvice : pythonAdvice)[error]) || tr("Знайдіть останній рядок повідомлення про помилку. На найменшому прикладі перевірте значення перед операцією, яка не виконалася.", "Find the last error line and inspect values immediately before the failed operation using a tiny input."),
     line: Number.isInteger(line) && line >= 1 && line <= run.executedCode.split("\n").length ? line : undefined,
   };
 }
@@ -50,23 +68,25 @@ export function describeRun(run: TaskRunSnapshot): { label: string; advice: stri
 export function TaskRunCoach({ run, editedSinceRun, taskTitle, criteria }: {
   run: TaskRunSnapshot; editedSinceRun: boolean; taskTitle: string; criteria: string[];
 }) {
-  const diagnosis = describeRun(run);
+  const { locale } = useTranslation();
+  const tr = (uk: string, en: string) => locale === "en" ? en : uk;
+  const diagnosis = describeRun(run, locale === "en");
   const [draft, setDraft] = React.useState<string | null>(null);
   const [addedCode, setAddedCode] = React.useState(false);
   const [addedOutput, setAddedOutput] = React.useState(false);
   const [copyStatus, setCopyStatus] = React.useState("");
   const editor = React.useRef<HTMLTextAreaElement>(null);
   const updateDraft = (value: string) => { setDraft(value); setCopyStatus(""); };
-  const location = diagnosis.line ? ` · рядок ${diagnosis.line}` : "";
+  const location = diagnosis.line ? tr(` · рядок ${diagnosis.line}`, ` · line ${diagnosis.line}`) : "";
 
   function prepareDraft() {
     updateDraft([
-      `Завдання: ${taskTitle}`,
-      criteria.length ? `Критерії:\n${criteria.map(c => `- ${c}`).join("\n")}` : "",
-      `Результат запуску: ${diagnosis.label}${location}`,
-      "Що я очікую побачити: …",
-      "Що я вже перевірив(-ла): …",
-      "Підкажи один наступний крок для перевірки моєї гіпотези, без готового розв’язку.",
+      tr(`Завдання: ${taskTitle}`, `Task: ${taskTitle}`),
+      criteria.length ? tr(`Критерії:\n${criteria.map(c => `- ${c}`).join("\n")}`, `Criteria:\n${criteria.map(c => `- ${c}`).join("\n")}`) : "",
+      tr(`Результат запуску: ${diagnosis.label}${location}`, `Run result: ${diagnosis.label}${location}`),
+      tr("Що я очікую побачити: …", "What I expect to see: …"),
+      tr("Що я вже перевірив(-ла): …", "What I have checked: …"),
+      tr("Підкажи один наступний крок для перевірки моєї гіпотези, без готового розв’язку.", "Suggest one next step to verify my hypothesis, without giving a full solution."),
     ].filter(Boolean).join("\n\n"));
     setAddedCode(false);
     setAddedOutput(false);
@@ -76,18 +96,18 @@ export function TaskRunCoach({ run, editedSinceRun, taskTitle, criteria }: {
     if (!draft?.trim()) return;
     try {
       await navigator.clipboard.writeText(draft);
-      setCopyStatus("Скопійовано. Вставте запит туди, де хочете отримати допомогу.");
+      setCopyStatus(tr("Скопійовано. Вставте запит туди, де хочете отримати допомогу.", "Copied. Paste the brief where you want help."));
     } catch {
       editor.current?.focus();
       editor.current?.select();
-      setCopyStatus("Текст виділено. Скопіюйте його вручну.");
+      setCopyStatus(tr("Текст виділено. Скопіюйте його вручну.", "Text selected. Copy it manually."));
     }
   }
 
   return (
-    <section aria-label="Наступний крок після запуску" className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-3 text-sm text-stone-800">
+    <section aria-label={tr("Наступний крок після запуску", "Next step after running code")} className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-3 text-sm text-stone-800">
       <div>
-        <p className="text-xs font-semibold text-amber-800">Розбір запуску · без ШІ</p>
+        <p className="text-xs font-semibold text-amber-800">{tr("Розбір запуску · без ШІ", "Run diagnosis · not AI")}</p>
         <h3 className="mt-1 font-semibold">{diagnosis.label}{location}</h3>
         {diagnosis.line && (
           <pre className="mt-2 overflow-x-auto rounded-lg bg-white px-3 py-2 text-xs">
@@ -95,29 +115,29 @@ export function TaskRunCoach({ run, editedSinceRun, taskTitle, criteria }: {
           </pre>
         )}
         <p className="mt-2">{diagnosis.advice}</p>
-        {editedSinceRun && <p className="mt-2 text-xs font-medium">Код у редакторі вже змінено. Це розбір попереднього запуску.</p>}
+        {editedSinceRun && <p className="mt-2 text-xs font-medium">{tr("Код у редакторі вже змінено. Це розбір попереднього запуску.", "Editor code has changed. This diagnosis concerns the previous run.")}</p>}
       </div>
       {draft === null ? (
-        <Button type="button" size="sm" variant="secondary" onClick={prepareDraft}>Підготувати запит для ментора або ШІ</Button>
+        <Button type="button" size="sm" variant="secondary" onClick={prepareDraft}>{tr("Підготувати запит для ментора або ШІ", "Prepare mentor or AI brief")}</Button>
       ) : (
         <div className="space-y-2 border-t border-amber-200 pt-3">
-          <label className="block font-medium" htmlFor="task-run-handoff">Ваш запит</label>
-          <p className="text-xs">Код і вивід не включені автоматично. Перегляньте текст і приберіть секрети перед копіюванням. Нічого не надсилається.</p>
+          <label className="block font-medium" htmlFor="task-run-handoff">{tr("Ваш запит", "Your brief")}</label>
+          <p className="text-xs">{tr("Код і вивід не включені автоматично. Перегляньте текст і приберіть секрети перед копіюванням. Нічого не надсилається.", "Code and output are not included automatically. Review the text and remove secrets before copying. Nothing is sent.")}</p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="secondary" size="sm" disabled={addedCode} onClick={() => {
-              updateDraft(`${draft}\n\nКод під час запуску:\n${run.executedCode}`);
+              updateDraft(`${draft}\n\n${tr("Код під час запуску:", "Code at run time:")}\n${run.executedCode}`);
               setAddedCode(true);
-            }}>+ Код із запуску</Button>
+            }}>{tr("+ Код із запуску", "+ Code from run")}</Button>
             <Button type="button" variant="secondary" size="sm" disabled={addedOutput || !(run.stdout || run.stderr)} onClick={() => {
               updateDraft([draft, run.stdout && `stdout:\n${run.stdout}`, run.stderr && `stderr:\n${run.stderr}`].filter(Boolean).join("\n\n"));
               setAddedOutput(true);
-            }}>+ Вивід термінала</Button>
+            }}>{tr("+ Вивід термінала", "+ Terminal output")}</Button>
           </div>
           <textarea id="task-run-handoff" ref={editor} rows={7} value={draft} onChange={e => updateDraft(e.target.value)}
             className="w-full rounded-lg border border-stone-300 bg-white p-3 text-sm" />
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" disabled={!draft.trim()} onClick={copyDraft}>Скопіювати запит</Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)}>Закрити</Button>
+            <Button type="button" size="sm" disabled={!draft.trim()} onClick={copyDraft}>{tr("Скопіювати запит", "Copy brief")}</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)}>{tr("Закрити", "Close")}</Button>
             <span role="status" className="text-xs">{copyStatus}</span>
           </div>
         </div>

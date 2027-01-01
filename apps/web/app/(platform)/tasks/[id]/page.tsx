@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { useTranslation } from "@/lib/i18n";
 import { api } from "@/lib/api";
 import { TaskDetail, TaskStatus } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
@@ -40,6 +41,13 @@ import { StudentCriteriaManager } from "@/components/tasks/StudentCriteriaManage
 import { Brain } from "lucide-react";
 import { AskAiDrawer } from "@/components/ai/AskAiDrawer";
 
+function WorkspaceKindBadge({ kind, english }: { kind?: string; english: boolean }) {
+  if (!english) return <TaskKindBadge kind={kind} />;
+  const label = kind === "thinking" ? "Reasoning" : kind === "cognitive" || kind === "abstract_thinking" ? "Cognitive practice"
+    : kind === "system_design" || kind === "architecture" ? "System design" : kind === "creativity" || kind === "lateral" ? "Creativity" : "Code";
+  return <Badge variant={kind === "thinking" ? "warning" : "neutral"}>{label}</Badge>;
+}
+
 const TaskBrief = React.memo(function TaskBrief({ title, brief }: { title: string; brief: string }) {
   return (
     <div>
@@ -54,10 +62,12 @@ const TaskHintsList = React.memo(function TaskHintsList({
 }: {
   hints: { hint_level: number; content: string }[];
 }) {
+  const { locale } = useTranslation();
+  const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   if (hints.length === 0) {
     return (
       <p className="text-xs text-stone-400">
-        Застрягли? Відкрийте підказку, щоб отримати спрямування без спойлерів.
+        {tr("Застрягли? Відкрийте підказку, щоб отримати спрямування без спойлерів.", "Stuck? Reveal a hint for guidance without spoilers.")}
       </p>
     );
   }
@@ -69,7 +79,7 @@ const TaskHintsList = React.memo(function TaskHintsList({
           className="p-3 bg-amber-50/70 rounded-xl border border-amber-200 text-xs text-stone-800 leading-relaxed"
         >
           <span className="font-bold text-amber-900 block mb-1">
-            Підказка {hint.hint_level}:
+            {tr(`Підказка ${hint.hint_level}:`, `Hint ${hint.hint_level}:`)}
           </span>
           <MarkdownView content={hint.content} />
         </div>
@@ -87,6 +97,8 @@ export default function TaskPage() {
 
 function TaskWorkspace({ id }: { id: string }) {
   const router = useRouter();
+  const { locale } = useTranslation();
+  const tr = (uk: string, en: string) => locale === "en" ? en : uk;
 
   const [task, setTask] = React.useState<TaskDetail | null>(null);
   const [code, setCode] = React.useState("");
@@ -302,9 +314,9 @@ function TaskWorkspace({ id }: { id: string }) {
   if (!task) {
     return (
       <div className="p-12 text-center">
-        <p className="text-stone-600 mb-4">Завдання не знайдено.</p>
+        <p className="text-stone-600 mb-4">{tr("Завдання не знайдено.", "Task not found.")}</p>
         <Link href="/roadmap">
-          <Button variant="secondary">До карти знань</Button>
+          <Button variant="secondary">{tr("До карти знань", "View roadmap")}</Button>
         </Link>
       </div>
     );
@@ -322,7 +334,7 @@ function TaskWorkspace({ id }: { id: string }) {
             href={`/modules/${task.node_id}`}
             className="inline-flex items-center text-xs sm:text-sm font-medium text-stone-500 hover:text-stone-900 transition-colors"
           >
-            <ArrowLeft className="w-4 h-4 mr-1.5" /> Модуль
+            <ArrowLeft className="w-4 h-4 mr-1.5" /> {tr("Модуль", "Module")}
           </Link>
           {task.target_lesson_id && (
             <>
@@ -330,20 +342,20 @@ function TaskWorkspace({ id }: { id: string }) {
               <Link
                 href={`/lessons/${task.target_lesson_id}`}
                 className="inline-flex items-center text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/70 px-2.5 py-1 rounded-lg transition-colors max-w-[240px] truncate"
-                title={task.target_lesson_title || "Перейти до уроку"}
+                title={task.target_lesson_title || tr("Перейти до уроку", "Open lesson")}
               >
                 <BookOpen className="w-3.5 h-3.5 mr-1.5 text-indigo-600 shrink-0" />
-                <span className="truncate">{task.target_lesson_title || "Урок"}</span>
+                <span className="truncate">{task.target_lesson_title || tr("Урок", "Lesson")}</span>
               </Link>
             </>
           )}
           <span className="text-stone-300">/</span>
           <Badge variant={isCompleted ? "success" : task.status === "in_progress" ? "warning" : "neutral"}>
-            {isCompleted ? "Виконано" : task.status === "in_progress" ? "В процесі" : "Не розпочато"}
+            {isCompleted ? tr("Виконано", "Completed") : task.status === "in_progress" ? tr("В процесі", "In progress") : tr("Не розпочато", "Not started")}
           </Badge>
-          <TaskKindBadge kind={task.task_kind} />
+          <WorkspaceKindBadge kind={task.task_kind} english={locale === "en"} />
           <span className="flex items-center text-xs text-stone-500">
-            <Clock className="w-3.5 h-3.5 mr-1" /> ~{task.estimated_minutes} хв
+            <Clock className="w-3.5 h-3.5 mr-1" /> {tr(`~${task.estimated_minutes} хв`, `~${task.estimated_minutes} min`)}
           </span>
         </div>
 
@@ -354,10 +366,10 @@ function TaskWorkspace({ id }: { id: string }) {
                 variant="ghost"
                 size="sm"
                 className="text-xs text-stone-600 hover:text-stone-900 h-8 px-2.5"
-                title={`Попередня: ${task.prev_task.title}`}
+                title={tr(`Попередня: ${task.prev_task.title}`, `Previous: ${task.prev_task.title}`)}
               >
                 <ArrowLeft className="w-3.5 h-3.5 mr-1" />
-                <span className="hidden sm:inline">Попередня</span>
+                <span className="hidden sm:inline">{tr("Попередня", "Previous")}</span>
               </Button>
             </Link>
           )}
@@ -367,9 +379,9 @@ function TaskWorkspace({ id }: { id: string }) {
                 variant="ghost"
                 size="sm"
                 className="text-xs text-indigo-700 hover:text-indigo-900 bg-indigo-50/70 hover:bg-indigo-100 border border-indigo-200/60 h-8 px-2.5 font-medium"
-                title={`Наступна: ${task.next_task.title}`}
+                title={tr(`Наступна: ${task.next_task.title}`, `Next: ${task.next_task.title}`)}
               >
-                <span className="hidden sm:inline">Наступна</span>
+                <span className="hidden sm:inline">{tr("Наступна", "Next")}</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Button>
             </Link>
@@ -381,7 +393,7 @@ function TaskWorkspace({ id }: { id: string }) {
             className="text-indigo-600 hover:bg-indigo-50 border border-indigo-200/80 shadow-2xs h-8"
           >
             <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
-            Спитати ШІ
+            {tr("Спитати ШІ", "Ask AI")}
           </Button>
           <Button
             onClick={() => setIsModalOpen(true)}
@@ -389,7 +401,7 @@ function TaskWorkspace({ id }: { id: string }) {
             className={isCompleted ? "border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 h-8" : "bg-emerald-600 hover:bg-emerald-500 text-white h-8"}
           >
             <CheckCircle className="w-4 h-4 mr-1.5" />
-            {isCompleted ? "Оновити оцінку" : "Завершити завдання"}
+            {isCompleted ? tr("Оновити оцінку", "Update self-rating") : tr("Завершити завдання", "Mark task complete")}
           </Button>
         </div>
       </div>
@@ -403,13 +415,13 @@ function TaskWorkspace({ id }: { id: string }) {
             </div>
             <div>
               <div className="text-sm font-bold text-emerald-950 flex items-center gap-2">
-                <span>Завдання успішно виконано!</span>
+                <span>{tr("Завдання позначено виконаним!", "Task marked complete!")}</span>
                 <span className="text-[11px] font-extrabold bg-emerald-200/80 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300">
                   +{task.bonus_xp || 50} XP
                 </span>
               </div>
               <p className="text-xs text-emerald-800/90 mt-0.5">
-                Ви закріпили інженерну тему на практиці. Можете переходити до наступної задачі або закріпити теорію в уроці.
+                {tr("Перейдіть до наступної задачі або повторіть урок. Завершення не є незалежним підтвердженням знань.", "Continue to the next task or review the relevant lesson. Completion is not independent proof of mastery.")}
               </p>
             </div>
           </div>
@@ -419,21 +431,21 @@ function TaskWorkspace({ id }: { id: string }) {
               <Link href={`/lessons/${task.target_lesson_id}`}>
                 <Button variant="secondary" size="sm" className="bg-white border-emerald-300 text-emerald-900 hover:bg-emerald-100/60 text-xs font-semibold h-8">
                   <BookOpen className="w-3.5 h-3.5 mr-1.5 text-emerald-700" />
-                  До уроку
+                  {tr("До уроку", "Open lesson")}
                 </Button>
               </Link>
             )}
             {task.next_task ? (
               <Link href={`/tasks/${task.next_task.id}`}>
                 <Button size="sm" className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs h-8 shadow-xs">
-                  <span>Наступна задача</span>
+                  <span>{tr("Наступна задача", "Next task")}</span>
                   <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
                 </Button>
               </Link>
             ) : (
               <Link href={`/modules/${task.node_id}`}>
                 <Button size="sm" className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs h-8 shadow-xs">
-                  <span>До списку завдань</span>
+                  <span>{tr("До списку завдань", "View tasks")}</span>
                   <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
                 </Button>
               </Link>
@@ -460,7 +472,7 @@ function TaskWorkspace({ id }: { id: string }) {
             {task.task_kind !== "thinking" && task.acceptance_criteria && task.acceptance_criteria.length > 0 && (
               <div className="pt-4 border-t border-stone-100">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
-                  Критерії прийомки (DoD)
+                  {tr("Критерії прийомки (DoD)", "Acceptance criteria (DoD)")}
                 </h3>
                 <div className="space-y-2">
                   {task.acceptance_criteria.map((criterion, idx) => {
@@ -493,7 +505,7 @@ function TaskWorkspace({ id }: { id: string }) {
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
                   <Lightbulb className="w-4 h-4 text-amber-500" />
-                  Підказки ({hintsUsed}/{totalHints || hints.length})
+                  {tr(`Підказки (${hintsUsed}/${totalHints || hints.length})`, `Hints (${hintsUsed}/${totalHints || hints.length})`)}
                 </h3>
                 {hintsUsed < totalHints && (
                   <Button
@@ -503,7 +515,7 @@ function TaskWorkspace({ id }: { id: string }) {
                     disabled={isLoadingHint}
                     className="text-xs text-amber-700 hover:bg-amber-50 h-7 px-2"
                   >
-                    {isLoadingHint ? "Завантаження..." : `Відкрити підказку #${hintsUsed + 1}`}
+                    {isLoadingHint ? tr("Завантаження...", "Loading...") : tr(`Відкрити підказку #${hintsUsed + 1}`, `Reveal hint #${hintsUsed + 1}`)}
                   </Button>
                 )}
               </div>
@@ -521,7 +533,7 @@ function TaskWorkspace({ id }: { id: string }) {
                     ) : (
                       <Lock className="w-4 h-4 text-stone-400" />
                     )}
-                    Еталонний розв&apos;язок
+                    {tr("Еталонний розв'язок", "Reference solution")}
                   </h3>
                   {isSolutionUnlocked ? (
                     <Button
@@ -530,11 +542,11 @@ function TaskWorkspace({ id }: { id: string }) {
                       onClick={() => setShowSolution((prev) => !prev)}
                       className="text-xs text-indigo-700 hover:bg-indigo-50 h-7 px-2"
                     >
-                      {showSolution ? "Сховати" : "Переглянути"}
+                      {showSolution ? tr("Сховати", "Hide") : tr("Переглянути", "View")}
                     </Button>
                   ) : (
                     <span className="text-[11px] text-stone-400 font-mono">
-                      Спроби: {failedAttempts}/3
+                      {tr(`Спроби: ${failedAttempts}/3`, `Attempts: ${failedAttempts}/3`)}
                     </span>
                   )}
                 </div>
@@ -543,10 +555,10 @@ function TaskWorkspace({ id }: { id: string }) {
                   <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 text-xs text-stone-500 leading-relaxed">
                     <p className="flex items-center gap-1.5 text-stone-600 font-medium mb-1">
                       <Lock className="w-3.5 h-3.5 text-stone-400 shrink-0" />
-                      Розв&apos;язок заблоковано
+                      {tr("Розв'язок заблоковано", "Solution locked")}
                     </p>
-                    Спробуйте розв&apos;язати задачу самостійно. Еталонний код стане доступним після{" "}
-                    <strong>3 невдалих запусків коду</strong> ({failedAttempts}/3) або після вичерпання всіх підказок.
+                    {tr("Спробуйте розв'язати задачу самостійно. Еталонний код стане доступним після", "Try the task independently. The reference solution unlocks after")}{" "}
+                    <strong>{tr("3 невдалих запусків коду", "3 failed runs")}</strong> ({failedAttempts}/3) {tr("або після вичерпання всіх підказок.", "or after all hints have been revealed.")}
                   </div>
                 )}
 
@@ -556,7 +568,7 @@ function TaskWorkspace({ id }: { id: string }) {
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-indigo-900 flex items-center gap-1.5">
                           <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-                          Зразок інженерного рішення
+                          {tr("Зразок інженерного рішення", "Reference engineering solution")}
                         </span>
                         <Button
                           variant="secondary"
@@ -573,12 +585,12 @@ function TaskWorkspace({ id }: { id: string }) {
                           {isCopiedSolution ? (
                             <>
                               <Check className="w-3 h-3 mr-1 text-emerald-600" />
-                              Вставлено в редактор
+                              {tr("Вставлено в редактор", "Inserted into editor")}
                             </>
                           ) : (
                             <>
                               <Copy className="w-3 h-3 mr-1" />
-                              Вставити в редактор
+                              {tr("Вставити в редактор", "Insert into editor")}
                             </>
                           )}
                         </Button>
@@ -591,7 +603,7 @@ function TaskWorkspace({ id }: { id: string }) {
                       {task.solution_explanation && (
                         <div className="pt-2 border-t border-indigo-200/60 text-xs text-stone-700">
                           <span className="font-semibold text-indigo-950 block mb-1">
-                            Чому це працює саме так:
+                            {tr("Чому це працює саме так:", "Why this works:")}
                           </span>
                           <MarkdownView content={task.solution_explanation} />
                         </div>
@@ -613,11 +625,11 @@ function TaskWorkspace({ id }: { id: string }) {
                 <div className="flex items-center gap-2">
                   <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
                   <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-950">
-                    💡 Що потрібно знати для вирішення цієї задачі:
+                    {tr("💡 Що потрібно знати для вирішення цієї задачі:", "💡 What you need to know:")}
                   </h3>
                 </div>
                 <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-100/70 px-2.5 py-0.5 rounded-full border border-indigo-200/70">
-                  Шпаргалка до коду
+                  {tr("Шпаргалка до коду", "Code reference")}
                 </span>
               </div>
 
@@ -632,7 +644,7 @@ function TaskWorkspace({ id }: { id: string }) {
                       <span className="break-words">{p.topic}:</span>
                     </div>
                     <div className="text-stone-700 leading-relaxed font-normal">
-                      {p.what_to_know || "Базові конструкції та правила, описані в теоретичному уроці."}
+                      {p.what_to_know || tr("Базові конструкції та правила, описані в теоретичному уроці.", "Basic concepts and rules from the lesson.")}
                     </div>
                   </div>
                 ))}
@@ -649,7 +661,7 @@ function TaskWorkspace({ id }: { id: string }) {
                     <Brain className="w-4 h-4 text-purple-400" />
                     <span className="font-mono font-medium text-purple-200">cognitive_canvas.py</span>
                     <span className="text-[10px] font-semibold text-purple-300 bg-purple-950/80 border border-purple-800/60 px-2 py-0.5 rounded">
-                      Когнітивна лабораторія
+                      {tr("Когнітивна лабораторія", "Reasoning lab")}
                     </span>
                   </>
                 ) : (
@@ -667,7 +679,7 @@ function TaskWorkspace({ id }: { id: string }) {
                   onClick={() => setIsAiDrawerOpen(true)}
                   className="text-amber-400 hover:text-amber-300 hover:bg-amber-950/40 border border-amber-500/30 h-7 px-2.5 text-xs font-medium"
                 >
-                  <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-400" /> Спитати ШІ
+                  <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-400" /> {tr("Спитати ШІ", "Ask AI")}
                 </Button>
                 <Button
                   variant="ghost"
@@ -675,7 +687,7 @@ function TaskWorkspace({ id }: { id: string }) {
                   onClick={handleResetCode}
                   className="text-stone-400 hover:text-stone-200 hover:bg-stone-800 h-7 px-2.5 text-xs"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 mr-1" /> Скинути
+                  <RotateCcw className="w-3.5 h-3.5 mr-1" /> {tr("Скинути", "Reset")}
                 </Button>
                 <Button
                   size="sm"
@@ -684,7 +696,7 @@ function TaskWorkspace({ id }: { id: string }) {
                   className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium h-7 px-3 text-xs"
                 >
                   <Play className="w-3.5 h-3.5 mr-1 fill-current" />
-                  {isRunning ? "Виконання..." : "Запустити код"}
+                  {isRunning ? tr("Виконання...", "Running...") : tr("Запустити код", "Run code")}
                 </Button>
               </div>
             </div>
@@ -703,7 +715,7 @@ function TaskWorkspace({ id }: { id: string }) {
               <div className="flex items-center justify-between text-stone-400 mb-2">
                 <div className="flex items-center gap-2">
                   <Terminal className="w-4 h-4" />
-                  <span className="font-semibold uppercase tracking-wider text-[11px]">Термінал / Вивід</span>
+                  <span className="font-semibold uppercase tracking-wider text-[11px]">{tr("Термінал / Вивід", "Terminal / output")}</span>
                 </div>
                 {output && output.status !== "runner_unavailable" && (
                   <span
@@ -727,12 +739,12 @@ function TaskWorkspace({ id }: { id: string }) {
                     <pre className="text-rose-400 whitespace-pre-wrap">{output.stderr}</pre>
                   )}
                   {!output.stdout && !output.stderr && (
-                    <p className="text-stone-500 italic">Код завершився без виводу в stdout/stderr.</p>
+                    <p className="text-stone-500 italic">{tr("Код завершився без виводу в stdout/stderr.", "Code ended without output in stdout/stderr.")}</p>
                   )}
                 </div>
               ) : (
                 <p className="text-stone-500 italic">
-                  Натисніть «Запустити код», щоб скомпілювати та перевірити роботу програми.
+                  {tr("Натисніть «Запустити код», щоб скомпілювати та перевірити роботу програми.", "Select Run code to execute the program.")}
                 </p>
               )}
 
@@ -742,8 +754,8 @@ function TaskWorkspace({ id }: { id: string }) {
                   <div className="flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span>
-                      <strong className="text-emerald-100">Код запущено без помилок.</strong>{" "}
-                      Звірте результат із критеріями зліва. Запуск не перевіряє їх автоматично.
+                      <strong className="text-emerald-100">{tr("Код запущено без помилок.", "Code ran without errors.")}</strong>{" "}
+                      {tr("Звірте результат із критеріями зліва. Запуск не перевіряє їх автоматично.", "Compare the result against the criteria. Running code does not check them automatically.")}
                     </span>
                   </div>
                   <button
@@ -751,7 +763,7 @@ function TaskWorkspace({ id }: { id: string }) {
                     onClick={() => setIsModalOpen(true)}
                     className="shrink-0 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                   >
-                    Завершити ✓
+                    {tr("Завершити ✓", "Mark complete ✓")}
                   </button>
                 </div>
               )}
@@ -761,8 +773,8 @@ function TaskWorkspace({ id }: { id: string }) {
                   <span className="text-rose-400 font-mono text-[11px]">×{failedAttempts}</span>
                   <span>
                     {failedAttempts < 3
-                      ? `Невдалий запуск (${failedAttempts}/3). Після 3 спроб відкриється еталонне рішення.`
-                      : "Еталонний розв'язок тепер доступний у панелі зліва ↙"}
+                      ? tr(`Невдалий запуск (${failedAttempts}/3). Після 3 спроб відкриється еталонне рішення.`, `Failed run (${failedAttempts}/3). Reference solution unlocks after 3 attempts.`)
+                      : tr("Еталонний розв'язок тепер доступний у панелі зліва ↙", "Reference solution is now available in the left panel ↙")}
                   </span>
                 </div>
               )}
@@ -800,21 +812,20 @@ function TaskWorkspace({ id }: { id: string }) {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Завершення завдання та оцінка засвоєння"
+        title={tr("Завершення завдання та оцінка засвоєння", "Task completion and self-rating")}
       >
         <div className="p-6 space-y-6">
           <p className="text-sm text-stone-600 leading-relaxed">
-            Оцініть, наскільки легко вам далося це завдання. Це налаштовує алгоритм інтервального
-            повторення (SM-2) для планування повторень у вашому щоденному плані:
+            {tr("Оцініть складність завдання. Самооцінка для планування повторення не підтверджує знання.", "Rate the task difficulty. This self-rating helps plan review; it does not verify knowledge.")}
           </p>
 
           <div className="space-y-2.5">
             {[
-              { val: 1, label: "1 — Дуже важко", desc: "Підглядав готовий розв'язок, треба повторити завтра" },
-              { val: 2, label: "2 — Важко", desc: "Використав кілька підказок, писав із зусиллями" },
-              { val: 3, label: "3 — Нормально", desc: "Витратив багато часу, але впорався сам" },
-              { val: 4, label: "4 — Добре", desc: "Написав розв'язок самостійно без підказок" },
-              { val: 5, label: "5 — Ідеально", desc: "Впевнено орієнтуюсь у темі, написав легко і чисто" },
+              { val: 1, label: tr("1 — Дуже важко", "1 — Very hard"), desc: tr("Підглядав готовий розв'язок, треба повторити завтра", "Consulted reference solution; review tomorrow") },
+              { val: 2, label: tr("2 — Важко", "2 — Hard"), desc: tr("Використав кілька підказок, писав із зусиллями", "Used several hints, struggled") },
+              { val: 3, label: tr("3 — Нормально", "3 — Moderate"), desc: tr("Витратив багато часу, але впорався сам", "Took time but solved independently") },
+              { val: 4, label: tr("4 — Добре", "4 — Good"), desc: tr("Написав розв'язок самостійно без підказок", "Wrote a solution without hints") },
+              { val: 5, label: tr("5 — Ідеально", "5 — Easy"), desc: tr("Впевнено орієнтуюсь у темі, написав легко і чисто", "Felt confident and completed easily") },
             ].map((option) => (
               <label
                 key={option.val}
@@ -842,14 +853,14 @@ function TaskWorkspace({ id }: { id: string }) {
 
           <div className="flex justify-end gap-3 pt-4 border-t border-stone-100">
             <Button variant="ghost" onClick={() => setIsModalOpen(false)}>
-              Скасувати
+              {tr("Скасувати", "Cancel")}
             </Button>
             <Button
               onClick={handleCompleteTask}
               disabled={isSubmittingRating}
               className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
             >
-              {isSubmittingRating ? "Збереження..." : "Підтвердити та запланувати"}
+              {isSubmittingRating ? tr("Збереження...", "Saving...") : tr("Підтвердити та запланувати", "Confirm and schedule")}
             </Button>
           </div>
         </div>
@@ -859,7 +870,7 @@ function TaskWorkspace({ id }: { id: string }) {
       <Modal
         isOpen={isCelebrationOpen}
         onClose={() => setIsCelebrationOpen(false)}
-        title="🎉 Вітаємо з успішним виконанням!"
+        title={tr("🎉 Вітаємо з успішним виконанням!", "🎉 Task completed!")}
       >
         <div className="p-6 space-y-6 text-center">
           <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-400 to-emerald-400 flex items-center justify-center text-white shadow-md">
@@ -868,27 +879,27 @@ function TaskWorkspace({ id }: { id: string }) {
 
           <div className="space-y-2">
             <h3 className="text-xl font-bold text-stone-900">
-              Чудова робота! Завдання зараховано
+              {tr("Чудова робота! Завдання зараховано", "Task marked complete")}
             </h3>
             <p className="text-sm text-stone-600 max-w-md mx-auto leading-relaxed">
-              Ви успішно опанували інженерну тему: <strong>«{task.title}»</strong>. Ваше рішення перевірено та зафіксовано.
+              {tr("Завдання позначено виконаним:", "Task marked complete:")} <strong>«{task.title}»</strong>. {tr("Це не підтвердження правильності всіх критеріїв.", "This does not independently verify every criterion.")}
             </p>
           </div>
 
           <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200/80 flex items-center justify-around">
             <div className="text-center">
-              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">Нагорода</span>
+              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">{tr("Нагорода", "Reward")}</span>
               <span className="text-2xl font-black text-emerald-800">+{task.bonus_xp || 50} XP</span>
             </div>
             <div className="h-8 w-px bg-emerald-200" />
             <div className="text-center">
-              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">Оцінка SM-2</span>
+              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">{tr("Оцінка SM-2", "SM-2 self-rating")}</span>
               <span className="text-2xl font-black text-emerald-800">{rating}/5</span>
             </div>
             <div className="h-8 w-px bg-emerald-200" />
             <div className="text-center">
-              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">Статус</span>
-              <span className="text-xs font-bold text-emerald-700 mt-1 block">Засвоєно ✓</span>
+              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">{tr("Статус", "Status")}</span>
+              <span className="text-xs font-bold text-emerald-700 mt-1 block">{tr("Виконано ✓", "Completed ✓")}</span>
             </div>
           </div>
 
@@ -901,7 +912,7 @@ function TaskWorkspace({ id }: { id: string }) {
                 }}
                 className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 flex items-center justify-center gap-2 shadow-xs cursor-pointer"
               >
-                <span>Наступне завдання: «{task.next_task.title}»</span>
+                <span>{tr(`Наступне завдання: «${task.next_task.title}»`, `Next task: “${task.next_task.title}”`)}</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
             )}
@@ -916,7 +927,7 @@ function TaskWorkspace({ id }: { id: string }) {
                 className="w-full border-stone-200 text-stone-700 hover:bg-stone-50 font-medium py-2.5 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <BookOpen className="w-4 h-4 text-indigo-600" />
-                <span>Повернутися до уроку: «{task.target_lesson_title || "Теорія уроку"}»</span>
+                <span>{tr("Повернутися до уроку:", "Return to lesson:")} «{task.target_lesson_title || tr("Теорія уроку", "Lesson theory")}»</span>
               </Button>
             )}
 
@@ -927,7 +938,7 @@ function TaskWorkspace({ id }: { id: string }) {
                 onClick={() => setIsCelebrationOpen(false)}
                 className="text-stone-500 hover:text-stone-800 text-xs cursor-pointer"
               >
-                Залишитися в редакторі
+                {tr("Залишитися в редакторі", "Stay in editor")}
               </Button>
               <Button
                 variant="ghost"
@@ -938,7 +949,7 @@ function TaskWorkspace({ id }: { id: string }) {
                 }}
                 className="text-indigo-600 hover:text-indigo-800 text-xs font-semibold cursor-pointer"
               >
-                До списку модуля →
+                {tr("До списку модуля →", "Back to module →")}
               </Button>
             </div>
           </div>
@@ -950,10 +961,10 @@ function TaskWorkspace({ id }: { id: string }) {
         isOpen={isResetConfirmOpen}
         onClose={() => setIsResetConfirmOpen(false)}
         onConfirm={confirmResetCode}
-        title="Скинути код завдання?"
-        description="Ваш поточний написаний код буде замінено на стартовий шаблон завдання."
-        confirmText="Скинути код"
-        cancelText="Скасувати"
+        title={tr("Скинути код завдання?", "Reset task code?")}
+        description={tr("Ваш поточний написаний код буде замінено на стартовий шаблон завдання.", "Your current code will be replaced with the starter template.")}
+        confirmText={tr("Скинути код", "Reset code")}
+        cancelText={tr("Скасувати", "Cancel")}
         variant="warning"
         iconType="reset"
       />
