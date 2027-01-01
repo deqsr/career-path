@@ -27,6 +27,7 @@ async def get_task(
     task_id: str,
     user_id: str = UserId,
     session: AsyncSession = DBSession,
+    locale: str | None = None,
 ) -> dict:
     """Returns task detail including user's progress and revealed hints."""
     task = await session.get(LearningTask, task_id)
@@ -103,7 +104,7 @@ async def get_task(
         next_t = sibling_tasks[curr_idx + 1]
         next_task = {"id": next_t.id, "title": next_t.title}
 
-    return {
+    detail = {
         "id": task.id,
         "node_id": task.node_id,
         "title": task.title,
@@ -134,6 +135,14 @@ async def get_task(
         "prev_task": prev_task,
         "next_task": next_task,
     }
+
+    if locale is None:
+        return detail
+    from starlette.concurrency import run_in_threadpool
+
+    from app.content.task_locales import localize_task
+
+    return await run_in_threadpool(localize_task, detail, locale)
 
 
 @router.post("/tasks/{task_id}/progress")
