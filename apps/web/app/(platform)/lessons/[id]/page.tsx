@@ -23,8 +23,13 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 export default function LessonPage() {
   const params = useParams();
-  const router = useRouter();
   const id = params.id as string;
+  // A route transition must not carry another lesson’s local progress or editor state.
+  return <LessonWorkspace key={id} id={id} />;
+}
+
+function LessonWorkspace({ id }: { id: string }) {
+  const router = useRouter();
 
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
@@ -41,7 +46,7 @@ export default function LessonPage() {
     if (isLessonOffline()) { setIsLoading(false); return; }
     setIsLoading(true);
     api.getLesson(id)
-      .then(data => { if (active) setLesson(data); })
+      .then(data => { if (active) { if (data.id !== id || !Array.isArray(data.steps)) throw new Error("Unexpected lesson"); setLesson(data); } })
       .catch(() => { if (active) setLesson(null); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
@@ -125,7 +130,7 @@ export default function LessonPage() {
   }, [progression, lesson, router]);
 
   // --- Early returns AFTER all hooks ---
-  if (isLoading) {
+  if (isLoading || (lesson && !progression.hydrated)) {
     return (
       <div className="space-y-6 motion-safe:animate-pulse p-3 sm:p-6 max-w-4xl mx-auto">
         <p role="status" className="sr-only">{tr("Завантажуємо урок…", "Loading lesson…")}</p>
