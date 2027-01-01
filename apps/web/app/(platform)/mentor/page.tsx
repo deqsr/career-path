@@ -1,5 +1,6 @@
 "use client";
 
+import { createClientId } from "@/lib/ids";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -107,7 +108,7 @@ function MentorChatContent() {
     isInitialScrollDoneRef.current = true;
 
     const userMsg: Message = {
-      id: Date.now().toString(),
+      id: createClientId(),
       sender: "user",
       content: codeSnippet.trim() ? `${text}\n\n\`\`\`python\n${codeSnippet}\n\`\`\`` : text,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -133,7 +134,7 @@ function MentorChatContent() {
       });
 
       const mentorMsg: Message = {
-        id: (Date.now() + 1).toString(),
+        id: createClientId(),
         sender: "mentor",
         content: res.content,
         model: res.model,
@@ -143,7 +144,7 @@ function MentorChatContent() {
     } catch (err: unknown) {
       const error = err as Error;
       const errorMsg: Message = {
-        id: (Date.now() + 1).toString(),
+        id: createClientId(),
         sender: "mentor",
         content: `Виникла помилка зв'язку з наставником (${error.message || "Не вдалося отримати відповідь"}). Перевірте налаштування моделі та адреси проксі в розділі «Налаштування».`,
         model: "error",
