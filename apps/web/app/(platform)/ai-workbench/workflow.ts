@@ -37,9 +37,60 @@ export const checklist = [
   ["rollback", "Я знаю, як безпечно повернути зміни."],
 ] as const;
 
-export function makePrompts(brief: Brief) {
+export const examplesEn: typeof examples = {
+  feature: {
+    goal: "Add a filter for completed tasks to the task list.",
+    context: "The list component already receives each task's status.",
+    boundaries: "Do not change the API, database, or behavior of other filters.",
+    acceptance: "Selecting the filter shows only completed tasks; turning it off shows all tasks.",
+  },
+  bug: {
+    goal: "Fix a duplicate note created by pressing Save twice.",
+    context: "A slow request allows the button to be pressed again.",
+    boundaries: "Preserve the existing note format. Do not delete data.",
+    acceptance: "Two quick presses create one note; after an error, retry is possible.",
+  },
+  refactor: {
+    goal: "Extract duplicated date formatting into a shared function.",
+    context: "Two components perform the same conversion.",
+    boundaries: "Do not change formatting results or public interfaces.",
+    acceptance: "Both screens display the same output as before, including an empty date.",
+  },
+};
+
+export const checklistEn: readonly (readonly [(typeof checklist)[number][0], string])[] = [
+  ["scope", "Changes match the goal and contain no unrelated edits."],
+  ["understand", "I can explain the data flow and important decisions."],
+  ["evidence", "I checked the stated acceptance criteria on concrete examples."],
+  ["edge", "I checked empty, error, and repeated-action cases where relevant."],
+  ["rollback", "I know how to safely revert the changes."],
+];
+
+export function makePrompts(brief: Brief, locale: "uk" | "en" = "uk") {
   const { goal, context, boundaries, acceptance } = brief;
   if (![goal, context, boundaries, acceptance].every((field) => field.trim())) return null;
+
+  if (locale === "en") {
+    const task = [
+      "Goal: " + goal.trim(),
+      "Context: " + context.trim(),
+      "Constraints: " + boundaries.trim(),
+      "Acceptance criteria: " + acceptance.trim(),
+    ].join("\n");
+    const focus = {
+      feature: "Check existing contracts and a minimal end-to-end scenario.",
+      bug: "Reproduce the problem first. Explain its cause and add a regression check.",
+      refactor: "Capture current behavior. Do not change the external contract.",
+    }[brief.kind];
+    return [
+      { title: "1. Plan", text: "Help break the task into small steps. Do not write code yet.\n" + task + "\n" + focus +
+        "\nState assumptions, files, and questions. Explain how I can verify the result myself." },
+      { title: "2. Implement", text: "Propose the smallest sufficient patch after agreeing on the plan.\n" + task + "\n" + focus +
+        "\nDo not invent files, APIs, or completed checks. Explain each important change. Do not publish, delete data, or alter the environment without separate permission." },
+      { title: "3. Review", text: "Independently review the actual diff against the task below.\n" + task +
+        "\nList concrete defects and risks, minimal reproduction steps, expected results, edge-case checks and a rollback plan. Separate facts from assumptions. Never claim tests passed unless they were run." },
+    ];
+  }
 
   const task = [
     "Мета: " + goal.trim(),
