@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
-from sqlalchemy import select, or_
+
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
@@ -261,7 +262,7 @@ async def sync_user_cards(session: AsyncSession, user_id: str) -> int:
 
     if completed_lesson_ids:
         lessons_stmt = select(Lesson).where(Lesson.id.in_(completed_lesson_ids))
-        lessons_map = {l.id: l for l in (await session.scalars(lessons_stmt)).all()}
+        lessons_map = {lesson.id: lesson for lesson in (await session.scalars(lessons_stmt)).all()}
 
         steps_stmt = select(LessonStep).where(LessonStep.lesson_id.in_(completed_lesson_ids))
         steps = (await session.scalars(steps_stmt)).all()

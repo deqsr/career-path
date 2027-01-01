@@ -139,7 +139,7 @@ async def get_module(
             await session.scalars(
                 select(UserLessonProgress).where(
                     UserLessonProgress.user_id == user_id,
-                    UserLessonProgress.lesson_id.in_([l.id for l in lessons]),
+                    UserLessonProgress.lesson_id.in_([lesson.id for lesson in lessons]),
                 )
             )
         ).all()
@@ -168,8 +168,8 @@ async def get_module(
 
 
     # Map lesson titles and sequences
-    lesson_title_map = {l.id: l.title for l in lessons}
-    lesson_seq_map = {l.id: l.sequence for l in lessons}
+    lesson_title_map = {lesson.id: lesson.title for lesson in lessons}
+    lesson_seq_map = {lesson.id: lesson.sequence for lesson in lessons}
 
     # Tasks with user status and unlock determination
     tasks_out = []
