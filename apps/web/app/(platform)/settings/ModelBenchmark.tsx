@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { api, ApiError } from "@/lib/api";
 import { ModelTestElapsed } from "./ModelTestElapsed";
+import { ModelComparisonReport } from "./ModelComparisonReport";
 import { classifyModelFailure, modelFailureMessage, type ModelFailure } from "./modelTestFailure";
 
 type BenchmarkCase = Awaited<ReturnType<typeof api.getModelReviewBenchmark>>;
@@ -146,6 +147,8 @@ export function ModelBenchmark({ draft, revision, valid, english }: Props) {
           </div>)}
           {visible.length === 0 && <p className="text-xs text-stone-500">{t("No result for this case and current configuration.", "Немає результату для цього зразка й поточної конфігурації.")}</p>}
         </div>
+        <ModelComparisonReport cases={catalog} models={models} entries={entries} revision={revision} busy={busy} english={english}
+          caseLabel={caseLabel} rubricLabel={rubricLabel} />
       </>}
       <p className="text-xs text-stone-500">{t("This example is deterministic; the code is not executed. One response is not a quality ranking, a reliability guarantee, or evidence of your knowledge.", "Це детермінований зразок; код не виконується. Одна відповідь не є рейтингом якості, гарантією надійності або доказом твоїх знань.")}</p>
     </section>
