@@ -9,6 +9,7 @@ import { Save, User, Bot, Server } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
 import { api, ApiError } from "@/lib/api";
+import { ModelBenchmark } from "./ModelBenchmark";
 
 type ModelDraft = { apiBaseUrl: string; model: string; apiKey: string; fallbacks: string };
 
@@ -95,6 +96,7 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
             <p className="text-stone-600">{label("Current settings are untested.", "Поточні налаштування не перевірено.")}</p>}
         </div>
       </div>
+      <ModelBenchmark draft={draft} revision={revision} valid={valid} english={english} />
       {warnings.length > 0 && <ul className="space-y-1 text-sm text-amber-900">{warnings.map((warning, index) => <li key={index}>• {warning}</li>)}</ul>}
       <div className="rounded-lg bg-white p-3 text-sm">
         <h4 className="font-semibold">{label("Mentor retry order", "Порядок моделей наставника")}</h4>
