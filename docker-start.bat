@@ -75,12 +75,6 @@ if "%LOCAL_REV%"=="%REMOTE_REV%" (
 git merge-base --is-ancestor HEAD origin/main >nul 2>&1
 if %errorlevel% equ 0 (
     echo [Git] Знайдено нові оновлення в origin/main. Завантаження...
-    git diff --quiet apps/api/career.db >nul 2>&1
-    if errorlevel 1 (
-        echo [Git] Створення резервної копії локальної БД та оновлення...
-        copy /y "%ROOT%apps\api\career.db" "%ROOT%apps\api\career.local_backup.db" >nul 2>&1
-        git checkout -- apps/api/career.db >nul 2>&1
-    )
     git pull origin main
     if %errorlevel% equ 0 (
         echo [Git] Оновлення успішно встановлені!

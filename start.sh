@@ -19,11 +19,6 @@ if command -v git &> /dev/null && [ -d "$DIR/.git" ]; then
     if [ -n "$LOCAL_REV" ] && [ -n "$REMOTE_REV" ] && [ "$LOCAL_REV" != "$REMOTE_REV" ]; then
       if git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
         echo "[Git] Знайдено нові оновлення в origin/main. Завантаження..."
-        if ! git diff --quiet apps/api/career.db 2>/dev/null; then
-          echo "[Git] Створення локальної копії БД перед оновленням..."
-          cp "$DIR/apps/api/career.db" "$DIR/apps/api/career.local_backup.db" 2>/dev/null || true
-          git checkout -- apps/api/career.db 2>/dev/null || true
-        fi
         git pull origin main || echo "[Git Warning] Не вдалося автоматично оновити."
       fi
     else
