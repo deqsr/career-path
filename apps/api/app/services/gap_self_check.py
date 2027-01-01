@@ -45,6 +45,17 @@ class SelfCheckQuestion(StrictModel):
 
 
 async def preview_gap_self_check(db: AsyncSession, user_id: str, objective_id: str, locale: str) -> dict:
+    # Match the active/paused daily and practice states shown in retention_home.
+    # Re-running this preview during generate catches a session opened in
+    # another tab after consent preview; no session identifiers leave the service.
+    active = await db.scalar(select(ReviewSession.id).where(
+        ReviewSession.user_id == user_id,
+        ReviewSession.mode.in_(("daily", "practice")),
+        ReviewSession.status.in_(("active", "paused")),
+    ).limit(1))
+    if active is not None:
+        return {"status": "active_session", "preview": None}
+
     goal = await db.scalar(
         select(LearningObjective).join(ReviewState, ReviewState.objective_id == LearningObjective.id)
         .join(CatalogLessonPublication, CatalogLessonPublication.lesson_id == LearningObjective.lesson_id)
@@ -117,7 +128,7 @@ async def generate_gap_self_check(db: AsyncSession, user_id: str, objective_id: 
                                   payload: GapSelfCheckRequest) -> dict:
     preview = await preview_gap_self_check(db, user_id, objective_id, payload.response_locale)
     if preview["status"] != "ready":
-        return {"status": "no_verified_gap", "draft": None, "graded": False, "published": False, "verified": False}
+        return {"status": preview["status"], "draft": None, "graded": False, "published": False, "verified": False}
     if preview["preview_digest"] != payload.preview_digest:
         raise HTTPException(status_code=409, detail={"code": "preview_changed"})
     messages = [
