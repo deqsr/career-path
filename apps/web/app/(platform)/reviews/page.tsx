@@ -13,6 +13,7 @@ import { SessionSummary } from "@/components/review/SessionSummary";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { GapPracticePanel } from "./GapPracticePanel";
 import { CodeCheckStatus } from "./CodeCheckStatus";
+import { BudgetRecommendation } from "./BudgetRecommendation";
 import { isBrowserOffline, useReviewOffline } from "@/components/review/connection";
 
 type Home = Awaited<ReturnType<typeof api.retentionHome>>;
@@ -345,6 +346,7 @@ export default function ReviewsPage() {
       {!snapshot && home && !quiz && <GapPracticePanel offline={offline} busy={busy || offline}
         hasActivePractice={Boolean(home.active_practice_session_id)}
         onStart={startGapPractice} onResume={() => resume(true)} />}
+      {!snapshot && home && !quiz && !home.active_session_id && home.due_count + home.new_count > 0 && <BudgetRecommendation offline={offline} />}
       {!snapshot && home && <SessionStart home={home} busy={busy || offline} onStart={start}
         onResume={() => resume()} onPractice={startPractice} onResumePractice={() => resume(true)} onHistory={openHistory} />}
       {!snapshot && home && <section className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
