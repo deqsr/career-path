@@ -1,5 +1,17 @@
 # Career Path — Python Backend 🚀
 
+[![CI](https://github.com/deqsr/career-path/actions/workflows/ci.yml/badge.svg)](https://github.com/deqsr/career-path/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+
+> **EN:** A Ukrainian-language learning platform for becoming a Junior Python
+> Backend developer: a 9-module curriculum, an in-browser code sandbox,
+> evidence-based spaced repetition, interview prep and a local AI mentor.
+> Stack: FastAPI + SQLAlchemy 2 (async) + Alembic, Next.js 16 + React 19,
+> an isolated Python sandbox service, pgvector/SQLite.
+
 **Career Path** — україномовна освітня платформа для вивчення Python Backend і практики знань. Вона допомагає готуватися до роботи Junior Python Backend Developer, але не гарантує оффер.
 
 Програма спирається на [Python Backend Roadmap](https://telegra.ph/Python-Backend-Roadmap-11-29). Новий сценарій повторення перевіряє відповіді й застосування знань; опис поточного стану та обмежень є в [навчальній моделі](docs/LEARNING_MODEL.md).
@@ -167,3 +179,10 @@ career-path/
 
 ## 📄 Ліцензія
 MIT License. Створено з метою допомогти кожному вмотивованому українському розробнику здобути фундаментальні інженерні знання та отримати омріяний оффер.
+
+---
+
+## Внесок і ліцензія
+
+Pull request-и вітаються, див. [CONTRIBUTING.md](CONTRIBUTING.md) та
+[SECURITY.md](SECURITY.md). Код поширюється за ліцензією [MIT](LICENSE).
