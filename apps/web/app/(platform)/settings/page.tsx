@@ -13,6 +13,7 @@ import { classifyModelFailure, modelFailureMessage, type ModelFailure } from "./
 import { ModelBenchmark } from "./ModelBenchmark";
 import { isSettingsOffline, useSettingsOffline } from "./connection";
 import { ModelTestElapsed } from "./ModelTestElapsed";
+import { FeedbackReport } from "./FeedbackReport";
 
 type ModelDraft = { apiBaseUrl: string; model: string; apiKey: string; fallbacks: string };
 
@@ -153,6 +154,8 @@ export default function SettingsPage() {
         <LanguageSelector />
         <p className="text-sm text-stone-500">{t("language.hint")}</p>
       </Card>
+
+      <FeedbackReport locale={locale} />
 
       {/* Account Settings */}
       <section>
