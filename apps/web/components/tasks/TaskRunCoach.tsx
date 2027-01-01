@@ -76,10 +76,18 @@ export function TaskRunCoach({ run, editedSinceRun, taskTitle, criteria }: {
   const [addedOutput, setAddedOutput] = React.useState(false);
   const [copyStatus, setCopyStatus] = React.useState("");
   const editor = React.useRef<HTMLTextAreaElement>(null);
-  const updateDraft = (value: string) => { setDraft(value); setCopyStatus(""); };
+  const prepareButton = React.useRef<HTMLButtonElement>(null);
+  const copyVersion = React.useRef(0);
+  const pendingFocus = React.useRef<"editor" | "prepare" | null>(null);
+  React.useEffect(() => {
+    if (pendingFocus.current === "editor" && draft !== null) { pendingFocus.current = null; editor.current?.focus(); }
+    else if (pendingFocus.current === "prepare" && draft === null) { pendingFocus.current = null; prepareButton.current?.focus(); }
+  }, [draft]);
+  const updateDraft = (value: string) => { copyVersion.current += 1; setDraft(value); setCopyStatus(""); };
   const location = diagnosis.line ? tr(` · рядок ${diagnosis.line}`, ` · line ${diagnosis.line}`) : "";
 
   function prepareDraft() {
+    pendingFocus.current = "editor";
     updateDraft([
       tr(`Завдання: ${taskTitle}`, `Task: ${taskTitle}`),
       criteria.length ? tr(`Критерії:\n${criteria.map(c => `- ${c}`).join("\n")}`, `Criteria:\n${criteria.map(c => `- ${c}`).join("\n")}`) : "",
@@ -94,23 +102,26 @@ export function TaskRunCoach({ run, editedSinceRun, taskTitle, criteria }: {
 
   async function copyDraft() {
     if (!draft?.trim()) return;
+    const version = ++copyVersion.current;
+    const trigger = document.activeElement;
     try {
       await navigator.clipboard.writeText(draft);
+      if (version !== copyVersion.current || editor.current?.value !== draft) return;
       setCopyStatus(tr("Скопійовано. Вставте запит туди, де хочете отримати допомогу.", "Copied. Paste the brief where you want help."));
     } catch {
-      editor.current?.focus();
-      editor.current?.select();
-      setCopyStatus(tr("Текст виділено. Скопіюйте його вручну.", "Text selected. Copy it manually."));
+      if (version !== copyVersion.current || editor.current?.value !== draft) return;
+      if (document.activeElement === trigger || document.activeElement === document.body) { editor.current?.focus(); editor.current?.select(); }
+      setCopyStatus(tr("Буфер недоступний. Виділіть і скопіюйте запит вручну.", "Clipboard unavailable. Select and copy the brief manually."));
     }
   }
 
   return (
-    <section aria-label={tr("Наступний крок після запуску", "Next step after running code")} className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-3 text-sm text-stone-800">
+    <section aria-label={tr("Наступний крок після запуску", "Next step after running code")} className="min-w-0 [overflow-wrap:anywhere] rounded-2xl border border-amber-200 bg-amber-50/60 p-3 sm:p-4 space-y-3 text-sm text-stone-800">
       <div>
         <p className="text-xs font-semibold text-amber-800">{tr("Розбір запуску · без ШІ", "Run diagnosis · not AI")}</p>
         <h3 className="mt-1 font-semibold">{diagnosis.label}{location}</h3>
         {diagnosis.line && (
-          <pre className="mt-2 overflow-x-auto rounded-lg bg-white px-3 py-2 text-xs">
+          <pre tabIndex={0} aria-label={tr("Рядок коду запуску", "Executed code line")} className="mt-2 max-w-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg bg-white px-3 py-2 text-xs">
             {run.executedCode.split("\n")[diagnosis.line - 1]}
           </pre>
         )}
@@ -118,27 +129,27 @@ export function TaskRunCoach({ run, editedSinceRun, taskTitle, criteria }: {
         {editedSinceRun && <p className="mt-2 text-xs font-medium">{tr("Код у редакторі вже змінено. Це розбір попереднього запуску.", "Editor code has changed. This diagnosis concerns the previous run.")}</p>}
       </div>
       {draft === null ? (
-        <Button type="button" size="sm" variant="secondary" onClick={prepareDraft}>{tr("Підготувати запит для ментора або ШІ", "Prepare mentor or AI brief")}</Button>
+        <Button type="button" size="sm" variant="secondary" ref={prepareButton} className="h-auto min-h-11 max-w-full whitespace-normal py-2" onClick={prepareDraft}>{tr("Підготувати запит для ментора або ШІ", "Prepare mentor or AI brief")}</Button>
       ) : (
         <div className="space-y-2 border-t border-amber-200 pt-3">
           <label className="block font-medium" htmlFor="task-run-handoff">{tr("Ваш запит", "Your brief")}</label>
           <p className="text-xs">{tr("Код і вивід не включені автоматично. Перегляньте текст і приберіть секрети перед копіюванням. Нічого не надсилається.", "Code and output are not included automatically. Review the text and remove secrets before copying. Nothing is sent.")}</p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" size="sm" disabled={addedCode} onClick={() => {
+            <Button type="button" variant="secondary" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={addedCode} onClick={() => {
               updateDraft(`${draft}\n\n${tr("Код під час запуску:", "Code at run time:")}\n${run.executedCode}`);
               setAddedCode(true);
             }}>{tr("+ Код із запуску", "+ Code from run")}</Button>
-            <Button type="button" variant="secondary" size="sm" disabled={addedOutput || !(run.stdout || run.stderr)} onClick={() => {
+            <Button type="button" variant="secondary" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={addedOutput || !(run.stdout || run.stderr)} onClick={() => {
               updateDraft([draft, run.stdout && `stdout:\n${run.stdout}`, run.stderr && `stderr:\n${run.stderr}`].filter(Boolean).join("\n\n"));
               setAddedOutput(true);
             }}>{tr("+ Вивід термінала", "+ Terminal output")}</Button>
           </div>
           <textarea id="task-run-handoff" ref={editor} rows={7} value={draft} onChange={e => updateDraft(e.target.value)}
-            className="w-full rounded-lg border border-stone-300 bg-white p-3 text-sm" />
+            className="w-full min-w-0 max-w-full resize-y rounded-lg border border-stone-300 bg-white p-3 text-sm focus-visible:ring-2 focus-visible:ring-indigo-500" />
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" disabled={!draft.trim()} onClick={copyDraft}>{tr("Скопіювати запит", "Copy brief")}</Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)}>{tr("Закрити", "Close")}</Button>
-            <span role="status" className="text-xs">{copyStatus}</span>
+            <Button type="button" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={!draft.trim()} onClick={copyDraft}>{tr("Скопіювати запит", "Copy brief")}</Button>
+            <Button type="button" variant="ghost" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2" onClick={() => { copyVersion.current += 1; setCopyStatus(""); pendingFocus.current = "prepare"; setDraft(null); }}>{tr("Закрити", "Close")}</Button>
+            <span role="status" aria-atomic="true" className="text-xs">{copyStatus}</span>
           </div>
         </div>
       )}
