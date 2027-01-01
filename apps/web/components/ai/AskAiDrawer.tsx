@@ -1,5 +1,6 @@
 "use client";
 
+import { createClientId } from "@/lib/ids";
 import * as React from "react";
 import { api } from "@/lib/api";
 import {
@@ -130,7 +131,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
     isInitialScrollDoneRef.current = true;
 
     const userMsg: Message = {
-      id: "u_" + Date.now(),
+      id: createClientId("u"),
       role: "user",
       content: query,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
@@ -153,7 +154,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
       });
 
       const aiMsg: Message = {
-        id: "a_" + Date.now(),
+        id: createClientId("a"),
         role: "assistant",
         content: res.content,
         model: res.model,
@@ -165,7 +166,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
       setMessages((prev) => [
         ...prev,
         {
-          id: "err_" + Date.now(),
+          id: createClientId("err"),
           role: "assistant",
           content: `⚠️ Не вдалося зв'язатися з наставником: ${error.message || "Спробуйте ще раз"}.`,
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),

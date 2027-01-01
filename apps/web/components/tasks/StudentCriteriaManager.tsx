@@ -1,5 +1,6 @@
 "use client";
 
+import { createClientId } from "@/lib/ids";
 import * as React from "react";
 import {
   CheckSquare,
@@ -94,12 +95,12 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
 
   const handleDelete = (id: string) => {
     const updated = userTasks.filter((t) => t.id !== id);
-    saveTasks(updated.length > 0 ? updated : [{ id: `${Date.now()}`, text: "", completed: false }]);
+    saveTasks(updated.length > 0 ? updated : [{ id: createClientId(), text: "", completed: false }]);
   };
 
   const handleAddSlot = () => {
     const newSlot: UserTaskItem = {
-      id: `${Date.now()}`,
+      id: createClientId(),
       text: "",
       completed: false,
     };
@@ -136,7 +137,7 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
       saveTasks(updated);
     } else {
       const newSlot: UserTaskItem = {
-        id: `${Date.now()}`,
+        id: createClientId(),
         text: critText.trim(),
         completed: false,
       };

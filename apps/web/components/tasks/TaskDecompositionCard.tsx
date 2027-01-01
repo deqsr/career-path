@@ -1,5 +1,6 @@
 "use client";
 
+import { createClientId } from "@/lib/ids";
 import * as React from "react";
 import {
   Lightbulb,
@@ -69,7 +70,7 @@ export const TaskDecompositionCard: React.FC<TaskDecompositionCardProps> = ({
         currentTasks[emptyIdx] = { ...currentTasks[emptyIdx], text: stepText.trim() };
       } else {
         currentTasks.push({
-          id: `${Date.now()}`,
+          id: createClientId(),
           text: stepText.trim(),
           completed: false,
         });
