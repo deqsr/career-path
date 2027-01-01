@@ -1,4 +1,4 @@
-# English lesson prose draft: only lessons 1–3 translated; all lessons remain draft.
+# English lesson prose draft: only lessons 1–6 translated; all lessons remain draft.
 # Later lessons, code, exercises and other curriculum data retain canonical source content.
 id: web-api
 title: 'Web-API: FastAPI від першого роуту до продакшн-сервера'
@@ -248,74 +248,62 @@ lessons:
       secret_hash\"\n    )\n    # FastAPI автоматично відкине hashed_password у відповіді!\n    return user\n"
 - id: lesson-webapi-4
   translation_status: draft
-  title: CRUD операції та структура проєкту
-  outcome: Побудова правильної архітектури проєкту та реалізація базових операцій (Create, Read, Update, Delete).
+  title: "CRUD operations and project structure"
+  outcome: "Organize a project and implement basic create, read, update, and delete operations."
   sequence: 4
   steps:
-  - title: Архітектура та APIRouter
-    content: 'Писати всі роути в `main.py` — погана ідея для великих проєктів. FastAPI пропонує `APIRouter` для розбиття коду
-      на логічні модулі (файли).
+  - title: "Architecture and APIRouter"
+    content: |
+      Putting every route in main.py becomes difficult to maintain as a project grows. FastAPI's APIRouter lets you divide routes into logical modules.
 
-
-      Зазвичай створюють папку `routers/` або `api/`, де кожен файл відповідає за свій ресурс (users.py, items.py). Потім
-      ці роутери підключаються в `main.py` через `app.include_router()`.
-
-      '
+      For example, create a routers/ or api/ directory containing files for different resources, such as users.py and items.py. Register the routers with the application using app.include_router(), with appropriate prefixes and dependencies.
     code_example: "# routers/users.py\nfrom fastapi import APIRouter\n\nrouter = APIRouter(prefix=\"/users\", tags=[\"Users\"\
       ])\n\n@router.get(\"/\")\ndef get_users():\n    return [{\"username\": \"admin\"}]\n    \n# main.py\nfrom fastapi import\
       \ FastAPI\nfrom routers.users import router as users_router\n\napp = FastAPI()\napp.include_router(users_router)\n"
-  - title: 'CRUD: Create та Read'
-    content: '**CRUD** означає Create, Read, Update, Delete. Це чотири базові операції, які можна виконати над даними.
+  - title: "CRUD: create and read"
+    content: |
+      CRUD stands for Create, Read, Update, and Delete, four basic operations on data.
 
-      - **Read** реалізується через `GET` (отримати список або один ресурс за ID).
+      - Read is commonly represented by GET to retrieve a list or a resource by identifier.
+      - Create is commonly represented by POST, accepting input validated against a declared schema.
 
-      - **Create** реалізується через `POST` (отримує Pydantic схему в тілі).
-
-
-      Поки ми не знаємо баз даних, ми будемо зберігати дані в пам''яті (у глобальному словнику або списку). Це нормально для
-      навчання.
-
-      '
+      For early practice, you can model data in memory using a dictionary or list. This is a learning fixture, not durable storage or a safe concurrency model for production.
     code_example: "from fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel\n\napp = FastAPI()\n\nclass\
       \ Item(BaseModel):\n    id: int\n    name: str\n    \nfake_db = {}\n\n@app.post(\"/items/\", status_code=201)\ndef create_item(item:\
       \ Item):\n    if item.id in fake_db:\n        raise HTTPException(status_code=400, detail=\"Item already exists\")\n\
       \    fake_db[item.id] = item\n    return item\n    \n@app.get(\"/items/{item_id}\")\ndef read_item(item_id: int):\n\
       \    if item_id not in fake_db:\n        raise HTTPException(status_code=404, detail=\"Item not found\")\n    return\
       \ fake_db[item_id]\n"
-  - title: 'CRUD: Update та Delete'
-    content: '- **Update** зазвичай роблять через `PUT` (повна заміна) або `PATCH` (часткова). Ми приймаємо ID в шляху та
-      дані в тілі запиту.
+  - title: "CRUD: update and delete"
+    content: |
+      Updates commonly use PUT for replacement or PATCH for a partial change. The resource identifier can be part of the path, and the proposed data can arrive in the request body.
 
-      - **Delete** роблять через `DELETE` метод.
+      DELETE requests removal of a resource.
 
-
-      Завжди перевіряйте, чи існує ресурс, перед тим як його оновити або видалити!
-
-      '
+      Validate whether the resource exists and whether the caller is authorized to modify it. Define the response for missing resources and handle durable changes through the application's data and transaction rules.
     code_example: "# Продовження попереднього коду...\nclass ItemUpdate(BaseModel):\n    name: str\n\n@app.put(\"/items/{item_id}\"\
       )\ndef update_item(item_id: int, item_update: ItemUpdate):\n    if item_id not in fake_db:\n        raise HTTPException(status_code=404,\
       \ detail=\"Item not found\")\n    fake_db[item_id].name = item_update.name\n    return fake_db[item_id]\n    \n@app.delete(\"\
       /items/{item_id}\", status_code=204)\ndef delete_item(item_id: int):\n    if item_id not in fake_db:\n        raise\
       \ HTTPException(status_code=404, detail=\"Item not found\")\n    del fake_db[item_id]\n    # 204 No Content зазвичай\
       \ повертається без тіла\n"
-  - title: Dependency Injection (Впровадження залежностей)
-    content: 'FastAPI має надзвичайно потужну систему **Dependency Injection**. Вона дозволяє оголосити функції, які виконуються
-      *до* обробки вашого роуту, щоб підготувати дані, перевірити права або відкрити з''єднання з базою.
+  - title: "Dependency injection"
+    content: |
+      FastAPI's dependency-injection mechanism lets a route declare functions or objects that prepare data, check access, or provide resources before the handler runs.
 
-
-      Використовуйте клас `Depends()`. FastAPI сам викличе залежність, передасть їй необхідні параметри (наприклад, з запиту)
-      і поверне результат у вашу функцію.
-
-      '
+      Use Depends() to declare a dependency. FastAPI resolves the dependency's required inputs and passes its result to the route handler. Manage resource lifetimes and failures explicitly when a dependency opens a connection or performs cleanup.
     code_example: "from fastapi import FastAPI, Depends\n\napp = FastAPI()\n\n# Наша функція-залежність\ndef pagination_params(skip:\
       \ int = 0, limit: int = 10):\n    return {\"skip\": skip, \"limit\": limit}\n    \n@app.get(\"/users\")\n# FastAPI викличе\
       \ pagination_params, збере результат у params\ndef get_users(params: dict = Depends(pagination_params)):\n    return\
       \ {\"params_used\": params}\n    \n@app.get(\"/posts\")\n# Та саму залежність можна перевикористати!\ndef get_posts(params:\
       \ dict = Depends(pagination_params)):\n    return {\"posts\": [], \"params_used\": params}\n"
-  - title: Патерн Repository (Репозиторій)
-    content: "Щоб не змішувати логіку маршрутизації (HTTP) з логікою роботи з даними (fake_db/SQLAlchemy), використовують\
-      \ патерн **Repository**. \nЦе клас, який інкапсулює всі операції CRUD для конкретної сутності. \n\nТакий підхід значно\
-      \ спрощує тестування і дозволяє змінити джерело даних (наприклад, з in-memory на PostgreSQL), не змінюючи код роутів.\n"
+  - title: "The repository pattern"
+    content: |
+      The repository pattern separates HTTP routing from data access, such as a practice in-memory store or a SQLAlchemy implementation.
+
+      A repository can encapsulate CRUD operations for a particular entity behind an agreed interface.
+
+      This can simplify testing and allow a different data source to be substituted without rewriting route logic, provided both implementations meet the same contract. Differences in transactions and concurrency still require appropriate tests.
     code_example: "from fastapi import APIRouter, Depends\n\n# Наш репозиторій інкапсулює логіку бази даних\nclass UserRepository:\n\
       \    def __init__(self):\n        self.db = {}\n        \n    def get(self, user_id: int):\n        return self.db.get(user_id)\n\
       \        \n    def create(self, user_id: int, name: str):\n        self.db[user_id] = name\n        return name\n\n\
@@ -324,79 +312,62 @@ lessons:
       \   # Роут нічого не знає про те, як працює база\n    return repo.get(user_id)\n"
 - id: lesson-webapi-5
   translation_status: draft
-  title: Обробка помилок та мідлвари
-  outcome: Перехоплення помилок, логування та налаштування CORS.
+  title: "Error handling and middleware"
+  outcome: "Handle errors, record useful diagnostics, and configure cross-origin access."
   sequence: 5
   steps:
-  - title: HTTPException
-    content: 'У FastAPI ви не повинні повертати словник з повідомленням про помилку. Замість цього ви *викидаєте* (raise)
-      `HTTPException`. FastAPI автоматично перехопить цей виняток і сформує правильну HTTP-відповідь із вказаним статус-кодом.
+  - title: "HTTPException"
+    content: |
+      FastAPI provides HTTPException for expected HTTP error responses. Raising it stops the current handler and lets the framework construct a response containing the intended status code.
 
-
-      Це робить код чистішим: якщо виникла помилка, виंपूर्сто викидаєте Exception і виконання функції припиняється.
-
-      '
+      Use a meaningful status and safe error details rather than returning an ordinary successful response containing an error dictionary. Unexpected server errors should not expose internal stack traces or confidential data to the client.
     code_example: "from fastapi import FastAPI, HTTPException\n\napp = FastAPI()\n\nvalid_tokens = [\"super_secret_token\"\
       ]\n\n@app.get(\"/secure-data\")\ndef get_secure_data(token: str):\n    if token not in valid_tokens:\n        # Викидаємо\
       \ виняток, FastAPI поверне 401 статус\n        raise HTTPException(\n            status_code=401, \n            detail=\"\
       Invalid or missing token\"\n        )\n    return {\"data\": \"Very secret data\"}\n"
-  - title: Кастомні Exception Handlers
-    content: 'Іноді вам потрібно обробляти глобальні помилки. Наприклад, ви хочете, щоб всі неперехоплені `ValueError` повертали
-      400 Bad Request зі спеціальною структурою JSON.
+  - title: "Custom exception handlers"
+    content: |
+      An application may need a consistent error format for a specific category of exception.
 
-      Для цього використовується декоратор `@app.exception_handler()`.
+      FastAPI supports registering exception handlers using @app.exception_handler(). For example, an application-specific invalid-input exception may map to a 400 response with a structured error body.
 
-      '
+      Do not indiscriminately treat every unexpected ValueError as a client problem; some indicate bugs and should remain server errors.
     code_example: "from fastapi import FastAPI, Request\nfrom fastapi.responses import JSONResponse\n\napp = FastAPI()\n\n\
       # Створимо власний виняток\nclass MyCustomError(Exception):\n    def __init__(self, name: str):\n        self.name =\
       \ name\n        \n# Обробник для нашого винятку\n@app.exception_handler(MyCustomError)\nasync def custom_error_handler(request:\
       \ Request, exc: MyCustomError):\n    return JSONResponse(\n        status_code=418, # I'm a teapot\n        content={\"\
       message\": f\"Oops! Custom error for {exc.name}\"},\n    )\n    \n@app.get(\"/test\")\ndef test_route(name: str):\n\
       \    if name == \"error\":\n        raise MyCustomError(name=name)\n    return {\"status\": \"ok\"}\n"
-  - title: Обробка помилок валідації (RequestValidationError)
-    content: 'Коли Pydantic не може звалідувати вхідні дані, FastAPI автоматично генерує `RequestValidationError` і повертає
-      422 код статусу.
+  - title: "Request validation errors (RequestValidationError)"
+    content: |
+      If incoming data does not satisfy the declared request schema, FastAPI normally reports validation errors using RequestValidationError and a 422 response.
 
-
-      Проте іноді вам потрібно кастомізувати цей формат: наприклад, змінити структуру відповіді або залогувати вміст тіла
-      запиту, що спричинив помилку.
-
-      Для цього ми можемо перевизначити вбудований exception handler.
-
-      '
+      An application may customize the response format by overriding the corresponding exception handler. Return useful, appropriately scoped details. Avoid logging complete request bodies, since they can contain personal information or secrets.
     code_example: "from fastapi import FastAPI, Request, status\nfrom fastapi.exceptions import RequestValidationError\nfrom\
       \ fastapi.responses import JSONResponse\n\napp = FastAPI()\n\n@app.exception_handler(RequestValidationError)\nasync\
       \ def validation_exception_handler(request: Request, exc: RequestValidationError):\n    print(f\"Validation error: {exc.errors()}\"\
       )\n    return JSONResponse(\n        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,\n        content={\n        \
       \    \"error\": \"Unprocessable Entity\",\n            \"details\": exc.errors(),\n            \"body_passed\": exc.body\n\
       \        },\n    )\n"
-  - title: Що таке Middlewares?
-    content: 'Middleware (проміжне ПЗ) — це функція, яка спрацьовує на **кожен** запит до того, як він дійде до вашого роуту,
-      і на **кожну** відповідь перед тим, як вона повернеться клієнту.
+  - title: "What is middleware?"
+    content: |
+      HTTP middleware can process requests before they reach a route handler and process responses on the way back.
 
+      Typical uses include measuring latency, recording minimal diagnostics, and adding response headers. FastAPI supports HTTP middleware through @app.middleware("http").
 
-      Їх використовують для логування, заміру часу виконання, додавання специфічних заголовків (наприклад, CORS).
-
-      У FastAPI ми створюємо мідлвар за допомогою `@app.middleware("http")`.
-
-      '
+      Consider middleware order, exceptions, streaming responses, and whether an operation is appropriate for every request.
     code_example: "from fastapi import FastAPI, Request\nimport time\n\napp = FastAPI()\n\n@app.middleware(\"http\")\nasync\
       \ def add_process_time_header(request: Request, call_next):\n    start_time = time.time()\n    \n    # call_next передає\
       \ запит далі (в інші мідлвари або у ваш роут)\n    response = await call_next(request)\n    \n    # Рахуємо час і додаємо\
       \ кастомний заголовок\n    process_time = time.time() - start_time\n    response.headers[\"X-Process-Time\"] = str(process_time)\n\
       \    return response\n    \n@app.get(\"/\")\ndef root():\n    return {\"message\": \"Hello World\"}\n"
-  - title: CORS (Cross-Origin Resource Sharing)
-    content: 'Якщо ваш фронтенд працює на `http://localhost:3000`, а бекенд на `http://localhost:8000`, браузер **заблокує**
-      запити з міркувань безпеки. Це називається політика однакового джерела (Same-Origin Policy).
+  - title: "CORS (cross-origin resource sharing)"
+    content: |
+      A frontend at http://localhost:3000 and an API at http://localhost:8000 have different origins. Browser same-origin rules restrict script access to cross-origin responses unless the server permits it.
 
+      CORSMiddleware can configure which origins are allowed to access the API from browser scripts.
 
-      Щоб дозволити такі запити, потрібно налаштувати CORS за допомогою вбудованого `CORSMiddleware`.
-
-
-      > **Увага:** У продакшені намагайтеся вказувати конкретні домени в `allow_origins`, а не використовувати `*` (дозволити
-      всім), щоб уникнути проблем із безпекою.
-
-      '
+      In production, prefer intentional origin allowlists rather than indiscriminately granting access with *. CORS is a browser policy, not a replacement for authentication, authorization, or request protection.
     code_example: "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\napp = FastAPI()\n\n\
       origins = [\n    \"http://localhost:3000\",\n    \"https://myfrontend.com\",\n]\n\napp.add_middleware(\n    CORSMiddleware,\n\
       \    allow_origins=origins,       # Які домени допускаються\n    allow_credentials=True,      # Чи дозволяти cookies/auth\n\
@@ -404,50 +375,37 @@ lessons:
       \ допускаються\n)\n"
 - id: lesson-webapi-6
   translation_status: draft
-  title: Автентифікація та авторизація
-  outcome: Захист API за допомогою JWT токенів та управління доступом.
+  title: "Authentication and authorization"
+  outcome: "Understand JWT-based authentication and enforce API access decisions."
   sequence: 6
   steps:
-  - title: Концепція JWT та OAuth2
-    content: 'API переважно є stateless (не зберігають стан). Це означає, що сервер не пам''ятає вас між запитами (немає сесій,
-      як у класичних сайтах).
+  - title: "The concepts of JWT and OAuth2"
+    content: |
+      Many APIs use stateless request authentication, although stateful sessions are also possible. A token may carry information used to identify an authenticated caller.
 
-      Для ідентифікації використовують токени, найчастіше **JWT (JSON Web Token)**.
+      JWT (JSON Web Token) is a token format; OAuth2 is an authorization framework and does not require JWTs.
 
-
-      Користувач відправляє логін і пароль. Сервер перевіряє їх і генерує JWT токен, підписаний секретним ключем. Цей токен
-      віддається клієнту. В усіх наступних запитах клієнт передає цей токен у заголовку `Authorization: Bearer <token>`. Сервер
-      перевіряє підпис токена.
-
-      '
+      One practice architecture verifies a user's credentials, issues a token, and accepts it in the Authorization: Bearer header on later requests. The server must validate the token according to the intended issuer and policy, including applicable signature, expiration, audience, and other required claims. Use secure transport and do not include secrets in readable token payloads.
     code_example: "# Встановлення потрібних пакетів:\n# pip install python-jose passlib[bcrypt]\n\nfrom jose import jwt\n\n\
       SECRET_KEY = \"my_super_secret_key\"\nALGORITHM = \"HS256\"\n\ndef create_access_token(data: dict):\n    to_encode =\
       \ data.copy()\n    # Тут можна додати час життя токена (exp)\n    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)\n\
       \    return encoded_jwt\n    \ntoken = create_access_token({\"sub\": \"daniil\"})\nprint(token) # Згенерує довгий рядок\
       \ з 3 частин (header.payload.signature)\n"
-  - title: Хешування паролів
-    content: '> **Критично:** Ніколи не зберігайте паролі користувачів у відкритому вигляді (в базі даних або в пам''яті)!
-      Завжди використовуйте алгоритми хешування (наприклад, bcrypt).
+  - title: "Password hashing"
+    content: |
+      Never store user passwords as plaintext in persistent storage or logs. Use a purpose-built password hashing method with appropriate parameters and salts, through a vetted library.
 
-
-      Ми використовуємо бібліотеку `passlib` для перетворення пароля на незворотній хеш та для перевірки збігу введеного пароля
-      з хешем.
-
-      '
+      The practice example uses a bcrypt-compatible password hashing workflow and an abstraction such as passlib. Hashes are used to verify submitted passwords without storing the original plaintext. Choose libraries and settings according to the project's approved current security policy.
     code_example: "from passlib.context import CryptContext\n\npwd_context = CryptContext(schemes=[\"bcrypt\"], deprecated=\"\
       auto\")\n\ndef get_password_hash(password: str):\n    return pwd_context.hash(password)\n    \ndef verify_password(plain_password:\
       \ str, hashed_password: str):\n    return pwd_context.verify(plain_password, hashed_password)\n    \nhash = get_password_hash(\"\
       mySecretPass123\")\nprint(hash) # $2b$12$R1...\nprint(verify_password(\"mySecretPass123\", hash)) # True\nprint(verify_password(\"\
       wrongPass\", hash)) # False\n"
-  - title: Захист роутів за допомогою Depends
-    content: 'FastAPI має вбудовану утиліту `OAuth2PasswordBearer`. Вона автоматично перевіряє, чи присутній заголовок `Authorization:
-      Bearer ...` у запиті, і дістає токен.
+  - title: "Protecting routes with Depends"
+    content: |
+      FastAPI's OAuth2PasswordBearer utility can extract a bearer token from the Authorization header. Extraction alone does not validate the token or establish the caller's identity.
 
-
-      Ми створюємо залежність `get_current_user`, яка бере цей токен, розшифровує його і повертає об''єкт користувача. Якщо
-      ми додамо цю залежність до роуту, він стане захищеним!
-
-      '
+      A get_current_user dependency must validate the token and resolve an allowed, active user according to the application's policy. A route can use this dependency to require authentication, while separately checking whether that user may perform the requested operation.
     code_example: "from fastapi import FastAPI, Depends, HTTPException, status\nfrom fastapi.security import OAuth2PasswordBearer\n\
       \napp = FastAPI()\noauth2_scheme = OAuth2PasswordBearer(tokenUrl=\"login\")\n\n# Залежність, яка перевіряє токен\ndef\
       \ get_current_user(token: str = Depends(oauth2_scheme)):\n    if token != \"my_fake_token\":\n        raise HTTPException(\n\
@@ -455,17 +413,13 @@ lessons:
       WWW-Authenticate\": \"Bearer\"},\n        )\n    return {\"username\": \"admin_user\"}\n    \n@app.get(\"/users/me\"\
       )\n# Цей роут захищений. Без токена FastAPI поверне 401 помилку.\ndef read_users_me(current_user: dict = Depends(get_current_user)):\n\
       \    return {\"user\": current_user, \"message\": \"Secret profile info!\"}\n"
-  - title: Role-based Access Control (RBAC) - базова авторизація
-    content: 'Автентифікація підтверджує *хто ви є*, тоді як авторизація перевіряє *що вам дозволено робити*.
+  - title: "Role-based access control (RBAC)"
+    content: |
+      Authentication establishes who the caller is. Authorization determines what that caller is permitted to do.
 
+      Dependencies can express application checks, such as get_current_active_user for an active account and get_current_admin_user for an administrative role. Roles are one component of access control; also enforce resource-specific permissions where required.
 
-      Використовуючи залежності, ми можемо створити `get_current_active_user`, що перевіряє статус акаунту, або `get_current_admin_user`,
-      що перевіряє чи є у користувача права адміністратора.
-
-
-      > **Tip:** Залежності можуть викликати інші залежності! Це ідеальний спосіб будувати ланцюги перевірок.
-
-      '
+      Dependencies can depend on other dependencies, allowing these checks to be composed. Make authorization decisions on the server and deny access when the required conditions are not satisfied.
     code_example: "from fastapi import Depends, HTTPException\n\n# Симуляція користувача\nclass User:\n    username: str\n\
       \    role: str\n    \n# Залежність 1: Отримати користувача\ndef get_current_user():\n    return User(username=\"admin_user\"\
       , role=\"admin\")\n    \n# Залежність 2: Перевірити роль (викликає Залежність 1)\ndef get_admin_user(current_user: User\
