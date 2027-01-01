@@ -10,56 +10,74 @@ type Single = Awaited<ReturnType<typeof api.roadmapNextStep>>;
 type Step = NonNullable<Single["next_step"]>;
 type Result = { status: Single["status"]; steps: Step[]; fallback: boolean };
 
-export function AdaptiveNextStep() {
+export function AdaptiveNextStep({ offline }: { offline: boolean }) {
   const { locale } = useTranslation();
   const english = locale === "en";
   const t = (en: string, uk: string) => english ? en : uk;
   const [result, setResult] = React.useState<Result | null>(null);
   const [failed, setFailed] = React.useState(false);
   const [revision, setRevision] = React.useState(0);
+  const [pending, setPending] = React.useState(true);
+  const epoch = React.useRef(0);
+  React.useEffect(() => {
+    const onOffline = () => { epoch.current += 1; setFailed(true); setPending(false); };
+    if (navigator.onLine === false) onOffline();
+    window.addEventListener("offline", onOffline);
+    return () => window.removeEventListener("offline", onOffline);
+  }, []);
 
   React.useEffect(() => {
+    if (navigator.onLine === false) { setFailed(true); setPending(false); return; }
     let current = true;
+    const requestEpoch = ++epoch.current;
+    const valid = () => current && requestEpoch === epoch.current;
+    setPending(true);
     async function load() {
       try {
         const sequence = await api.roadmapRevisionSequence();
-        if (current) setResult({ status: sequence.status, steps: sequence.steps.slice(0, 3), fallback: false });
+        if (valid()) { setResult({ status: sequence.status, steps: sequence.steps.slice(0, 3), fallback: false }); setFailed(false); }
       } catch (failure) {
         // Only fall back if the new endpoint is absent/not implemented, never
         // substitute a single recommendation for real no-data or access errors.
-        if (!current) return;
+        if (!valid()) return;
         if (!(failure instanceof ApiError) || ![404, 501].includes(failure.status)) {
           setFailed(true); return;
         }
         try {
           const single = await api.roadmapNextStep();
-          if (current) setResult({ status: single.status, steps: single.next_step ? [single.next_step] : [], fallback: true });
+          if (valid()) { setResult({ status: single.status, steps: single.next_step ? [single.next_step] : [], fallback: true }); setFailed(false); }
         } catch {
-          if (current) setFailed(true);
+          if (valid()) setFailed(true);
         }
       }
     }
-    void load();
+    void load().finally(() => { if (valid()) setPending(false); });
     return () => { current = false; };
   }, [revision]);
 
   // A missing or disabled model must never make up a weak skill or mastery.
-  if (failed || !result) {
+  const retry = () => {
+    if (offline || navigator.onLine === false || pending) return;
+    setPending(true); setRevision(value => value + 1);
+  };
+  const freshness = result && (offline || failed || pending) && <p role="status" className="mt-2 text-xs text-amber-800">
+    {t("Previously loaded priorities; freshness unconfirmed.", "Раніше завантажені пріоритети; актуальність не підтверджено.")}{" "}
+    <button type="button" onClick={retry} disabled={offline || pending} className="font-semibold underline disabled:opacity-50">{t("Retry", "Повторити")}</button>
+  </p>;
+  if (!result) {
     return (
       <section aria-live="polite" className="rounded-2xl border border-stone-200 bg-white p-4 text-sm text-stone-600">
         {failed ? (
           <>
             {t("Recommendation temporarily unavailable. You can continue learning below.", "Рекомендація тимчасово недоступна. Навчання можна продовжити нижче.")}
-            <button type="button" className="ml-2 font-semibold text-indigo-700 underline" onClick={() => {
-              setFailed(false); setRevision(value => value + 1);
-            }}>{t("Try again", "Спробувати знову")}</button>
+            <button type="button" disabled={offline || pending} className="ml-2 font-semibold text-indigo-700 underline disabled:opacity-50" onClick={retry}>{t("Try again", "Спробувати знову")}</button>
           </>
         ) : t("Finding revision priorities from verified answers…", "Шукаємо пріоритети повторення за перевіреними відповідями…")}
       </section>
     );
   }
 
-  if (result.status === "retention_disabled") return null;
+  if (result.status === "retention_disabled") return freshness ? <section className="rounded-xl border border-stone-200 p-3">{freshness}</section> : null;
   const steps = result.status === "recommended" ? result.steps : [];
   const fallbackNote = result.fallback && <p className="mt-2 text-xs text-stone-600">
     {t("The revision-sequence endpoint is unavailable; showing the older single-step recommendation only.", "Послідовність повторення недоступна; показано лише попередню рекомендацію одного кроку.")}
@@ -76,6 +94,7 @@ export function AdaptiveNextStep() {
           {" "}{t("Collect new evidence in review.", "Збери нові докази в повторенні.")}
         </p>
         {fallbackNote}
+        {freshness}
         <Link href="/reviews" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700">
           {t("Go to review", "Перейти до повторення")} <ArrowRight className="h-4 w-4" />
         </Link>
@@ -97,6 +116,7 @@ export function AdaptiveNextStep() {
       <h2 className="mt-2 text-xl font-bold text-stone-900">{result.fallback ? t("Your next check", "Наступна перевірка") : t("Your suggested revision sequence", "Рекомендована послідовність повторення")}</h2>
       <p className="mt-2 text-sm text-stone-600">{t("Revisit these eligible topics to verify assumptions before accepting AI-generated code. Priority reflects observed errors and independent sample size, not calibrated difficulty or current mastery. Historical answers may concern older revisions. Course order and unlocks stay unchanged.", "Повернись до цих доступних тем, щоб перевірити припущення перед прийняттям коду від AI. Пріоритет враховує спостережувані помилки та розмір самостійної вибірки, а не складність чи поточне засвоєння. Історичні відповіді можуть стосуватися старих редакцій. Порядок і доступ до курсу не змінюються.")}</p>
       {fallbackNote}
+      {freshness}
       <ol className="mt-4 space-y-3">
         {steps.map((step, index) => (
           <li key={step.objective_id} className={`min-w-0 rounded-xl border bg-white p-4 ${index === 0 ? "border-indigo-300" : "border-indigo-100"}`}>
