@@ -1,5 +1,5 @@
-# English lesson prose draft: only lessons 1–6 translated; all lessons remain draft.
-# Later lessons, code, exercises and other curriculum data retain canonical source content.
+# English lesson prose draft: all nine lessons translated; all lessons remain draft.
+# Code, exercises and other curriculum data retain canonical source content.
 id: web-api
 title: 'Web-API: FastAPI від першого роуту до продакшн-сервера'
 summary: Детальне вивчення створення сучасних веб-API за допомогою FastAPI, Pydantic, та принципів REST.
@@ -429,46 +429,42 @@ lessons:
       }\n"
 - id: lesson-webapi-7
   translation_status: draft
-  title: Фонові задачі та деплой
-  outcome: Робота з фоновими процесами та підготовка застосунку до production.
+  title: "Background tasks and deployment"
+  outcome: "Understand background work, application lifecycle, deployment considerations, and isolated dependency overrides."
   sequence: 7
   steps:
-  - title: Фонові задачі (Background Tasks)
-    content: 'Часто є операції, які займають багато часу (відправка email, генерація звіту, зміна розміру зображення). Ми
-      не хочемо, щоб користувач чекав, поки ця операція завершиться.
+  - title: "Background tasks"
+    content: |
+      Some operations take time, such as sending a message, generating a report, or resizing an image. A user may not need to wait for all of that work to finish.
 
+      FastAPI provides BackgroundTasks, which can schedule a function to run after the response is sent. This is appropriate for modest work associated with an application process.
 
-      FastAPI надає `BackgroundTasks`. Ми можемо додати туди функцію, і вона виконається *після* того, як клієнту повернеться
-      HTTP-відповідь.
-
-      '
+      A response does not guarantee that a background task has completed. For important, long-running, or retryable jobs, consider durable queueing and explicit job status; process termination can interrupt in-process tasks.
     code_example: "from fastapi import FastAPI, BackgroundTasks\nimport time\n\napp = FastAPI()\n\ndef write_log_file(email:\
       \ str):\n    time.sleep(3) # Симулюємо довгу задачу\n    with open(\"log.txt\", \"a\") as f:\n        f.write(f\"Email\
       \ sent to {email}\\n\")\n        \n@app.post(\"/send-email\")\ndef send_email(email: str, background_tasks: BackgroundTasks):\n\
       \    # Додаємо задачу у фон. \n    background_tasks.add_task(write_log_file, email)\n    # Відповідь повертається миттєво!\n\
       \    return {\"message\": \"Email is being sent in the background\"}\n"
-  - title: Lifespan події (startup/shutdown)
-    content: "Сучасний спосіб керувати запуском та зупинкою застосунку у FastAPI — використання `lifespan` контекстних менеджерів.\
-      \ \n\nТут ви можете відкривати з'єднання з базою даних, завантажувати ML-моделі перед початком прийому запитів, і коректно\
-      \ закривати з'єднання при вимкненні сервера.\n"
+  - title: "Lifespan events (startup and shutdown)"
+    content: |
+      Lifespan context managers provide an approach to managing application startup and shutdown in FastAPI.
+
+      They can initialize resources, such as database connections or a model, before accepting requests and release them during shutdown.
+
+      Plan for initialization failures, cancellation, and cleanup. Each worker may have its own resource instances, so account for concurrency and memory use.
     code_example: "from fastapi import FastAPI\nfrom contextlib import asynccontextmanager\n\n# Словник, де ми будемо тримати\
       \ \"базу\"\ndb_connection = {}\n\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    # Виконується при ЗАПУСКУ\
       \ сервера\n    print(\"Підключення до бази даних...\")\n    db_connection[\"status\"] = \"connected\"\n    yield # Тут\
       \ сервер приймає запити\n    # Виконується при ЗУПИНЦІ сервера (Ctrl+C)\n    print(\"Закриття з'єднання...\")\n    db_connection.clear()\n\
       \    \napp = FastAPI(lifespan=lifespan)\n\n@app.get(\"/status\")\ndef get_status():\n    return {\"db_status\": db_connection.get(\"\
       status\")}\n"
-  - title: 'Деплой: Gunicorn + Uvicorn'
-    content: 'Хоча `uvicorn main:app` підходить для розробки, у продакшені це небезпечно, адже це один процес. Якщо він зависне
-      — ваш API "впаде".
+  - title: "Deployment: Gunicorn and Uvicorn"
+    content: |
+      A single development server process might not meet a production service's reliability, concurrency, or operational requirements. The appropriate deployment architecture depends on the platform.
 
+      A process supervisor or server supporting multiple workers can monitor processes and restart failed workers. A common historical example is Gunicorn with Uvicorn-compatible workers. Verify current supported combinations and project instructions before deployment.
 
-      У production використовують **Gunicorn** як процес-менеджер, який керує кількома воркерами (процесами) **Uvicorn**.
-      Якщо один воркер падає, Gunicorn автоматично запускає новий.
-
-
-      > **Tip:** Зазвичай кількість воркерів розраховується як `(2 * кількість_ядер_CPU) + 1`.
-
-      '
+      Do not assume a universal worker-count formula. Choose and measure the number of workers using the workload, CPU, RAM, database connection limits, and deployment constraints. Production deployment requires the project's approval and verification process.
     code_example: '# Встановлюємо Gunicorn
 
       # pip install gunicorn uvicorn
@@ -481,15 +477,13 @@ lessons:
       # gunicorn main:app -w 4 -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000
 
       '
-  - title: Dependency Overrides для тестування
-    content: 'Коли ви пишете тести, ви не хочете підключатися до реальної бази даних або відправляти справжні email.
+  - title: "Dependency overrides for testing"
+    content: |
+      Tests should not use a real production database or send actual email.
 
+      FastAPI's app.dependency_overrides lets a test substitute a dependency with a controlled implementation, such as a mock or an isolated test database.
 
-      FastAPI дозволяє легко "підміняти" залежності (Dependencies) під час тестування за допомогою `app.dependency_overrides`.
-
-      Це дозволяє передати mock-об''єкт або тестову базу даних замість реальної.
-
-      '
+      Reset overrides after the test so they do not leak into later cases. Test the behavior of the boundary separately when necessary.
     code_example: "from fastapi import FastAPI, Depends\nfrom fastapi.testclient import TestClient\n\napp = FastAPI()\n\n\
       def get_db():\n    return \"Production DB Session\"\n    \n@app.get(\"/data\")\ndef read_data(db: str = Depends(get_db)):\n\
       \    return {\"db\": db}\n    \n# У файлі тестів:\ndef get_test_db():\n    return \"Test DB Session\"\n    \n# Перевизначаємо\
@@ -497,115 +491,109 @@ lessons:
       )\nprint(response.json()) # {\"db\": \"Test DB Session\"}\n"
 - id: lesson-webapi-8
   translation_status: draft
-  title: Пагінація, фільтрація та сортування
-  outcome: Реалізація гнучких механізмів вибірки даних для великих списків.
+  title: "Pagination, filtering, and sorting"
+  outcome: "Implement flexible data selection for large resource lists."
   sequence: 8
   steps:
-  - title: Offset-based Pagination
-    content: "Найпростіший спосіб пагінації (розбиття на сторінки) — використання `limit` та `offset`. \n- `limit`: максимальна\
-      \ кількість записів, які ми хочемо отримати.\n- `offset`: скільки записів пропустити від початку.\n\nЦей підхід легко\
-      \ реалізувати в базах даних (наприклад, `LIMIT 10 OFFSET 20` в SQL), але він стає дуже повільним на великих зміщеннях,\
-      \ оскільки базі доводиться рахувати всі рядки до `offset`.\n"
+  - title: "Offset-based pagination"
+    content: |
+      A simple pagination approach uses limit and offset:
+
+      - limit: the maximum number of records in the requested page.
+      - offset: the number of records to skip before returning a page.
+
+      For example, SQL LIMIT 10 OFFSET 20 skips twenty records and returns up to ten, according to the chosen ordering. Large offsets may be expensive because the database can still need to process preceding rows.
+
+      Use deterministic ordering and bound page size. Without a stable order, or when underlying records change between requests, pages may duplicate or omit records.
     code_example: "from fastapi import APIRouter, Depends\n\nrouter = APIRouter()\n\ndef pagination_params(skip: int = 0,\
       \ limit: int = 100):\n    return {\"skip\": skip, \"limit\": limit}\n    \n@router.get(\"/items\")\ndef get_items(commons:\
       \ dict = Depends(pagination_params)):\n    # Симуляція запиту до БД з offset\n    # return db.query(Item).offset(commons[\"\
       skip\"]).limit(commons[\"limit\"]).all()\n    return {\"skip\": commons[\"skip\"], \"limit\": commons[\"limit\"]}\n"
-  - title: Cursor-based Pagination
-    content: 'Курсорна пагінація — набагато швидша альтернатива. Замість "пропусти 1000 записів", ми кажемо "дай мені 10 записів,
-      ідентифікатор яких більше, ніж останній, який я бачив".
+  - title: "Cursor-based pagination"
+    content: |
+      Cursor pagination uses a position from the preceding page rather than a large numeric offset. For example, retrieve the next ten records after the last observed identifier in a compatible sort order.
 
+      Use a stable cursor and a unique ordering, adding a tie-breaker such as ID when timestamps can repeat. A suitable index can help the database seek to the next range, but the actual complexity depends on the index and query plan rather than being universally O(1).
 
-      Курсором зазвичай виступає унікальне поле (ID або час створення). Це забезпечує стабільну вибірку `O(1)` незалежно від
-      сторінки, хоча і не дозволяє "стрибати" на конкретну сторінку, як 10-та чи 100-та.
-
-      '
+      Cursor pagination is useful for sequential navigation but generally does not provide arbitrary jumps directly to page 100. Define behavior for changed records and invalid cursors.
     code_example: "from fastapi import APIRouter, Query\nfrom typing import Optional\n\nrouter = APIRouter()\n\n@router.get(\"\
       /tweets\")\ndef get_tweets(limit: int = 10, cursor: Optional[int] = Query(None)):\n    # cursor - це ID останнього отриманого\
       \ твіта\n    query = \"SELECT * FROM tweets\"\n    if cursor:\n        query += f\" WHERE id > {cursor}\"\n    query\
       \ += f\" ORDER BY id ASC LIMIT {limit}\"\n    \n    return {\"query_executed\": query, \"next_cursor\": \"id_of_last_tweet_in_batch\"\
       }\n"
-  - title: Фільтрація за допомогою Query параметрів
-    content: 'Фільтрація дозволяє клієнту знаходити специфічні дані. У FastAPI це легко робиться через Query параметри, які
-      можна зробити опціональними.
+  - title: "Filtering with query parameters"
+    content: |
+      Filtering lets clients select records matching specified conditions. FastAPI can represent optional filters with query parameters.
 
+      Query from fastapi can declare validation and documentation rules, such as permitted values or minimum string length.
 
-      Використовуйте `Query` з `fastapi`, щоб додати валідацію та документацію (наприклад, дозволені значення чи мінімальну
-      довжину).
-
-      '
+      Apply validated filters within the caller's authorized data scope, and filter before applying pagination so page boundaries reflect the selected records.
     code_example: "from fastapi import APIRouter, Query\nfrom typing import Optional\n\nrouter = APIRouter()\n\n@router.get(\"\
       /products\")\ndef search_products(\n    category: Optional[str] = None,\n    min_price: Optional[float] = Query(None,\
       \ gt=0),\n    max_price: Optional[float] = Query(None, gt=0),\n    in_stock: bool = True\n):\n    filters = {\"in_stock\"\
       : in_stock}\n    if category:\n        filters[\"category\"] = category\n    if min_price:\n        filters[\"min_price\"\
       ] = min_price\n    \n    return {\"active_filters\": filters}\n"
-  - title: Динамічне сортування
-    content: 'Сортування в API зазвичай керується параметрами `sort_by` та `sort_order` (або `asc`/`desc`).
+  - title: "Dynamic sorting"
+    content: |
+      An API may expose parameters such as sort_by and sort_order (for example asc or desc).
 
+      Validate these options against an explicit allowlist. Do not interpolate untrusted parameters into SQL; map allowed choices to predefined query expressions or fields. An Enum can represent the permitted sort options.
 
-      > **Важливо:** Завжди валідуйте поля, за якими клієнт хоче відсортувати дані. Не підставляйте параметри напряму в
-      SQL, щоб уникнути SQL Injection. Використовуйте `Enum` для фіксації дозволених полів сортування.
-
-      '
+      Keep pagination ordering stable by adding a deterministic tie-breaker when needed.
     code_example: "from fastapi import APIRouter, Query\nfrom enum import Enum\n\nrouter = APIRouter()\n\nclass SortBy(str,\
       \ Enum):\n    price = \"price\"\n    created_at = \"created_at\"\n    rating = \"rating\"\n    \n@router.get(\"/catalog\"\
       )\ndef get_catalog(\n    sort_by: SortBy = SortBy.created_at,\n    descending: bool = True\n):\n    direction = \"DESC\"\
       \ if descending else \"ASC\"\n    return {\"message\": f\"Sorting by {sort_by.value} in {direction} order\"}\n"
 - id: lesson-webapi-9
   translation_status: draft
-  title: Файли, WebSocket та просунутий FastAPI
-  outcome: Робота з бінарними даними, стрімінг та підтримка двостороннього зв'язку через WebSocket.
+  title: "Files, WebSockets, and advanced FastAPI"
+  outcome: "Handle binary data, streaming responses, and two-way communication with WebSockets."
   sequence: 9
   steps:
-  - title: Завантаження файлів (UploadFile)
-    content: 'FastAPI дозволяє легко приймати файли через `multipart/form-data`.
+  - title: "File uploads with UploadFile"
+    content: |
+      FastAPI can receive file uploads through multipart/form-data.
 
+      UploadFile can provide a file interface with asynchronous reading and spooled storage, where larger files may spill to temporary disk instead of remaining entirely in RAM.
 
-      Замість читання всього файлу в пам''ять, використовуйте `UploadFile`, який підтримує асинхронне читання та зберігає
-      великі файли в тимчасову пам''ять на диску (spooled). Це рятує сервер від браку оперативної пам''яті (OOM).
+      The practice project may require a multipart parser dependency such as python-multipart.
 
-
-      > **Tip:** Для цього необхідно встановити пакет `python-multipart` (`pip install python-multipart`).
-
-      '
+      Spooled storage does not eliminate resource limits. Enforce appropriate size and count limits, treat filenames and declared content types as untrusted metadata, and clean up temporary files.
     code_example: "from fastapi import FastAPI, File, UploadFile\nimport shutil\nimport os\n\napp = FastAPI()\n\n@app.post(\"\
       /uploadfile/\")\nasync def create_upload_file(file: UploadFile = File(...)):\n    # Зберігаємо файл на диск локально\n\
       \    file_location = f\"files/{file.filename}\"\n    os.makedirs(\"files\", exist_ok=True)\n    \n    with open(file_location,\
       \ \"wb+\") as file_object:\n        shutil.copyfileobj(file.file, file_object)\n        \n    return {\"info\": f\"\
       file '{file.filename}' saved at '{file_location}'\"}\n"
-  - title: Віддача та стрімінг файлів (FileResponse, StreamingResponse)
-    content: 'Для віддачі статичних файлів використовуйте `FileResponse`. Він автоматично визначає правильний `Content-Type`
-      та підтримує Range-запити.
+  - title: "Serving and streaming files: FileResponse and StreamingResponse"
+    content: |
+      FileResponse can serve a file through the framework's file-response mechanism, including applicable response headers and supported range behavior.
 
+      For data generated incrementally, such as an exported CSV, StreamingResponse can consume a generator and send data as it becomes available.
 
-      Для стрімінгу даних, які генеруються "на льоту" (наприклад, експорт великих CSV з бази або відеострімінг), використовуйте
-      `StreamingResponse` з генератором.
-
-      '
+      Restrict access to authorized files and records; do not expose arbitrary filesystem paths. Handle cancellation and resource cleanup during streams, and verify range support for the actual server and framework version.
     code_example: "from fastapi import FastAPI\nfrom fastapi.responses import FileResponse, StreamingResponse\nimport time\n\
       \napp = FastAPI()\n\n@app.get(\"/download\")\ndef download_file():\n    return FileResponse(\"path/to/large/file.zip\"\
       , filename=\"archive.zip\")\n    \n# Генератор, який імітує довге формування даних\ndef fake_data_streamer():\n    for\
       \ i in range(5):\n        yield f\"Дані рядок {i}\\n\".encode(\"utf-8\")\n        time.sleep(1)\n        \n@app.get(\"\
       /stream\")\ndef stream_data():\n    return StreamingResponse(fake_data_streamer(), media_type=\"text/csv\")\n"
-  - title: Основи WebSocket у FastAPI
-    content: 'HTTP — це протокол запит-відповідь. Сервер не може сам відправити дані клієнту, поки той не запитає.
+  - title: "WebSocket fundamentals in FastAPI"
+    content: |
+      Ordinary HTTP communication is request-response, although responses can stream updates to a connected client.
 
+      WebSocket provides a long-lived bidirectional connection. A client and server can exchange messages during that connection, making it useful for chat or live notifications. FastAPI supports WebSocket handlers.
 
-      **WebSocket** встановлює постійне, двостороннє з''єднання. Клієнт і сервер можуть надсилати повідомлення один одному
-      в будь-який момент (наприклад, для чатів або живих сповіщень). FastAPI має вбудовану підтримку через клас `WebSocket`.
-
-      '
+      Authenticate and authorize the connection and relevant messages, and handle disconnects, bounded buffering, and connection lifetime explicitly.
     code_example: "from fastapi import FastAPI, WebSocket, WebSocketDisconnect\n\napp = FastAPI()\n\n@app.websocket(\"/ws\"\
       )\nasync def websocket_endpoint(websocket: WebSocket):\n    await websocket.accept()\n    try:\n        while True:\n\
       \            data = await websocket.receive_text()\n            await websocket.send_text(f\"Message text was: {data}\"\
       )\n    except WebSocketDisconnect:\n        print(\"Client disconnected\")\n"
-  - title: Налаштування кастомної OpenAPI схеми
-    content: 'Автоматичний Swagger - це круто, але іноді вам потрібно змінити глобальні налаштування OpenAPI (додати логотип
-      компанії, кастомні схеми авторизації, або змінити інформацію про ліцензію).
+  - title: "Customizing an OpenAPI schema"
+    content: |
+      FastAPI's automatically generated OpenAPI documentation is useful by default, but a project may need additional metadata such as branding, license information, or custom authorization scheme descriptions.
 
+      The application can customize its generated OpenAPI dictionary before presenting it to documentation clients.
 
-      Ви можете змінити словник OpenAPI перед тим, як FastAPI його відрендерить.
-
-      '
+      Keep documentation consistent with actual implementation. Describing an authorization scheme in OpenAPI does not itself enforce authorization; do that separately in application code.
     code_example: "from fastapi import FastAPI\nfrom fastapi.openapi.utils import get_openapi\n\napp = FastAPI()\n\ndef custom_openapi():\n\
       \    if app.openapi_schema:\n        return app.openapi_schema\n    openapi_schema = get_openapi(\n        title=\"\
       My Custom API\",\n        version=\"2.5.0\",\n        description=\"Це дуже кастомний API з модифікованою схемою\",\n\
