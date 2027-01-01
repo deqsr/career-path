@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+
 import * as React from "react";
 import {
   NoteBlock,
@@ -81,6 +83,8 @@ export function NoteVisualCanvas({
   onChangeMarkdown,
   onOpenTemplates,
 }: NoteVisualCanvasProps) {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   // Ensure we always have at least 1 editable paragraph so user can type immediately
   const [blocks, setBlocks] = React.useState<NoteBlock[]>(() => {
     const parsed = parseMarkdownToBlocks(markdown);
@@ -282,10 +286,10 @@ export function NoteVisualCanvas({
             type="button"
             onClick={() => addParagraph()}
             className="px-2 py-1 text-xs text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
-            title="Додати текст (Tab для відступу)"
+            title={t("Додати текст (Tab для відступу)", "Add text (Tab to indent)")}
           >
             <AlignLeft className="w-3.5 h-3.5 text-stone-500" />
-            <span>Текст</span>
+            <span>{t("Текст", "Text")}</span>
           </button>
 
           {/* Heading with level options dropdown */}
@@ -295,10 +299,10 @@ export function NoteVisualCanvas({
                 type="button"
                 onClick={() => addHeading(2)}
                 className="px-2 py-1 text-xs text-stone-600 hover:text-stone-900 flex items-center gap-1 cursor-pointer"
-                title="Додати заголовок (H1-H4)"
+                title={t("Додати заголовок (H1-H4)", "Add heading (H1–H4)")}
               >
                 <Heading className="w-3.5 h-3.5 text-stone-500" />
-                <span>Заголовок</span>
+                <span>{t("Заголовок", "Heading")}</span>
               </button>
               <button
                 type="button"
@@ -308,7 +312,7 @@ export function NoteVisualCanvas({
                   setListMenuOpen(false);
                 }}
                 className="px-1 py-1 text-stone-400 hover:text-stone-700 cursor-pointer"
-                title="Обрати рівень заголовка (H1-H4)"
+                title={t("Обрати рівень заголовка (H1-H4)", "Choose heading level (H1–H4)")}
               >
                 <ChevronDown className="w-3 h-3" />
               </button>
@@ -340,30 +344,30 @@ export function NoteVisualCanvas({
             type="button"
             onClick={() => addCallout()}
             className="px-2 py-1 text-xs text-indigo-700 hover:text-indigo-900 hover:bg-indigo-50 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
-            title="Додати виділений інсайт"
+            title={t("Додати виділений інсайт", "Add highlighted insight")}
           >
             <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
-            <span>Інсайт</span>
+            <span>{t("Інсайт", "Insight")}</span>
           </button>
 
           <button
             type="button"
             onClick={() => addTable()}
             className="px-2 py-1 text-xs text-purple-700 hover:text-purple-900 hover:bg-purple-50 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
-            title="Додати таблицю"
+            title={t("Додати таблицю", "Add table")}
           >
             <Table className="w-3.5 h-3.5 text-purple-600" />
-            <span>Таблиця</span>
+            <span>{t("Таблиця", "Table")}</span>
           </button>
 
           <button
             type="button"
             onClick={() => addCode()}
             className="px-2 py-1 text-xs text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
-            title="Додати блок коду"
+            title={t("Додати блок коду", "Add code block")}
           >
             <Code2 className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Код</span>
+            <span>{t("Код", "Code")}</span>
           </button>
 
           {/* List with style options dropdown */}
@@ -373,10 +377,10 @@ export function NoteVisualCanvas({
                 type="button"
                 onClick={() => addList("bullet")}
                 className="px-2 py-1 text-xs text-stone-600 hover:text-stone-900 flex items-center gap-1 cursor-pointer"
-                title="Додати список (маркований)"
+                title={t("Додати список (маркований)", "Add bullet list")}
               >
                 <List className="w-3.5 h-3.5 text-stone-500" />
-                <span>Список</span>
+                <span>{t("Список", "List")}</span>
               </button>
               <button
                 type="button"
@@ -386,7 +390,7 @@ export function NoteVisualCanvas({
                   setHeadingMenuOpen(false);
                 }}
                 className="px-1 py-1 text-stone-400 hover:text-stone-700 cursor-pointer"
-                title="Обрати стиль списку"
+                title={t("Обрати стиль списку", "Choose list style")}
               >
                 <ChevronDown className="w-3 h-3" />
               </button>
@@ -404,7 +408,7 @@ export function NoteVisualCanvas({
                     setListMenuOpen(false);
                   }}
                   className="p-1 rounded text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
-                  title="Маркований (•)"
+                  title={t("Маркований (•)", "Bulleted (•)")}
                 >
                   <List className="w-3.5 h-3.5" />
                 </button>
@@ -415,7 +419,7 @@ export function NoteVisualCanvas({
                     setListMenuOpen(false);
                   }}
                   className="p-1 rounded text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
-                  title="Нумерований (1.)"
+                  title={t("Нумерований (1.)", "Numbered (1.)")}
                 >
                   <ListOrdered className="w-3.5 h-3.5" />
                 </button>
@@ -426,7 +430,7 @@ export function NoteVisualCanvas({
                     setListMenuOpen(false);
                   }}
                   className="p-1 rounded text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
-                  title="Дефіс (—)"
+                  title={t("Дефіс (—)", "Dash (—)")}
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
@@ -437,7 +441,7 @@ export function NoteVisualCanvas({
                     setListMenuOpen(false);
                   }}
                   className="p-1 rounded text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
-                  title="Чек-лист (завдання)"
+                  title={t("Чек-лист (завдання)", "Checklist (tasks)")}
                 >
                   <CheckSquare className="w-3.5 h-3.5" />
                 </button>
@@ -449,10 +453,10 @@ export function NoteVisualCanvas({
             type="button"
             onClick={() => addList("todo")}
             className="px-2 py-1 text-xs text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
-            title="Додати чек-лист (завдання)"
+            title={t("Додати чек-лист (завдання)", "Add checklist (tasks)")}
           >
             <CheckSquare className="w-3.5 h-3.5 text-stone-500" />
-            <span>Чекліст</span>
+            <span>{t("Чекліст", "Checklist")}</span>
           </button>
         </div>
 
@@ -462,10 +466,10 @@ export function NoteVisualCanvas({
               type="button"
               onClick={onOpenTemplates}
               className="px-2.5 py-1 text-xs font-semibold text-amber-800 bg-amber-50/80 hover:bg-amber-100 rounded-lg flex items-center gap-1 transition-colors cursor-pointer border border-amber-200/60"
-              title="Вибрати готовий інженерний шаблон"
+              title={t("Вибрати готовий інженерний шаблон", "Choose an engineering template")}
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span>Шаблони</span>
+              <span>{t("Шаблони", "Templates")}</span>
             </button>
           </div>
         )}
@@ -486,7 +490,7 @@ export function NoteVisualCanvas({
                 onClick={() => handleMoveBlock(idx, "up")}
                 disabled={idx === 0}
                 className="p-1 text-stone-400 hover:text-stone-700 disabled:opacity-20 cursor-pointer"
-                title="Перемістити вище"
+                title={t("Перемістити вище", "Move up")}
               >
                 <ArrowUp className="w-3 h-3" />
               </button>
@@ -495,7 +499,7 @@ export function NoteVisualCanvas({
                 onClick={() => handleMoveBlock(idx, "down")}
                 disabled={idx === blocks.length - 1}
                 className="p-1 text-stone-400 hover:text-stone-700 disabled:opacity-20 cursor-pointer"
-                title="Перемістити нижче"
+                title={t("Перемістити нижче", "Move down")}
               >
                 <ArrowDown className="w-3 h-3" />
               </button>
@@ -503,7 +507,7 @@ export function NoteVisualCanvas({
                 type="button"
                 onClick={() => handleDeleteBlock(block.id)}
                 className="p-1 text-stone-400 hover:text-rose-600 cursor-pointer"
-                title="Видалити цей блок (також можна клавішею Backspace коли блок порожній)"
+                title={t("Видалити цей блок (також можна клавішею Backspace коли блок порожній)", "Delete this block (also Backspace when empty)")}
               >
                 <Trash2 className="w-3 h-3" />
               </button>
@@ -616,6 +620,8 @@ function HeadingBlockEditor({
   onEnter: () => void;
   onDelete: () => void;
 }) {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const [isFocused, setIsFocused] = React.useState(false);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -661,7 +667,7 @@ function HeadingBlockEditor({
         onBlur={() => setIsFocused(false)}
         onChange={(e) => onChange({ ...block, text: e.target.value })}
         onKeyDown={handleKeyDown}
-        placeholder="Заголовок розділу..."
+        placeholder={t("Заголовок розділу...", "Section heading...")}
         style={{ outline: "none", boxShadow: "none" }}
         className={`w-full bg-transparent border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-300 font-extrabold text-stone-900 ${
           block.level === 1
@@ -693,6 +699,8 @@ function ParagraphBlockEditor({
   onDelete: () => void;
   canDelete: boolean;
 }) {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
   React.useEffect(() => {
@@ -732,8 +740,8 @@ function ParagraphBlockEditor({
       onKeyDown={handleKeyDown}
       placeholder={
         isOnlyBlock
-          ? "Почніть писати текст (Tab для відступу) або скористайтеся панеллю зверху..."
-          : "Напишіть текст..."
+          ? t("Почніть писати текст (Tab для відступу) або скористайтеся панеллю зверху...", "Start typing (Tab to indent) or use the toolbar above...")
+          : t("Напишіть текст...", "Write text...")
       }
       rows={1}
       style={{ outline: "none", boxShadow: "none" }}
@@ -754,6 +762,8 @@ function CalloutBlockEditor({
   onChange: (b: CalloutBlock) => void;
   onDelete: () => void;
 }) {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
   React.useEffect(() => {
@@ -799,7 +809,7 @@ function CalloutBlockEditor({
         value={block.title}
         onChange={(e) => onChange({ ...block, title: e.target.value })}
         onKeyDown={(e) => handleKeyDown(e, "title")}
-        placeholder="Суть рішення:"
+        placeholder={t("Суть рішення:", "Core idea:")}
         style={{ outline: "none", boxShadow: "none" }}
         className="font-bold italic text-indigo-950 text-sm sm:text-base bg-transparent border-none outline-none focus:outline-none ring-0 focus:ring-0 w-full placeholder-indigo-400/70"
       />
@@ -809,7 +819,7 @@ function CalloutBlockEditor({
         value={block.text}
         onChange={(e) => onChange({ ...block, text: e.target.value })}
         onKeyDown={(e) => handleKeyDown(e, "text")}
-        placeholder="Коротко сформулюйте концепцію в одному реченні..."
+        placeholder={t("Коротко сформулюйте концепцію в одному реченні...", "Summarize the idea in one sentence...")}
         rows={1}
         style={{ outline: "none", boxShadow: "none" }}
         className="w-full bg-transparent text-xs sm:text-sm text-indigo-900 font-normal leading-relaxed border-none outline-none focus:outline-none ring-0 focus:ring-0 resize-none placeholder-indigo-300 overflow-hidden"
@@ -830,11 +840,13 @@ function TableBlockEditor({
   onChange: (b: TableBlock) => void;
   onDelete: () => void;
 }) {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const getHeaderPlaceholder = (cIdx: number) => {
-    if (cIdx === 0) return "Параметр / Варіант";
-    if (cIdx === 1) return "Переваги";
-    if (cIdx === 2) return "Недоліки / Ціна";
-    return `Колонка ${cIdx + 1}`;
+    if (cIdx === 0) return t("Параметр / Варіант", "Parameter / Option");
+    if (cIdx === 1) return t("Переваги", "Advantages");
+    if (cIdx === 2) return t("Недоліки / Ціна", "Disadvantages / Cost");
+    return `${t("Колонка", "Column")} ${cIdx + 1}`;
   };
 
   const handleHeaderChange = (cIdx: number, val: string) => {
@@ -972,7 +984,7 @@ function TableBlockEditor({
                         value={row[cIdx] || ""}
                         onChange={(e) => handleCellChange(rIdx, cIdx, e.target.value)}
                         onKeyDown={(e) => handleKeyDown(e, false, rIdx, cIdx)}
-                        placeholder="Введіть значення..."
+                        placeholder={t("Введіть значення...", "Enter a value...")}
                         style={{ outline: "none", boxShadow: "none" }}
                         className="w-full bg-transparent text-stone-800 border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-300"
                       />
@@ -993,7 +1005,7 @@ function TableBlockEditor({
           className="hover:text-stone-900 hover:bg-stone-100 px-2 py-0.5 rounded flex items-center gap-1 cursor-pointer transition-colors"
         >
           <Rows className="w-3 h-3 text-stone-400" />
-          <span>+ Рядок</span>
+          <span>{t("+ Рядок", "+ Row")}</span>
         </button>
         <button
           type="button"
@@ -1001,7 +1013,7 @@ function TableBlockEditor({
           className="hover:text-stone-900 hover:bg-stone-100 px-2 py-0.5 rounded flex items-center gap-1 cursor-pointer transition-colors"
         >
           <Columns className="w-3 h-3 text-stone-400" />
-          <span>+ Колонка</span>
+          <span>{t("+ Колонка", "+ Column")}</span>
         </button>
         {block.rows.length > 1 && (
           <button
@@ -1009,7 +1021,7 @@ function TableBlockEditor({
             onClick={handleRemoveRow}
             className="text-stone-400 hover:text-rose-600 px-2 py-0.5 rounded cursor-pointer transition-colors"
           >
-            Видалити рядок
+            {t("Видалити рядок", "Delete row")}
           </button>
         )}
         {block.headers.length > 1 && (
@@ -1018,7 +1030,7 @@ function TableBlockEditor({
             onClick={handleRemoveColumn}
             className="text-stone-400 hover:text-rose-600 px-2 py-0.5 rounded cursor-pointer transition-colors"
           >
-            Видалити колонку
+            {t("Видалити колонку", "Delete column")}
           </button>
         )}
       </div>
@@ -1038,6 +1050,8 @@ function CodeBlockEditor({
   onChange: (b: CodeBlock) => void;
   onDelete: () => void;
 }) {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const [copied, setCopied] = React.useState(false);
 
   const handleCopy = () => {
@@ -1101,12 +1115,12 @@ function CodeBlockEditor({
           {copied ? (
             <>
               <Check className="w-3 h-3 text-emerald-400" />
-              <span className="text-emerald-400 font-medium">Скопійовано!</span>
+              <span className="text-emerald-400 font-medium">{t("Скопійовано!", "Copied!")}</span>
             </>
           ) : (
             <>
               <Copy className="w-3 h-3" />
-              <span>Копіювати код</span>
+              <span>{t("Копіювати код", "Copy code")}</span>
             </>
           )}
         </button>
@@ -1118,7 +1132,7 @@ function CodeBlockEditor({
         onChange={(e) => onChange({ ...block, code: e.target.value })}
         onKeyDown={handleKeyDown}
         rows={Math.max(3, (block.code ? block.code.split("\n").length : 0) + 1)}
-        placeholder="# Введіть або вставте код тут (Tab для відступу)..."
+        placeholder={t("# Введіть або вставте код тут (Tab для відступу)...", "# Enter or paste code here (Tab to indent)...")}
         style={{ outline: "none", boxShadow: "none" }}
         className="w-full p-3 font-mono text-xs text-emerald-300 bg-transparent border-none outline-none focus:outline-none ring-0 focus:ring-0 resize-y leading-relaxed placeholder-stone-600"
       />
@@ -1146,6 +1160,8 @@ function ListBlockEditor({
   onDeleteBlock: () => void;
   onBreakOut: () => void;
 }) {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const [focusedIdx, setFocusedIdx] = React.useState<number | null>(null);
 
   // Indent / Outdent item at index
@@ -1298,7 +1314,7 @@ function ListBlockEditor({
                 ? "bg-white/25 text-white font-bold"
                 : "text-stone-300 hover:text-white"
             }`}
-            title="Маркований список (•)"
+            title={t("Маркований список (•)", "Bullet list (•)")}
           >
             <List className="w-3.5 h-3.5" />
           </button>
@@ -1311,7 +1327,7 @@ function ListBlockEditor({
                 ? "bg-white/25 text-white font-bold"
                 : "text-stone-300 hover:text-white"
             }`}
-            title="Нумерований список (1. a. i.)"
+            title={t("Нумерований список (1. a. i.)", "Numbered list (1. a. i.)")}
           >
             <ListOrdered className="w-3.5 h-3.5" />
           </button>
@@ -1324,7 +1340,7 @@ function ListBlockEditor({
                 ? "bg-white/25 text-white font-bold"
                 : "text-stone-300 hover:text-white"
             }`}
-            title="Список з дефісом (—)"
+            title={t("Список з дефісом (—)", "Dash list (—)")}
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
@@ -1337,7 +1353,7 @@ function ListBlockEditor({
                 ? "bg-white/25 text-white font-bold"
                 : "text-stone-300 hover:text-white"
             }`}
-            title="Чек-лист (завдання)"
+            title={t("Чек-лист (завдання)", "Checklist (tasks)")}
           >
             <CheckSquare className="w-3.5 h-3.5" />
           </button>
@@ -1349,7 +1365,7 @@ function ListBlockEditor({
             onClick={() => handleIndent(focusedIdx, -1)}
             disabled={(block.items[focusedIdx]?.level || 0) === 0}
             className="p-1 rounded text-stone-300 hover:text-white disabled:opacity-20 cursor-pointer"
-            title="Зменшити відступ (Shift+Tab)"
+            title={t("Зменшити відступ (Shift+Tab)", "Outdent (Shift+Tab)")}
           >
             <Outdent className="w-3.5 h-3.5" />
           </button>
@@ -1359,7 +1375,7 @@ function ListBlockEditor({
             onClick={() => handleIndent(focusedIdx, 1)}
             disabled={(block.items[focusedIdx]?.level || 0) >= 2}
             className="p-1 rounded text-stone-300 hover:text-white disabled:opacity-20 cursor-pointer"
-            title="Збільшити відступ (Tab)"
+            title={t("Збільшити відступ (Tab)", "Indent (Tab)")}
           >
             <Indent className="w-3.5 h-3.5" />
           </button>
@@ -1418,8 +1434,8 @@ function ListBlockEditor({
                 onKeyDown={(e) => handleKeyDown(e, idx)}
                 placeholder={
                   block.style === "todo"
-                    ? "Завдання (Enter для наступного, Tab для відступу)..."
-                    : "Пункт списку (Enter для наступного, Tab для відступу)..."
+                    ? t("Завдання (Enter для наступного, Tab для відступу)...", "Task (Enter for next, Tab to indent)...")
+                    : t("Пункт списку (Enter для наступного, Tab для відступу)...", "List item (Enter for next, Tab to indent)...")
                 }
                 style={{ outline: "none", boxShadow: "none" }}
                 className={`w-full bg-transparent text-xs sm:text-sm border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-300 ${
@@ -1454,7 +1470,7 @@ function ListBlockEditor({
         className="text-[11px] text-stone-400 hover:text-stone-700 flex items-center gap-1 pt-0.5 cursor-pointer font-medium"
       >
         <Plus className="w-3 h-3" />
-        <span>{block.style === "todo" ? "Додати завдання" : "Додати пункт"}</span>
+        <span>{block.style === "todo" ? t("Додати завдання", "Add task") : t("Додати пункт", "Add item")}</span>
       </button>
     </div>
   );
