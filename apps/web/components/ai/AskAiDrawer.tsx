@@ -1,6 +1,7 @@
 "use client";
 
 import { isDrawerOffline, useDrawerOffline } from "./connection";
+import { getMentorFallbackReason, mentorFallbackMessage, type MentorFallbackReason } from "./fallback";
 import { createClientId } from "@/lib/ids";
 import * as React from "react";
 import { api } from "@/lib/api";
@@ -38,6 +39,7 @@ interface Message {
   role: "assistant" | "user";
   content: string;
   model?: string;
+  fallbackReason?: MentorFallbackReason;
   requestedModel?: string;
   appDefaultRequested?: boolean;
   timestamp: string;
@@ -218,6 +220,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
         role: "assistant",
         content: res.content,
         model: res.model,
+        fallbackReason: getMentorFallbackReason(res) ?? undefined,
         requestedModel,
         appDefaultRequested,
         localeNotice: requestedLocale ? {
@@ -424,6 +427,11 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                     : "bg-stone-100/90 text-stone-900 border border-stone-200/80 rounded-tl-xs"
                 }`}
               >
+                {m.role === "assistant" && m.fallbackReason && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-950">
+                  <strong>{english ? "Rule-based guidance (not AI)." : "Підказка за правилами (не ШІ)."}</strong>{" "}
+                  {mentorFallbackMessage(m.fallbackReason, english)}{" "}
+                  <Link href="/settings" className="font-semibold underline">{english ? "Model settings" : "Налаштування моделі"}</Link>
+                </p>}
                 {m.localeNotice && <p role="status" className="text-xs text-stone-600">
                   {m.localeNotice.requested === "en" ? "English" : "Українська"}:{" "}
                   {m.localeNotice.acknowledged
@@ -435,7 +443,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                 </p>}
                 {m.requestedModel && <p role="status" className={`text-xs ${m.role === "user" ? "text-stone-300" : "text-stone-600"}`}>
                   {english ? "Requested model: " : "Запитана модель: "}{m.requestedModel}.{" "}
-                  {m.role === "assistant" && (m.model === m.requestedModel
+                  {m.role === "assistant" && (!m.fallbackReason && m.model === m.requestedModel
                     ? (english ? "Server reported the requested ID; provider identity is not independently verified." : "Сервер повідомив запитаний ID; фактичного провайдера незалежно не перевірено.")
                     : (english ? "No response from this model was confirmed. Rule-based guidance is not AI." : "Відповідь цієї моделі не підтверджено. Підказка за правилами не є ШІ."))}
                 </p>}
@@ -461,9 +469,9 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                   }`}
                 >
                   <span>{new Date(m.timestamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}</span>
-                  {m.model && (
+                  {(m.fallbackReason || m.model) && (
                     <span className="text-[9px] bg-stone-200/70 text-stone-600 px-1.5 py-0.2 rounded font-mono">
-                      {["mentor-pedagogical-engine", "rule-based-socratic", "rule-based-explanation"].includes(m.model)
+                      {m.fallbackReason
                         ? (english ? "Rule-based guidance (not AI)" : "Шаблонна підказка (не ШІ)") : m.model}
                     </span>
                   )}
