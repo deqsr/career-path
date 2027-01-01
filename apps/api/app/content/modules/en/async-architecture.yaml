@@ -1,5 +1,5 @@
-# English lesson prose draft: only lessons 1–6 translated; all lessons remain draft.
-# Later lessons, code, exercises and other curriculum data retain canonical source content.
+# English lesson prose draft: all nine lessons translated; all lessons remain draft.
+# Code, exercises and other curriculum data retain canonical source content.
 id: async-architecture
 title: Асинхронне програмування та архітектура
 summary: Повне занурення в асинхронне програмування на Python, роботу з WebSockets, Redis та побудову масштабованої архітектури
@@ -477,24 +477,25 @@ lessons:
       \ await redis.zrevrange(\"leaderboard\", 0, 0, withscores=True)\n"
 - id: lesson-async-7
   translation_status: draft
-  title: Архітектурні патерни бекенду
-  outcome: Розуміння багатошарової архітектури, Repository pattern та Dependency Injection у контексті FastAPI.
+  title: "Backend architecture patterns"
+  outcome: "Understand layered architecture, the Repository pattern and dependency injection in FastAPI."
   sequence: 7
   steps:
-  - title: Проблема 'Товстих Роутерів'
-    content: "Початківці часто пишуть весь код прямо у функціях роутера (ендпоінтах): і перевірку прав, і SQL запити через\
-      \ SQLAlchemy, і бізнес-логіку, і форматування відповіді.\n\nЦе називається \"Спагетті-код\". Його важко тестувати, неможливо\
-      \ перевикористовувати і складно підтримувати.\n\nРішення — **Багатошарова архітектура (Layered Architecture)**. Код\
-      \ ділиться на шари, де кожен шар відповідає тільки за свою частину роботи:\n1. **Routers/Controllers**: Приймають HTTP\
-      \ запит, перевіряють вхідні дані (Pydantic), викликають сервіс, повертають HTTP відповідь.\n2. **Service Layer**: Містить\
-      \ усю бізнес-логіку програми (\"перевести гроші\", \"розрахувати знижку\"). Нічого не знає про HTTP чи бази даних.\n\
-      3. **Repository / Data Access**: Відповідає виключно за спілкування з базою даних.\n\n\n> \U0001F3ED **З досвіду Production:**\n\
-      > Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах вам завжди\
-      \ доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%.\
-      \ Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n\
-      > \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти\
-      \ (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop\
-      \ і звести нанівець усі переваги архітектури."
+  - title: "The fat-router problem"
+    content: |
+      Beginners often write everything in the endpoint functions: permission checks, SQLAlchemy queries, business logic and response formatting.
+
+      This leads to tangled code that is hard to test, reuse and maintain.
+
+      The solution is **layered architecture**. Divide the code into layers with distinct responsibilities:
+      1. **Routers/controllers:** Receive HTTP requests, validate input (Pydantic), call the service and return HTTP responses.
+      2. **Service layer:** Contains application business rules ("transfer money", "calculate a discount") without depending directly on HTTP or a concrete database.
+      3. **Repository/data access:** Handles interaction with the database.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
     code_example: '# ПОГАНИЙ ПРИКЛАД (Все в одному місці):
 
       # @app.post("/users/")
@@ -516,32 +517,33 @@ lessons:
       #     # Доведеться дублювати весь цей код!
 
       '
-  - title: Repository Pattern (Патерн Репозиторій)
-    content: "Патерн Репозиторій ізолює шар доступу до даних (ORM/SQL) від бізнес-логіки. \n\nВи створюєте клас, який надає\
-      \ зручний інтерфейс для роботи з сутністю (наприклад, `UserRepository` з методами `get_by_id`, `create`, `update`).\n\
-      \nСервісний шар викликає ці методи, не знаючи, яка база даних використовується під капотом (PostgreSQL, MongoDB чи навіть\
-      \ просто файл). Це дозволяє легко підміняти БД під час тестування (мокання).\n\n\n> \U0001F3ED **З досвіду Production:**\n\
-      > Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах вам завжди\
-      \ доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%.\
-      \ Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n\
-      > \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти\
-      \ (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop\
-      \ і звести нанівець усі переваги архітектури."
+  - title: "Repository pattern"
+    content: |
+      The Repository pattern separates the data-access layer (ORM/SQL) from business logic.
+
+      Create a class that provides a convenient interface for an entity, for example `UserRepository` with methods `get_by_id`, `create` and `update`.
+
+      The service calls these methods without needing to know whether the underlying implementation uses PostgreSQL, MongoDB or even a file. This lets tests substitute a fake repository without touching the real database.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
     code_example: "# 1. Repository (Доступ до даних)\nclass UserRepository:\n    def __init__(self, session):\n        self.session\
       \ = session\n        \n    async def get_by_email(self, email: str):\n        # Тут специфічний код SQLAlchemy\n   \
       \     stmt = select(User).where(User.email == email)\n        result = await self.session.execute(stmt)\n        return\
       \ result.scalar_one_or_none()\n        \n    async def create(self, user_data: dict):\n        user = User(**user_data)\n\
       \        self.session.add(user)\n        await self.session.commit()\n        return user\n"
-  - title: Service Layer (Сервісний шар)
-    content: "Сервісний шар оркеструє роботу системи. Він приймає дані від роутера, використовує репозиторії для роботи з\
-      \ БД, застосовує бізнес-правила і повертає результат.\n\nГоловне правило: сервіс не повинен приймати `Request`, `Response`\
-      \ або інші HTTP-специфічні об'єкти. Він оперує звичайними моделями Python/Pydantic.\n\n\n> \U0001F3ED **З досвіду Production:**\n\
-      > Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах вам завжди\
-      \ доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%.\
-      \ Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n\
-      > \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти\
-      \ (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop\
-      \ і звести нанівець усі переваги архітектури."
+  - title: "Service layer"
+    content: |
+      The service layer orchestrates the work. It takes input from the router, uses repositories to access data, applies business rules and returns the result.
+
+      The key rule is that a service should not need `Request`, `Response` or other HTTP-specific objects. It works with ordinary Python or Pydantic models.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
     code_example: "# 2. Service (Бізнес-логіка)\nclass UserService:\n    # Впровадження залежностей (Dependency Injection)\n\
       \    def __init__(self, user_repo: UserRepository, email_client):\n        self.user_repo = user_repo\n        self.email_client\
       \ = email_client\n        \n    async def register_user(self, email: str, password: str):\n        # Бізнес-правило:\
@@ -550,16 +552,16 @@ lessons:
       \        \n        # Збереження через абстракцію\n        user = await self.user_repo.create({\"email\": email, \"pwd\"\
       : hashed})\n        \n        # Сторонній виклик\n        await self.email_client.send_welcome(email)\n        return\
       \ user\n"
-  - title: Збираємо все разом у FastAPI (Dependency Injection)
-    content: "Dependency Injection (DI, Впровадження залежностей) — це коли ми не створюємо об'єкти (репозиторії, сервіси)\
-      \ всередині функцій, а передаємо їх як аргументи (залежності).\n\nУ FastAPI система `Depends` ідеально підходить для\
-      \ цього. Вона дозволяє автоматично створювати потрібні об'єкти (з'єднання з БД -> Репозиторій -> Сервіс) і передавати\
-      \ їх у роутер.\n\n\n> \U0001F3ED **З досвіду Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як\
-      \ ці концепції масштабуються. На реальних проектах вам завжди доведеться думати про моніторинг (Sentry, Prometheus)\
-      \ та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку\
-      \ `tenacity`) і логуйте ключові кроки асинхронних операцій.\n> \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся,\
-      \ що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()`\
-      \ глибоко в коді може заблокувати весь Event Loop і звести нанівець усі переваги архітектури."
+  - title: "Putting it together in FastAPI: dependency injection"
+    content: |
+      Dependency injection (DI) means passing dependencies (such as repositories and services) as arguments instead of constructing them directly inside the functions that use them.
+
+      FastAPI's `Depends` helps wire these dependencies together. It can create or obtain the needed objects in order (database connection → repository → service) and inject them into the router.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
     code_example: "# 3. FastAPI DI Setup\n\n# Фабрика репозиторію\nasync def get_user_repository(session = Depends(get_db_session)):\n\
       \    return UserRepository(session)\n    \n# Фабрика сервісу\nasync def get_user_service(repo: UserRepository = Depends(get_user_repository)):\n\
       \    return UserService(repo, DummyEmailClient())\n\n# 4. Router (тільки HTTP)\n@app.post(\"/register\")\nasync def\
@@ -568,64 +570,55 @@ lessons:
       \ \"success\", \"user_id\": user.id}\n    except ValueError as e:\n        raise HTTPException(status_code=400, detail=str(e))\n"
 - id: lesson-async-8
   translation_status: draft
-  title: Celery та фонова обробка задач
-  outcome: Налаштування та використання Celery з Redis для фонових та періодичних задач.
+  title: "Celery and background task processing"
+  outcome: "Configure and use Celery with Redis for background and periodic tasks."
   sequence: 8
   steps:
-  - title: Що таке Celery і навіщо він потрібен?
-    content: 'Celery — це розподілена система передачі повідомлень (Task Queue). Вона дозволяє виконувати ресурсомісткі задачі
-      у фоновому режимі (відправка email, генерація звітів, обробка зображень), не блокуючи основний потік веб-додатка.
+  - title: "What is Celery and why use it?"
+    content: |
+      Celery is a distributed task queue. It lets you perform expensive work in the background (sending email, generating reports or processing images) without blocking the web application's main request path.
 
+      > **Key concept:** Instead of waiting ten seconds for a PDF to be generated, the API can return `202 Accepted` and a task ID, while Celery performs the work in the background.
 
-      > **Ключова концепція:** Замість того, щоб чекати 10 секунд на генерацію PDF, API повертає `202 Accepted` і ID задачі,
-      а Celery робить роботу у фоні.
+      A common mistake is passing complex objects such as ORM models as task arguments. Prefer simple values (record IDs and strings) that can be serialized as JSON.
 
-
-      Поширені помилки: використання складних об''єктів (наприклад, ORM моделей) як аргументів задач. Завжди передавайте прості
-      типи (ID записів, рядки), оскільки вони серіалізуються у JSON.
-
-
-      У реальних проектах Celery часто використовується разом з Redis або RabbitMQ як брокером повідомлень.'
+      Celery can use Redis or RabbitMQ as its message broker.
     code_example: "# worker.py\nfrom celery import Celery\n\napp = Celery(\"tasks\", broker=\"redis://localhost:6379/0\",\
       \ backend=\"redis://localhost:6379/1\")\n\n@app.task(bind=True, max_retries=3)\ndef send_email_task(self, user_id: int):\n\
       \    try:\n        print(f\"Відправка email юзеру {user_id}\")\n        # Імітація довгої роботи\n        return {\"\
       status\": \"sent\"}\n    except Exception as exc:\n        self.retry(exc=exc, countdown=5)\n"
-  - title: Періодичні задачі (Celery Beat)
-    content: 'Celery Beat — це планувальник, який додає задачі в чергу через регулярні проміжки часу. Він працює подібно до
-      cron.
+  - title: "Periodic tasks (Celery Beat)"
+    content: |
+      Celery Beat is a scheduler that enqueues tasks at regular intervals, much like cron.
 
+      > **Important:** Run only one scheduler instance for a given schedule to avoid duplicate scheduling.
 
-      > **Важливо:** Celery Beat має бути запущений лише в ОДНОМУ екземплярі (одному процесі), інакше задачі будуть дублюватися.
+      Production use cases include:
+      - Cleaning up old sessions at 3 a.m.
+      - Sending daily digests.
+      - Aggregating daily statistics.
 
-
-      У production Celery Beat використовують для:
-
-      - Очищення старих сесій о 3:00 ночі
-
-      - Щоденних розсилок дайджестів
-
-      - Агрегації статистики за день
-
-
-      Налаштування відбувається або через конфігурацію `app.conf.beat_schedule`, або динамічно через базу даних (django-celery-beat).'
+      Configure the schedule using `app.conf.beat_schedule` or through a database-backed scheduler such as django-celery-beat.
     code_example: "from celery.schedules import crontab\n\napp.conf.beat_schedule = {\n    \"daily_report\": {\n        \"\
       task\": \"tasks.generate_daily_report\",\n        # Кожен день о 04:00 ранку\n        \"schedule\": crontab(hour=4,\
       \ minute=0),\n        \"args\": (),\n    },\n    \"ping_every_10_seconds\": {\n        \"task\": \"tasks.ping\",\n \
       \       \"schedule\": 10.0,\n    },\n}\n"
 - id: lesson-async-9
   translation_status: draft
-  title: 'Мікросервіси vs моноліт: прийняття рішень'
-  outcome: Розуміння архітектурних стилів, їх переваг та недоліків, патернів інтеграції та моніторингу.
+  title: "Microservices versus monoliths: making architecture decisions"
+  outcome: "Understand architecture styles, their trade-offs, integration patterns and monitoring."
   sequence: 9
   steps:
-  - title: Монолітний підхід (Monolith First)
-    content: "Моноліт — це архітектура, де всі компоненти системи об'єднані в єдину кодову базу і розгортаються як один процес.\
-      \ \n\n> \U0001F4A1 **Мартін Фаулер рекомендує \"Monolith First\"**: починайте з добре структурованого моноліту (модульного\
-      \ моноліту), оскільки межі між мікросервісами на початку проекту ще невідомі.\n\nПереваги: легкий старт, просте розгортання,\
-      \ транзакції БД \"з коробки\".\nНедоліки: з часом кодова база стає важкою, один баг може покласти всю систему, складно\
-      \ масштабувати окремі частини (наприклад, тільки сервіс обробки фото).\n\nУ реальному світі, 80% стартапів починають\
-      \ з модульного моноліту на FastAPI/Django і розбивають його лише коли стикаються з реальними проблемами продуктивності\
-      \ або розміру команди (більше 20 розробників)."
+  - title: "The monolith-first approach"
+    content: |
+      A monolith combines application components in one codebase and deploys them as a single application unit.
+
+      > **Monolith First**, an approach associated with Martin Fowler, suggests starting with a well-structured modular monolith because service boundaries are often unclear at the start of a project.
+
+      Advantages: easy to start, simpler deployment, and straightforward database transactions.
+      Disadvantages: the codebase can become difficult to maintain, a fault can affect the whole application, and individual parts (such as image processing) can be harder to scale independently.
+
+      Many teams begin with a modular monolith using FastAPI or Django and extract services only when measured performance, deployment or team coordination problems justify the additional complexity. There is no universal team-size threshold.
     code_example: '# Модульний моноліт у FastAPI
 
       from fastapi import FastAPI
@@ -649,13 +642,15 @@ lessons:
       app.include_router(billing_router, prefix="/billing")
 
       '
-  - title: API Gateway та Service Discovery
-    content: "Коли ви переходите до мікросервісів, клієнтським додаткам (мобільним апкам, вебу) стає складно знати всі IP-адреси\
-      \ ваших сервісів. \n\n**API Gateway** — це єдина точка входу. Він приймає запит від клієнта і маршрутизує його до правильного\
-      \ мікросервісу (Reverse Proxy), попутно роблячи rate limiting та аутентифікацію.\n\n**Service Discovery** (наприклад,\
-      \ Consul або Kubernetes DNS) — дозволяє мікросервісам знаходити один одного по імені (наприклад, `http://billing-service:8000`),\
-      \ замість хардкодингу IP-адрес.\n\n> **Пастка:** API Gateway може стати \"єдиною точкою відмови\" (Single Point of\
-      \ Failure). Він має бути максимально легким та масштабованим (Kong, Traefik, Nginx)."
+  - title: "API gateway and service discovery"
+    content: |
+      When moving to microservices, client applications (mobile and web) should not have to know the individual IP addresses of every service.
+
+      An **API gateway** provides one entry point. It accepts a request from a client and routes it to the correct service as a reverse proxy. It may also handle rate limiting and authentication.
+
+      **Service discovery**, such as Consul or Kubernetes DNS, lets services find one another by name (for example, `http://billing-service:8000`) instead of hard-coding IP addresses.
+
+      > **Pitfall:** A gateway may become a single point of failure. Keep it lightweight and deploy it for resilience and scaling; tools such as Kong, Traefik and Nginx are possible choices.
     code_example: "# Концептуальний приклад маршрутизації в API Gateway (FastAPI)\nimport httpx\nfrom fastapi import FastAPI,\
       \ Request, Response\n\napp = FastAPI()\n\nSERVICES = {\n    \"users\": \"http://user-service:8001\",\n    \"orders\"\
       : \"http://order-service:8002\"\n}\n\n@app.api_route(\"/{service_name}/{path:path}\", methods=[\"GET\", \"POST\", \"\
@@ -665,18 +660,13 @@ lessons:
       \ = await client.request(\n            method=request.method,\n            url=url,\n            headers=request.headers,\n\
       \            content=await request.body()\n        )\n    return Response(content=res.content, status_code=res.status_code,\
       \ headers=dict(res.headers))\n"
-  - title: Патерн Circuit Breaker та Health Checks
-    content: 'В мікросервісах виклики по мережі часто фейляться (таймаути, мережеві лаги, падіння сервісів). Якщо сервіс А
-      постійно дзвонить в мертвий сервіс Б і чекає таймауту, він вичерпає свої ресурси і теж впаде (каскадний збій).
+  - title: "Circuit breaker pattern and health checks"
+    content: |
+      Network calls between microservices can fail because of timeouts, latency or service outages. If service A keeps calling unavailable service B and waits for each timeout, it can exhaust its own resources and fail as well (a cascading failure).
 
+      A **circuit breaker** helps prevent this. For example, after five consecutive failures from service B, the circuit opens and immediately returns an error such as `503 Service Unavailable` without calling B. After a delay, it allows a limited test request (half-open); if successful, the circuit closes again. Thresholds and cooldowns depend on the system.
 
-      **Circuit Breaker (Запобіжник)** вирішує це. Якщо сервіс Б повертає помилки 5 разів підряд, Запобіжник "розмикається"
-      і відразу повертає помилку `503 Service Unavailable` без мережевого запиту до Б. Через деякий час він пропускає 1 тестовий
-      запит (Half-Open), і якщо той успішний — знову "замикається".
-
-
-      **Health Checks** — це спеціальні ендпоінти (`/health`), які моніторинг (Prometheus) або оркестратор (Kubernetes) опитує
-      кожні 10 секунд. Якщо Health Check падає, трафік перенаправляється на інший інстанс.'
+      **Health checks** are endpoints such as `/health` that monitoring or orchestration systems may poll, for example every ten seconds. A failed readiness check can cause an orchestrator to route traffic away from that instance.
     code_example: "import asyncio\nimport httpx\n\nclass CircuitBreaker:\n    def __init__(self, max_failures=3, reset_timeout=10):\n\
       \        self.failures = 0\n        self.max_failures = max_failures\n        self.state = \"CLOSED\" # CLOSED, OPEN,\
       \ HALF_OPEN\n        self.reset_timeout = reset_timeout\n        \n    async def call(self, url: str):\n        if self.state\
