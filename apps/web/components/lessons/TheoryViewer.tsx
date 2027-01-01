@@ -26,7 +26,10 @@ function TheoryViewerComponent({
 }: TheoryViewerProps) {
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
-  const [copiedCode, setCopiedCode] = React.useState(false);
+  const [copyResult, setCopyResult] = React.useState<{ text: string; kind: "copied" | "failed" } | null>(null);
+  const codeRef = React.useRef<HTMLPreElement>(null);
+  const copyVersion = React.useRef(0);
+  const copiedCode = copyResult && copyResult.text === codeExample && copyResult.kind === "copied";
   const endRef = React.useRef<HTMLDivElement | null>(null);
 
   // Automatically mark theory read when user scrolls to the bottom
@@ -50,15 +53,31 @@ function TheoryViewerComponent({
     };
   }, [isTheoryRead, onMarkTheoryRead, content]);
 
-  const handleCopyCode = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
+  const handleCopyCode = async (text: string) => {
+    const version = ++copyVersion.current;
+    const trigger = document.activeElement;
+    setCopyResult(null);
+    try {
+      await navigator.clipboard.writeText(text);
+      if (version === copyVersion.current) setCopyResult({ text, kind: "copied" });
+    } catch {
+      const code = codeRef.current;
+      if (version !== copyVersion.current || !code || code.textContent !== text.trim()) return;
+      if (document.activeElement === trigger || document.activeElement === document.body) {
+        code.focus();
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+      setCopyResult({ text, kind: "failed" });
+    }
   };
 
   return (
-    <div id="theory-viewer-block" className="bg-white p-6 sm:p-8 rounded-2xl border border-stone-200 shadow-xs space-y-6">
-      <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+    <div id="theory-viewer-block" tabIndex={-1} role="region" aria-label={tr("Теоретичний блок", "Theory")} className="min-w-0 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-white p-3 sm:p-8 rounded-2xl border border-stone-200 shadow-xs space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
         <div className="flex items-center gap-2">
           <BookOpen className="w-5 h-5 text-indigo-600" />
           <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
@@ -77,18 +96,18 @@ function TheoryViewerComponent({
         )}
       </div>
 
-      <h2 className="text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">
+      <h2 className="[overflow-wrap:anywhere] text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">
         {title}
       </h2>
 
       {/* Markdown Body */}
-      <MarkdownView content={content} />
+      <div tabIndex={0} role="region" aria-label={tr("Матеріал уроку", "Lesson material")} className="min-w-0 max-w-full overflow-x-auto [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-indigo-500"><MarkdownView content={content} /></div>
 
       {/* Code Example if separate */}
       {codeExample && (
         <div className="space-y-2 pt-2">
           <div className="rounded-xl border border-stone-800 bg-stone-950 overflow-hidden shadow-md">
-            <div className="px-4 py-2 bg-stone-900 border-b border-stone-800 flex items-center justify-between text-xs text-stone-400">
+            <div className="px-3 py-2 bg-stone-900 border-b border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-400">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
@@ -101,9 +120,9 @@ function TheoryViewerComponent({
                 </div>
               </div>
               <button
-                onClick={() => handleCopyCode(codeExample)}
+                onClick={() => void handleCopyCode(codeExample)}
                 type="button"
-                className="inline-flex items-center gap-1.5 text-xs text-stone-400 hover:text-stone-200 transition-colors px-2 py-0.5 rounded hover:bg-stone-800"
+                className="inline-flex min-h-11 items-center gap-1.5 text-xs text-stone-400 hover:text-stone-200 transition-colors px-2 py-0.5 rounded hover:bg-stone-800 focus-visible:ring-2 focus-visible:ring-indigo-300"
                 title={tr("Скопіювати код", "Copy code")}
               >
                 {copiedCode ? (
@@ -119,10 +138,11 @@ function TheoryViewerComponent({
                 )}
               </button>
             </div>
-            <pre className="p-4 bg-stone-950 text-stone-100 font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed">
+            <pre ref={codeRef} tabIndex={0} aria-label={tr("Зразок коду", "Code example")} className="max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 p-4 bg-stone-950 text-stone-100 font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed">
               <code>{codeExample.trim()}</code>
             </pre>
           </div>
+          <p role="status" aria-atomic="true" className="text-xs text-stone-600">{copyResult && copyResult.text === codeExample && copyResult.kind === "failed" ? tr("Буфер обміну недоступний. Виділіть код і скопіюйте вручну.", "Clipboard unavailable. Select and copy the code manually.") : copiedCode ? tr("Код скопійовано.", "Code copied.") : ""}</p>
         </div>
       )}
 
@@ -141,7 +161,7 @@ function TheoryViewerComponent({
             size="sm"
             variant="secondary"
             onClick={onMarkTheoryRead}
-            className="text-xs"
+            className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-xs"
           >
             <Check className="w-3.5 h-3.5 mr-1 text-emerald-600" />
             {tr("Підтвердити ознайомлення з теорією", "Confirm theory reviewed")}
