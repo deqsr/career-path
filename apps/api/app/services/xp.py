@@ -8,10 +8,10 @@ from app.db.models import User, XPTransaction
 def xp_for_level(level: int) -> int:
     """Returns minimum cumulative XP required to reach a specific level.
     Level 1: 0
-    Level 2: 100
-    Level 3: 250
-    Level 4: 450
-    Level 5: 700
+    Level 2: 50
+    Level 3: 150
+    Level 4: 300
+    Level 5: 500
     ...
     Formula: 25 * level * (level - 1) (roughly quadratic, smooth progression)
     """
