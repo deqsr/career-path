@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import LoginInput, RegisterInput, TokenOutput
+from app.core.config import get_settings
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.models import User
@@ -44,7 +45,13 @@ async def demo_login() -> TokenOutput:
 
 @router.post("/restore-dev-session", response_model=TokenOutput)
 async def restore_dev_session(session: AsyncSession = Depends(get_session)) -> TokenOutput:
-    user = await session.scalar(select(User).where(User.email == "daniil020407@gmail.com"))
+    settings = get_settings()
+    if not settings.allow_demo_user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
+    user = None
+    if settings.dev_session_email:
+        normalized = settings.dev_session_email.lower().strip()
+        user = await session.scalar(select(User).where(User.email == normalized))
     if not user:
         user = await session.scalar(select(User).order_by(User.created_at.asc()))
     if not user:
