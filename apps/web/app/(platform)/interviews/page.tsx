@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { isInterviewOffline, useInterviewOffline } from "./connection";
 import { useTranslation } from "@/lib/i18n";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -102,13 +103,18 @@ export default function InterviewsPage() {
 
 function InterviewBank({ draftKey }: { draftKey: string | null }) {
   const { locale } = useTranslation();
+  const offline = useInterviewOffline();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   const [drafts, setDrafts] = React.useState(() => readDrafts(draftKey));
   const [draftStorageOk, setDraftStorageOk] = React.useState(true);
   const [saveStatus, setSaveStatus] = React.useState<Record<string, "saving" | "failed">>({});
+  const [attemptedRating, setAttemptedRating] = React.useState<Record<string, number>>({});
   const pending = React.useRef(new Set<string>());
   const [checks, setChecks] = React.useState<Record<string, number[]>>({});
   const [loadFailed, setLoadFailed] = React.useState(false);
+  const [loadedFilter, setLoadedFilter] = React.useState<{ category: string; grade: string } | null>(null);
+  const [needsRefresh, setNeedsRefresh] = React.useState(false);
+  React.useEffect(() => { if (offline) setNeedsRefresh(true); }, [offline]);
   const [reload, setReload] = React.useState(0);
   const [questions, setQuestions] = React.useState<InterviewQuestion[]>([]);
   const [selectedCategory, setSelectedCategory] = React.useState("all");
@@ -131,13 +137,20 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
 
   React.useEffect(() => {
     let active = true;
+    if (isInterviewOffline()) { setLoadFailed(true); setIsLoading(false); return; }
     setIsLoading(true);
     setLoadFailed(false);
     api.getInterviewQuestions(
       selectedCategory === "all" ? undefined : selectedCategory,
       selectedGrade === "all" ? undefined : selectedGrade
     )
-      .then((data) => { if (active) setQuestions(data || []); })
+      .then((data) => {
+        if (!active) return;
+        if (!Array.isArray(data)) { setLoadFailed(true); return; }
+        setQuestions(data);
+        setLoadedFilter({ category: selectedCategory, grade: selectedGrade });
+        setNeedsRefresh(isInterviewOffline());
+      })
       .catch(() => { if (active) setLoadFailed(true); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
@@ -187,6 +200,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
     setRevealedIds((prev) => { const next = { ...prev }; delete next[id]; return next; });
     setPracticedData((prev) => { const next = { ...prev }; delete next[id]; return next; });
     setSaveStatus((prev) => { const next = { ...prev }; delete next[id]; return next; });
+    setAttemptedRating((prev) => { const next = { ...prev }; delete next[id]; return next; });
     setChecks((prev) => ({ ...prev, [id]: [] }));
   };
 
@@ -213,8 +227,9 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
 
   const handleSelfRating = async (id: string, rating: number) => {
     const sim = simulators[id];
-    if (!sim?.isFinished || ROUND_SECONDS - sim.timeLeft < 5 || pending.current.has(id) || practicedData[id]?.done) return;
+    if (isInterviewOffline() || !sim?.isFinished || ROUND_SECONDS - sim.timeLeft < 5 || pending.current.has(id) || practicedData[id]?.done) return;
     pending.current.add(id);
+    setAttemptedRating((prev) => ({ ...prev, [id]: rating }));
     setSaveStatus((prev) => ({ ...prev, [id]: "saving" }));
     try {
       await api.practiceInterviewQuestion(id, {
@@ -255,6 +270,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
           <strong className="text-stone-900 font-semibold">STAR</strong> {tr("та вивчайте підступні «Red Flags» інтерв'юерів.", "and review interview red flags.")}
         </p>
       </div>
+      {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">{tr("Браузер повідомляє про відсутність з’єднання. Завантажені запитання, чернетки, таймер та еталони доступні. Збереження самооцінки й нове завантаження потребують зв’язку; після відновлення повторіть вручну. Нічого не надсилається автоматично.", "Your browser reports no connection. Loaded questions, drafts, timers and references remain available. Saving self-ratings and loading new questions require connectivity; retry manually when connected. Nothing is resubmitted automatically.")}</p>}
 
       {/* Filter and Search Bar */}
       <div className="space-y-4">
@@ -266,7 +282,8 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                 key={cat.id}
                 type="button"
                 aria-pressed={selectedCategory === cat.id}
-                onClick={() => setSelectedCategory(cat.id)}
+                disabled={offline}
+                onClick={() => { if (!isInterviewOffline()) setSelectedCategory(cat.id); }}
                 className={`min-h-11 max-w-full break-words px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
                   selectedCategory === cat.id
                     ? "bg-indigo-600 text-white shadow-xs"
@@ -300,7 +317,8 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
               key={g.id}
               type="button"
               aria-pressed={selectedGrade === g.id}
-              onClick={() => setSelectedGrade(g.id)}
+              disabled={offline}
+              onClick={() => { if (!isInterviewOffline()) setSelectedGrade(g.id); }}
               className={`min-h-11 px-2.5 py-1 rounded-lg font-medium transition-all focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
                 selectedGrade === g.id
                   ? "bg-stone-900 text-white"
@@ -314,18 +332,14 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
       </div>
 
       {/* Questions List */}
-      {isLoading ? (
-        <div className="space-y-4 animate-pulse">
-          <div className="h-36 bg-stone-100 rounded-2xl border border-stone-200"></div>
-          <div className="h-36 bg-stone-100 rounded-2xl border border-stone-200"></div>
-          <div className="h-36 bg-stone-100 rounded-2xl border border-stone-200"></div>
-        </div>
-      ) : loadFailed ? (
-        <Card className="p-6 space-y-2">
-          <p role="alert">{tr("Не вдалося завантажити запитання. Чернетки залишаються у вкладці.", "Could not load questions. Drafts remain in this tab.")}</p>
-          <Button variant="secondary" onClick={() => setReload((n) => n + 1)}>{tr("Спробувати ще раз", "Try again")}</Button>
-        </Card>
-      ) : filteredQuestions.length > 0 ? (
+      {(loadFailed || needsRefresh || isLoading || offline) && <Card className="p-4 space-y-2">
+        <p role="status" className="text-sm text-stone-600">
+          {isLoading ? tr("Завантажуємо запитання…", "Loading questions…") : loadFailed ? tr("Не вдалося завантажити запитання. Чернетки залишаються у вкладці.", "Could not load questions. Drafts remain in this tab.") : tr("Свіжість запитань не підтверджено.", "Question freshness is not confirmed.")}
+        </p>
+        {loadedFilter && <p className="text-xs text-amber-900">{tr("Показано раніше завантажені запитання.", "Showing previously loaded questions.")}{(loadedFilter.category !== selectedCategory || loadedFilter.grade !== selectedGrade) && (" " + tr("Новий фільтр ще не підтверджено.", "The new filter is not confirmed yet."))}</p>}
+        <Button variant="secondary" disabled={offline || isLoading} onClick={() => { if (!isInterviewOffline()) setReload(n => n + 1); }}>{tr("Оновити запитання", "Refresh questions")}</Button>
+      </Card>}
+      {filteredQuestions.length > 0 ? (
         <div className="space-y-5">
           {filteredQuestions.map((q) => {
             const sim = simulators[q.id];
@@ -379,7 +393,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
 
                   {/* Top Right Action Tools */}
                   <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-                    <Link
+                    {!offline && <Link
                       href={`/mentor?prompt=${encodeURIComponent(
                         tr(`Проведи зі мною мок-інтерв'ю на тему: "${q.question}". Запитай мене, оціни мою відповідь та розкажи про пастки.`, `Conduct a mock interview on: "${q.question}". Ask a question, give feedback on my answer and discuss pitfalls.`)
                       )}`}
@@ -387,7 +401,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                     >
                       <Sparkles className="w-3.5 h-3.5 shrink-0 text-amber-500" aria-hidden="true" />
                       {tr("Мок-інтерв'ю з ІІ", "Mock interview with AI")}
-                    </Link>
+                    </Link>}
 
                     {!sim?.isActive && (
                       <Button
@@ -622,7 +636,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                           {tr("Щоб записати самооцінку, завершіть спробу тривалістю щонайменше 5 секунд.", "To save a self-rating, finish an attempt of at least 5 seconds.")}
                         </p>}
                         <div role="status" aria-atomic="true" className="text-xs text-indigo-700">
-                          {busy ? tr("Зберігаємо…", "Saving…") : practiced?.done ? `${tr("Самооцінку записано.", "Self-rating saved.")} ${practiced.rating}/3` : saveStatus[q.id] === "failed" ? tr("Не вдалося записати самооцінку. Натисніть оцінку ще раз, щоб повторити.", "Could not save self-rating. Select it again to retry.") : ""}
+                          {busy ? tr("Зберігаємо…", "Saving…") : practiced?.done ? `${tr("Самооцінку записано.", "Self-rating saved.")} ${practiced.rating}/3` : saveStatus[q.id] === "failed" ? `${tr("Збереження не підтверджено; сервер міг отримати запит. Повторіть оцінку вручну.", "Save not confirmed; the server may have received the request. Retry the rating manually.")} (${tr("обрана оцінка", "selected rating")}: ${attemptedRating[q.id]}/3)` : offline ? tr("Збереження самооцінки недоступне без зв’язку.", "Self-rating save is unavailable offline.") : ""}
                         </div>
                         <div className="grid grid-cols-1 min-[390px]:grid-cols-2 sm:grid-cols-4 gap-2">
                           {[
@@ -635,7 +649,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                               key={btn.rating}
                               type="button"
                               onClick={() => handleSelfRating(q.id, btn.rating)}
-                              disabled={!sim?.isFinished || ROUND_SECONDS - sim.timeLeft < 5 || busy || practiced?.done}
+                              disabled={offline || !sim?.isFinished || ROUND_SECONDS - sim.timeLeft < 5 || busy || practiced?.done}
                               className={`min-w-0 min-h-11 break-words focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-default disabled:opacity-70 p-2.5 text-left rounded-lg border text-xs transition-all ${
                                 practiced?.rating === btn.rating
                                   ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
@@ -661,13 +675,13 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
             );
           })}
         </div>
-      ) : (
+      ) : loadedFilter && !loadFailed && !isLoading && !offline && !needsRefresh ? (
         <Card className="p-12 text-center text-stone-500">
           <Brain className="w-8 h-8 text-stone-400 mx-auto mb-2" />
           <p className="font-semibold text-stone-800">{tr("Запитань не знайдено", "No questions found")}</p>
           <p className="text-xs text-stone-500 mt-1">{tr("Спробуйте змінити фільтр або пошуковий запит.", "Try changing filters or search.")}</p>
         </Card>
-      )}
+      ) : null}
     </div>
   );
 }
