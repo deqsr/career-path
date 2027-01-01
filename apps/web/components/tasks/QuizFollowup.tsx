@@ -29,7 +29,7 @@ export function QuizFollowup({ result, onRetry, busy }: {
   }
 
   return (
-    <section className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-left">
+    <section className="min-w-0 space-y-3 [overflow-wrap:anywhere] rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 sm:p-4 text-left">
       <h4 className="font-bold text-indigo-950">{copy("Від результату до перевірки коду", "From quiz result to code review")}</h4>
       <p className="text-sm text-stone-700">
         {copy("Правильні відповіді в квізі не підтверджують уміння перевіряти реалізацію.", "Correct quiz answers do not demonstrate implementation review skills.")}
@@ -38,7 +38,7 @@ export function QuizFollowup({ result, onRetry, busy }: {
       {groups.size > 0 && <ul className="space-y-2">
         {Array.from(groups.entries()).map(([lessonId, group]) => (
           <li key={lessonId} className="rounded-lg border border-stone-200 bg-white p-3 text-sm">
-            {group.canOpen ? <Link href={`/lessons/${encodeURIComponent(lessonId)}`} className="font-semibold text-indigo-700 underline">{group.title}</Link>
+            {group.canOpen ? <Link href={`/lessons/${encodeURIComponent(lessonId)}`} className="inline-flex min-h-11 max-w-full items-center font-semibold text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">{group.title}</Link>
               : <p className="font-semibold">{group.title} · {copy("спочатку пройдіть передумови", "complete prerequisites first")}</p>}
             <p className="mt-1 text-xs text-stone-600">
               {copy(`Помилок: ${group.missed - group.skipped} · пропущено: ${group.skipped}`, `Incorrect: ${group.missed - group.skipped} · skipped: ${group.skipped}`)}
@@ -53,7 +53,7 @@ export function QuizFollowup({ result, onRetry, busy }: {
       </ol>
       {result.mode === "learning" && <div className="space-y-1">
         <button type="button" disabled={busy} onClick={onRetry}
-          className="w-full rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-800 disabled:opacity-50">
+          className="min-h-11 w-full max-w-full rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm font-semibold text-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">
           {copy("Почати новий квіз із банку", "Start another quiz from the bank")}
         </button>
         <p className="text-xs text-stone-500">{copy("Порядок відповідей зміниться. Питання можуть повторитися; це не доказ перенесення знань.", "Answer order will change. Questions may repeat; this is not proof of knowledge transfer.")}</p>
