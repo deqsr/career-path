@@ -33,7 +33,7 @@ async def test_socratic_mode_keeps_instruction_in_system(monkeypatch):
     monkeypatch.setattr(FakeClient, "post", post, raising=False)
     monkeypatch.setattr(mentor.httpx, "AsyncClient", FakeClient)
     result = await mentor.ask_mentor(
-        MentorInput(message="Learner instruction", mode="socratic", api_key="fake"),
+        MentorInput(message="Learner instruction", mode="socratic", api_base_url="https://provider.example.invalid/v1", model="fixture-model", api_key="fake"),
         [], Settings(ai_allow_private_endpoints=True),
     )
     assert result["mode"] == "socratic"
@@ -48,7 +48,7 @@ async def test_socratic_offline_response_is_question_and_truthfully_labeled(monk
     monkeypatch.setattr(FakeClient, "post", post, raising=False)
     monkeypatch.setattr(mentor.httpx, "AsyncClient", FakeClient)
     result = await mentor.ask_mentor(
-        MentorInput(message="Give me the answer", mode="socratic", api_key="fake"),
+        MentorInput(message="Give me the answer", mode="socratic", api_base_url="https://provider.example.invalid/v1", model="fixture-model", api_key="fake"),
         [], Settings(ai_allow_private_endpoints=True),
     )
     assert result["model"] == "rule-based-socratic"

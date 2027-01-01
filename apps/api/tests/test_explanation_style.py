@@ -40,7 +40,7 @@ async def test_style_preserves_socratic_policy(monkeypatch, style, fragment):
     monkeypatch.setattr(FakeClient, "post", post, raising=False)
     monkeypatch.setattr(mentor.httpx, "AsyncClient", FakeClient)
     result = await mentor.ask_mentor(
-        MentorInput(message="question", mode="socratic", explanation_style=style, api_key="fake"),
+        MentorInput(message="question", mode="socratic", explanation_style=style, api_base_url="https://provider.example.invalid/v1", model="fixture-model", api_key="fake"),
         ["untrusted example"], Settings(ai_allow_private_endpoints=True),
         student_profile={"readiness_percent": 123},
     )
@@ -55,7 +55,7 @@ async def test_offline_style_is_truthfully_labeled(monkeypatch):
     monkeypatch.setattr(FakeClient, "post", post, raising=False)
     monkeypatch.setattr(mentor.httpx, "AsyncClient", FakeClient)
     result = await mentor.ask_mentor(
-        MentorInput(message="help", explanation_style="steps", api_key="fake"),
+        MentorInput(message="help", explanation_style="steps", api_base_url="https://provider.example.invalid/v1", model="fixture-model", api_key="fake"),
         [], Settings(ai_allow_private_endpoints=True),
     )
     assert result["model"] == "rule-based-explanation"

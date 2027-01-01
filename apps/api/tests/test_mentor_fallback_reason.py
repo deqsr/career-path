@@ -41,7 +41,7 @@ async def test_mentor_fallback_reports_only_consistent_observed_failure(monkeypa
     monkeypatch.setattr(mentor.httpx, "AsyncClient", FakeClient)
     result = await mentor.ask_mentor(
         MentorInput(message="Explain concept", model="primary", fallback_models=["second"],
-                    api_key="private-key", response_locale="en", mode="socratic", explanation_style="steps"),
+                    api_base_url="https://provider.example.invalid/v1", api_key="private-key", response_locale="en", mode="socratic", explanation_style="steps"),
         [], Settings(ai_allow_private_endpoints=True),
     )
     assert result["model"] == "rule-based-socratic"
@@ -73,7 +73,7 @@ async def test_successful_fallback_model_is_not_rule_based_and_default_offline_l
             return httpx.Response(503)
 
     monkeypatch.setattr(mentor.httpx, "AsyncClient", FakeClient)
-    payload = MentorInput(message="Question", model="primary", fallback_models=["second"], api_key="private-key")
+    payload = MentorInput(message="Question", model="primary", fallback_models=["second"], api_base_url="https://provider.example.invalid/v1", api_key="private-key")
     settings = Settings(ai_allow_private_endpoints=True)
     result = await mentor.ask_mentor(payload, [], settings)
     assert result["model"] == "second" and "fallback_reason" not in result and "response_kind" not in result
