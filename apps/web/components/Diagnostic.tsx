@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { api } from "@/lib/api";
+import { useTranslation } from "@/lib/i18n";
 import type { DiagnosticQuestion, RoadmapNode } from "@/lib/types";
 
 type Props = { nodes: RoadmapNode[]; onClose: () => void };
@@ -12,6 +13,8 @@ const primary = "rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white dis
 const secondary = "rounded-lg border border-stone-300 px-4 py-2 text-stone-700";
 
 export function Diagnostic({ nodes, onClose }: Props) {
+  const { locale } = useTranslation();
+  const english = locale === "en";
   const [bank, setBank] = useState<DiagnosticQuestion[] | null>(null);
   const [retry, setRetry] = useState(0);
   const [scope, setScope] = useState<string | null>(null);
@@ -25,7 +28,7 @@ export function Diagnostic({ nodes, onClose }: Props) {
   useEffect(() => {
     let active = true;
     api.diagnostic().then(({ questions }) => { if (active) setBank(questions); })
-      .catch(() => { if (active) setError("Не вдалося завантажити запитання."); });
+      .catch(() => { if (active) setError("load"); });
     return () => { active = false; };
   }, [retry]);
 
@@ -53,7 +56,7 @@ export function Diagnostic({ nodes, onClose }: Props) {
         question_id: q.id, selected_index: answers[q.id],
       }))));
     } catch {
-      setError("Не вдалося отримати результат. Ваші відповіді залишилися на екрані.");
+      setError("result");
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -61,41 +64,42 @@ export function Diagnostic({ nodes, onClose }: Props) {
   }
 
   return (
-    <Modal isOpen onClose={onClose} title="З чого почати?">
+    <Modal isOpen onClose={onClose} title={english ? "Where to start?" : "З чого почати?"}>
       <div className="space-y-4">
-        {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+        {error && <p role="alert" className="text-sm text-rose-700">{error === "load" ? (english ? "Could not load questions." : "Не вдалося завантажити запитання.") : (english ? "Could not obtain the result. Your answers remain on screen." : "Не вдалося отримати результат. Ваші відповіді залишилися на екрані.")}</p>}
         {!bank ? (error
-          ? <button className={secondary} onClick={() => { setError(""); setRetry(r => r + 1); }}>Спробувати ще раз</button>
-          : <p role="status">Завантажуємо запитання…</p>
+          ? <button className={secondary} onClick={() => { setError(""); setRetry(r => r + 1); }}>{english ? "Try again" : "Спробувати ще раз"}</button>
+          : <p role="status">{english ? "Loading questions…" : "Завантажуємо запитання…"}</p>
         ) : !modules.length ? (
-          <p>Для доступних модулів ще немає діагностичних запитань. Ви можете продовжити за дорожньою картою.</p>
+          <p>{english ? "No diagnostic questions are available for unlocked modules yet. You can continue on the roadmap." : "Для доступних модулів ще немає діагностичних запитань. Ви можете продовжити за дорожньою картою."}</p>
         ) : result ? (
           <div className="space-y-4" role="status">
             {target && <>
-              <h3 className="font-semibold">Рекомендований модуль: {target.node.title}</h3>
+              <h3 className="font-semibold">{english ? "Recommended module: " : "Рекомендований модуль: "}{target.node.title}</h3>
               <p>{target.recommendation.action}</p>
-              <p className="text-sm text-stone-600">У практиці перевірте рішення ШІ: передбачте результат, знайдіть крайовий випадок і поясніть виправлення. Сам квіз цього ще не перевірив.</p>
-              <Link className={primary + " inline-block"} href={`/modules/${encodeURIComponent(target.node.id)}`}>Відкрити модуль</Link>
+              <p className="text-sm text-stone-600">{english ? "In practice, review an AI-generated solution: predict the result, identify an edge case and explain the correction. This quiz has not verified that skill." : "У практиці перевірте рішення ШІ: передбачте результат, знайдіть крайовий випадок і поясніть виправлення. Сам квіз цього ще не перевірив."}</p>
+              <Link className={primary + " inline-block"} href={`/modules/${encodeURIComponent(target.node.id)}`}>{english ? "Open module" : "Відкрити модуль"}</Link>
             </>}
             <p className="text-sm text-stone-600">{result.message}</p>
             <ul className="space-y-1 text-sm">{ranked.map(({ node, recommendation }) =>
-              <li key={node.id}>{node.title}: {recommendation.score}% правильних відповідей у квізі</li>
+              <li key={node.id}>{node.title}: {recommendation.score}% {english ? "correct answers in the quiz" : "правильних відповідей у квізі"}</li>
             )}</ul>
           </div>
         ) : !scope ? (
           <>
-            <p>Оберіть модуль, щоб перевірити базові поняття й отримати наступний крок. Результат квізу збережеться. Він не відкриває закриті модулі й не підтверджує вміння самостійно перевіряти код.</p>
+            <p>{english ? "Choose a module to check the fundamentals and get a next step. The quiz result is saved. It does not unlock locked modules or verify independent code-review ability." : "Оберіть модуль, щоб перевірити базові поняття й отримати наступний крок. Результат квізу збережеться. Він не відкриває закриті модулі й не підтверджує вміння самостійно перевіряти код."}</p>
+            {english && <p className="text-xs text-stone-500">Authored questions and answer options are shown in the original course language.</p>}
             <div className="grid gap-2">{modules.map(n =>
               <button key={n.id} className={secondary + " text-left"} onClick={() => setScope(n.id)}>
-                {n.title} · запитань: {bank.filter(q => q.node_id === n.id).length}
+                {n.title} · {english ? "questions: " : "запитань: "}{bank.filter(q => q.node_id === n.id).length}
               </button>
             )}</div>
-            {modules.length > 1 && <button className={secondary} onClick={() => setScope("all")}>Порівняти всі доступні модулі</button>}
+            {modules.length > 1 && <button className={secondary} onClick={() => setScope("all")}>{english ? "Compare all unlocked modules" : "Порівняти всі доступні модулі"}</button>}
           </>
         ) : current && (
           <>
             <p className="text-sm text-stone-600" aria-live="polite">
-              {choice.find(n => n.id === current.node_id)?.title} · Запитання {step + 1} з {questions.length}
+              {choice.find(n => n.id === current.node_id)?.title} · {english ? `Question ${step + 1} of ${questions.length}` : `Запитання ${step + 1} з ${questions.length}`}
             </p>
             <fieldset className="space-y-2" disabled={submitting} key={current.id}>
               <legend className="mb-2 font-semibold">{current.prompt}</legend>
@@ -112,11 +116,11 @@ export function Diagnostic({ nodes, onClose }: Props) {
                 setError("");
                 if (step > 0) setStep(step - 1);
                 else setScope(null);
-              }}>Назад</button>
+              }}>{english ? "Back" : "Назад"}</button>
               <button className={primary} disabled={answers[current.id] === undefined || submitting} onClick={() => {
                 if (step < questions.length - 1) setStep(step + 1);
                 else void submit();
-              }}>{submitting ? "Перевіряємо…" : step < questions.length - 1 ? "Далі" : "Побачити рекомендацію"}</button>
+              }}>{submitting ? (english ? "Checking…" : "Перевіряємо…") : step < questions.length - 1 ? (english ? "Next" : "Далі") : (english ? "See recommendation" : "Побачити рекомендацію")}</button>
             </div>
           </>
         )}
