@@ -467,8 +467,7 @@ async def generate_evaluation(
     session: AsyncSession = DBSession,
 ) -> EvaluationDetail:
     """
-    Generates a new AI evaluation snapshot based on current progress.
-    Can be called in the future through AI integration or automated mentor review.
+    Generates a rule-based progress snapshot. No model is called (see issue #5).
     """
     completed_tasks_count = (
         await session.scalar(
@@ -489,7 +488,6 @@ async def generate_evaluation(
         or 0
     )
 
-    # Dynamic calculation or AI synthesis
     eval_count = (
         await session.scalar(
             select(func.count(StudentEvaluation.id)).where(StudentEvaluation.user_id == user_id)
@@ -500,27 +498,29 @@ async def generate_evaluation(
     version_num = eval_count + 1
     new_score = round(min(10.0, 5.0 + (completed_tasks_count * 0.05)), 1)
 
-    new_report_md = f"""# Аналітичний звіт від AI Mentor (Версія {version_num}.0)
+    new_report_md = f"""# Звіт про прогрес (Версія {version_num}.0)
 
 ## Оцінка динаміки: **{new_score} / 10**
 * Опановано уроків теорії: **{completed_lessons_count}**
 * Виконано практичних задач: **{completed_tasks_count}**
 
-### Висновок AI-асистента:
-Студент продовжує активну роботу на платформі. Усі завершені задачі демонструють стабільне засвоєння синтаксичних структур. Основна увага продовжує фокусуватися на підвищенні алгоритмічної самостійності.
+Звіт сформовано автоматично за формулою з кількості виконаних задач. Це не
+оцінка AI і не підтвердження засвоєння; перевірені відповіді дивіться в
+повторенні.
 """
+
     if payload.focus_notes:
         new_report_md += f"\n\n### Додатковий коментар куратора:\n{payload.focus_notes}\n"
 
     base = create_baseline_evaluation_dict(user_id)
     new_eval = StudentEvaluation(
         user_id=user_id,
-        evaluator_type="ai_mentor",
-        evaluator_name=payload.evaluator_name or "AI Mentor & Senior Tech Lead",
-        version_title=f"Діагностика #{version_num}: AI зріз знань та динаміка прогресу",
+        evaluator_type="rules",
+        evaluator_name=payload.evaluator_name or "Автоматичний підрахунок",
+        version_title=f"Діагностика #{version_num}: зріз прогресу",
         overall_score=new_score,
         current_level_label=f"Початківець+ ({new_score}/10)",
-        summary=f"Оновлений аналітичний зріз від AI Mentor. Зафіксовано {completed_tasks_count} виконаних задач та {completed_lessons_count} вивчених тем.",
+        summary=f"Автоматичний зріз. Зафіксовано {completed_tasks_count} виконаних задач та {completed_lessons_count} вивчених тем.",
         radar_competencies=base["radar_competencies"],
         strengths=base["strengths"],
         bottlenecks=base["bottlenecks"],
