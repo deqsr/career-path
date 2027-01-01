@@ -1,5 +1,6 @@
 "use client";
 
+import { isBrowserOffline } from "./connection";
 import { useTranslation } from "@/lib/i18n";
 
 import * as React from "react";
@@ -10,9 +11,9 @@ type RunResult = { execution_status: string; stdout: string; stderr: string; ela
 
 
 
-export function PracticePanel({ sessionId, stepId, code, onCodeChange, disabled }: {
+export function PracticePanel({ sessionId, stepId, code, onCodeChange, disabled, offline = false }: {
   sessionId: string; stepId: string; code: string;
-  onCodeChange: (code: string) => void; disabled: boolean;
+  onCodeChange: (code: string) => void; disabled: boolean; offline?: boolean;
 }) {
   const { locale } = useTranslation();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
@@ -29,7 +30,7 @@ export function PracticePanel({ sessionId, stepId, code, onCodeChange, disabled 
   const [error, setError] = React.useState<string | null>(null);
 
   const run = async () => {
-    if (!code.trim() || disabled || running) return;
+    if (!code.trim() || disabled || running || isBrowserOffline()) return;
     setRunning(true); setError(null); setResult(null);
     try { setResult(await api.runRetentionCode(sessionId, stepId, code, stdin)); }
     catch (failure) { setError(failure instanceof Error ? failure.message : t("Не вдалося запустити код.", "Could not run code.")); }
@@ -44,7 +45,7 @@ export function PracticePanel({ sessionId, stepId, code, onCodeChange, disabled 
     <textarea id={`stdin-${stepId}`} value={stdin} onChange={(event) => setStdin(event.target.value)}
       maxLength={4000} rows={2} disabled={disabled || running}
       className="w-full rounded-lg border border-stone-300 p-2 font-mono text-sm" />
-    <button type="button" onClick={run} disabled={disabled || running || !code.trim()}
+    <button type="button" onClick={run} disabled={disabled || offline || running || !code.trim()}
       className="rounded-lg border border-indigo-300 px-4 py-2 text-sm font-semibold text-indigo-800 disabled:opacity-50">
       {running ? t("Виконуємо…", "Running…") : t("Пробний запуск", "Trial run")}
     </button>

@@ -5,10 +5,10 @@ import { useTranslation } from "@/lib/i18n";
 import { PracticePanel } from "@/components/review/PracticePanel";
 import type { RetentionAnswer, RetentionStep } from "@/lib/types";
 
-export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDontRemember, onSkip, busy }: {
+export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDontRemember, onSkip, busy, offline = false }: {
   sessionId: string; step: RetentionStep; answer: RetentionAnswer | null;
   onChange: (value: RetentionAnswer | null) => void;
-  onSubmit: () => void; onDontRemember: () => void; onSkip: () => void; busy: boolean;
+  onSubmit: () => void; onDontRemember: () => void; onSkip: () => void; busy: boolean; offline?: boolean;
 }) {
   const { locale } = useTranslation();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
@@ -32,7 +32,7 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
         </fieldset>
       ) : step.kind === "code" ? (
         <PracticePanel sessionId={sessionId} stepId={step.id} code={text}
-          onCodeChange={(code) => onChange({ kind: "code", code })} disabled={busy} />
+          onCodeChange={(code) => onChange({ kind: "code", code })} disabled={busy} offline={offline} />
       ) : (
         <div className="space-y-3">
           <label htmlFor={`answer-${step.id}`} className="block text-sm font-bold text-stone-900">
@@ -44,7 +44,7 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
               ? { kind: "predict_output", stdout: event.target.value }
               : { kind: "short_answer", text: event.target.value })}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && valid && !busy) {
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && valid && !busy && !offline) {
                 event.preventDefault(); onSubmit();
               }
             }}
@@ -59,9 +59,9 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
         </div>
       )}
       <div className="flex flex-wrap gap-2 border-t border-stone-100 pt-5">
-        <button type="button" disabled={!valid || busy} onClick={onSubmit}
+        <button type="button" disabled={!valid || busy || offline} onClick={onSubmit}
           className="rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-300">{t("Перевірити відповідь", "Check answer")}</button>
-        <button type="button" disabled={busy} onClick={onDontRemember}
+        <button type="button" disabled={busy || offline} onClick={onDontRemember}
           className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-semibold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50">{t("Поки не згадав", "Cannot recall yet")}</button>
         <button type="button" disabled={busy} onClick={onSkip}
           className="rounded-xl border border-stone-200 bg-white px-4 py-3 font-semibold text-stone-600 transition hover:bg-stone-50 disabled:opacity-50">{t("Пропустити", "Skip")}</button>

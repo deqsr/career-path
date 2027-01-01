@@ -3,12 +3,14 @@
 import { useTranslation } from "@/lib/i18n";
 
 import * as React from "react";
+import { isBrowserOffline } from "@/components/review/connection";
 import { api } from "@/lib/api";
 
 type Result = Awaited<ReturnType<typeof api.gapPracticeRecommendations>>;
 
-export function GapPracticePanel({ busy, hasActivePractice, onStart, onResume }: {
+export function GapPracticePanel({ busy, offline = false, hasActivePractice, onStart, onResume }: {
   busy: boolean;
+  offline?: boolean;
   hasActivePractice: boolean;
   onStart: (objectiveId: string) => Promise<void>;
   onResume: () => Promise<void>;
@@ -21,6 +23,7 @@ export function GapPracticePanel({ busy, hasActivePractice, onStart, onResume }:
 
   React.useEffect(() => {
     let current = true;
+    if (isBrowserOffline()) { setFailed(true); return; }
     api.gapPracticeRecommendations().then((data) => {
       if (current) setResult(data);
     }).catch(() => {
@@ -50,7 +53,8 @@ export function GapPracticePanel({ busy, hasActivePractice, onStart, onResume }:
       {failed ? (
         <p role="status" className="mt-4 text-sm text-stone-700">
           {t("Підбір тимчасово недоступний. Звичайне повторення працює окремо.", "Recommendations temporarily unavailable. Regular review works separately.")}
-          <button type="button" className="ml-2 font-semibold text-indigo-800 underline" onClick={() => {
+          <button type="button" disabled={offline} className="ml-2 font-semibold text-indigo-800 underline disabled:opacity-50" onClick={() => {
+            if (isBrowserOffline()) return;
             setFailed(false); setRevision((value) => value + 1);
           }}>{t("Повторити", "Retry")}</button>
         </p>

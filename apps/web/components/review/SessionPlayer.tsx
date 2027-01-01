@@ -19,10 +19,10 @@ function displayPrompt(markdown: string): string {
   return `${before}\n\n\`\`\`${language}\n${code}\n\`\`\`${after ? `\n\n${after}` : ""}`;
 }
 
-export function SessionPlayer({ snapshot, step, answer, busy, onChange, onSubmit,
+export function SessionPlayer({ snapshot, step, answer, busy, offline = false, onChange, onSubmit,
                                 onDontRemember, onSkip, onPause }: {
   snapshot: RetentionSnapshot; step: RetentionStep; answer: RetentionAnswer | null;
-  busy: boolean; onChange: (value: RetentionAnswer | null) => void;
+  busy: boolean; offline?: boolean; onChange: (value: RetentionAnswer | null) => void;
   onSubmit: () => void; onDontRemember: () => void; onSkip: () => void; onPause: () => void;
 }) {
   const { locale } = useTranslation();
@@ -38,7 +38,7 @@ export function SessionPlayer({ snapshot, step, answer, busy, onChange, onSubmit
             <h1 className="text-lg font-bold leading-snug text-stone-950 sm:text-xl">{step.source_label}</h1>
             <p className="text-xs text-stone-500 sm:text-sm">{step.selection_reason} · {t("приблизно", "about")} {Math.ceil(step.estimated_seconds / 60)} {t("хв", "min")}</p>
           </div>
-          <button type="button" onClick={onPause} disabled={busy}
+          <button type="button" onClick={onPause} disabled={busy || offline}
             className="shrink-0 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm font-semibold text-stone-700 shadow-sm transition hover:bg-stone-50 disabled:opacity-50">
             {t("Пауза", "Pause")}
           </button>
@@ -63,7 +63,7 @@ export function SessionPlayer({ snapshot, step, answer, busy, onChange, onSubmit
           {t("Самоперевірка та правильна відповідь після допомоги не є самостійним підтвердженням знань.", "Self-checks and correct answers after help do not establish independent knowledge.")}
         </aside>
         <RecallInput sessionId={snapshot.id} step={step} answer={answer} onChange={onChange} onSubmit={onSubmit}
-          onDontRemember={onDontRemember} onSkip={onSkip} busy={busy} />
+          onDontRemember={onDontRemember} onSkip={onSkip} busy={busy} offline={offline} />
       </div>
     </section>
   );
