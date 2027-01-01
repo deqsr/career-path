@@ -284,6 +284,7 @@ export const api = {
   getReviewStats: () => request<ReviewStats>("/review/stats"),
   getReadiness: () => request<ReadinessData>("/analytics/readiness"),
   getWeeklyStats: () => request<WeeklyStats>("/analytics/weekly"),
+  getDelayedRecall: () => request<{ kind: "observed_delayed_recall"; unit: "independent_daily_attempts_after_success"; windows: { min_gap_days: number; max_gap_days_exclusive: number | null; sample_count: number; correct: number; partial: number; incorrect: number; correct_percent: number | null }[] }>("/analytics/delayed-recall"),
   getModuleProgress: () => request<ModuleProgress[]>("/analytics/modules"),
   getInterviewQuestions: (category?: string, grade?: string) => {
     const params = new URLSearchParams();
