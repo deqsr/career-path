@@ -13,6 +13,21 @@ from app.services.model_review_benchmark import CASE, grade_synthetic_review, re
 
 router = APIRouter(tags=["ai"])
 _MAX_INPUT_BYTES = 4096
+_MESSAGES = {
+    "invalid_connection": "Перевірте адресу API, назву моделі та ключ у налаштуваннях.",
+    "authorization_rejected": "Провайдер відхилив авторизацію або доступ до моделі. Перевірте ключ і дозволи.",
+    "rate_limited": "Провайдер повернув 429. Перевірте квоту або повторіть пізніше.",
+    "model_or_endpoint_not_found": "Провайдер повернув 404. Перевірте адресу API та назву моделі.",
+    "provider_unavailable": "Провайдер повернув серверну помилку. Повторіть пізніше.",
+    "timeout": "Перевірка не вклалася в час очікування. Спробуйте ще раз.",
+    "invalid_response": "Модель не повернула очікуваний JSON. Перевірте підтримку структурованих відповідей.",
+    "unconfirmed": "Підключення або результат не підтверджено. Перевірте адресу, модель та доступ.",
+}
+
+
+def _diagnostic_error(reason: str, status_code: int = 503) -> HTTPException:
+    code = reason if reason in _MESSAGES else "unconfirmed"
+    return HTTPException(status_code=status_code, detail={"code": code, "message": _MESSAGES[code]})
 
 
 async def _selected_connection(request: Request) -> AIConnection:
@@ -30,7 +45,7 @@ async def _selected_connection(request: Request) -> AIConnection:
                 or connection.api_base_url.query is not None):
             raise ValueError("invalid connection")
     except (ValidationError, ValueError):
-        raise HTTPException(status_code=422, detail="Неприпустимі налаштування підключення") from None
+        raise _diagnostic_error("invalid_connection", 422) from None
 
     # The existing bounded gateway preserves private-host policy and redirect
     # refusal; removing fallback models prevents a false primary-model pass.
@@ -49,15 +64,17 @@ async def connection_preflight(request: Request, user_id: str = UserId) -> dict:
     messages = [{"role": "user", "content": 'Return exactly {"ok":true} as JSON. Nothing else.'}]
     try:
         response = await request_completion(
-            selected, messages, get_settings(), max_output_tokens=24,
+            selected, messages, get_settings(), max_output_tokens=24, diagnostic=True,
         )
         if len(response) > 128:
             raise ValueError("invalid preflight response")
         parsed = json.loads(response)
         if not isinstance(parsed, dict) or set(parsed) != {"ok"} or parsed["ok"] is not True:
             raise ValueError("invalid preflight response")
-    except (GatewayUnavailable, ValueError):
-        raise HTTPException(status_code=503, detail="Підключення до обраної моделі не підтверджено") from None
+    except GatewayUnavailable as exc:
+        raise _diagnostic_error(exc.reason) from None
+    except ValueError:
+        raise _diagnostic_error("invalid_response") from None
     return {"status": "ok", "capability": "json_completion", "model_selection": "primary"}
 
 @router.get("/ai/review-benchmark")
@@ -77,8 +94,10 @@ async def run_review_benchmark(request: Request, user_id: str = UserId) -> dict:
     selected = await _selected_connection(request)
     try:
         content = await request_completion(
-            selected, review_prompt(), get_settings(), max_output_tokens=96,
+            selected, review_prompt(), get_settings(), max_output_tokens=96, diagnostic=True,
         )
         return grade_synthetic_review(content)
-    except (GatewayUnavailable, ValueError):
-        raise HTTPException(status_code=503, detail="Результат перевірки моделі недоступний") from None
+    except GatewayUnavailable as exc:
+        raise _diagnostic_error(exc.reason) from None
+    except ValueError:
+        raise _diagnostic_error("invalid_response") from None
