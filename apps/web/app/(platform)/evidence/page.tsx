@@ -25,25 +25,64 @@ export default function EvidencePage() {
   const [query, setQuery] = React.useState("");
   const [sort, setSort] = React.useState("accuracy");
   const [revision, setRevision] = React.useState(0);
+  const [offline, setOffline] = React.useState(false);
+  const [skillsPending, setSkillsPending] = React.useState(true);
+  const [metricsPending, setMetricsPending] = React.useState(true);
+  const requestEpoch = React.useRef(0);
+  const hadDetail = React.useRef(false);
 
   React.useEffect(() => {
+    const onOffline = () => {
+      requestEpoch.current += 1; // Ignore any responses from the interrupted load.
+      setOffline(true);
+      setSkillsFailed(true); setMetricsFailed(true);
+      setSkillsPending(false); setMetricsPending(false);
+    };
+    const onOnline = () => setOffline(false); // No automatic request.
+    if (navigator.onLine === false) onOffline();
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (navigator.onLine === false) {
+      setSkillsFailed(true); setMetricsFailed(true);
+      setSkillsPending(false); setMetricsPending(false);
+      return;
+    }
     let current = true;
+    const epoch = ++requestEpoch.current;
+    const valid = () => current && requestEpoch.current === epoch;
+    setSkillsPending(true); setMetricsPending(true);
     api.getDetailedLearnerEvidence().then(data => {
-      if (current) { setSkills(data.map(item => ({ kind: "detail", data: item }))); setLegacy(false); }
+      if (valid()) {
+        hadDetail.current = true;
+        setSkills(data.map(item => ({ kind: "detail", data: item })));
+        setLegacy(false); setSkillsFailed(false);
+      }
     }).catch(async (failure: unknown) => {
-      if (!(failure instanceof ApiError && failure.status === 404)) {
-        if (current) setSkillsFailed(true);
+      if (!valid()) return;
+      // Once detailed observations exist, do not erase them and their local edits
+      // by replacing them with an older/incomplete endpoint on a failed refresh.
+      if (hadDetail.current || !(failure instanceof ApiError && failure.status === 404)) {
+        setSkillsFailed(true);
         return;
       }
       try {
         const data = await api.getLearnerEvidence();
-        if (current) { setSkills(data.map(item => ({ kind: "legacy", data: item }))); setLegacy(true); }
+        if (valid()) { setSkills(data.map(item => ({ kind: "legacy", data: item }))); setLegacy(true); setSkillsFailed(false); }
       } catch {
-        if (current) setSkillsFailed(true);
+        if (valid()) setSkillsFailed(true);
       }
-    });
-    api.retentionMetrics().then(data => { if (current) setMetrics(data); })
-      .catch(() => { if (current) setMetricsFailed(true); });
+    }).finally(() => { if (valid()) setSkillsPending(false); });
+    api.retentionMetrics().then(data => {
+      if (valid()) { setMetrics(data); setMetricsFailed(false); }
+    }).catch(() => { if (valid()) setMetricsFailed(true); })
+      .finally(() => { if (valid()) setMetricsPending(false); });
     return () => { current = false; };
   }, [revision]);
 
@@ -54,7 +93,8 @@ export default function EvidencePage() {
 
   const retry = (section: "overall" | "objectives") => {
     document.getElementById(`evidence-${section}`)?.focus();
-    setSkillsFailed(false); setMetricsFailed(false); setRevision(value => value + 1);
+    if (offline || navigator.onLine === false || skillsPending || metricsPending) return;
+    setSkillsPending(true); setMetricsPending(true); setRevision(value => value + 1);
   };
 
   return (
@@ -70,15 +110,20 @@ export default function EvidencePage() {
         </Link>
       </header>
 
+      {(offline || skillsFailed || metricsFailed || skillsPending || metricsPending) && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+        {offline ? (english ? "Offline. Previously loaded observations and edited summaries stay in this open page. Reconnect and retry manually; do not reload." : "Немає з’єднання. Раніше завантажені спостереження та редаговані підсумки залишаються на цій відкритій сторінці. Після відновлення зв’язку повторіть вручну; не оновлюйте сторінку.") : (skillsPending || metricsPending) ? (english ? "Checking for updated observations. Existing figures are not yet confirmed fresh." : "Перевіряємо оновлені спостереження. Актуальність наявних показників ще не підтверджено.") : (english ? "Some data could not refresh. Existing figures remain visible but their freshness is unconfirmed." : "Деякі дані не вдалося оновити. Наявні показники залишаються видимими, але їх актуальність не підтверджено.")}
+        <button type="button" disabled={offline || skillsPending || metricsPending} onClick={() => retry("overall")} className="ml-2 min-h-11 font-semibold underline disabled:opacity-50">{english ? "Retry loading" : "Повторити завантаження"}</button>
+      </div>}
       <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-3 sm:p-5">
         <h2 id="evidence-overall" tabIndex={-1} className="text-lg font-bold text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500">{english ? "Overall learning context" : "Загальний контекст навчання"}</h2>
         <p className="mt-1 text-sm text-stone-600">
           {english ? "These observations span all skills, not an individual objective below. Categories may overlap." : "Ці показники охоплюють всі ваші навички, а не окрему навичку з таблиці. Категорії можуть перетинатися."}
         </p>
-        <p className="sr-only" role="status" aria-atomic="true">{metricsFailed ? (english ? "Overall metrics are unavailable." : "Загальні показники недоступні.") : !metrics ? (english ? "Loading observations…" : "Завантажуємо спостереження…") : metrics.sample_count === 0 ? (english ? "No review or practice answers yet." : "Ще немає відповідей у повторенні або практиці.") : (english ? "Overall observations available." : "Загальні спостереження доступні.")}</p>
-        {metricsFailed ? (
+        <p className="sr-only" role="status" aria-atomic="true">{metrics && (offline || metricsFailed || metricsPending) ? (english ? "Previous overall data, freshness unconfirmed." : "Попередні загальні дані, актуальність не підтверджено.") : metricsFailed ? (english ? "Overall metrics are unavailable." : "Загальні показники недоступні.") : !metrics ? (english ? "Loading observations…" : "Завантажуємо спостереження…") : metrics.sample_count === 0 ? (english ? "No review or practice answers yet." : "Ще немає відповідей у повторенні або практиці.") : (english ? "Overall observations available." : "Загальні спостереження доступні.")}</p>
+        {metrics && (offline || metricsFailed || metricsPending) && <p className="mt-2 text-xs text-amber-800">{english ? "Previously loaded overall snapshot; freshness unconfirmed." : "Раніше завантажений загальний знімок; актуальність не підтверджено."}</p>}
+        {metricsFailed && !metrics ? (
           <p className="mt-3 text-sm">{english ? "Overall metrics are unavailable. " : "Загальні показники недоступні. "}<button type="button" onClick={() => retry("overall")}
-            className="min-h-11 font-semibold text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">{english ? "Retry" : "Повторити"}</button></p>
+            disabled={offline || skillsPending || metricsPending} className="min-h-11 font-semibold text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">{english ? "Retry" : "Повторити"}</button></p>
         ) : !metrics ? (
           <p className="mt-3 text-sm text-stone-600">{english ? "Loading observations…" : "Завантажуємо спостереження…"}</p>
         ) : metrics.sample_count === 0 ? (
@@ -107,10 +152,11 @@ export default function EvidencePage() {
           {english ? "Historical observations for authored objectives, not mastery of the current revision. Independent and assisted answers are counted separately. Transfer means a correct independent answer on a fresh authored practice variant after a verified success; delayed recall is a correct daily review answer at least 24 hours after a verified success. Response time is not an ability rating." : "Це історичні спостереження за авторськими цілями, а не оцінка засвоєння поточної редакції. Самостійні та підказані відповіді рахуються окремо. Перенос — правильне незалежне виконання нового авторського варіанта після підтвердженого успіху; відкладене відтворення — правильна відповідь у плановому повторенні щонайменше через 24 години після підтвердженого успіху. Час не є оцінкою здібностей."}
         </p>
         {legacy && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{english ? "The detailed API is unavailable; only the older independent observations appear below. Missing labels and counts are not inferred; editable exports require the detailed API." : "Детальний API ще недоступний: нижче лише старі незалежні спостереження. Назви та інші показники не відновлюються зі здогадів; редагований експорт потребує детального API."}</p>}
-        <p className="sr-only" role="status" aria-atomic="true">{skillsFailed ? (english ? "Could not load evidence." : "Не вдалося отримати докази.") : !skills ? (english ? "Loading objectives…" : "Завантажуємо цілі…") : skills.length === 0 ? (english ? "No verified observations yet." : "Немає доступних перевірених спостережень.") : (english ? "Objectives available." : "Цілі доступні.")}</p>
-        {skillsFailed ? (
+        <p className="sr-only" role="status" aria-atomic="true">{skills && (offline || skillsFailed || skillsPending) ? (english ? "Previous objectives, freshness unconfirmed." : "Попередні цілі, актуальність не підтверджено.") : skillsFailed ? (english ? "Could not load evidence." : "Не вдалося отримати докази.") : !skills ? (english ? "Loading objectives…" : "Завантажуємо цілі…") : skills.length === 0 ? (english ? "No verified observations yet." : "Немає доступних перевірених спостережень.") : (english ? "Objectives available." : "Цілі доступні.")}</p>
+        {skills && (offline || skillsFailed || skillsPending) && <p className="mt-2 text-xs text-amber-800">{english ? "Previously loaded objectives; freshness unconfirmed." : "Раніше завантажені цілі; актуальність не підтверджено."}</p>}
+        {skillsFailed && !skills ? (
           <p className="mt-3 text-sm">{english ? "Could not load evidence. " : "Не вдалося отримати докази. "}<button type="button" onClick={() => retry("objectives")}
-            className="min-h-11 font-semibold text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">{english ? "Retry" : "Повторити"}</button></p>
+            disabled={offline || skillsPending || metricsPending} className="min-h-11 font-semibold text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">{english ? "Retry" : "Повторити"}</button></p>
         ) : !skills ? (
           <p className="mt-3 text-sm text-stone-600">{english ? "Loading objectives…" : "Завантажуємо цілі…"}</p>
         ) : skills.length === 0 ? (
@@ -164,7 +210,7 @@ export default function EvidencePage() {
                         </>}
                       </dl>
                       <p className="mt-2 text-xs text-stone-500">{english ? "Average independent response time:" : "Середній час самостійної відповіді:"} {skill.data.average_seconds === null ? (english ? "no sample" : "немає вибірки") : `${skill.data.average_seconds} ${english ? "s" : "с"}`}</p>
-                      {skill.kind === "detail" && <EvidenceSummaryExport evidence={skill.data} english={english} />}
+                      {skill.kind === "detail" && <EvidenceSummaryExport evidence={skill.data} english={english} freshnessUnconfirmed={offline || skillsFailed || skillsPending} />}
                     </article>
                   );
                 })}
