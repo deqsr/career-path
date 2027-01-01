@@ -24,3 +24,24 @@ code samples, exercises, assessment rules and user progress stay canonical.
 Missing, draft, structurally incompatible or malformed translations fall back
 to the source lesson as a whole. Source DB content is never rewritten.
 No production translation is marked reviewed by this change.
+
+## Module metadata
+
+The existing `GET /modules/{node_id}` endpoint also accepts an optional
+`?locale=en`. With no locale parameter the response is unchanged. With a
+locale, `module_text_locale` identifies the actual language of the returned
+module title and summary; `uk` indicates canonical source fallback.
+
+To author the module heading and summary, translate the top-level `title` and
+`summary` in the locale module YAML and set the **top-level**
+`module_translation_status: draft`. Only after a human checks both fields
+against the current canonical module may that status become `reviewed`.
+A missing status, any other status, mismatched module identity, sequence or
+prerequisites, or invalid/empty required text falls back as a whole. Lesson
+review status does not approve module-level text and vice versa. Existing
+drafts without the top-level status remain unserved.
+
+This does not localize the roadmap list, module lesson list, market relevance,
+tasks, exercises or quizzes. IDs, order, prerequisites, unlock state and
+progress remain canonical. The locale indicator applies only to the two
+metadata fields, not the entire response.

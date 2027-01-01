@@ -97,6 +97,7 @@ async def get_module(
     node_id: str,
     user_id: str = UserId,
     session: AsyncSession = DBSession,
+    locale: str | None = None,
 ) -> dict:
     """Returns detailed module content: lessons with steps, tasks with user progress, and quiz info."""
     node = await session.get(RoadmapNode, node_id)
@@ -219,7 +220,7 @@ async def get_module(
         )
     )
 
-    return {
+    detail = {
         "id": node.id,
         "title": node.title,
         "summary": node.summary,
@@ -234,3 +235,11 @@ async def get_module(
             "best_score": round(best_attempt) if best_attempt is not None else None,
         },
     }
+
+    if locale is None:
+        return detail
+    # Localized module metadata does not alter the roadmap or adaptive routes.
+    from app.content.locales import localize_module
+    from starlette.concurrency import run_in_threadpool
+
+    return await run_in_threadpool(localize_module, detail, locale)
