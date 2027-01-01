@@ -336,7 +336,7 @@ export const api = {
   // Student Profile & Diagnostic Evaluations
   getProfile: () => request<ProfileResponse>("/profile"),
   getEvaluation: (id: string) => request<EvaluationDetail>(`/profile/evaluations/${id}`),
-  generateEvaluation: (payload?: { focus_notes?: string; evaluator_name?: string; ai_connection?: RetentionAIConnection }) =>
+  generateEvaluation: (payload?: { focus_notes?: string; evaluator_name?: string; ai_connection?: RetentionAIConnection; ai_report_kind?: "question" | "action_narrative" }) =>
     request<EvaluationDetail>("/profile/evaluations/generate", {
       method: "POST",
       body: JSON.stringify(payload || {}),

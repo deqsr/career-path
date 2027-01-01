@@ -2,7 +2,7 @@
 
 import { useTranslation } from "@/lib/i18n";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ClipboardCheck, RefreshCw } from "lucide-react";
 
@@ -23,6 +23,9 @@ export default function ProfilePage() {
   const [error, setError] = useState("");
   const [notes, setNotes] = useState("");
   const [withAI, setWithAI] = useState(false);
+  const [aiMode, setAiMode] = useState<"question" | "action_narrative">("question");
+  const [requestedPlanReportId, setRequestedPlanReportId] = useState<string | null>(null);
+  const generateLock = useRef(false);
   const mentor = useMentorStore();
   const configured = Boolean(mentor.apiKey.trim() && mentor.apiBaseUrl.trim() && mentor.model.trim());
 
@@ -42,17 +45,22 @@ export default function ProfilePage() {
   useEffect(() => { void refresh(); }, [refresh]);
 
   const generate = async () => {
+    if (busy || generateLock.current) return;
+    generateLock.current = true;
     setBusy(true);
     setError("");
+    const useNarrative = withAI && configured && aiMode === "action_narrative";
     try {
       const next = await api.generateEvaluation({
         focus_notes: notes.trim() || undefined,
+        ai_report_kind: useNarrative ? "action_narrative" : undefined,
         ai_connection: withAI && configured ? {
           api_base_url: mentor.apiBaseUrl, model: mentor.model, api_key: mentor.apiKey,
           fallback_models: mentor.fallbacks.split(",").map((it) => it.trim()).filter(Boolean).slice(0, 1),
         } : undefined,
       });
       setReport(next);
+      setRequestedPlanReportId(useNarrative ? next.id : null);
       setProfile((previous) => previous && ({
         ...previous, latest_evaluation: next, evaluations_history: [next, ...previous.evaluations_history],
       }));
@@ -60,6 +68,7 @@ export default function ProfilePage() {
     } catch {
       setError("Не вдалося сформувати звіт. Спробуйте ще раз.");
     } finally {
+      generateLock.current = false;
       setBusy(false);
     }
   };
@@ -99,10 +108,20 @@ export default function ProfilePage() {
           <label className="block text-sm">{t("Мій коментар (необов’язково)", "My comment (optional)")}
             <textarea maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="mt-1 block w-full rounded-xl border p-3" />
           </label>
-          {configured && <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" checked={withAI} onChange={(e) => setWithAI(e.target.checked)} />
-            <span>{t("Додати запитання від мого AI. Обраному провайдеру буде надіслано тему, результат та критерії однієї спроби, але не вашу відповідь чи коментар.", "Add a question from my AI. The chosen provider receives one attempt’s topic, result and criteria, not your answer or comment.")}</span>
-          </label>}
+          {configured && <div className="space-y-2 rounded-xl border border-stone-200 p-3">
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" checked={withAI} disabled={busy} onChange={(e) => setWithAI(e.target.checked)} />
+              <span>{t("Додати навчальну підказку від мого AI. Лише після натискання «Сформувати звіт» провайдер може отримати тему, вердикт і критерії однієї спроби без ідентифікаторів учня, відповіді, коду чи коментаря.", "Add coaching from my AI. Only after clicking Generate report may the provider receive one attempt’s topic, verdict and criteria, not learner identifiers, answers, code or comments.")}</span>
+            </label>
+            {withAI && <label className="block text-sm font-medium">{t("Формат навчальної підказки", "Coaching format")}
+              <select disabled={busy} value={aiMode} onChange={event => setAiMode(event.target.value === "action_narrative" ? "action_narrative" : "question")}
+                className="mt-1 block w-full rounded-xl border border-stone-200 p-2 text-sm">
+                <option value="question">{t("Одне запитання для самоперевірки", "One self-check question")}</option>
+                <option value="action_narrative">{t("Два кроки: прогноз → перевірка", "Two steps: predict → verify")}</option>
+              </select>
+              <span className="mt-1 block text-xs text-stone-500">{t("Обидва формати використовують ті самі анонімізовані дані. AI може запропонувати лише майбутні дії, не оцінки чи докази знань.", "Both formats use the same anonymized metadata. AI can suggest future actions, not grades or evidence of your knowledge.")}</span>
+            </label>}
+          </div>}
           <Button disabled={busy} onClick={generate}><RefreshCw size={16} /> {busy ? t("Зачекайте…", "Please wait…") : t("Сформувати звіт", "Generate report")}</Button>
         </Card>
         {report && <Card className="space-y-3 p-5" aria-live="polite">
@@ -110,6 +129,15 @@ export default function ProfilePage() {
           <div className="text-sm text-stone-500">{new Date(report.created_at).toLocaleDateString(locale === "en" ? "en-US" : "uk-UA")} · {report.evaluator_name}</div>
           <h2 className="text-xl font-semibold">{report.version_title}</h2>
           <p>{report.summary}</p>
+          {isCurrentFormat && report.action_plan.length > 0 && <section className="space-y-2 rounded-xl bg-stone-50 p-3">
+            <h3 className="font-semibold">{report.evaluator_type === "hybrid" ? t("AI-підказка для наступної перевірки", "AI coaching for the next check") : t("Наступна перевірка за правилами", "Rule-based next check")}</h3>
+            <p className="text-xs text-stone-600">{t("Це пропозиція майбутніх дій. Вона не змінює факти перевірених спроб чи показники нижче.", "These are prospective actions; they do not change the verified attempts or metrics below.")}</p>
+            {requestedPlanReportId === report.id && (report.evaluator_type !== "hybrid" || report.action_plan.length !== 2) &&
+              <p className="text-xs text-amber-900" role="status">{t("Двоетапний AI-план не повернувся. Показано фактично отриману підказку.", "The two-step AI plan was not returned. Showing the actual guidance received.")}</p>}
+            <ol className="list-decimal space-y-1 pl-5 text-sm text-stone-800">
+              {report.action_plan.map((step, index) => <li key={index}>{step.desc}</li>)}
+            </ol>
+          </section>}
           {report.overall_score != null && <p className="text-sm">{report.current_level_label}: {report.overall_score}/10</p>}
           <details><summary className="cursor-pointer font-semibold">{t("Підстави та повний звіт", "Evidence and full report")}</summary><div className="mt-3 whitespace-pre-wrap break-words">{report.full_report_markdown}</div></details>
         </Card>}
