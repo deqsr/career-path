@@ -174,3 +174,14 @@ async def test_profile_endpoint() -> None:
         assert len(data["evaluations_history"]) >= 1
 
 
+
+
+@pytest.mark.asyncio
+async def test_restore_dev_session_is_disabled_without_demo_user(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(get_settings(), "allow_demo_user", False)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post("/api/v1/auth/restore-dev-session", json={})
+    assert response.status_code == 404
+    assert "access_token" not in response.json()
