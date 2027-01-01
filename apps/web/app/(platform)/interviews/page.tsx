@@ -5,14 +5,14 @@ import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { api } from "@/lib/api";
-import { InterviewQuestion } from "@/lib/types";
+import { useAuthStore } from "@/lib/store";
+import type { InterviewQuestion } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import {
   Brain,
   Search,
-  CheckCircle,
   Eye,
   EyeOff,
   Sparkles,
@@ -21,8 +21,6 @@ import {
   RotateCcw,
   AlertTriangle,
   Award,
-  Clock,
-  Send,
   Building2,
   Check,
   Zap,
@@ -48,13 +46,51 @@ type SimulatorState = {
   [questionId: string]: {
     isActive: boolean;
     timeLeft: number;
-    isRunning: boolean;
-    draft: string;
+    deadline: number | null;
     isFinished: boolean;
   };
 };
 
+const ROUND_SECONDS = 120;
+const MAX_DRAFT = 8000;
+const DEFAULT_CHECKS = ["Я назвав головну ідею.", "Я пояснив її на конкретному прикладі.", "Я назвав обмеження або спосіб перевірки."];
+
+const FOLLOW_UP: Record<string, string> = {
+  python: "Колега запропонував коротше рішення від ШІ. Який граничний випадок ви перевірите, перш ніж його прийняти?",
+  sql: "Як перевірите, що запропонована оптимізація запиту не змінює результат і справді працює швидше?",
+  web: "Що побачить клієнт, якщо залежний сервіс не відповість? Як це перевірити?",
+  async: "Що станеться, якщо одна конкурентна операція завершиться помилкою або її буде скасовано?",
+  "system-design": "Яка частина першою перестане справлятися з навантаженням і яким вимірюванням ви це перевірите?",
+};
+
+function readDrafts(key: string | null): Record<string, string> {
+  if (!key) return {};
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem(key) || "{}");
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    return Object.fromEntries(Object.entries(value)
+      .filter((pair): pair is [string, string] => typeof pair[1] === "string" && !!pair[1])
+      .map(([id, text]) => [id, text.slice(0, MAX_DRAFT)]));
+  } catch { return {}; }
+}
+
+function secondsRemaining(deadline: number) {
+  return Math.min(ROUND_SECONDS, Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+}
+
 export default function InterviewsPage() {
+  const email = useAuthStore((state) => state.email);
+  return <InterviewBank key={email} draftKey={email ? `career-path:interviews:tab-drafts:${email}` : null} />;
+}
+
+function InterviewBank({ draftKey }: { draftKey: string | null }) {
+  const [drafts, setDrafts] = React.useState(() => readDrafts(draftKey));
+  const [draftStorageOk, setDraftStorageOk] = React.useState(true);
+  const [saveStatus, setSaveStatus] = React.useState<Record<string, "saving" | "failed">>({});
+  const pending = React.useRef(new Set<string>());
+  const [checks, setChecks] = React.useState<Record<string, number[]>>({});
+  const [loadFailed, setLoadFailed] = React.useState(false);
+  const [reload, setReload] = React.useState(0);
   const [questions, setQuestions] = React.useState<InterviewQuestion[]>([]);
   const [selectedCategory, setSelectedCategory] = React.useState("all");
   const [selectedGrade, setSelectedGrade] = React.useState("all");
@@ -67,15 +103,28 @@ export default function InterviewsPage() {
   const [simulators, setSimulators] = React.useState<SimulatorState>({});
 
   React.useEffect(() => {
+    let active = true;
     setIsLoading(true);
+    setLoadFailed(false);
     api.getInterviewQuestions(
       selectedCategory === "all" ? undefined : selectedCategory,
       selectedGrade === "all" ? undefined : selectedGrade
     )
-      .then((data) => setQuestions(data || []))
-      .catch(console.error)
-      .finally(() => setIsLoading(false));
-  }, [selectedCategory, selectedGrade]);
+      .then((data) => { if (active) setQuestions(data || []); })
+      .catch(() => { if (active) setLoadFailed(true); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [selectedCategory, selectedGrade, reload]);
+
+  const updateDraft = (id: string, value: string) => {
+    const next = { ...drafts, [id]: value };
+    if (!value) delete next[id];
+    setDrafts(next);
+    try {
+      if (draftKey) sessionStorage.setItem(draftKey, JSON.stringify(next));
+      setDraftStorageOk(!!draftKey);
+    } catch { setDraftStorageOk(false); }
+  };
 
   // Global interval timer for all active running simulators
   React.useEffect(() => {
@@ -85,20 +134,12 @@ export default function InterviewsPage() {
         const next: SimulatorState = { ...prev };
 
         for (const [qId, sim] of Object.entries(prev)) {
-          if (sim.isRunning && sim.timeLeft > 0) {
+          if (sim.deadline === null) continue;
+          const remaining = secondsRemaining(sim.deadline);
+          if (remaining !== sim.timeLeft) {
             changed = true;
-            next[qId] = {
-              ...sim,
-              timeLeft: sim.timeLeft - 1,
-            };
-          } else if (sim.isRunning && sim.timeLeft <= 0) {
-            changed = true;
-            next[qId] = {
-              ...sim,
-              isRunning: false,
-              isFinished: true,
-            };
-            setRevealedIds((rev) => ({ ...rev, [qId]: true }));
+            next[qId] = { ...sim, timeLeft: remaining,
+              deadline: remaining ? sim.deadline : null, isFinished: remaining === 0 };
           }
         }
 
@@ -109,50 +150,25 @@ export default function InterviewsPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const toggleReveal = (id: string) => {
-    setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
   const startSimulator = (id: string) => {
-    setSimulators((prev) => ({
-      ...prev,
-      [id]: {
-        isActive: true,
-        timeLeft: 120, // 2 minutes
-        isRunning: true,
-        draft: prev[id]?.draft || "",
-        isFinished: false,
-      },
-    }));
+    if (pending.current.has(id)) return;
+    setSimulators((prev) => ({ ...prev, [id]: {
+      isActive: true, timeLeft: ROUND_SECONDS,
+      deadline: Date.now() + ROUND_SECONDS * 1000, isFinished: false,
+    } }));
+    setRevealedIds((prev) => { const next = { ...prev }; delete next[id]; return next; });
+    setPracticedData((prev) => { const next = { ...prev }; delete next[id]; return next; });
+    setSaveStatus((prev) => { const next = { ...prev }; delete next[id]; return next; });
+    setChecks((prev) => ({ ...prev, [id]: [] }));
   };
 
   const toggleTimer = (id: string) => {
     setSimulators((prev) => {
       const cur = prev[id];
-      if (!cur) return prev;
-      return {
-        ...prev,
-        [id]: {
-          ...cur,
-          isRunning: !cur.isRunning,
-        },
-      };
-    });
-  };
-
-  const resetTimer = (id: string) => {
-    setSimulators((prev) => {
-      const cur = prev[id];
-      if (!cur) return prev;
-      return {
-        ...prev,
-        [id]: {
-          ...cur,
-          timeLeft: 120,
-          isRunning: true,
-          isFinished: false,
-        },
-      };
+      if (!cur || cur.isFinished) return prev;
+      const timeLeft = cur.deadline === null ? cur.timeLeft : secondsRemaining(cur.deadline);
+      return { ...prev, [id]: { ...cur, timeLeft, isFinished: !timeLeft,
+        deadline: cur.deadline === null && timeLeft ? Date.now() + timeLeft * 1000 : null } };
     });
   };
 
@@ -160,37 +176,27 @@ export default function InterviewsPage() {
     setSimulators((prev) => {
       const cur = prev[id];
       if (!cur) return prev;
-      return {
-        ...prev,
-        [id]: {
-          ...cur,
-          isRunning: false,
-          isFinished: true,
-        },
-      };
+      return { ...prev, [id]: { ...cur, isFinished: true, deadline: null,
+        timeLeft: cur.deadline === null ? cur.timeLeft : secondsRemaining(cur.deadline) } };
     });
     setRevealedIds((prev) => ({ ...prev, [id]: true }));
   };
 
   const handleSelfRating = async (id: string, rating: number) => {
     const sim = simulators[id];
-    const duration = sim ? 120 - sim.timeLeft : 120;
-    const draft = sim?.draft || "";
-
+    if (!sim?.isFinished || ROUND_SECONDS - sim.timeLeft < 5 || pending.current.has(id) || practicedData[id]?.done) return;
+    pending.current.add(id);
+    setSaveStatus((prev) => ({ ...prev, [id]: "saving" }));
     try {
       await api.practiceInterviewQuestion(id, {
-        duration_seconds: Math.max(15, duration),
+        duration_seconds: ROUND_SECONDS - sim.timeLeft,
         self_rating: rating,
-        draft_answer: draft,
       });
-
-      setPracticedData((prev) => ({
-        ...prev,
-        [id]: { rating, done: true },
-      }));
-    } catch (err) {
-      console.error(err);
-    }
+      setPracticedData((prev) => ({ ...prev, [id]: { rating, done: true } }));
+      setSaveStatus((prev) => { const next = { ...prev }; delete next[id]; return next; });
+    } catch {
+      setSaveStatus((prev) => ({ ...prev, [id]: "failed" }));
+    } finally { pending.current.delete(id); }
   };
 
   const filteredQuestions = questions.filter((q) => {
@@ -280,11 +286,18 @@ export default function InterviewsPage() {
           <div className="h-36 bg-stone-100 rounded-2xl border border-stone-200"></div>
           <div className="h-36 bg-stone-100 rounded-2xl border border-stone-200"></div>
         </div>
+      ) : loadFailed ? (
+        <Card className="p-6 space-y-2">
+          <p role="alert">Не вдалося завантажити запитання. Чернетки залишаються у вкладці.</p>
+          <Button variant="secondary" onClick={() => setReload((n) => n + 1)}>Спробувати ще раз</Button>
+        </Card>
       ) : filteredQuestions.length > 0 ? (
         <div className="space-y-5">
           {filteredQuestions.map((q) => {
-            const isRevealed = !!revealedIds[q.id];
             const sim = simulators[q.id];
+            const isRevealed = revealedIds[q.id] ?? !!sim?.isFinished;
+            const rubric = q.key_points?.length ? q.key_points : DEFAULT_CHECKS;
+            const busy = saveStatus[q.id] === "saving";
             const practiced = practicedData[q.id];
 
             const formatTime = (seconds: number) => {
@@ -325,7 +338,7 @@ export default function InterviewsPage() {
                     {practiced?.done && (
                       <span className="inline-flex items-center text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
                         <Check className="w-3 h-3 mr-1" />
-                        Відпрацьовано ({practiced.rating}/3)
+                        Самооцінка: {practiced.rating}/3
                       </span>
                     )}
                   </div>
@@ -355,7 +368,7 @@ export default function InterviewsPage() {
                         className="h-8 px-3 text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
                       >
                         <Zap className="w-3.5 h-3.5 mr-1.5 text-indigo-600" />
-                        Симулятор (2 хв)
+                        {drafts[q.id] ? "Відкрити чернетку · 2 хв" : "Симулятор (2 хв)"}
                       </Button>
                     )}
                   </div>
@@ -385,9 +398,9 @@ export default function InterviewsPage() {
                             Таймер відповіді на співбесіді
                           </div>
                           <div className="text-[11px] text-stone-500">
-                            {sim.isRunning
+                            {sim.deadline !== null
                               ? "Час іде — формулюйте структуру відповіді в голос або чернетку"
-                              : "Таймер на паузі"}
+                              : sim.isFinished ? "Спробу завершено" : "Таймер на паузі"}
                           </div>
                         </div>
                       </div>
@@ -397,9 +410,10 @@ export default function InterviewsPage() {
                           variant="ghost"
                           size="sm"
                           onClick={() => toggleTimer(q.id)}
+                          disabled={sim.isFinished}
                           className="h-8 px-2.5 text-xs text-stone-700 hover:bg-white"
                         >
-                          {sim.isRunning ? (
+                          {sim.deadline !== null ? (
                             <>
                               <Pause className="w-3.5 h-3.5 mr-1 text-stone-500" /> Пауза
                             </>
@@ -413,19 +427,21 @@ export default function InterviewsPage() {
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => resetTimer(q.id)}
+                          onClick={() => startSimulator(q.id)}
+                          disabled={busy}
                           className="h-8 px-2.5 text-xs text-stone-500 hover:text-stone-800"
                         >
-                          <RotateCcw className="w-3.5 h-3.5 mr-1" /> Скинути
+                          <RotateCcw className="w-3.5 h-3.5 mr-1" /> Нова спроба
                         </Button>
 
                         <Button
                           variant="primary"
                           size="sm"
                           onClick={() => finishSimulator(q.id)}
+                          disabled={sim.isFinished}
                           className="h-8 px-3 text-xs bg-indigo-600 text-white hover:bg-indigo-700"
                         >
-                          <Check className="w-3.5 h-3.5 mr-1" /> Завершити та перевірити
+                          <Check className="w-3.5 h-3.5 mr-1" /> Завершити й порівняти
                         </Button>
                       </div>
                     </div>
@@ -436,27 +452,28 @@ export default function InterviewsPage() {
                         className={`h-full transition-all duration-1000 ${
                           sim.timeLeft <= 30 ? "bg-rose-500" : "bg-indigo-600"
                         }`}
-                        style={{ width: `${(sim.timeLeft / 120) * 100}%` }}
+                        style={{ width: `${(sim.timeLeft / ROUND_SECONDS) * 100}%` }}
                       />
                     </div>
 
                     {/* Private Draft Area */}
                     <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+                      <label htmlFor={`answer-${q.id}`} className="block text-xs font-semibold text-stone-700 mb-1.5">
                         Ваша приватна чернетка / план відповіді (як на білій дошці):
                       </label>
                       <textarea
-                        value={sim.draft}
-                        onChange={(e) =>
-                          setSimulators((prev) => ({
-                            ...prev,
-                            [q.id]: { ...prev[q.id], draft: e.target.value },
-                          }))
-                        }
+                        id={`answer-${q.id}`}
+                        value={drafts[q.id] ?? ""}
+                        maxLength={MAX_DRAFT}
+                        onChange={(e) => updateDraft(q.id, e.target.value)}
                         rows={3}
                         placeholder="Наприклад: 1. Визначення та призначення; 2. Кейс з практики; 3. Чому важливо уникати..."
                         className="w-full p-2.5 bg-white text-stone-900 text-xs font-sans rounded-lg border border-stone-200 focus:outline-hidden focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                       />
+                      <div className="flex flex-wrap justify-between gap-2 mt-1 text-xs text-stone-500">
+                        <span>{draftStorageOk && draftKey ? "Чернетка переживе оновлення цієї вкладки. На сервер текст не надсилається." : "Текст доступний лише на цій сторінці. Скопіюйте його перед оновленням."}</span>
+                        {drafts[q.id] && <button type="button" className="underline" onClick={() => updateDraft(q.id, "")}>Очистити чернетку</button>}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -467,7 +484,7 @@ export default function InterviewsPage() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => toggleReveal(q.id)}
+                      onClick={() => setRevealedIds((prev) => ({ ...prev, [q.id]: !isRevealed }))}
                       className="text-xs font-medium bg-stone-100 hover:bg-stone-200/80 text-stone-800"
                     >
                       {isRevealed ? (
@@ -542,10 +559,39 @@ export default function InterviewsPage() {
                         </div>
                       )}
 
+                      <div className="border-l-2 border-indigo-400 pl-3">
+                        <p className="font-semibold text-stone-900">Додаткове запитання для практики</p>
+                        <p>{FOLLOW_UP[q.category] ?? "Який приклад або перевірка переконали б вас, що запропоноване рішення працює?"}</p>
+                      </div>
+
+                      <fieldset className="space-y-2">
+                        <legend className="font-bold text-stone-900">Що прозвучало у вашій відповіді?</legend>
+                        <p className="text-xs text-stone-600">Позначте тільки те, що пояснили самостійно. Для наступної спроби оберіть один пропущений пункт.</p>
+                        {rubric.map((point, i) => (
+                          <label key={i} className="flex gap-2 items-start text-sm">
+                            <input type="checkbox" className="mt-1" checked={checks[q.id]?.includes(i) ?? false}
+                              onChange={(e) => {
+                                const checked = e.target.checked;
+                                setChecks((prev) => {
+                                  const values = prev[q.id] ?? [];
+                                  return { ...prev, [q.id]: checked ? [...values, i] : values.filter((n) => n !== i) };
+                                });
+                              }} />
+                            {point}
+                          </label>
+                        ))}
+                      </fieldset>
+
                       {/* Self-Rating Bar */}
                       <div className="pt-3 border-t border-stone-200">
                         <div className="text-xs font-bold text-stone-900 mb-2">
-                          Оцініть власну відповідь (впливає на Readiness Score):
+                          Самооцінка цієї спроби. Це запис практики, а не підтвердження навички.
+                        </div>
+                        {(!sim?.isFinished || ROUND_SECONDS - sim.timeLeft < 5) && <p className="text-xs text-stone-600 mb-2">
+                          Щоб записати самооцінку, завершіть спробу тривалістю щонайменше 5 секунд.
+                        </p>}
+                        <div role="status" className="text-xs text-indigo-700">
+                          {busy ? "Зберігаємо…" : practiced?.done ? "Самооцінку записано." : saveStatus[q.id] === "failed" ? "Не вдалося записати самооцінку. Натисніть оцінку ще раз, щоб повторити." : ""}
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                           {[
@@ -557,7 +603,8 @@ export default function InterviewsPage() {
                             <button
                               key={btn.rating}
                               onClick={() => handleSelfRating(q.id, btn.rating)}
-                              className={`p-2.5 text-left rounded-lg border text-xs transition-all ${
+                              disabled={!sim?.isFinished || ROUND_SECONDS - sim.timeLeft < 5 || busy || practiced?.done}
+                              className={`disabled:cursor-default disabled:opacity-70 p-2.5 text-left rounded-lg border text-xs transition-all ${
                                 practiced?.rating === btn.rating
                                   ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
                                   : `bg-white text-stone-800 border-stone-200 ${btn.color}`
