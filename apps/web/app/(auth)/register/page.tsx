@@ -7,9 +7,11 @@ import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { useTranslation } from "@/lib/i18n";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { t } = useTranslation();
   const setAuth = useAuthStore((s) => s.setAuth);
   
   const [email, setEmail] = React.useState("");
@@ -22,7 +24,7 @@ export default function RegisterPage() {
     setError("");
     
     if (password.length < 12) {
-      setError("Пароль має містити щонайменше 12 символів");
+      setError(t("auth.password.tooShort"));
       return;
     }
 
@@ -33,7 +35,7 @@ export default function RegisterPage() {
       setAuth(access_token, email);
       router.push("/dashboard");
     } catch (err: any) {
-      setError(err.message || "Помилка реєстрації");
+      setError(err.message || t("auth.register.error"));
     } finally {
       setIsLoading(false);
     }
@@ -42,11 +44,11 @@ export default function RegisterPage() {
   return (
     <>
       <div className="text-center">
-        <h2 className="text-2xl font-bold tracking-tight text-stone-900">Створити акаунт</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-stone-900">{t("auth.register.title")}</h2>
         <p className="mt-2 text-sm text-stone-600">
-          Вже маєте акаунт?{" "}
+          {t("auth.register.haveAccount")}{" "}
           <Link href="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
-            Увійти
+            {t("auth.register.signIn")}
           </Link>
         </p>
       </div>
@@ -62,12 +64,12 @@ export default function RegisterPage() {
             placeholder="you@example.com"
           />
           <Input
-            label="Пароль"
+            label={t("auth.password")}
             type="password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            helperText="Мінімум 12 символів"
+            helperText={t("auth.password.hint")}
           />
         </div>
 
@@ -78,7 +80,7 @@ export default function RegisterPage() {
         )}
 
         <Button type="submit" className="w-full" isLoading={isLoading}>
-          Зареєструватися
+          {t("auth.register.submit")}
         </Button>
       </form>
     </>
