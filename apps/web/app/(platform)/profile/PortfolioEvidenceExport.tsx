@@ -57,11 +57,14 @@ export function makePortfolioMarkdown(report: EvaluationDetail, includeRefs: boo
   ].join("\n\n") + "\n";
 }
 
-export function PortfolioEvidenceExport({ report }: { report: EvaluationDetail }) {
+type DraftState = { includeRefs: boolean; editedDraft: string | null };
+
+export function PortfolioEvidenceExport({ report, draftState, onDraftStateChange }: { report: EvaluationDetail; draftState: DraftState; onDraftStateChange: (state: DraftState) => void }) {
   const { locale } = useTranslation();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
-  const [includeRefs, setIncludeRefs] = useState(false);
-  const [editedDraft, setDraft] = useState<string | null>(null);
+  const { includeRefs, editedDraft } = draftState;
+  const setIncludeRefs = (value: boolean) => onDraftStateChange({ ...draftState, includeRefs: value });
+  const setDraft = (value: string) => onDraftStateChange({ ...draftState, editedDraft: value });
   const draft = editedDraft ?? makePortfolioMarkdown(report, false, locale);
   const [status, setStatus] = useState<{ kind: "updated" | "copied" | "failed"; draft: string } | null>(null);
   const displayStatus = status?.draft === draft ? status.kind : "";

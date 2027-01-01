@@ -1,5 +1,6 @@
 "use client";
 
+import { isProfileOffline, useProfileOffline } from "./connection";
 import { useTranslation } from "@/lib/i18n";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -16,9 +17,12 @@ import { DelayedRecallCard } from "./DelayedRecallCard";
 
 export default function ProfilePage() {
   const { locale } = useTranslation();
+  const offline = useProfileOffline();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [report, setReport] = useState<EvaluationDetail | null>(null);
+  // Keep per-report export edits in this mounted page only, never browser storage.
+  const [portfolioDrafts, setPortfolioDrafts] = useState<Record<string, { includeRefs: boolean; editedDraft: string | null }>>({});
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [notes, setNotes] = useState("");
@@ -38,22 +42,27 @@ export default function ProfilePage() {
   const configured = Boolean(mentor.apiKey.trim() && mentor.apiBaseUrl.trim() && mentor.model.trim());
 
   const refresh = useCallback(async () => {
+    if (isProfileOffline()) { setError("Не вдалося завантажити профіль."); setBusy(false); return; }
+    if (generateLock.current) return;
+    generateLock.current = true;
     setBusy(true);
     setError("");
     try {
       const current = await api.getProfile();
       setProfile(current);
-      setReport(current.latest_evaluation);
+      // Refreshing history must not replace the open report or its local export draft.
+      setReport(previous => previous ?? current.latest_evaluation);
     } catch {
       setError("Не вдалося завантажити профіль.");
     } finally {
+      generateLock.current = false;
       setBusy(false);
     }
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
 
   const generate = async () => {
-    if (busy || generateLock.current) return;
+    if (busy || generateLock.current || isProfileOffline()) return;
     generateLock.current = true;
     const trigger = document.activeElement;
     setReportStatus(null);
@@ -76,9 +85,9 @@ export default function ProfilePage() {
       setProfile((previous) => previous && ({
         ...previous, latest_evaluation: next, evaluations_history: [next, ...previous.evaluations_history],
       }));
-      setNotes("");
+      setNotes(current => current === notes ? "" : current);
     } catch {
-      setError("Не вдалося сформувати звіт. Спробуйте ще раз.");
+      setError("Формування звіту не підтверджено. Сервер міг отримати запит; перевірте історію перед повтором.");
     } finally {
       generateLock.current = false;
       setBusy(false);
@@ -86,6 +95,9 @@ export default function ProfilePage() {
   };
 
   const openReport = async (id: string) => {
+    if (busy || generateLock.current || isProfileOffline()) return;
+    if (report?.id === id) return;
+    generateLock.current = true;
     const trigger = document.activeElement;
     setReportStatus(null);
     setBusy(true);
@@ -97,13 +109,14 @@ export default function ProfilePage() {
       setReport(next);
     }
     catch { setError("Цей звіт не вдалося відкрити."); }
-    finally { setBusy(false); }
+    finally { generateLock.current = false; setBusy(false); }
   };
-  const localError: Record<string, string> = { "Не вдалося завантажити профіль.": "Could not load the profile.", "Не вдалося сформувати звіт. Спробуйте ще раз.": "Could not generate the report. Try again.", "Цей звіт не вдалося відкрити.": "Could not open this report." };
+  const localError: Record<string, string> = { "Не вдалося завантажити профіль.": "Could not load the profile.", "Формування звіту не підтверджено. Сервер міг отримати запит; перевірте історію перед повтором.": "Report generation was not confirmed. The server may have received the request; check history before retrying.", "Цей звіт не вдалося відкрити.": "Could not open this report." };
   const isCurrentFormat = report?.version_title === "Звіт за перевіреними спробами";
   const nextStep = isCurrentFormat ? report?.action_plan[0]?.desc : null;
   return (
     <main className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-12">
+      {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">{t("Браузер повідомляє про відсутність з’єднання. Завантажені звіти й докази та локальна чернетка Markdown залишаються тут. Нові мережеві запити потребують зв’язку; повторіть вручну після відновлення. Нічого не надсилається автоматично.", "Your browser reports no connection. Loaded reports, evidence and the local Markdown draft remain here. New network requests need connectivity; retry manually when connected. Nothing is resubmitted automatically.")}</p>}
       <section className="min-w-0 rounded-3xl bg-indigo-950 p-4 text-white sm:p-9">
         <div className="flex items-center gap-2 text-sm text-indigo-200"><ClipboardCheck size={20} /> {t("Мій профіль · перевірка знань", "My profile · evidence of knowledge")}</div>
         <h1 className="mt-4 max-w-3xl [overflow-wrap:anywhere] text-2xl font-bold tracking-tight sm:text-4xl">
@@ -112,7 +125,7 @@ export default function ProfilePage() {
         <p className="mt-3 [overflow-wrap:anywhere] text-indigo-100">{report?.summary || t("Почніть з однієї самостійної відповіді. Звіт покаже, що вдалося і який приклад перевірити далі.", "Start with one independent answer. The report shows what worked and a next example to verify.")}</p>
         <Link href="/reviews" className="mt-5 inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-amber-300 px-4 py-2 font-semibold text-indigo-950 focus-visible:ring-2 focus-visible:ring-white">{t("До повторення", "Start review")} <ArrowRight size={16} className="shrink-0" aria-hidden="true" /></Link>
       </section>
-      {error && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-900">{locale === "en" ? localError[error] ?? error : error} {!profile && <button type="button" onClick={refresh} className="min-h-11 underline focus-visible:ring-2 focus-visible:ring-rose-700">{t("Повторити", "Retry")}</button>}</div>}
+      {error && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-900">{locale === "en" ? localError[error] ?? error : error} {<button type="button" disabled={offline || busy} onClick={refresh} className="ml-2 min-h-11 underline focus-visible:ring-2 focus-visible:ring-rose-700 disabled:opacity-50">{profile ? t("Оновити історію", "Refresh history") : t("Повторити", "Retry")}</button>}</div>}
       {profile && <>
         <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-600">
           <span>{profile.stats.completed_lessons_count} {t("уроків завершено", "lessons completed")}</span>
@@ -141,7 +154,7 @@ export default function ProfilePage() {
               <span className="mt-1 block text-xs text-stone-500">{t("Обидва формати використовують ті самі анонімізовані дані. AI може запропонувати лише майбутні дії, не оцінки чи докази знань.", "Both formats use the same anonymized metadata. AI can suggest future actions, not grades or evidence of your knowledge.")}</span>
             </label>}
           </div>}
-          <Button type="button" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={busy} onClick={generate}><RefreshCw size={16} className="shrink-0 mr-2" aria-hidden="true" /> {busy ? t("Зачекайте…", "Please wait…") : t("Сформувати звіт", "Generate report")}</Button>
+          <Button type="button" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={busy || offline} onClick={generate}><RefreshCw size={16} className="shrink-0 mr-2" aria-hidden="true" /> {busy ? t("Зачекайте…", "Please wait…") : t("Сформувати звіт", "Generate report")}</Button>
         </Card>
         <p role="status" aria-atomic="true" className="text-sm text-stone-600">{busy ? t("Завантажуємо звіт…", "Loading report…") : reportStatus === "generated" ? t("Звіт сформовано.", "Report generated.") : reportStatus === "opened" ? t("Звіт відкрито.", "Report opened.") : ""}</p>
         {report && <Card className="min-w-0 space-y-3 [overflow-wrap:anywhere] p-3 sm:p-5">
@@ -161,11 +174,13 @@ export default function ProfilePage() {
           {report.overall_score != null && <p className="text-sm">{report.current_level_label}: {report.overall_score}/10</p>}
           <details><summary className="cursor-pointer py-2 font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Підстави та повний звіт", "Evidence and full report")}</summary><div className="mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]">{report.full_report_markdown}</div></details>
         </Card>}
-        {report && isCurrentFormat && <PortfolioEvidenceExport key={report.id} report={report} />}
+        {report && isCurrentFormat && <PortfolioEvidenceExport key={report.id} report={report}
+          draftState={portfolioDrafts[report.id] ?? { includeRefs: false, editedDraft: null }}
+          onDraftStateChange={draftState => setPortfolioDrafts(previous => ({ ...previous, [report.id]: draftState }))} />}
         {profile.evaluations_history.length > 1 && <section>
           <h2 className="mb-2 text-lg font-semibold">{t("Попередні звіти", "Previous reports")}</h2>
           <ul className="space-y-2">{profile.evaluations_history.map((entry) => <li key={entry.id}>
-            <button type="button" disabled={busy} onClick={() => openReport(entry.id)} className="min-h-11 max-w-full [overflow-wrap:anywhere] text-left text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">{new Date(entry.created_at).toLocaleString(locale === "en" ? "en-US" : "uk-UA")} · {entry.version_title}</button>
+            <button type="button" disabled={busy || offline} onClick={() => openReport(entry.id)} className="min-h-11 max-w-full [overflow-wrap:anywhere] text-left text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">{new Date(entry.created_at).toLocaleString(locale === "en" ? "en-US" : "uk-UA")} · {entry.version_title}</button>
           </li>)}</ul>
         </section>}
       </>}
