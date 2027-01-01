@@ -1,4 +1,4 @@
-# English prose editorial draft for Python Core lessons 1–3 only.
+# English prose editorial draft for Python Core lessons 1–6 only.
 # Later lessons, code, exercises, and other curriculum data retain canonical source content.
 id: python-core
 title: 'Python: від абсолютного початківця до надійного бекенд-інженера'
@@ -1108,29 +1108,21 @@ lessons:
 - id: lesson-python-core-4
   translation_status: draft
   node_id: python-core
-  title: 'Цикли в Python: ітерування, for, while та керування циклом'
-  outcome: Опануєте автоматизацію повторюваних дій за допомогою циклу for та генератора
-    чисел range(), цикл з умовою while, оператори переривання break та continue, індексацію
-    в циклі через enumerate() та гілку else у циклах.
+  title: "Loops in Python: iteration, for, while, and loop control"
+  outcome: "Automate repeated operations with for and range(), use condition-controlled while loops, break and continue, index iterations with enumerate(), and understand loop else clauses."
   sequence: 4
   steps:
-  - title: Цикл for та генератор діапазонів range()
-    content: 'Цикл for у Python використовується для послідовного перебору елементів
-      будь-якої послідовності (рядка, списку, діапазону чисел).
+  - title: "The for loop and range()"
+    content: |
+      A Python for loop iterates through the elements of an iterable, such as a string, list, or range of numbers.
 
+      ### The range(start, stop, step) function
 
-      ### Функція range(start, stop, step)
+      Use the built-in range() to repeat a block a specified number of times:
 
-      Для повторення блоку коду задану кількість разів використовується вбудована
-      функція range():
-
-      - range(stop) — генерує числа від 0 до stop - 1 (наприклад, range(3) дає 0,
-      1, 2).
-
-      - range(start, stop) — від start до stop - 1 (range(1, 5) дає 1, 2, 3, 4).
-
-      - range(start, stop, step) — з кроком step (range(0, 10, 2) дає 0, 2, 4, 6,
-      8).'
+      - range(stop): generates numbers from 0 up to, but not including, stop. For example, range(3) yields 0, 1, 2.
+      - range(start, stop): starts at start and excludes stop. range(1, 5) yields 1, 2, 3, 4.
+      - range(start, stop, step): advances by step. range(0, 10, 2) yields 0, 2, 4, 6, 8.
     code_example: "# Повторення дій задану кількість разів (наприклад, спроби підключення)\n\
       for attempt in range(1, 4):\n    print(f\"Спроба з'єднання #{attempt}\")\n\n\
       # Підрахунок суми чисел від 1 до 5\ntotal_sum = 0\nfor number in range(1, 6):\n\
@@ -1188,18 +1180,13 @@ lessons:
       - level: 2
         content: "Код розв'язку:\nfor hour in range(1, total_hours + 1):\n    transactions_sum\
           \ += hour\nprint(transactions_sum)"
-  - title: Цикл while та умови завершення
-    content: 'Цикл while виконує блок коду доти, доки задана логічна умова залишається
-      істинною (True). Він використовується тоді, коли кількість ітерацій наперед
-      невідома (наприклад, читання даних з сокету, очікування відповіді від стороннього
-      API, зменшення балансу).
+  - title: "The while loop and termination conditions"
+    content: |
+      A while loop executes its body as long as its condition remains true. It is useful when the number of iterations is not known in advance: reading data from a socket, waiting for a response from another API, or reducing a balance.
 
+      ### Avoiding infinite loops
 
-      ### Запобігання нескінченним циклам
-
-      Якщо умова циклу while ніколи не стане False, програма зависне у нескінченному
-      циклі. Тому всередині тіла циклу обов''язково повинна змінюватися змінна, яка
-      впливає на умову виходу.'
+      If the while condition never becomes false and nothing exits the loop, the program can run indefinitely. Ensure that each iteration can make progress toward termination, or provide an explicit exit for a bounded wait.
     code_example: "# Зниження заряду батареї IoT-датчика\nbattery_percent = 25\n\n\
       while battery_percent > 0:\n    print(f\"Датчик передає метрики. Заряд: {battery_percent}%\"\
       )\n    battery_percent -= 10\n\nprint(\"Датчик перейшов у режим сну.\")"
@@ -1262,22 +1249,17 @@ lessons:
       - level: 2
         content: "Код розв'язку:\nwhile bonus_points >= 100:\n    bonus_points -=\
           \ 100\n    operations_count += 1\nprint(operations_count, bonus_points)"
-  - title: 'Керування циклом: оператори break та continue'
-    content: 'Іноді стандартного перебору недостатньо: потрібно перервати цикл достроково
-      (наприклад, при знаходженні помилки) або пропустити поточну ітерацію (наприклад,
-      некоректні дані).
+  - title: "Loop control: break and continue"
+    content: |
+      Sometimes ordinary iteration is not enough. You may need to stop a loop early (for example, when an error is found), or skip the current iteration (for example, for invalid data).
 
+      ### The break statement
 
-      ### Оператор break
+      break immediately exits the current loop and transfers control to the next statement after it.
 
-      Оператор break миттєво зупиняє виконання циклу та передає керування наступній
-      інструкції після циклу.
+      ### The continue statement
 
-
-      ### Оператор continue
-
-      Оператор continue пропускає залишок тіла поточної ітерації та негайно переходить
-      до наступного кроку циклу.'
+      continue skips the remaining body of the current iteration and moves directly to the next iteration.
     code_example: "# Пропуск від'ємних значень за допомогою continue\nnumbers = [10,\
       \ -5, 20, -1, 30]\npositive_sum = 0\n\nfor num in numbers:\n    if num < 0:\n\
       \        continue  # пропускаємо від'ємні\n    positive_sum += num\n\nprint(\"\
@@ -1344,23 +1326,17 @@ lessons:
       - level: 2
         content: "Код розв'язку:\nfor tx in transactions:\n    if tx > max_limit:\n\
           \        alert_triggered = True\n        break\nprint(alert_triggered)"
-  - title: Індексація в циклі через enumerate() та блок else у циклах
-    content: 'Часто під час обходу колекції потрібно знати не лише сам елемент, але
-      й його порядковий номер (індекс). Поширена помилка новачків — створювати ручний
-      лічильник i += 1.
+  - title: "Indexing with enumerate() and loop else clauses"
+    content: |
+      When iterating through a collection, you frequently need the item and its position (index). Beginners often create a manual counter with i += 1.
 
+      ### The enumerate(iterable, start=0) function
 
-      ### Функція enumerate(iterable, start=0)
+      The idiomatic Python approach is enumerate(), which yields a pair (index, item) on each iteration.
 
-      Ідіоматичний спосіб у Python — функція enumerate(), яка на кожному кроці повертає
-      кортеж із двох значень: (індекс, елемент).
+      ### The else clause in for and while loops
 
-
-      ### Блок else у циклах for / while
-
-      У Python цикл може мати блок else. Він виконується лише тоді, коли цикл завершився
-      природним шляхом (без виклику break). Якщо всередині циклу спрацював break,
-      блок else ігнорується.'
+      A Python loop can have an else clause. It runs when the loop terminates normally without executing break. If break executes within that loop, its else clause is skipped.
     code_example: "servers = [\"auth-srv\", \"billing-srv\", \"gateway-srv\"]\n\n\
       # Вивід списку серверів з порядковими номерами, починаючи з 1\nfor index, server_name\
       \ in enumerate(servers, start=1):\n    print(f\"Сервер #{index}: {server_name}\"\
@@ -1421,28 +1397,21 @@ lessons:
 - id: lesson-python-core-5
   translation_status: draft
   node_id: python-core
-  title: 'Списки (list): динамічні масиви та трансформація даних'
-  outcome: Опануєте роботу з динамічними списками, мутабельність, додавання та видалення
-    елементів (.append, .extend, .pop, .remove), сортування та вбудовані агрегатні
-    функції (min, max, sum) та спискові включення (List Comprehensions).
+  title: "Lists (list): dynamic collections and data transformation"
+  outcome: "Work with dynamic lists and mutability, add and remove elements using append, extend, pop, and remove, sort and aggregate with min, max, and sum, and use list comprehensions."
   sequence: 5
   steps:
-  - title: Створення списків, індексація та мутабельність
-    content: 'Список (list) у Python — це впорядкована колекція елементів, яка підтримує
-      зміну свого вмісту (мутабельність). Списки можуть містити дані будь-яких типів
-      і динамічно збільшувати чи зменшувати свій розмір.
+  - title: "Creating lists, indexing, and mutability"
+    content: |
+      A Python list is an ordered collection of elements whose contents can change (mutability). Lists can hold data of different types and grow or shrink dynamically.
 
+      ### Defining lists
 
-      ### Оголошення списків
+      Define a list with square brackets [], separating elements with commas.
 
-      Списки оголошуються у квадратних дужках [], а елементи перераховуються через
-      кому.
+      ### Mutability
 
-
-      ### Мутабельність
-
-      На відміну від рядків, окремий елемент списку можна змінити за його індексом:
-      `numbers[0] = 99`.'
+      Unlike strings, an individual list item can be changed by assigning to its index: numbers[0] = 99.
     code_example: '# Створення списку портів
 
       open_ports = [80, 443, 8080]
@@ -1524,26 +1493,20 @@ lessons:
           status_codes[-1] = 200
 
           print(first_status, status_codes)'
-  - title: 'Методи модифікації списків: append, extend, pop, remove'
-    content: 'Списки мають багатий набір вбудованих методів для керування елементами:
+  - title: "List modification methods: append, extend, pop, remove"
+    content: |
+      Lists provide built-in methods for managing elements.
 
+      ### Adding elements
 
-      ### Додавання елементів
+      - .append(item): adds one item to the end of the list.
+      - .extend(iterable): adds every item from another iterable to the end of the current list.
+      - .insert(index, item): inserts an item at the specified position.
 
-      - .append(item) — додає один елемент у самий кінець списку.
+      ### Removing elements
 
-      - .extend(iterable) — додає всі елементи з іншої колекції в кінець поточного
-      списку.
-
-      - .insert(index, item) — вставляє елемент на вказану позицію.
-
-
-      ### Видалення елементів
-
-      - .pop(index=-1) — видаляє елемент за вказаним індексом (за замовчуванням останній)
-      і повертає його значення.
-
-      - .remove(value) — знаходить і видаляє перше входження значення value зі списку.'
+      - .pop(index=-1): removes the element at the specified index (the last element by default) and returns its value.
+      - .remove(value): finds and removes the first occurrence of value in the list.
     code_example: '# Управління чергою завдань
 
       queue = ["job_1", "job_2"]
@@ -1629,22 +1592,18 @@ lessons:
           processed_message = messages_queue.pop(0)
 
           print(processed_message, messages_queue)'
-  - title: 'Агрегатні операції: min, max, sum та сортування'
-    content: 'Для аналізу числових списків у бекенді (розрахунок метрик замовлень,
-      цін, затримок) Python надає зручні вбудовані функції:
+  - title: "Aggregation: min, max, sum, and sorting"
+    content: |
+      Python has convenient built-in functions to analyze numeric lists in backend development, such as order metrics, prices, or latency:
 
-      - sum(list) — обчислює суму всіх елементів.
+      - sum(list): calculates the sum of the elements.
+      - min(list): finds the smallest element.
+      - max(list): finds the largest element.
 
-      - min(list) — знаходить мінімальний елемент.
+      ### Sorting: sorted() versus .sort()
 
-      - max(list) — знаходить максимальний елемент.
-
-
-      ### Сортування списків: sorted() проти .sort()
-
-      - sorted(list) — повертає НОВИЙ відсортований список, не змінюючи оригінал.
-
-      - list.sort() — сортує список на місці (in-place) та повертає None.'
+      - sorted(list): returns a NEW sorted list, without changing the original.
+      - list.sort(): sorts the list in place and returns None.
     code_example: 'latencies_ms = [120, 45, 310, 85, 60]
 
 
@@ -1738,20 +1697,17 @@ lessons:
           average_ping = sum(ping_times) / len(ping_times)
 
           print(min_ping, max_ping, average_ping)'
-  - title: Спискові включення (List Comprehensions)
-    content: 'List Comprehension — це візитна картка та ідіоматичний спосіб створення
-      нового списку на основі існуючої колекції в один зрозумілий рядок.
+  - title: "List comprehensions"
+    content: |
+      A list comprehension is an idiomatic way to build a new list from an existing iterable in a concise, readable expression.
 
+      ### Syntax
 
-      ### Синтаксис
+      [expression for item in iterable if condition]
 
-      `[вираз for елемент in колекція if умова]`
-
-      - Виконує трансформацію (мапінг) кожного елемента.
-
-      - Опціональна частина `if умова` фільтрує лише потрібні елементи.
-
-      - Працює швидше за звичайний цикл з append і робить код значно компактнішим.'
+      - Transforms (maps) each selected element.
+      - The optional if condition filters items.
+      - A comprehension is often more concise and may be faster than an equivalent loop using append; measure performance when it matters.
     code_example: 'prices = [100, 250, 400, 50, 800]
 
 
@@ -1824,27 +1780,19 @@ lessons:
 - id: lesson-python-core-6
   translation_status: draft
   node_id: python-core
-  title: 'Кортежі (tuple): незмінні послідовності та розпакування'
-  outcome: Опануєте роботу з незмінними колекціями tuple, зрозумієте їх переваги для
-    безпеки даних і оптимізації пам'яті в бекенді, техніку розпакування (tuple unpacking)
-    та збирання залишку за допомогою зірочки (*rest).
+  title: "Tuples (tuple): immutable sequences and unpacking"
+  outcome: "Work with immutable tuple sequences, understand their uses for preserving data and memory efficiency in backend development, and unpack tuples with starred remainder assignment (*rest)."
   sequence: 6
   steps:
-  - title: Концепція незмінності кортежів та чому вони потрібні в бекенді
-    content: 'Кортеж (tuple) — це незмінна (immutable) послідовність елементів. Синтаксично
-      кортежі позначаються круглими дужками (), а елементи перераховуються через кому.
+  - title: "Tuple immutability and its role in backend development"
+    content: |
+      A tuple is an immutable sequence of elements. Tuples are commonly written with parentheses () and comma-separated elements.
 
+      ### Why use tuples in backend development?
 
-      ### Навіщо кортежі в бекенді
-
-      1. Захист від випадкових змін: кортежі ідеально підходять для констант конфігурації,
-      гео-координат, пар ключ-значення, де випадкова зміна елемента може зламати систему.
-
-      2. Економія пам''яті та швидкість: кортежі займають менше оперативної пам''яті
-      і створюються швидше, ніж списки.
-
-      3. Ключі словників: оскільки кортежі незмінні, їх можна використовувати як ключі
-      у словниках та зберігати у множинах (на відміну від списків).'
+      1. Protection against accidental reassignment: tuples are useful for configuration constants, geographic coordinates, and key-value pairs where changing an element could break the system. A tuple cannot change its element references, although mutable objects inside it can still change.
+      2. Memory and performance: tuples may use less memory than equivalent lists in a given Python implementation. Measure when performance matters.
+      3. Dictionary keys: a tuple can be used as a dictionary key or set element if all its elements are hashable, unlike a list.
     code_example: '# Географічні координати серверного датацентру (lat, lon)
 
       datacenter_location = (50.4501, 30.5234)
@@ -1936,24 +1884,21 @@ lessons:
           env_name = server_config[2]
 
           print(host_ip, port_num, env_name)'
-  - title: Розпакування кортежів (Tuple Unpacking) та оператор *rest
-    content: 'Розпакування (unpacking) дозволяє одним коротким рядком розкласти всі
-      елементи кортежу по окремих змінних.
+  - title: "Tuple unpacking and the starred *rest target"
+    content: |
+      Unpacking assigns the elements of a tuple to separate variable names in one concise statement.
 
+      ### Basic unpacking
 
-      ### Базове розпакування
+      The number of targets on the left must exactly match the number of elements:
 
-      Кількість змінних зліва має точно відповідати кількості елементів у кортежі:
+      lat, lon = (50.45, 30.52)
 
-      `lat, lon = (50.45, 30.52)`
+      ### Starred unpacking
 
+      If the tuple length is unknown or you only need particular leading or trailing elements, use a starred target (*) to gather the remaining elements into a list:
 
-      ### Розпакування із залишком за допомогою зірочки (*rest)
-
-      Якщо довжина кортежу невідома або потрібні лише перші чи останні елементи, символ
-      зірочки (*) збирає залишок елементів у список:
-
-      `first, *others = (1, 2, 3, 4, 5)`'
+      first, *others = (1, 2, 3, 4, 5)
     code_example: '# Базове розпакування запису з бази даних
 
       record = (101, "admin@site.com", True)
@@ -2040,17 +1985,14 @@ lessons:
           uid, username, country, plan = user_row
 
           print(uid, username, plan)'
-  - title: Зрізи кортежів та збереження даних без можливості мутації
-    content: 'Як і рядки та списки, кортежі підтримують операції зрізів `[start:stop:step]`.
-      Зріз кортежу завжди повертає новий кортеж.
+  - title: "Tuple slicing and keeping sequence contents immutable"
+    content: |
+      Like strings and lists, tuples support slicing with [start:stop:step]. A tuple slice returns a tuple; a complete slice may reuse the original immutable object.
 
+      ### Converting between lists and tuples
 
-      ### Перетворення між списком і кортежем
-
-      - tuple(my_list) — перетворює список на незмінний кортеж (запечатування даних
-      перед передачею в інші модулі).
-
-      - list(my_tuple) — перетворює кортеж на змінюваний список для модифікації.'
+      - tuple(my_list): creates a tuple from the list, protecting the sequence itself from reassignment before passing it to other modules. This does not recursively freeze nested mutable objects.
+      - list(my_tuple): creates a mutable list from the tuple so its element references can be changed.
     code_example: '# Зрізи кортежів
 
       versions = ("v1.0", "v1.1", "v2.0", "v2.1", "v3.0")
