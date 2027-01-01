@@ -30,32 +30,47 @@ import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 export default function CurrentModulePage() {
   const [node, setNode] = React.useState<RoadmapNode | null>(null);
   const [activeModuleNumber, setActiveModuleNumber] = React.useState(1);
+  const [moduleCount, setModuleCount] = React.useState(0);
+  const [error, setError] = React.useState(false);
+  const [retry, setRetry] = React.useState(0);
+  const [noNextStep, setNoNextStep] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(true);
   const [taskFilter, setTaskFilter] = React.useState<"by_lesson" | "unlocked" | "thinking" | "all">("by_lesson");
 
   React.useEffect(() => {
+    let cancelled = false;
     setIsLoading(true);
-    api.roadmap()
-      .then((data) => {
-        const nodes = data.nodes || [];
-        // Find the active module (unlocked and not yet fully completed)
-        const activeIdx = nodes.findIndex(
-          (n) => n.unlocked && n.completed_tasks < n.task_count
-        );
-        const targetNode = activeIdx !== -1 ? nodes[activeIdx] : nodes[0];
-        setActiveModuleNumber(activeIdx !== -1 ? activeIdx + 1 : 1);
-
-        if (targetNode) {
-          return api.getModule(targetNode.id);
+    setError(false);
+    setNoNextStep(false);
+    setNode(null);
+    async function loadCurrent() {
+      try {
+        const { nodes: roadmapNodes = [] } = await api.roadmap();
+        const ordered = [...roadmapNodes].sort((a, b) => a.sequence - b.sequence);
+        if (cancelled) return;
+        setModuleCount(ordered.length);
+        for (const [index, summary] of ordered.entries()) {
+          if (!summary.unlocked) continue;
+          const detail = await api.getModule(summary.id);
+          if (cancelled) return;
+          const needsLesson = (detail.lessons ?? []).some(l => l.is_completed === false);
+          const needsTask = (detail.tasks ?? []).some(t => t.status !== "completed");
+          if (needsLesson || needsTask) {
+            setNode(detail);
+            setActiveModuleNumber(index + 1);
+            return;
+          }
         }
-        return null;
-      })
-      .then((detail) => {
-        if (detail) setNode(detail);
-      })
-      .catch(console.error)
-      .finally(() => setIsLoading(false));
-  }, []);
+        if (!cancelled) setNoNextStep(true);
+      } catch {
+        if (!cancelled) setError(true);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+    void loadCurrent();
+    return () => { cancelled = true; };
+  }, [retry]);
 
   if (isLoading) {
     return (
@@ -73,7 +88,15 @@ export default function CurrentModulePage() {
   if (!node) {
     return (
       <div className="text-center py-16 max-w-xl mx-auto">
-        <p className="text-stone-600 mb-4">Модуль ще не завантажено.</p>
+        <p className="text-stone-600 mb-4" role={error ? "alert" : "status"}>
+          {error ? "Не вдалося завантажити навчальний маршрут. Спробуйте ще раз."
+            : noNextStep && moduleCount > 0 ? "Серед доступних модулів немає незавершених уроків або завдань. Це не оцінка знань: перевірте дорожню карту або повторіть матеріал."
+            : "Навчальні модулі поки недоступні."}
+        </p>
+        <div className="mb-3 flex flex-wrap justify-center gap-2">
+          {error && <Button type="button" onClick={() => setRetry(n => n + 1)}>Спробувати ще раз</Button>}
+          {!error && noNextStep && moduleCount > 0 && <Link href="/reviews" className="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white">До повторень</Link>}
+        </div>
         <Link href="/roadmap">
           <Button variant="secondary">До дорожньої карти</Button>
         </Link>
@@ -89,8 +112,9 @@ export default function CurrentModulePage() {
   const progressPercent = tasks.length > 0 ? Math.round((completedTasksCount / tasks.length) * 100) : 0;
 
   // Next recommended action: prioritize first unlocked task that is not completed!
-  const nextUnlockedTask = tasks.find((t) => t.is_unlocked && t.status !== "completed");
-  const nextUnfinishedLesson = lessons.find((l) => !l.is_completed) || lessons[0];
+  const openIncomplete = tasks.filter(t => t.is_unlocked === true && t.status !== "completed");
+  const nextUnlockedTask = openIncomplete.find(t => t.status === "in_progress") ?? openIncomplete[0];
+  const nextUnfinishedLesson = lessons.find(l => l.is_completed === false);
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
@@ -99,7 +123,7 @@ export default function CurrentModulePage() {
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-xs font-semibold">
             <Compass className="w-3.5 h-3.5 text-indigo-600" />
-            <span>МОДУЛЬ {activeModuleNumber} З 8 • ПОТОЧНИЙ ЕТАП</span>
+            <span>МОДУЛЬ {activeModuleNumber} З {moduleCount} • ПОТОЧНИЙ ЕТАП</span>
           </div>
 
           <div className="flex items-center gap-2 text-xs text-stone-500 font-medium">
@@ -117,7 +141,7 @@ export default function CurrentModulePage() {
 
         <div className="space-y-2.5 mb-6 max-w-xl">
           <div className="flex justify-between items-center text-xs font-semibold text-stone-700">
-            <span>Прогрес модуля ({completedTasksCount} з {tasks.length} завдань)</span>
+            <span>Виконано завдань ({completedTasksCount} з {tasks.length})</span>
             <span className="text-sm font-bold text-emerald-700">{progressPercent}%</span>
           </div>
           <div className="h-3 w-full bg-stone-200/90 rounded-full overflow-hidden p-0.5 border border-stone-200">
@@ -134,17 +158,21 @@ export default function CurrentModulePage() {
             <Link href={`/tasks/${nextUnlockedTask.id}`}>
               <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs text-sm sm:text-base px-6 py-2.5">
                 <Play className="w-4 h-4 mr-2 fill-current" />
-                Виконати завдання: «{nextUnlockedTask.title}»
+                {nextUnlockedTask.status === "in_progress" ? "Продовжити завдання" : "Виконати завдання"}: «{nextUnlockedTask.title}»
               </Button>
             </Link>
           ) : nextUnfinishedLesson ? (
             <Link href={`/lessons/${nextUnfinishedLesson.id}`}>
               <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs text-sm sm:text-base px-6 py-2.5">
                 <BookOpen className="w-4 h-4 mr-2" />
-                {nextUnfinishedLesson.is_completed ? "Повторити урок" : "Розпочати урок"}: «{nextUnfinishedLesson.title}»
+                Продовжити навчання: «{nextUnfinishedLesson.title}»
               </Button>
             </Link>
-          ) : null}
+          ) : (
+            <Link href={`/modules/${encodeURIComponent(node.id)}`} className="rounded-lg border border-indigo-300 bg-white px-4 py-3 text-sm font-semibold text-indigo-700">
+              Перевірити передумови незавершених завдань
+            </Link>
+          )}
 
           <Link href={`/mentor?prompt=${encodeURIComponent(`Я зараз на модулі "${node.title}". Допоможи спланувати сьогоднішнє заняття.`)}`}>
             <Button variant="secondary" className="bg-white border-stone-200 text-stone-700 hover:bg-stone-50 font-medium shadow-xs">
