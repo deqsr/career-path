@@ -38,9 +38,12 @@ interface Message {
   timestamp: string;
   localNotice?: "welcome" | "error";
   localeNotice?: { requested: "en" | "uk"; acknowledged: boolean };
+  contextReceipt?: { included: ContextGroup[]; omitted: ContextGroup[] };
 }
 
 type ResponseLanguage = "" | "app" | "en" | "uk";
+type ContextGroup = "task" | "theory" | "code" | "output";
+const contextGroups: ContextGroup[] = ["task", "theory", "code", "output"];
 
 interface AskAiDrawerProps {
   isOpen: boolean;
@@ -56,6 +59,16 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
   const [responseLanguage, setResponseLanguage] = React.useState<ResponseLanguage>("");
   const [isLoading, setIsLoading] = React.useState(false);
   const [showContextPreview, setShowContextPreview] = React.useState(false);
+  const [include, setInclude] = React.useState<Record<ContextGroup, boolean>>({ task: true, theory: true, code: true, output: true });
+  const available: Record<ContextGroup, boolean> = {
+    task: !!(context.taskTitle || context.taskPrompt), theory: !!(context.stepTitle || context.theoryContext),
+    code: !!context.currentCode, output: !!context.codeOutput,
+  };
+  const contextLabels = english
+    ? { task: "Task", theory: "Lesson theory", code: "Source code", output: "Terminal output" }
+    : { task: "Завдання", theory: "Теорія уроку", code: "Вихідний код", output: "Вивід термінала" };
+  const included = contextGroups.filter(group => available[group] && include[group]);
+  const omitted = contextGroups.filter(group => available[group] && !include[group]);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const chatContainerRef = React.useRef<HTMLDivElement>(null);
@@ -143,6 +156,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
       id: createClientId("u"),
       role: "user",
       content: query,
+      contextReceipt: { included, omitted },
       timestamp: new Date().toISOString(),
     };
 
@@ -155,12 +169,12 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
       const res = await api.mentor({
         message: query,
         node_id: context.nodeId || "python-core",
-        code: context.currentCode || undefined,
-        task_title: context.taskTitle || undefined,
-        task_prompt: context.taskPrompt || undefined,
-        step_title: context.stepTitle || undefined,
-        theory_context: context.theoryContext || undefined,
-        code_output: context.codeOutput || undefined,
+        code: include.code ? context.currentCode || undefined : undefined,
+        task_title: include.task ? context.taskTitle || undefined : undefined,
+        task_prompt: include.task ? context.taskPrompt || undefined : undefined,
+        step_title: include.theory ? context.stepTitle || undefined : undefined,
+        theory_context: include.theory ? context.theoryContext || undefined : undefined,
+        code_output: include.output ? context.codeOutput || undefined : undefined,
         ...(requestedLocale ? { response_locale: requestedLocale } : {}),
       });
 
@@ -272,7 +286,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
             <div className="flex items-center gap-1.5 truncate">
               <FileCode2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
               <span className="truncate">
-                {english ? "Review context included on send" : "Контекст для надсилання запитання"}
+                {english ? `Context attached: ${included.length} of ${included.length + omitted.length}` : `Додано контекст: ${included.length} з ${included.length + omitted.length}`}
               </span>
             </div>
             <div className="flex items-center gap-1 text-[11px] text-indigo-600 shrink-0 ml-2">
@@ -285,17 +299,37 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
             </div>
           </button>
 
+          <fieldset disabled={isLoading} className="mt-2 grid grid-cols-2 gap-1 text-xs">
+            <legend className="sr-only">{english ? "Context for next request" : "Контекст наступного запиту"}</legend>
+            {contextGroups.map(group => (
+              <label key={group} className="flex items-center gap-1.5 text-stone-700">
+                <input type="checkbox" checked={available[group] && include[group]} disabled={!available[group] || isLoading}
+                  onChange={event => setInclude(previous => ({ ...previous, [group]: event.target.checked }))} />
+                {contextLabels[group]}
+                <span className="text-[10px] text-stone-500">
+                  {!available[group] ? (english ? "Unavailable" : "Немає даних")
+                    : include[group] ? (english ? "Included" : "Додано") : (english ? "Omitted" : "Вилучено")}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <p className="mt-2 text-[10px] text-stone-600">
+            {english
+              ? "Included fields and your message may be sent to the configured model. The server can retrieve related course material from the module hint. Choices stay until changed."
+              : "Додані поля й повідомлення можуть бути передані налаштованій моделі. Сервер може отримати пов’язаний матеріал курсу за кодом модуля. Вибір зберігається до зміни."}
+          </p>
           {showContextPreview && (
             <div className="mt-2.5 pt-2 border-t border-indigo-100 text-xs space-y-2 max-h-48 overflow-y-auto pr-1">
-              {context.stepTitle && (
+              <p><span className="font-bold text-stone-700">{english ? "Module hint (always included):" : "Код модуля (завжди додається):"}</span> {context.nodeId || "python-core"}</p>
+              {include.theory && context.stepTitle && (
                 <div>
                   <span className="font-bold text-stone-700">{english ? "Lesson step:" : "Крок уроку:"}</span>{" "}
                   <span className="text-stone-600">{context.stepTitle}</span>
                 </div>
               )}
-              {context.taskTitle && <p><span className="font-bold text-stone-700">{english ? "Task:" : "Завдання:"}</span> {context.taskTitle}</p>}
-              {context.theoryContext && <p><span className="font-bold text-stone-700">{english ? "Lesson theory:" : "Теорія уроку:"}</span> {context.theoryContext}</p>}
-              {context.taskPrompt && (
+              {include.task && context.taskTitle && <p><span className="font-bold text-stone-700">{english ? "Task:" : "Завдання:"}</span> {context.taskTitle}</p>}
+              {include.theory && context.theoryContext && <p><span className="font-bold text-stone-700">{english ? "Lesson theory:" : "Теорія уроку:"}</span> {context.theoryContext}</p>}
+              {include.task && context.taskPrompt && (
                 <div>
                   <span className="font-bold text-stone-700">{english ? "Requirement:" : "Умова:"}</span>{" "}
                   <span className="text-stone-600">
@@ -303,7 +337,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                   </span>
                 </div>
               )}
-              {context.currentCode && (
+              {include.code && context.currentCode && (
                 <div>
                   <span className="font-bold text-stone-700">{english ? "Your code:" : "Ваш код:"}</span>
                   <pre className="mt-1 p-2 bg-[#18181b] text-emerald-400 font-mono text-[11px] rounded-lg overflow-x-auto max-h-24">
@@ -311,7 +345,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                   </pre>
                 </div>
               )}
-              {context.codeOutput && (
+              {include.output && context.codeOutput && (
                 <div>
                   <span className="font-bold text-rose-700">{english ? "Latest output/error:" : "Останній вивід/помилка:"}</span>
                   <pre className="mt-1 p-2 bg-rose-50 text-rose-800 font-mono text-[11px] rounded-lg overflow-x-auto max-h-20 border border-rose-200">
@@ -359,11 +393,16 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                     ? (english ? "Language request acknowledged; actual reply language is not verified." : "Запит мови підтверджено; фактичну мову відповіді не перевірено.")
                     : (english ? "The server did not acknowledge the selected language." : "Сервер не підтвердив обрану мову.")}
                 </p>}
+                {m.contextReceipt && <p className="text-[10px] text-stone-300">
+                  {english ? "Selected context for request:" : "Обраний контекст запиту:"}{" "}
+                  {m.contextReceipt.included.length ? m.contextReceipt.included.map(group => contextLabels[group]).join(", ") : (english ? "none" : "немає")}.
+                  {m.contextReceipt.omitted.length > 0 && <>{" "}{english ? "Omitted:" : "Вилучено:"} {m.contextReceipt.omitted.map(group => contextLabels[group]).join(", ")}.</>}
+                </p>}
                 <div className="whitespace-pre-wrap font-sans">
                   {renderFormattedContent(m.localNotice === "welcome"
                     ? (english
-                      ? "**AI mentor** — ask about a concept, an error or how to verify a solution. The available task, lesson and code context is included when you send a question. Review the details before sending. Model replies may be wrong: verify them before accepting code."
-                      : "**ШІ-наставник** — запитай про поняття, помилку чи перевірку рішення. Доступний контекст задачі, уроку та коду додається під час надсилання. Перевір деталі перед надсиланням. Відповіді моделі можуть бути помилковими: перевіряй їх перед прийняттям коду.")
+                      ? "**AI mentor** — ask about a concept, an error or how to verify a solution. You choose which available task, lesson, code and output fields to include in the request. Review the details before sending. Model replies may be wrong: verify them before accepting code."
+                      : "**ШІ-наставник** — запитай про поняття, помилку чи перевірку рішення. Ти обираєш, які доступні поля задачі, уроку, коду та виводу додати до запиту. Перевір деталі перед надсиланням. Відповіді моделі можуть бути помилковими: перевіряй їх перед прийняттям коду.")
                     : m.localNotice === "error"
                       ? (english ? "⚠️ Could not contact the mentor. Try again." : "⚠️ Не вдалося зв’язатися з наставником. Спробуйте ще раз.")
                         + (m.content ? "\n\n" + m.content : "")
