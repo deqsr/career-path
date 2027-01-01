@@ -14,6 +14,20 @@ import { useAuthStore } from "@/lib/store";
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 const authTokenKey = "career-path-auth-token";
 
+export type SubmissionReviewPreview = {
+  digest: string;
+  lines: { line: number; quote: string }[];
+  criteria: { id: number; text: string }[];
+};
+
+export type SubmissionReviewResult = {
+  kind: "ai_advisory";
+  executed: false;
+  verified: false;
+  submission_digest: string;
+  findings: { line: number; quote: string; criterion_id: number; criterion: string; question: string }[];
+};
+
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code?: string,
               public sessionVersion?: number, public retryable = false) {
@@ -263,6 +277,13 @@ export const api = {
       body: JSON.stringify({ step_data: stepData }),
     }),
   getTask: (id: string) => request<TaskDetail>(`/tasks/${id}`),
+  getSubmissionReviewPreview: (taskId: string) =>
+    request<SubmissionReviewPreview>(`/tasks/${encodeURIComponent(taskId)}/submission-review/preview`),
+  requestSubmissionReview: (taskId: string, previewDigest: string, connection: RetentionAIConnection) =>
+    request<SubmissionReviewResult>(`/tasks/${encodeURIComponent(taskId)}/submission-review`, {
+      method: "POST",
+      body: JSON.stringify({ preview_digest: previewDigest, ai_connection: connection }),
+    }),
   getTaskHint: (taskId: string) => request<TaskHint>(`/tasks/${taskId}/hint`, { method: "POST" }),
   getReviewSession: (nodeId?: string, cardKind?: string) => {
     const params = new URLSearchParams();
