@@ -10,14 +10,12 @@ interface TaskPrerequisitesCardProps {
 }
 
 function TaskPrerequisitesCardComponent({ prerequisites }: TaskPrerequisitesCardProps) {
-  if (!prerequisites || prerequisites.length === 0) return null;
-
   // Check which lessons have been marked complete in local storage or progression
   const [completedLessonIds, setCompletedLessonIds] = React.useState<string[]>([]);
 
   React.useEffect(() => {
     const completed: string[] = [];
-    prerequisites.forEach((p) => {
+    (prerequisites || []).forEach((p) => {
       try {
         const saved = localStorage.getItem(`cp_lesson_progression_${p.lesson_id}`);
         if (saved) {
@@ -32,6 +30,8 @@ function TaskPrerequisitesCardComponent({ prerequisites }: TaskPrerequisitesCard
     });
     setCompletedLessonIds(completed);
   }, [prerequisites]);
+
+  if (!prerequisites || prerequisites.length === 0) return null;
 
   const completedCount = prerequisites.filter((p) =>
     completedLessonIds.includes(p.lesson_id)

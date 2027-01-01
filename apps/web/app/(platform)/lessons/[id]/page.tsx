@@ -55,9 +55,10 @@ export default function LessonPage() {
   const isTheoryRead = Boolean(progression.theoryReadPerStep[currentStep]);
   const isMicroTaskPassed = Boolean(progression.microTaskPassedPerStep[currentStep]);
 
+  const { markTheoryRead } = progression;
   const handleMarkTheoryRead = React.useCallback(() => {
-    progression.markTheoryRead(currentStep);
-  }, [progression.markTheoryRead, currentStep]);
+    markTheoryRead(currentStep);
+  }, [markTheoryRead, currentStep]);
 
   const handleCompleteLesson = React.useCallback(async () => {
     await progression.completeLesson();
