@@ -2,6 +2,7 @@
 
 import { isMentorOffline, useMentorOffline } from "./connection";
 import { getMentorFallbackReason, mentorFallbackMessage, type MentorFallbackReason } from "./fallback";
+import { MentorComparison } from "./MentorComparison";
 import { useTranslation } from "@/lib/i18n";
 import { TutorModePicker, type TutorMode } from "./TutorModePicker";
 import { MentorWorkflowPicker, mentorWorkflows, type MentorWorkflowId } from "./MentorWorkflowPicker";
@@ -84,6 +85,7 @@ function MentorChatContent() {
   const [historyFailed, setHistoryFailed] = React.useState(false);
   const [historyLoading, setHistoryLoading] = React.useState(false);
   const [sendFailed, setSendFailed] = React.useState(false);
+  const [comparisonRevision, setComparisonRevision] = React.useState(0);
 
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const chatContainerRef = React.useRef<HTMLDivElement>(null);
@@ -108,6 +110,7 @@ function MentorChatContent() {
             timestamp: m.timestamp ?? "",
           }));
           setMessages(loaded);
+          setComparisonRevision(revision => revision + 1);
         }
       })
       .catch(() => {
@@ -298,6 +301,7 @@ function MentorChatContent() {
               setExplanationStyle("");
               setResponseLanguage("");
               setNextModel("");
+              setComparisonRevision(revision => revision + 1);
               setMessages([
                 {
                   id: "welcome",
@@ -332,6 +336,7 @@ function MentorChatContent() {
           {historyLoading ? (english ? "Loading…" : "Завантаження…") : (english ? "Reload history" : "Оновити історію")}
         </button>
       </div>}
+      <MentorComparison key={comparisonRevision} messages={messages.filter(message => message.sender === "mentor" && !message.localNotice && message.model !== "error" && Boolean(message.content.trim()))} english={english} />
       {/* Messages Stream */}
       <div ref={chatContainerRef} className="flex-1 overflow-y-auto py-6 space-y-5 pr-1 scrollbar-thin">
         {messages.map((msg) => {
