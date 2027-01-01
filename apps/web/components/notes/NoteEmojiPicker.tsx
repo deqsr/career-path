@@ -14,6 +14,8 @@ export function NoteEmojiPicker({
   isOpen,
   onClose,
 }: NoteEmojiPickerProps) {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const popoverRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -35,7 +37,7 @@ export function NoteEmojiPicker({
       className="absolute top-12 left-0 z-50 p-2.5 bg-white rounded-2xl shadow-xl border border-stone-200 animate-in fade-in zoom-in-95 duration-100 w-64"
     >
       <div className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-2 px-1">
-        Оберіть іконку нотатки
+        {t("Оберіть іконку нотатки", "Choose a note icon")}
       </div>
       <div className="grid grid-cols-5 gap-1">
         {EMOJI_PALETTE.map((emoji) => (
