@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 import app.db.models  # noqa: F401
 from app.api.routes import (
+    ai_connection,
     analytics,
     assessment,
     auth,
@@ -89,3 +90,5 @@ app.include_router(mentor.router, prefix="/api/v1")
 app.include_router(xp.router, prefix="/api/v1")
 app.include_router(reinforcement.router, prefix="/api/v1")
 app.include_router(profile.router, prefix="/api/v1")
+
+app.include_router(ai_connection.router, prefix="/api/v1")
