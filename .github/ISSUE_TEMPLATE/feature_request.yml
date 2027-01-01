@@ -1,0 +1,16 @@
+name: Ідея / Feature request
+description: Запропонувати покращення платформи або контенту
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Яку проблему це вирішує
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Пропозиція
+    validations:
+      required: true

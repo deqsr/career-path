@@ -1,0 +1,32 @@
+name: Баг / Bug report
+description: Щось працює не так, як очікувалося
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Що сталося
+      description: Опишіть проблему й очікувану поведінку.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Кроки для відтворення
+      placeholder: |
+        1. Відкрити /lessons/...
+        2. Натиснути ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Частина системи
+      options: [Web (Next.js), API (FastAPI), Sandbox, Контент курсу, Повторення (retention), AI-наставник, Інше]
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Оточення
+      description: ОС, браузер, спосіб запуску (start.sh / Docker), логи.
