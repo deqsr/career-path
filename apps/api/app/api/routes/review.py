@@ -162,6 +162,14 @@ async def post_retention_reevaluate(attempt_id: str, payload: ReevaluateInput,
     return await reevaluate_attempt(session, user_id, attempt_id, payload)
 
 
+@router.get("/retention/budget-recommendation")
+async def get_budget_recommendation(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    from app.services.adaptive_pace import recommend_budget
+
+    return await recommend_budget(session, user_id)
+
+
 def _format_card_dict(card: ReviewCard) -> dict:
     prompt = card.prompt or ""
     model_answer = card.model_answer or ""
