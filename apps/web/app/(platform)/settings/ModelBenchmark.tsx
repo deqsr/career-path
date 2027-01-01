@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { api, ApiError } from "@/lib/api";
+import { ModelTestElapsed } from "./ModelTestElapsed";
 import { classifyModelFailure, modelFailureMessage, type ModelFailure } from "./modelTestFailure";
 
 type BenchmarkCase = Awaited<ReturnType<typeof api.getModelReviewBenchmark>>;
@@ -139,6 +140,7 @@ export function ModelBenchmark({ draft, revision, valid, english }: Props) {
             <p className="break-all font-semibold text-sm">{item.model}</p>
             {item.failed ? <p className="mt-2 text-sm text-amber-900">{modelFailureMessage(item.failed, english)} {t("No score.", "Без оцінки.")}</p> : item.result && <>
               <p className="mt-2 font-bold text-lg">{item.result.met_count}/{item.result.check_count} {t("checks met", "критеріїв виконано")}</p>
+              <ModelTestElapsed elapsed={item.result.server_elapsed_ms} english={english} />
               <ul className="mt-2 space-y-1 text-sm">{item.result.checks.map(check => <li key={check.id} className={check.met ? "text-emerald-800" : "text-amber-900"}><strong>{check.met ? t("Met", "Є") : t("Missed", "Немає")}:</strong> {rubricLabel(item.caseId, check, english)}</li>)}</ul>
             </>}
           </div>)}
