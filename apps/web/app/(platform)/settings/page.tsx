@@ -25,7 +25,7 @@ function inspectModelDraft(draft: ModelDraft) {
   const modelValid = Boolean(primary && primary.length <= 160);
   const keyValid = Boolean(draft.apiKey.trim()) && draft.apiKey.length <= 512;
   const fallbackValid = fallback.length <= 5 && fallback.every(model => model.length <= 160);
-  const chain = [primary, ...fallback.filter(model => model !== primary)].filter(Boolean);
+  const chain = primary ? [primary, ...fallback.filter(model => model !== primary)] : [];
   const duplicate = new Set([primary, ...fallback]).size !== [primary, ...fallback].length;
   return { endpointValid, insecureTransport, keyValid, modelValid, fallbackValid, chain, duplicate, fallback };
 }
