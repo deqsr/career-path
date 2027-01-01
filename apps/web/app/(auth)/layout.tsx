@@ -1,4 +1,5 @@
 import * as React from "react";
+import { LanguageSelector } from "@/components/ui/LanguageSelector";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -9,6 +10,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             CP
           </div>
         </div>
+        <LanguageSelector />
         {children}
       </div>
     </div>

@@ -7,9 +7,11 @@ import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { useTranslation } from "@/lib/i18n";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = useTranslation();
   const setAuth = useAuthStore((s) => s.setAuth);
   
   const [email, setEmail] = React.useState("");
@@ -27,7 +29,7 @@ export default function LoginPage() {
       setAuth(access_token, email);
       router.push("/dashboard");
     } catch (err: any) {
-      setError(err.message || "Помилка авторизації");
+      setError(err.message || t("auth.login.error"));
     } finally {
       setIsLoading(false);
     }
@@ -45,7 +47,7 @@ export default function LoginPage() {
       setAuth(access_token, "local@careerpath.local");
       router.push("/dashboard");
     } catch {
-      setError("Не вдалося відновити сесію");
+      setError(t("auth.login.restoreError"));
     } finally {
       setIsLoading(false);
     }
@@ -54,11 +56,11 @@ export default function LoginPage() {
   return (
     <>
       <div className="text-center">
-        <h2 className="text-2xl font-bold tracking-tight text-stone-900">З поверненням</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-stone-900">{t("auth.login.title")}</h2>
         <p className="mt-2 text-sm text-stone-600">
-          Або{" "}
+          {t("auth.login.or")}{" "}
           <Link href="/register" className="font-medium text-indigo-600 hover:text-indigo-500">
-            створіть новий акаунт
+            {t("auth.login.createAccount")}
           </Link>
         </p>
       </div>
@@ -74,7 +76,7 @@ export default function LoginPage() {
             placeholder="you@example.com"
           />
           <Input
-            label="Пароль"
+            label={t("auth.password")}
             type="password"
             required
             value={password}
@@ -89,7 +91,7 @@ export default function LoginPage() {
         )}
 
         <Button type="submit" className="w-full" isLoading={isLoading}>
-          Увійти
+          {t("auth.register.signIn")}
         </Button>
 
         <div className="relative my-4">
@@ -97,7 +99,7 @@ export default function LoginPage() {
             <div className="w-full border-t border-stone-200" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-2 text-stone-400">Швидкий доступ</span>
+            <span className="bg-white px-2 text-stone-400">{t("auth.login.quickAccess")}</span>
           </div>
         </div>
 
@@ -108,7 +110,7 @@ export default function LoginPage() {
             onClick={handleRestoreSession}
             isLoading={isLoading}
           >
-            Відновити локальну сесію
+            {t("auth.login.restore")}
           </Button>
 
           <Button
@@ -117,7 +119,7 @@ export default function LoginPage() {
             className="w-full text-xs font-medium"
             onClick={handleDemoLogin}
           >
-            Швидкий вхід у Demo-режимі (Новий профіль)
+            {t("auth.login.demo")}
           </Button>
         </div>
       </form>
