@@ -32,6 +32,7 @@ type Message = {
   sender: "user" | "mentor";
   content: string;
   model?: string;
+  requestedModel?: string;
   modeNotice?: boolean;
   styleNotice?: boolean;
   attachmentReceipt?: { workflow: "included" | "omitted" | "none"; code: "included" | "omitted" | "none" };
@@ -50,11 +51,14 @@ function MentorChatContent() {
   const [tutorMode, setTutorMode] = React.useState<TutorMode>("mentor");
   const [explanationStyle, setExplanationStyle] = React.useState<ExplanationStyle>("");
   const [responseLanguage, setResponseLanguage] = React.useState<ResponseLanguage>("");
+  const [nextModel, setNextModel] = React.useState("");
   const [workflow, setWorkflow] = React.useState<MentorWorkflowId | null>(null);
   const [customInstruction, setCustomInstruction] = React.useState<string | null>(null);
   const initialPrompt = searchParams.get("prompt");
 
   const mentorStore = useMentorStore();
+  const configuredModels = Array.from(new Set([mentorStore.model, ...mentorStore.fallbacks.split(",").map(value => value.trim())])).filter(Boolean);
+  const modelSelectionValid = !nextModel || configuredModels.includes(nextModel);
   const [messages, setMessages] = React.useState<Message[]>([
     {
       id: "welcome",
@@ -78,6 +82,7 @@ function MentorChatContent() {
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const chatContainerRef = React.useRef<HTMLDivElement>(null);
   const isInitialScrollDoneRef = React.useRef(false);
+  const sendLock = React.useRef(false);
 
   React.useEffect(() => {
     api.mentorHistory()
@@ -129,11 +134,13 @@ function MentorChatContent() {
   if (includeCode && hasCode) parts.push(`\`\`\`python\n${codeSnippet}\n\`\`\``);
   const outgoing = parts.filter(Boolean).join("\n\n");
   const tooLong = Array.from(outgoing).length > 8_000;
-  const canSend = !isLoading && !tooLong && !!(input.trim() || (includeCode && hasCode));
+  const canSend = !isLoading && !tooLong && modelSelectionValid && !!(input.trim() || (includeCode && hasCode));
 
   const handleSend = async () => {
-    if (!canSend) return;
+    if (!canSend || sendLock.current) return;
+    sendLock.current = true;
     const requestedLocale = responseLanguage === "app" ? locale : responseLanguage;
+    const requestedModel = nextModel || undefined;
 
     isInitialScrollDoneRef.current = true;
 
@@ -141,6 +148,7 @@ function MentorChatContent() {
       id: createClientId(),
       sender: "user",
       content: outgoing,
+      requestedModel,
       attachmentReceipt: {
         workflow: hasInstruction ? (includeWorkflow ? "included" : "omitted") : "none",
         code: hasCode ? (includeCode ? "included" : "omitted") : "none",
@@ -160,6 +168,7 @@ function MentorChatContent() {
     }
     setExplanationStyle("");
     setResponseLanguage("");
+    setNextModel("");
     setIsLoading(true);
 
     try {
@@ -169,9 +178,9 @@ function MentorChatContent() {
 
       const res = await api.mentor({
         api_base_url: mentorStore.apiBaseUrl,
-        model: mentorStore.model,
+        model: requestedModel ?? mentorStore.model,
         api_key: mentorStore.apiKey || "",
-        fallback_models: fallbacksArray,
+        fallback_models: requestedModel ? [] : fallbacksArray,
         message: userMsg.content,
         ...(tutorMode === "socratic" ? { mode: tutorMode } : {}),
         ...(explanationStyle ? { explanation_style: explanationStyle } : {}),
@@ -183,6 +192,7 @@ function MentorChatContent() {
         sender: "mentor",
         content: res.content,
         model: res.model,
+        requestedModel,
         modeNotice: tutorMode === "socratic" && !("mode" in res && res.mode === "socratic"),
         styleNotice: Boolean(explanationStyle),
         localeNotice: requestedLocale ? {
@@ -192,17 +202,18 @@ function MentorChatContent() {
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, mentorMsg]);
-    } catch (err: unknown) {
-      const error = err as Error;
+    } catch {
       const errorMsg: Message = {
         id: createClientId(),
         sender: "mentor",
-        content: error.message || "",
+        content: "",
         model: "error",
+        requestedModel,
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, errorMsg]);
     } finally {
+      sendLock.current = false;
       setIsLoading(false);
     }
   };
@@ -273,6 +284,7 @@ function MentorChatContent() {
               setTutorMode("mentor");
               setExplanationStyle("");
               setResponseLanguage("");
+              setNextModel("");
               setMessages([
                 {
                   id: "welcome",
@@ -308,7 +320,7 @@ function MentorChatContent() {
               ? (english ? "The local conversation view is cleared. What would you like to discuss?" : "Локальний вигляд діалогу очищено. Про що бажаєте поговорити?")
               : msg.model === "error"
                 ? (english ? "Could not contact the mentor. Check your model and endpoint in Settings." : "Не вдалося зв’язатися з наставником. Перевірте модель та адресу в налаштуваннях.")
-                  + (msg.content ? "\n\n" + msg.content : "")
+
                 : msg.content;
           const timestamp = msg.timestamp && !Number.isNaN(Date.parse(msg.timestamp))
             ? new Date(msg.timestamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
@@ -344,6 +356,12 @@ function MentorChatContent() {
                       ? (english ? "Language request acknowledged; the model’s actual response language is not verified." : "Сервер підтвердив запит мови; фактичну мову відповіді моделі не перевірено.")
                       : (english ? "The server did not acknowledge the requested language." : "Сервер не підтвердив запит обраної мови.")}
                   </p>}
+                  {msg.requestedModel && <p className={`mb-2 text-xs ${isUser ? "text-indigo-100" : "text-stone-600"}`} role="status">
+                    {english ? "Requested model: " : "Запитана модель: "}{msg.requestedModel}.{" "}
+                    {!isUser && (msg.model === msg.requestedModel
+                      ? (english ? "Server reported the requested model ID; provider identity is not independently verified." : "Сервер повідомив запитаний ID; фактичного провайдера незалежно не перевірено.")
+                      : (english ? "No response from this model was confirmed. Any rule-based guidance is not AI." : "Відповідь цієї моделі не підтверджено. Підказка за правилами не є ШІ."))}
+                  </p>}
                   {msg.attachmentReceipt && (msg.attachmentReceipt.workflow !== "none" || msg.attachmentReceipt.code !== "none") && (
                     <p className="mb-1 text-xs text-indigo-100">
                       {english ? "Selected for request:" : "Обрано для запиту:"}{" "}
@@ -362,7 +380,7 @@ function MentorChatContent() {
                   {msg.model && msg.model !== "error" && (
                     <>
                       <span>•</span>
-                      <span>{(msg.model === "rule-based-socratic" || msg.model === "rule-based-explanation") ? (english ? "Rule-based self-check (not AI)" : "Шаблон самоперевірки (не ШІ)") : msg.model}</span>
+                      <span>{(msg.model === "rule-based-socratic" || msg.model === "rule-based-explanation" || msg.model === "mentor-pedagogical-engine") ? (english ? "Rule-based self-check (not AI)" : "Шаблон самоперевірки (не ШІ)") : msg.model}</span>
                     </>
                   )}
                   {!isUser && (
@@ -432,6 +450,18 @@ function MentorChatContent() {
         </select>
         <span>{english ? "Affects new explanatory text only; code and quotes stay original." : "Лише для нового пояснення; код і цитати залишаються оригінальними."}</span>
       </div>
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-stone-600">
+        <label htmlFor="mentor-next-model" className="font-semibold">{english ? "Model for the next request" : "Модель для наступного запиту"}</label>
+        <select id="mentor-next-model" value={nextModel} disabled={isLoading}
+          onChange={event => setNextModel(event.target.value)}
+          className="max-w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 disabled:opacity-50">
+          <option value="">{english ? "Configured model chain" : "Налаштований ланцюжок моделей"}</option>
+          {!modelSelectionValid && <option value={nextModel} disabled>{english ? "Selection is no longer configured" : "Обраної моделі більше немає в налаштуваннях"}</option>}
+          {configuredModels.map(modelId => <option key={modelId} value={modelId}>{modelId}</option>)}
+        </select>
+        <span>{english ? "Explicit selection requests only that model for one message. No alternate model; rule-based guidance may still be returned." : "Явний вибір запитує лише цю модель для одного повідомлення. Без іншої моделі; можлива підказка за правилами."}</span>
+        {!modelSelectionValid && <p className="text-amber-900" role="status">{english ? "Choose a configured model or the default chain before sending." : "Перед надсиланням оберіть доступну модель або стандартний ланцюжок."}</p>}
+      </div>
       <MentorWorkflowPicker
         locale={locale}
         selected={workflow}
@@ -484,7 +514,7 @@ function MentorChatContent() {
         </details>
         <p className="mt-1">
           {english
-            ? "This preview is the message body; your model settings and selected tutor options also apply. Text pasted into the question stays included; the server may retrieve course context. Review and remove secrets before sending."
+            ? "This preview is the message body; the next-request model selection and selected tutor options also apply. Text pasted into the question stays included; the server may retrieve course context. Review and remove secrets before sending."
             : "Це попередній перегляд тексту повідомлення; також діють налаштування моделі й обрані параметри наставника. Вставлений у запит текст залишається доданим; сервер може отримати контекст курсу. Перевір і прибери секрети перед надсиланням."}
         </p>
       </div>
