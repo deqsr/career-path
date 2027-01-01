@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import AnyHttpUrl, BaseModel, Field
 
 
@@ -9,6 +11,7 @@ class AIConnectionInput(BaseModel):
 
 
 class MentorInput(AIConnectionInput):
+    mode: Literal["mentor", "socratic"] = "mentor"
     message: str = Field(min_length=1, max_length=8_000)
     node_id: str | None = Field(default=None, max_length=64)
     code: str | None = Field(default=None, max_length=12_000)
