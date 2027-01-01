@@ -24,7 +24,7 @@ function RetryReview() {
     setActual(reservations.length);
   }
   return (
-    <section aria-labelledby="demo-title" className="min-w-0 w-full rounded-2xl bg-stone-950 p-5 text-white shadow-lg sm:p-7">
+    <section id="review-demo" aria-labelledby="demo-title" className="min-w-0 w-full rounded-2xl bg-stone-950 p-5 text-white shadow-lg sm:p-7">
       <h2 id="demo-title" className="text-xl font-bold text-emerald-300">{t.challenge}</h2>
       <p className="mt-3 text-sm text-stone-200">{t.requirement}</p>
       <pre className="mt-4 overflow-x-auto rounded-lg border border-stone-700 bg-stone-900 p-4 text-sm leading-relaxed text-emerald-200"><code>{"def reserve(order_id):\n    reservations.append(order_id)"}</code></pre>
@@ -83,19 +83,21 @@ export default function LandingPage() {
       <main className="flex-1 flex flex-col items-center justify-center py-10 sm:py-16 px-4">
         <div className="grid w-full max-w-6xl gap-8 lg:grid-cols-2 lg:items-start">
         <div className="min-w-0 space-y-6">
+          <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">{locale === "en" ? "Python Backend · Open source · Alpha" : "Python Backend · Відкритий код · Alpha"}</p>
           <h1 className="text-4xl text-balance font-extrabold tracking-tight text-stone-900 sm:text-5xl">
             {t.title}
           </h1>
           <p className="text-lg text-stone-600 max-w-2xl">
             {t.intro}
           </p>
-          <div className="flex gap-4 pt-4">
+          <div className="flex flex-wrap items-center gap-4 pt-4">
             <Link href="/register">
               <Button size="lg" className="group">
                 {locale === "en" ? "Start learning" : "Почати навчання"}
                 <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Button>
             </Link>
+            <a href="#review-demo" className="text-sm font-semibold text-indigo-700 hover:underline">{locale === "en" ? "Try a review" : "Спробувати рев’ю"}</a>
           </div>
         </div>
         <RetryReview />
@@ -106,22 +108,22 @@ export default function LandingPage() {
             <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4 text-indigo-600">
               <Target className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-bold mb-2">Чіткий план</h3>
-            <p className="text-stone-600 text-sm">Структурована дорожня карта Python Backend: від основ до API, баз даних та архітектури.</p>
+            <h3 className="text-lg font-bold mb-2">{locale === "en" ? "Clear roadmap" : "Чіткий план"}</h3>
+            <p className="text-stone-600 text-sm">{locale === "en" ? "A structured Python Backend roadmap, from fundamentals to APIs, databases and architecture." : "Структурована дорожня карта Python Backend: від основ до API, баз даних та архітектури."}</p>
           </div>
           <div className="bg-white p-8 rounded-2xl shadow-sm border border-stone-200 text-center">
             <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 text-emerald-600">
               <Code2 className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-bold mb-2">Практика</h3>
-            <p className="text-stone-600 text-sm">Практичні задачі: розумій вимоги, читай код, перевіряй поведінку та пояснюй рішення.</p>
+            <h3 className="text-lg font-bold mb-2">{locale === "en" ? "Practice" : "Практика"}</h3>
+            <p className="text-stone-600 text-sm">{locale === "en" ? "Practical tasks: understand requirements, read code, verify behavior and explain decisions." : "Практичні задачі: розумій вимоги, читай код, перевіряй поведінку та пояснюй рішення."}</p>
           </div>
           <div className="bg-white p-8 rounded-2xl shadow-sm border border-stone-200 text-center">
             <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4 text-amber-600">
               <Brain className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-bold mb-2">Інтервальне повторення</h3>
-            <p className="text-stone-600 text-sm">Повторення допомагає перевірити, що можеш відтворити знання без підказок.</p>
+            <h3 className="text-lg font-bold mb-2">{locale === "en" ? "Spaced repetition" : "Інтервальне повторення"}</h3>
+            <p className="text-stone-600 text-sm">{locale === "en" ? "Review helps verify what you can recall without hints." : "Повторення допомагає перевірити, що можеш відтворити знання без підказок."}</p>
           </div>
         </div>
       </main>
