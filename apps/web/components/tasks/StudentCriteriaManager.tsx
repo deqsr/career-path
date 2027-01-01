@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/Button";
 interface StudentCriteriaManagerProps {
   taskId: string;
   referenceCriteria: string[];
+  readDraft: (kind: "criteria") => string | null;
+  writeDraft: (kind: "criteria", value: string) => boolean;
 }
 
 export interface UserTaskItem {
@@ -32,6 +34,7 @@ export interface UserTaskItem {
 export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
   taskId,
   referenceCriteria = [],
+  readDraft, writeDraft,
 }) => {
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
@@ -44,7 +47,7 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
   React.useEffect(() => {
     const loadTasks = () => {
       try {
-        const saved = localStorage.getItem(`cp_task_user_criteria_${taskId}`);
+        const saved = readDraft("criteria");
         if (saved) {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -73,13 +76,13 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
     return () => {
       window.removeEventListener("task-user-criteria-updated", handleStorageUpdate);
     };
-  }, [taskId]);
+  }, [taskId, readDraft]);
 
   const saveTasks = (tasks: UserTaskItem[]) => {
     setUserTasks(tasks);
     try {
-      localStorage.setItem(`cp_task_user_criteria_${taskId}`, JSON.stringify(tasks));
-      setLastSaved(true);
+      const persisted = writeDraft("criteria", JSON.stringify(tasks));
+      setLastSaved(persisted);
       setTimeout(() => setLastSaved(false), 1500);
       window.dispatchEvent(new Event("task-user-criteria-updated"));
     } catch {}

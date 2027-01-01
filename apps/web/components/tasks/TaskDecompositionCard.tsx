@@ -20,11 +20,14 @@ import { Button } from "@/components/ui/Button";
 interface TaskDecompositionCardProps {
   taskId: string;
   decompositionSteps?: string[];
+  readDraft: (kind: "criteria" | "revealed") => string | null;
+  writeDraft: (kind: "criteria" | "revealed", value: string) => boolean;
 }
 
 export const TaskDecompositionCard: React.FC<TaskDecompositionCardProps> = ({
   taskId,
   decompositionSteps = [],
+  readDraft, writeDraft,
 }) => {
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
@@ -36,28 +39,28 @@ export const TaskDecompositionCard: React.FC<TaskDecompositionCardProps> = ({
   // Load revealed count from localStorage
   React.useEffect(() => {
     try {
-      const saved = localStorage.getItem(`cp_task_revealed_steps_${taskId}`);
+      const saved = readDraft("revealed");
       if (saved) {
         setRevealedCount(Number(saved) || 0);
       } else {
         setRevealedCount(0);
       }
     } catch {}
-  }, [taskId]);
+  }, [taskId, readDraft]);
 
   const handleRevealNext = () => {
     if (revealedCount < decompositionSteps.length) {
       const nextCount = revealedCount + 1;
       setRevealedCount(nextCount);
       try {
-        localStorage.setItem(`cp_task_revealed_steps_${taskId}`, String(nextCount));
+        writeDraft("revealed", String(nextCount));
       } catch {}
     }
   };
 
   const handleCopyToUserTasks = (stepText: string, idx: number) => {
     try {
-      const saved = localStorage.getItem(`cp_task_user_criteria_${taskId}`);
+      const saved = readDraft("criteria");
       let currentTasks = saved ? JSON.parse(saved) : [];
       if (!Array.isArray(currentTasks)) currentTasks = [];
 
@@ -80,7 +83,7 @@ export const TaskDecompositionCard: React.FC<TaskDecompositionCardProps> = ({
         });
       }
 
-      localStorage.setItem(`cp_task_user_criteria_${taskId}`, JSON.stringify(currentTasks));
+      writeDraft("criteria", JSON.stringify(currentTasks));
       // Notify StudentCriteriaManager to reload live
       window.dispatchEvent(new Event("task-user-criteria-updated"));
       setCopiedStepIdx(idx);

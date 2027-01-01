@@ -39,6 +39,7 @@ import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 import { TaskDecompositionCard } from "@/components/tasks/TaskDecompositionCard";
 import { StudentCriteriaManager } from "@/components/tasks/StudentCriteriaManager";
 import { Brain } from "lucide-react";
+import { matchesSession, taskDraftKey, useTaskDraftIdentity, type DraftOwner, type TaskDraftKind } from "./draftIdentity";
 import { isTaskOffline, useTaskOffline } from "@/components/tasks/connection";
 import { AskAiDrawer } from "@/components/ai/AskAiDrawer";
 
@@ -92,11 +93,14 @@ const TaskHintsList = React.memo(function TaskHintsList({
 export default function TaskPage() {
   const params = useParams();
   const id = params.id as string;
-  // Never carry a previous task's terminal output, draft, or handoff into a new task.
-  return <TaskWorkspace key={id} id={id} />;
+  const { locale } = useTranslation();
+  const identity = useTaskDraftIdentity();
+  if (!identity) return <p role="status" className="p-4 text-stone-600">{locale === "en" ? "Checking account identity…" : "Перевіряємо обліковий запис…"}</p>;
+  if (identity.state === "changed") return <p role="alert" className="p-4 text-amber-900">{locale === "en" ? "Your session changed. Reload or sign in again before opening private drafts." : "Сесія змінилася. Оновіть сторінку або увійдіть знову перед відкриттям приватних чернеток."}</p>;
+  return <TaskWorkspace key={id + ":" + (identity.owner?.id ?? "transient")} id={id} draftOwner={identity.owner} sessionToken={identity.token} />;
 }
 
-function TaskWorkspace({ id }: { id: string }) {
+function TaskWorkspace({ id, draftOwner, sessionToken }: { id: string; draftOwner: DraftOwner | null; sessionToken: string }) {
   const router = useRouter();
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
@@ -104,6 +108,22 @@ function TaskWorkspace({ id }: { id: string }) {
   const offline = useTaskOffline();
   const [loadFailed, setLoadFailed] = React.useState(false);
   const [actionFailure, setActionFailure] = React.useState<"hint" | "progress" | "completion" | null>(null);
+  const sessionCurrent = React.useCallback(() => matchesSession(sessionToken), [sessionToken]);
+  const transientDrafts = React.useRef<Partial<Record<TaskDraftKind, string>>>({});
+  const readDraft = React.useCallback((kind: TaskDraftKind) => {
+    if (!sessionCurrent()) return null;
+    if (transientDrafts.current[kind] !== undefined) return transientDrafts.current[kind] ?? null;
+    const key = taskDraftKey(draftOwner, id, kind);
+    if (!key) return null;
+    try { return localStorage.getItem(key); } catch { return null; }
+  }, [draftOwner, id, sessionCurrent]);
+  const writeDraft = React.useCallback((kind: TaskDraftKind, value: string): boolean => {
+    if (!sessionCurrent()) return false;
+    transientDrafts.current[kind] = value;
+    const key = taskDraftKey(draftOwner, id, kind);
+    if (!key) return false;
+    try { localStorage.setItem(key, value); return true; } catch { return false; }
+  }, [draftOwner, id, sessionCurrent]);
   const [task, setTask] = React.useState<TaskDetail | null>(null);
   const [code, setCode] = React.useState("");
   const [checkedCriteria, setCheckedCriteria] = React.useState<Record<number, boolean>>({});
@@ -175,15 +195,15 @@ function TaskWorkspace({ id }: { id: string }) {
 
   React.useEffect(() => {
     try {
-      const saved = localStorage.getItem(`cp_task_failed_${id}`);
+      const saved = readDraft("failed");
       if (saved) setFailedAttempts(Number(saved) || 0);
     } catch {
       // ignore localStorage errors
     }
-  }, [id]);
+  }, [readDraft]);
 
   const fetchTask = React.useCallback((preserveDraft = false) => {
-    if (isTaskOffline()) {
+    if (!sessionCurrent() || isTaskOffline()) {
       setLoadFailed(true);
       setIsLoading(false);
       return;
@@ -192,6 +212,7 @@ function TaskWorkspace({ id }: { id: string }) {
     if (!preserveDraft) setIsLoading(true);
     api.getTask(id)
       .then((data) => {
+        if (!sessionCurrent()) return;
         setTask(data);
         if (!preserveDraft) {
           const officialStarter = data.starter_code || "# Напишіть ваше рішення тут\n";
@@ -199,38 +220,38 @@ function TaskWorkspace({ id }: { id: string }) {
 
           let resolvedCode = officialStarter;
           try {
-            const savedCode = localStorage.getItem(`cp_task_code_${id}`);
-            const savedStarter = localStorage.getItem(`cp_task_starter_${id}`);
+            const savedCode = readDraft("code");
+            const savedStarter = readDraft("starter");
 
             if (isTaskCompleted && data.submitted_code) {
               // Prefer server-saved solution code for completed tasks
               resolvedCode = data.submitted_code;
               // Also sync to localStorage for offline editing
-              localStorage.setItem(`cp_task_code_${id}`, data.submitted_code);
-              localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
+              writeDraft("code", data.submitted_code);
+              writeDraft("starter", officialStarter);
             } else if (isTaskCompleted && savedCode && savedCode !== officialStarter) {
               resolvedCode = savedCode;
             } else if (isTaskCompleted && data.solution_code) {
               // If completed but custom code not saved, show canonical solution rather than blank starter
               resolvedCode = data.solution_code;
-              localStorage.setItem(`cp_task_code_${id}`, data.solution_code);
-              localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
-            } else if (savedCode) {
+              writeDraft("code", data.solution_code);
+              writeDraft("starter", officialStarter);
+            } else if (savedCode !== null) {
               if (!savedStarter || savedStarter !== officialStarter) {
                 // Backend template updated: auto-sync to latest
                 resolvedCode = officialStarter;
-                localStorage.setItem(`cp_task_code_${id}`, officialStarter);
-                localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
+                writeDraft("code", officialStarter);
+                writeDraft("starter", officialStarter);
               } else if (savedStarter === savedCode) {
                 // User never edited the code, sync to latest
                 resolvedCode = officialStarter;
-                localStorage.setItem(`cp_task_code_${id}`, officialStarter);
+                writeDraft("code", officialStarter);
               } else {
                 // User has custom work and starter hasn't changed
                 resolvedCode = savedCode;
               }
             } else {
-              localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
+              writeDraft("starter", officialStarter);
             }
           } catch {
             // ignore localStorage errors
@@ -245,19 +266,20 @@ function TaskWorkspace({ id }: { id: string }) {
       })
       .catch(() => setLoadFailed(true))
       .finally(() => setIsLoading(false));
-  }, [id]);
+  }, [id, readDraft, writeDraft, sessionCurrent]);
 
   React.useEffect(() => {
     fetchTask();
   }, [fetchTask]);
 
   const handleRunCode = async () => {
-    if (isTaskOffline() || isRunning) return;
+    if (!sessionCurrent() || isTaskOffline() || isRunning) return;
     setActionFailure(null);
     setIsRunning(true);
     setOutput(null);
     try {
       const res = await api.runCode(code);
+      if (!sessionCurrent()) return;
       setOutput({ ...res, executedCode: code });
       const isCodeFailure = res.status !== "runner_unavailable" && (
         res.status === "error" || res.status === "timeout" ||
@@ -266,7 +288,7 @@ function TaskWorkspace({ id }: { id: string }) {
         setFailedAttempts((prev) => {
           const next = prev + 1;
           try {
-            localStorage.setItem(`cp_task_failed_${id}`, String(next));
+            writeDraft("failed", String(next));
           } catch {}
           return next;
         });
@@ -274,6 +296,7 @@ function TaskWorkspace({ id }: { id: string }) {
 
       // A runner outage must not create an attempt or advance task progress.
       if (task && (res.status === "success" || isCodeFailure)) {
+        if (!sessionCurrent()) return;
         if (isTaskOffline()) setActionFailure("progress");
         else api.updateTask(task.id, "in_progress", undefined, code).catch(() => setActionFailure("progress"));
       }
@@ -290,11 +313,12 @@ function TaskWorkspace({ id }: { id: string }) {
   };
 
   const handleGetHint = async () => {
-    if (!task || isTaskOffline() || isLoadingHint) return;
+    if (!task || !sessionCurrent() || isTaskOffline() || isLoadingHint) return;
     setActionFailure(null);
     setIsLoadingHint(true);
     try {
       const res = await api.getTaskHint(task.id);
+      if (!sessionCurrent()) return;
       if (res.content) {
         setHints((prev) => [...prev, { hint_level: res.hint_level, content: res.content }]);
         setHintsUsed(res.hints_used);
@@ -310,9 +334,9 @@ function TaskWorkspace({ id }: { id: string }) {
   const handleCodeChange = (newCode: string) => {
     setCode(newCode);
     try {
-      localStorage.setItem(`cp_task_code_${id}`, newCode);
+      writeDraft("code", newCode);
       if (task?.starter_code) {
-        localStorage.setItem(`cp_task_starter_${id}`, task.starter_code);
+        writeDraft("starter", task.starter_code);
       }
     } catch {
       // ignore localStorage errors
@@ -328,8 +352,8 @@ function TaskWorkspace({ id }: { id: string }) {
     const starter = task.starter_code || "# Напишіть ваше рішення тут\n";
     setCode(starter);
     try {
-      localStorage.setItem(`cp_task_code_${id}`, starter);
-      localStorage.setItem(`cp_task_starter_${id}`, starter);
+      writeDraft("code", starter);
+      writeDraft("starter", starter);
     } catch {
       // ignore localStorage errors
     }
@@ -342,11 +366,12 @@ function TaskWorkspace({ id }: { id: string }) {
   };
 
   const handleCompleteTask = async () => {
-    if (!task || isTaskOffline() || isSubmittingRating) return;
+    if (!task || !sessionCurrent() || isTaskOffline() || isSubmittingRating) return;
     setActionFailure(null);
     setIsSubmittingRating(true);
     try {
       await api.updateTask(task.id, "completed", rating, code);
+      if (!sessionCurrent()) return;
       setIsModalOpen(false);
       setIsCelebrationOpen(true);
       fetchTask(true);
@@ -384,6 +409,8 @@ function TaskWorkspace({ id }: { id: string }) {
 
   return (
     <div className="w-full min-w-0 space-y-6">
+      {draftOwner && <p className="text-xs text-stone-500">{tr("Локальні чернетки прив’язані до підтвердженого облікового запису; старі спільні чернетки не відкриваються автоматично.", "Local drafts are tied to the confirmed account; old shared drafts are not opened automatically.")}</p>}
+      {!draftOwner && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{tr("Не підтверджено власника локальної чернетки. Редагування доступне лише у відкритій вкладці; скопіюйте код перед виходом. Старі спільні чернетки не відкриваються.", "Local draft ownership was not confirmed. Editing is available only in this open tab; copy your code before leaving. Old shared drafts are not opened.")}</p>}
       {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
         {tr("Браузер повідомляє про відсутність з’єднання. Редактор та локальні чернетки доступні у відкритій вкладці. Запуск коду, підказки, збереження результатів та AI-запити призупинено. Після відновлення зв’язку повторіть дію вручну; автоматичного надсилання немає. Стан уже відправлених запитів може бути невідомим.", "Your browser reports no connection. The editor and local drafts remain available in this open tab. Code runs, hints, result saves and AI requests are paused. Retry manually when connected; nothing is resubmitted automatically. Previously sent requests may have an unknown outcome.")}
       </p>}
@@ -445,7 +472,7 @@ function TaskWorkspace({ id }: { id: string }) {
             variant="ghost"
             size="sm"
             disabled={offline}
-            onClick={() => { if (!isTaskOffline()) setIsAiDrawerOpen(true); }}
+            onClick={() => { if (sessionCurrent() && !isTaskOffline()) setIsAiDrawerOpen(true); }}
             className="text-indigo-600 hover:bg-indigo-50 border border-indigo-200/80 shadow-2xs min-h-11"
           >
             <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
@@ -453,7 +480,7 @@ function TaskWorkspace({ id }: { id: string }) {
           </Button>
           <Button
             disabled={offline}
-            onClick={() => { if (!isTaskOffline()) { modalTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setIsModalOpen(true); } }}
+            onClick={() => { if (sessionCurrent() && !isTaskOffline()) { modalTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setIsModalOpen(true); } }}
             variant={isCompleted ? "secondary" : "primary"}
             className={isCompleted ? "border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 min-h-11" : "bg-emerald-600 hover:bg-emerald-500 text-white min-h-11"}
           >
@@ -723,7 +750,7 @@ function TaskWorkspace({ id }: { id: string }) {
                   variant="ghost"
                   size="sm"
                   disabled={offline}
-                  onClick={() => { if (!isTaskOffline()) setIsAiDrawerOpen(true); }}
+                  onClick={() => { if (sessionCurrent() && !isTaskOffline()) setIsAiDrawerOpen(true); }}
                   className="text-amber-400 hover:text-amber-300 hover:bg-amber-950/40 border border-amber-500/30 h-auto min-h-11 max-w-full whitespace-normal py-2 px-2.5 text-xs font-medium"
                 >
                   <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-400" /> {tr("Спитати ШІ", "Ask AI")}
@@ -810,7 +837,7 @@ function TaskWorkspace({ id }: { id: string }) {
                   <button
                     type="button"
                     disabled={offline}
-                    onClick={() => { if (!isTaskOffline()) { modalTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setIsModalOpen(true); } }}
+                    onClick={() => { if (sessionCurrent() && !isTaskOffline()) { modalTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setIsModalOpen(true); } }}
                     className="min-h-11 max-w-full px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                   >
                     {tr("Завершити ✓", "Mark complete ✓")}
@@ -840,17 +867,17 @@ function TaskWorkspace({ id }: { id: string }) {
             />
           )}
 
-          <SubmissionReview key={task.id} taskId={task.id} offline={offline} />
+          <SubmissionReview key={task.id} taskId={task.id} offline={offline} sessionCurrent={sessionCurrent} />
 
           {/* Below Terminal: Student Subtasks Checklist & Algorithmic Hints for Thinking Tasks */}
           {task.task_kind === "thinking" && (
             <div className="space-y-4 pt-1">
               <StudentCriteriaManager
-                taskId={task.id}
+                taskId={task.id} readDraft={readDraft} writeDraft={writeDraft}
                 referenceCriteria={task.acceptance_criteria}
               />
               <TaskDecompositionCard
-                taskId={task.id}
+                taskId={task.id} readDraft={readDraft} writeDraft={writeDraft}
                 decompositionSteps={task.decomposition_steps}
               />
             </div>
