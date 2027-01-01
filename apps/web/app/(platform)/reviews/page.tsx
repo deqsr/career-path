@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { api, ApiError } from "@/lib/api";
+import { useTranslation } from "@/lib/i18n";
 import type { RetentionAnswer, RetentionFeedback, RetentionSnapshot, RetentionStep, RetentionQuiz } from "@/lib/types";
 import { useMentorStore } from "@/lib/store";
 import LegacyReviewsPage from "@/components/review/LegacyReviewsPage";
@@ -13,8 +14,22 @@ import { MarkdownView } from "@/components/ui/MarkdownView";
 import { GapPracticePanel } from "./GapPracticePanel";
 
 type Home = Awaited<ReturnType<typeof api.retentionHome>>;
+const englishErrors: Record<string, string> = {
+  "Не вдалося завантажити повторення.": "Could not load reviews.",
+  "Не вдалося почати практику.": "Could not start practice.",
+  "Сесія змінилася в іншій вкладці. Перевірте завдання; вашу локальну відповідь збережено нижче.": "Session changed in another tab. Check the task; your local answer is preserved below.",
+  "Сесія змінилася в іншій вкладці. Перевірте поточне завдання.": "Session changed in another tab. Check the current task.",
+  "Спробу не збережено. Відповідь залишилася тут; повторіть надсилання.": "Attempt was not saved. Your answer is still here; retry submission.",
+  "Тимчасова помилка. Спробуйте ще раз.": "Temporary error. Try again.",
+  "Для повторної AI-перевірки налаштуйте модель у меню ментора.": "Configure your model in mentor settings before repeating an AI check.",
+  "AI-перевірка поки недоступна. Ваша відповідь збережена.": "AI check unavailable. Your answer is saved.",
+  "Не вдалося відкрити квіз.": "Could not open quiz.",
+  "Не вдалося перевірити квіз.": "Could not check quiz."
+};
 
 export default function ReviewsPage() {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const [home, setHome] = React.useState<Home | null>(null);
   const [snapshot, setSnapshot] = React.useState<RetentionSnapshot | null>(null);
   const [answer, setAnswer] = React.useState<RetentionAnswer | null>(null);
@@ -284,18 +299,19 @@ export default function ReviewsPage() {
     finally { setBusy(false); }
   };
 
-  if (loading) return <p className="p-6 text-stone-600" role="status">Завантажуємо повторення…</p>;
-  if (legacy) return <LegacyReviewsPage />;
+  if (loading) return <p className="p-6 text-stone-600" role="status">{t("Завантажуємо повторення…", "Loading reviews…")}</p>;
+  if (legacy) return <><p className="rounded-xl bg-stone-100 p-3 text-sm text-stone-600">{t("Старі картки використовують вихідну українську версію.", "Legacy flashcards use their original Ukrainian interface.")}</p><LegacyReviewsPage /></>;
   return (
     <main className="mx-auto max-w-4xl space-y-5 pb-12">
-      {error && <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-rose-900">{error}</div>}
+      <p className="text-xs text-stone-500">{t("Запитання, відповіді й матеріали банку показано мовою оригіналу.", "Questions, reference answers, feedback and authored bank content are shown in their source language (usually Ukrainian).")}</p>
+      {error && <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-rose-900">{locale === "en" ? englishErrors[error] ?? error : error}</div>}
       {conflictAnswer && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-        <p className="font-semibold">Локальна відповідь до зміни сесії</p>
+        <p className="font-semibold">{t("Локальна відповідь до зміни сесії", "Local answer before the session changed")}</p>
         <pre className="mt-2 whitespace-pre-wrap break-words">{
           "text" in conflictAnswer ? conflictAnswer.text : "stdout" in conflictAnswer ? conflictAnswer.stdout :
-            "code" in conflictAnswer ? conflictAnswer.code : "option_id" in conflictAnswer ? conflictAnswer.option_id : "Немає виводу"
+            "code" in conflictAnswer ? conflictAnswer.code : "option_id" in conflictAnswer ? conflictAnswer.option_id : t("Немає виводу", "No output")
         }</pre>
-        <button type="button" onClick={() => setConflictAnswer(null)} className="mt-2 text-indigo-700 underline">Приховати</button>
+        <button type="button" onClick={() => setConflictAnswer(null)} className="mt-2 text-indigo-700 underline">{t("Приховати", "Hide")}</button>
       </div>}
       {!snapshot && home && !quiz && <GapPracticePanel busy={busy}
         hasActivePractice={Boolean(home.active_practice_session_id)}
@@ -303,15 +319,15 @@ export default function ReviewsPage() {
       {!snapshot && home && <SessionStart home={home} busy={busy} onStart={start}
         onResume={() => resume()} onPractice={startPractice} onResumePractice={() => resume(true)} onHistory={openHistory} />}
       {!snapshot && home && <section className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
-        <h2 className="text-xl font-bold text-stone-900">Квізи за пройденими темами</h2>
-        <p className="mt-1 text-sm text-stone-600">Конкретні питання з опублікованого банку. Новий запуск змінює порядок відповідей.</p>
+        <h2 className="text-xl font-bold text-stone-900">{t("Квізи за пройденими темами", "Quizzes for completed topics")}</h2>
+        <p className="mt-1 text-sm text-stone-600">{t("Конкретні питання з опублікованого банку. Новий запуск змінює порядок відповідей.", "Questions from the published bank. Starting again changes option order.")}</p>
         {!quiz && <div className="mt-4 flex flex-wrap gap-2">{home.quiz_modules.length > 0 ? home.quiz_modules.map((module) =>
           <button key={module.module_id} type="button" disabled={busy} onClick={() => startQuiz(module.module_id)}
             className="rounded-lg border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 disabled:opacity-50">
-            {module.title} · {module.question_count} у банку · до 10 у квізі
-          </button>) : <p className="text-sm text-stone-500">Для пройдених тем ще немає опублікованих квізів.</p>}</div>}
+            {module.title} · {module.question_count} {t("у банку · до 10 у квізі", "in bank · up to 10 per quiz")}
+          </button>) : <p className="text-sm text-stone-500">{t("Для пройдених тем ще немає опублікованих квізів.", "No published quizzes for completed topics yet.")}</p>}</div>}
         {quiz && <div className="mt-5 space-y-5">
-          <p className="font-semibold">{quiz.status === "completed" ? `Результат: ${quiz.correct_count} з ${quiz.assigned_count}` : `${quiz.assigned_count} питань`}</p>
+          <p className="font-semibold">{quiz.status === "completed" ? `${t("Результат:", "Result:")} ${quiz.correct_count} ${t("з", "of")} ${quiz.assigned_count}` : `${quiz.assigned_count} ${t("питань", "questions")}`}</p>
           {quiz.questions.map((question, questionIndex) => {
             const result = quiz.feedback?.find((item) => item.item_id === question.item_id);
             return <article key={question.item_id} className="space-y-2 rounded-xl border border-stone-200 p-4">
@@ -326,19 +342,19 @@ export default function ReviewsPage() {
                 {option.text}
               </button>)}
               {result && <p className={`rounded-lg p-2 text-sm ${result.correct ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
-                {result.correct ? "Правильно. " : "Помилка. "}{result.explanation}
+                {result.correct ? t("Правильно. ", "Correct. ") : t("Помилка. ", "Incorrect. ")}{result.explanation}
               </p>}
             </article>;
           })}
           <div className="flex gap-2">{quiz.status === "active" && <button type="button" disabled={busy} onClick={submitQuiz}
-            className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white disabled:opacity-50">Перевірити відповіді</button>}
-            <button type="button" onClick={() => { setQuiz(null); setQuizAnswers({}); }} className="rounded-lg border px-4 py-2">До списку тем</button>
+            className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white disabled:opacity-50">{t("Перевірити відповіді", "Check answers")}</button>}
+            <button type="button" onClick={() => { setQuiz(null); setQuizAnswers({}); }} className="rounded-lg border px-4 py-2">{t("До списку тем", "Back to topics")}</button>
           </div>
         </div>}
       </section>}
       {snapshot?.status === "paused" && <section className="rounded-2xl border bg-white p-6">
-        <h1 className="text-xl font-bold">Сесію призупинено</h1>
-        <button type="button" disabled={busy} onClick={() => resume()} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-white">Продовжити</button>
+        <h1 className="text-xl font-bold">{t("Сесію призупинено", "Session paused")}</h1>
+        <button type="button" disabled={busy} onClick={() => resume()} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-white">{t("Продовжити", "Resume")}</button>
       </section>}
       {snapshot && feedback && (
         <div className="space-y-4">
@@ -354,42 +370,42 @@ export default function ReviewsPage() {
       )}
       {snapshot?.status === "active" && !feedback && !snapshot.next_step && (
         <section className="rounded-2xl border bg-white p-6">
-          <p className="text-stone-700">Початковий маршрут завершено. Завершіть сесію, щоб побачити збережені результати.</p>
-          <button type="button" disabled={busy} onClick={finish} className="mt-4 rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white disabled:opacity-50">Завершити сесію</button>
+          <p className="text-stone-700">{t("Початковий маршрут завершено. Завершіть сесію, щоб побачити збережені результати.", "The initial route is complete. Finish the session to view saved results.")}</p>
+          <button type="button" disabled={busy} onClick={finish} className="mt-4 rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{t("Завершити сесію", "Finish session")}</button>
         </section>
       )}
       {snapshot?.status === "completed" && snapshot.summary &&
         <SessionSummary retention={snapshot.summary} />}
       {snapshot?.status === "completed" && snapshot.attempt_history && snapshot.attempt_history.length > 0 && (
         <section className="rounded-2xl border bg-white p-5">
-          <h2 className="font-bold text-stone-900">Відповіді цієї сесії</h2>
+          <h2 className="font-bold text-stone-900">{t("Відповіді цієї сесії", "Answers in this session")}</h2>
           <div className="mt-3 flex flex-wrap gap-2">{snapshot.attempt_history.map((attempt, index) => (
             <button key={attempt.attempt_id} type="button" disabled={busy} onClick={() => openAttempt(attempt.attempt_id)}
               className="rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-800 disabled:opacity-50">
-              Відповідь {index + 1} · {attempt.evaluation_status}
+              {t("Відповідь", "Answer")} {index + 1} · {attempt.evaluation_status}
             </button>
           ))}</div>
         </section>
       )}
       {snapshot?.status === "completed" && !snapshot.summary &&
-        <p className="rounded-xl bg-white p-5 text-stone-600">Сесію завершено. Підсумок можна переглянути в історії.</p>}
+        <p className="rounded-xl bg-white p-5 text-stone-600">{t("Сесію завершено. Підсумок можна переглянути в історії.", "Session complete. The summary is available in history.")}</p>}
       {snapshot?.status === "completed" && !feedback && (
         <section className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 sm:p-6">
-          <h2 className="text-lg font-bold text-indigo-950">Що далі?</h2>
+          <h2 className="text-lg font-bold text-indigo-950">{t("Що далі?", "What next?")}</h2>
           <p className="mt-2 text-sm text-stone-700">
-            Спробуйте застосувати знання на іншому прикладі: передбачте поведінку коду, знайдіть крайовий випадок або перевірте припущення.
-            Вільна практика не переносить дату планового повторення і не дає XP.
+            {t("Спробуйте застосувати знання на іншому прикладі: передбачте поведінку коду, знайдіть крайовий випадок або перевірте припущення.", "Apply your knowledge to another example: predict code behavior, find an edge case, or test a hypothesis.")}
+            {t("Вільна практика не переносить дату планового повторення і не дає XP.", "Free practice does not move scheduled reviews or award XP.")}
           </p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             {snapshot.mode === "daily" && (
               <button type="button" disabled={busy} onClick={() => void leaveSummary(true)}
                 className="rounded-xl bg-indigo-700 px-4 py-3 font-semibold text-white disabled:opacity-50">
-                Перевірити на іншому прикладі
+                {t("Перевірити на іншому прикладі", "Check on another example")}
               </button>
             )}
             <button type="button" disabled={busy} onClick={() => void leaveSummary(false)}
               className="rounded-xl border border-indigo-200 bg-white px-4 py-3 font-semibold text-indigo-900 disabled:opacity-50">
-              До повторень
+              {t("До повторень", "Back to reviews")}
             </button>
           </div>
         </section>
