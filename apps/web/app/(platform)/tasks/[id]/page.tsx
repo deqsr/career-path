@@ -32,6 +32,7 @@ import {
 import { TaskPrerequisitesCard } from "@/components/tasks/TaskPrerequisitesCard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MarkdownView } from "@/components/ui/MarkdownView";
+import { TaskRunCoach, type TaskRunSnapshot } from "@/components/tasks/TaskRunCoach";
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 import { TaskDecompositionCard } from "@/components/tasks/TaskDecompositionCard";
 import { StudentCriteriaManager } from "@/components/tasks/StudentCriteriaManager";
@@ -78,8 +79,13 @@ const TaskHintsList = React.memo(function TaskHintsList({
 
 export default function TaskPage() {
   const params = useParams();
-  const router = useRouter();
   const id = params.id as string;
+  // Never carry a previous task's terminal output, draft, or handoff into a new task.
+  return <TaskWorkspace key={id} id={id} />;
+}
+
+function TaskWorkspace({ id }: { id: string }) {
+  const router = useRouter();
 
   const [task, setTask] = React.useState<TaskDetail | null>(null);
   const [code, setCode] = React.useState("");
@@ -91,12 +97,7 @@ export default function TaskPage() {
 
   // Execution state
   const [isRunning, setIsRunning] = React.useState(false);
-  const [output, setOutput] = React.useState<{
-    stdout: string;
-    stderr: string;
-    status: string;
-    exit_code?: number | null;
-  } | null>(null);
+  const [output, setOutput] = React.useState<TaskRunSnapshot | null>(null);
 
   // Hints state
   const [isLoadingHint, setIsLoadingHint] = React.useState(false);
@@ -187,7 +188,7 @@ export default function TaskPage() {
     setOutput(null);
     try {
       const res = await api.runCode(code);
-      setOutput(res);
+      setOutput({ ...res, executedCode: code });
       const isCodeFailure =
         res.status === "error" ||
         res.status === "timeout" ||
@@ -212,6 +213,7 @@ export default function TaskPage() {
         stdout: "",
         stderr: error.message || "Помилка виклику середовища виконання.",
         status: "runner_unavailable",
+        executedCode: code,
       });
     } finally {
       setIsRunning(false);
@@ -765,6 +767,15 @@ export default function TaskPage() {
               )}
             </div>
           </Card>
+
+          {output && (output.status !== "success" || (output.exit_code ?? 0) !== 0) && (
+            <TaskRunCoach
+              run={output}
+              editedSinceRun={code !== output.executedCode}
+              taskTitle={task.title}
+              criteria={task.acceptance_criteria ?? []}
+            />
+          )}
 
           {/* Below Terminal: Student Subtasks Checklist & Algorithmic Hints for Thinking Tasks */}
           {task.task_kind === "thinking" && (
