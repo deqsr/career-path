@@ -42,7 +42,7 @@ export default function LoginPage() {
     setIsLoading(true);
     try {
       const { access_token } = await api.restoreDevSession();
-      setAuth(access_token, "daniil020407@gmail.com");
+      setAuth(access_token, "local@careerpath.local");
       router.push("/dashboard");
     } catch {
       setError("Не вдалося відновити сесію");
@@ -108,7 +108,7 @@ export default function LoginPage() {
             onClick={handleRestoreSession}
             isLoading={isLoading}
           >
-            Відновити сесію: daniil020407@gmail.com (250 XP, Рівень 3)
+            Відновити локальну сесію
           </Button>
 
           <Button
