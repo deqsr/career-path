@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { useTranslation } from "@/lib/i18n";
 import { api, ApiError } from "@/lib/api";
 import { RoadmapNode, RetentionQuiz } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
@@ -32,7 +33,16 @@ import {
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 import { Task } from "@/lib/types";
 
+function ModuleTaskKindBadge({ kind, english }: { kind?: string; english: boolean }) {
+  if (!english) return <TaskKindBadge kind={kind} />;
+  const label = kind === "thinking" ? "Reasoning" : kind === "cognitive" || kind === "abstract_thinking" ? "Cognitive practice"
+    : kind === "system_design" || kind === "architecture" ? "System design" : kind === "creativity" || kind === "lateral" ? "Creativity" : "Code";
+  return <Badge variant={kind === "thinking" ? "warning" : "neutral"}>{label}</Badge>;
+}
+
 function CapabilityMap({ node }: { node: RoadmapNode }) {
+  const { locale } = useTranslation();
+  const copy = (uk: string, en: string) => locale === "en" ? en : uk;
   const lessons = node.lessons ?? [];
   const tasks = node.tasks ?? [];
   const firstPractice = tasks.find(t => t.is_unlocked === true && t.status !== "completed");
@@ -49,51 +59,53 @@ function CapabilityMap({ node }: { node: RoadmapNode }) {
     ?? lessonTasks[0];
   const criteria = focusTask?.acceptance_criteria ?? [];
   const next = firstPractice
-    ? { href: `/tasks/${firstPractice.id}`, title: firstPractice.title, label: "Доступна практика" }
+    ? { href: `/tasks/${firstPractice.id}`, title: firstPractice.title, label: copy("Доступна практика", "Available practice") }
     : firstLesson
-      ? { href: `/lessons/${firstLesson.id}`, title: firstLesson.title, label: "Наступний урок" }
+      ? { href: `/lessons/${firstLesson.id}`, title: firstLesson.title, label: copy("Наступний урок", "Next lesson") }
       : null;
 
   return (
     <section aria-labelledby="capability-heading" className="rounded-2xl border border-stone-200 bg-white overflow-hidden">
       <div className="bg-stone-950 p-5 sm:p-7 text-white">
-        <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">Карта навичок · AI-рев’ю</p>
-        <h2 id="capability-heading" className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight">Що ти зможеш перевіряти в коді</h2>
-        <p className="mt-2 text-sm leading-relaxed text-stone-300">Обери тему, прочитай мету уроку й критерії реального завдання. Використовуй їх, щоб поставити задачу AI та оцінити його результат. Завершення уроку не доводить засвоєння.</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">{copy("Карта навичок · AI-рев’ю", "Capability map · AI review")}</p>
+        <h2 id="capability-heading" className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight">{copy("Що ти зможеш перевіряти в коді", "What you will learn to verify in code")}</h2>
+        <p className="mt-2 text-sm leading-relaxed text-stone-300">{copy("Обери тему, прочитай мету уроку й критерії реального завдання. Використовуй їх, щоб поставити задачу AI та оцінити його результат. Завершення уроку не доводить засвоєння.", "Choose a topic and read the lesson outcome and real task criteria. Use them to brief AI and assess its result. Lesson completion does not prove mastery.")}</p>
       </div>
       <div className="grid gap-5 p-5 sm:p-7 lg:grid-cols-2">
         <div className="min-w-0">
-          <label htmlFor="capability-lesson" className="block text-xs font-semibold uppercase tracking-wide text-stone-500">Тема модуля</label>
+          <label htmlFor="capability-lesson" className="block text-xs font-semibold uppercase tracking-wide text-stone-500">{copy("Тема модуля", "Module topic")}</label>
           {lessons.length > 0 && lesson ? <>
             <select id="capability-lesson" className="mt-2 w-full rounded-lg border border-stone-300 bg-white p-3 text-sm text-stone-800" value={lesson.id} onChange={e => setSelection(e.target.value)}>
               {lessons.map(l => <option key={l.id} value={l.id}>{l.title}</option>)}
             </select>
-            <h3 className="mt-5 text-sm font-semibold text-stone-500">Мета уроку</h3>
-            <p className="mt-2 text-sm leading-relaxed text-stone-800">{lesson.outcome || "Мету для цього уроку не зазначено."}</p>
-            <Link href={`/lessons/${lesson.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:underline">Відкрити урок <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
-          </> : <p className="mt-3 text-sm text-stone-600">Для модуля ще немає уроків.</p>}
+            <h3 className="mt-5 text-sm font-semibold text-stone-500">{copy("Мета уроку", "Lesson outcome")}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-stone-800">{lesson.outcome || copy("Мету для цього уроку не зазначено.", "No outcome was provided for this lesson.")}</p>
+            <Link href={`/lessons/${lesson.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:underline">{copy("Відкрити урок", "Open lesson")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+          </> : <p className="mt-3 text-sm text-stone-600">{copy("Для модуля ще немає уроків.", "No lessons are available for this module.")}</p>}
         </div>
         <div className="min-w-0 rounded-xl bg-stone-50 border border-stone-200 p-4">
-          <h3 className="text-sm font-semibold text-stone-900">Що перевірити в змінах AI</h3>
+          <h3 className="text-sm font-semibold text-stone-900">{copy("Що перевірити в змінах AI", "What to check in AI changes")}</h3>
           {focusTask ? <>
             <p className="mt-2 font-semibold text-stone-900">{focusTask.title}</p>
-            <p className="mt-1 text-xs text-stone-500">Авторські критерії приймання · не оцінка навички</p>
-            {criteria.length > 0 ? <ul className="mt-3 space-y-2 text-sm text-stone-700">{criteria.map((criterion, i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="mt-0.5 shrink-0 text-indigo-600">□</span><span>{criterion}</span></li>)}</ul> : <p className="mt-3 text-sm text-stone-600">У завданні не зазначено критеріїв.</p>}
-            {focusTask.is_unlocked === true ? <Link href={`/tasks/${focusTask.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:underline">Перейти до завдання <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link> : <p className="mt-3 text-xs text-stone-600">Практика ще не розблокована.</p>}
-          </> : <p className="mt-3 text-sm text-stone-600">Для цієї теми немає пов’язаного практичного завдання. Почни з мети уроку.</p>}
+            <p className="mt-1 text-xs text-stone-500">{copy("Авторські критерії приймання · не оцінка навички", "Authored acceptance criteria · not a skill assessment")}</p>
+            {criteria.length > 0 ? <ul className="mt-3 space-y-2 text-sm text-stone-700">{criteria.map((criterion, i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="mt-0.5 shrink-0 text-indigo-600">□</span><span>{criterion}</span></li>)}</ul> : <p className="mt-3 text-sm text-stone-600">{copy("У завданні не зазначено критеріїв.", "No criteria were provided for this task.")}</p>}
+            {focusTask.is_unlocked === true ? <Link href={`/tasks/${focusTask.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:underline">{copy("Перейти до завдання", "Open task")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link> : <p className="mt-3 text-xs text-stone-600">{copy("Практика ще не розблокована.", "Practice is not unlocked yet.")}</p>}
+          </> : <p className="mt-3 text-sm text-stone-600">{copy("Для цієї теми немає пов’язаного практичного завдання. Почни з мети уроку.", "No linked practice for this topic. Start with its lesson outcome.")}</p>}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-5 py-4 sm:px-7">
         {next ? <>
           <div className="min-w-0"><p className="text-xs text-stone-500">{next.label}</p><p className="font-semibold text-stone-900">{next.title}</p></div>
-          <Link href={next.href} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-600 px-4 font-semibold text-white hover:bg-indigo-700">Продовжити <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
-        </> : <><p className="text-sm text-stone-600">Немає наступної доступної практики чи незавершеного уроку. Переглянь матеріал або карту знань.</p><Link href="/roadmap" className="font-semibold text-indigo-700 hover:underline">До карти знань</Link></>}
+          <Link href={next.href} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-600 px-4 font-semibold text-white hover:bg-indigo-700">{copy("Продовжити", "Continue")} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+        </> : <><p className="text-sm text-stone-600">{copy("Немає наступної доступної практики чи незавершеного уроку. Переглянь матеріал або карту знань.", "No available practice or unfinished lesson. Review the content or roadmap.")}</p><Link href="/roadmap" className="font-semibold text-indigo-700 hover:underline">{copy("До карти знань", "View roadmap")}</Link></>}
       </div>
     </section>
   );
 }
 
 export default function ModulePage() {
+  const { locale } = useTranslation();
+  const copy = (uk: string, en: string) => locale === "en" ? en : uk;
   const params = useParams();
   const id = params.id as string;
   
@@ -136,10 +148,10 @@ export default function ModulePage() {
       setQuizRun(await api.startRetentionQuiz(id, mode));
     } catch (err) {
       setQuizError(err instanceof ApiError && err.code === "no_learned_quiz_content"
-        ? "Спочатку завершіть урок цього модуля або відкрийте діагностичний квіз."
+        ? copy("Спочатку завершіть урок цього модуля або відкрийте діагностичний квіз.", "Complete a lesson in this module or open a diagnostic quiz first.")
         : err instanceof ApiError && err.code === "no_published_quiz_items"
-          ? "Для цієї теми ще немає перевірених питань з вибором відповіді."
-          : err instanceof Error ? err.message : "Не вдалося створити квіз.");
+          ? copy("Для цієї теми ще немає перевірених питань з вибором відповіді.", "No reviewed multiple-choice questions are available for this topic yet.")
+          : err instanceof Error ? err.message : copy("Не вдалося створити квіз.", "Could not start the quiz."));
     } finally {
       setQuizLoading(false);
     }
@@ -154,14 +166,14 @@ export default function ModulePage() {
       setQuizResult(res);
       if (quizRun.mode === "learning") fetchModule();
     } catch (err) {
-      setQuizError(err instanceof Error ? err.message : "Не вдалося перевірити квіз.");
+      setQuizError(err instanceof Error ? err.message : copy("Не вдалося перевірити квіз.", "Could not submit the quiz."));
     } finally {
       setQuizSubmitting(false);
     }
   };
 
-  if (isLoading) return <div className="animate-pulse p-8 text-stone-500">Завантаження модуля...</div>;
-  if (!node) return <div className="p-8 text-stone-500">Модуль не знайдено</div>;
+  if (isLoading) return <div className="animate-pulse p-8 text-stone-500">{copy("Завантаження модуля...", "Loading module...")}</div>;
+  if (!node) return <div className="p-8 text-stone-500">{copy("Модуль не знайдено", "Module not found")}</div>;
 
   const tasks = node.tasks || [];
   const lessons = node.lessons || [];
@@ -224,7 +236,7 @@ export default function ModulePage() {
         >
           <div className="space-y-1.5 flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <TaskKindBadge kind={task.task_kind || task.kind} />
+              <ModuleTaskKindBadge kind={task.task_kind || task.kind} english={locale === "en"} />
               <h4
                 className={`text-sm font-semibold truncate transition-colors ${
                   isCompleted
@@ -242,18 +254,18 @@ export default function ModulePage() {
               {isCompleted && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                  Виконано (+{xpReward} XP)
+                  {copy(`Виконано (+${xpReward} XP)`, `Completed (+${xpReward} XP)`)}
                 </span>
               )}
               {!isCompleted && isUnlocked && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  Розблоковано ✓
+                  {copy("Розблоковано ✓", "Unlocked ✓")}
                 </span>
               )}
               {!isUnlocked && (
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 border border-stone-200 flex items-center gap-1">
                   <Lock className="w-3 h-3 text-stone-400" />
-                  Заблоковано
+                  {copy("Заблоковано", "Locked")}
                 </span>
               )}
             </div>
@@ -266,7 +278,7 @@ export default function ModulePage() {
           <div className="flex items-center gap-2 shrink-0 pt-0.5">
             <span className="text-xs text-stone-400 flex items-center gap-1">
               <Clock className="w-3.5 h-3.5" />
-              ~{task.estimated_minutes} хв
+              {copy(`~${task.estimated_minutes} хв`, `~${task.estimated_minutes} min`)}
             </span>
             <Button
               variant={isCompleted ? "secondary" : isUnlocked ? "primary" : "ghost"}
@@ -281,7 +293,7 @@ export default function ModulePage() {
                   : "text-stone-400"
               }`}
             >
-              {isCompleted ? "Повторити" : isUnlocked ? "Виконати" : "Переглянути"}
+              {isCompleted ? copy("Повторити", "Review") : isUnlocked ? copy("Виконати", "Start") : copy("Переглянути", "Preview")}
             </Button>
           </div>
         </div>
@@ -294,7 +306,7 @@ export default function ModulePage() {
       {/* Back button */}
       <div>
         <Link href="/roadmap" className="inline-flex items-center text-sm font-medium text-stone-500 hover:text-stone-900 transition-colors">
-          <ArrowLeft className="w-4 h-4 mr-1.5" /> Назад до карти
+          <ArrowLeft className="w-4 h-4 mr-1.5" /> {copy("Назад до карти", "Back to roadmap")}
         </Link>
       </div>
 
@@ -305,17 +317,17 @@ export default function ModulePage() {
         </div>
         <div className="relative z-10 max-w-3xl">
           <div className="flex items-center gap-3 mb-4">
-            <Badge variant="info">Модуль #{node.sequence}</Badge>
-            <span className="text-sm font-medium text-stone-500">~{node.estimated_hours} годин</span>
+            <Badge variant="info">{copy(`Модуль #${node.sequence}`, `Module #${node.sequence}`)}</Badge>
+            <span className="text-sm font-medium text-stone-500">{copy(`~${node.estimated_hours} годин`, `~${node.estimated_hours} hours`)}</span>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-600 border border-stone-200">
-              {doneLessons}/{totalLessons} уроків • {doneTasks}/{totalTasks} завдань
+              {copy(`${doneLessons}/${totalLessons} уроків • ${doneTasks}/${totalTasks} завдань`, `${doneLessons}/${totalLessons} lessons • ${doneTasks}/${totalTasks} tasks`)}
             </span>
           </div>
           <h1 className="text-3xl font-bold text-stone-900 mb-4">{node.title}</h1>
           <p className="text-lg text-stone-600 mb-8">{node.summary}</p>
           
           <div className="max-w-md">
-            <ProgressBar progress={progress} label="Виконані уроки й завдання" />
+            <ProgressBar progress={progress} label={copy("Виконані уроки й завдання", "Completed lessons and tasks")} />
           </div>
         </div>
       </div>
@@ -329,10 +341,10 @@ export default function ModulePage() {
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold text-stone-900 flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-indigo-600" />
-                Теоретичні уроки
+                {copy("Теоретичні уроки", "Theory lessons")}
               </h2>
               <span className="text-xs font-semibold text-stone-500">
-                Завершено: {doneLessons} з {totalLessons}
+                {copy(`Завершено: ${doneLessons} з ${totalLessons}`, `Completed: ${doneLessons} of ${totalLessons}`)}
               </span>
             </div>
             <div className="space-y-3">
@@ -352,10 +364,10 @@ export default function ModulePage() {
                             {lesson.is_completed ? (
                               <span className="flex items-center gap-1">
                                 <CheckCircle className="w-3 h-3 text-emerald-600" />
-                                Завершено
+                                {copy("Завершено", "Completed")}
                               </span>
                             ) : (
-                              "Не розпочато"
+                              copy("Не розпочато", "Not started")
                             )}
                           </Badge>
                         </div>
@@ -377,14 +389,14 @@ export default function ModulePage() {
                           lesson.is_completed ? "text-emerald-700 border-emerald-200 bg-white" : ""
                         }`}
                       >
-                        {lesson.is_completed ? "Повторити" : "Читати"} <Play className="w-3.5 h-3.5 ml-1" />
+                        {lesson.is_completed ? copy("Повторити", "Review") : copy("Читати", "Read")} <Play className="w-3.5 h-3.5 ml-1" />
                       </Button>
                     </div>
                   </Card>
                 </Link>
               ))}
               {(!node.lessons || node.lessons.length === 0) && (
-                <p className="text-stone-500 text-sm">Немає уроків для цього модуля.</p>
+                <p className="text-stone-500 text-sm">{copy("Немає уроків для цього модуля.", "No lessons in this module.")}</p>
               )}
             </div>
           </section>
@@ -398,10 +410,10 @@ export default function ModulePage() {
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-stone-900">
-                    Практичні завдання
+                    {copy("Практичні завдання", "Practice tasks")}
                   </h2>
                   <p className="text-xs text-stone-500">
-                    Розблоковано {unlockedTasks.length} з {tasks.length} • Виконано {completedTasks.length} • 🧩 На подумати: {thinkingTasks.length}
+                    {copy(`Розблоковано ${unlockedTasks.length} з ${tasks.length} • Виконано ${completedTasks.length} • 🧩 На подумати: ${thinkingTasks.length}`, `Unlocked ${unlockedTasks.length} of ${tasks.length} • Completed ${completedTasks.length} • 🧩 Reasoning: ${thinkingTasks.length}`)}
                   </p>
                 </div>
               </div>
@@ -418,7 +430,7 @@ export default function ModulePage() {
                   }`}
                 >
                   <Layers className="w-3.5 h-3.5" />
-                  <span>По уроках</span>
+                  <span>{copy("По уроках", "By lesson")}</span>
                 </button>
                 <button
                   type="button"
@@ -430,7 +442,7 @@ export default function ModulePage() {
                   }`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Розблоковані ({unlockedTasks.length})</span>
+                  <span>{copy(`Розблоковані (${unlockedTasks.length})`, `Unlocked (${unlockedTasks.length})`)}</span>
                 </button>
                 <button
                   type="button"
@@ -442,7 +454,7 @@ export default function ModulePage() {
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>🧩 На подумати ({thinkingTasks.length})</span>
+                  <span>{copy(`🧩 На подумати (${thinkingTasks.length})`, `🧩 Reasoning (${thinkingTasks.length})`)}</span>
                 </button>
                 <button
                   type="button"
@@ -454,7 +466,7 @@ export default function ModulePage() {
                   }`}
                 >
                   <CheckCircle className="w-3.5 h-3.5" />
-                  <span>Виконані ({completedTasks.length})</span>
+                  <span>{copy(`Виконані (${completedTasks.length})`, `Completed (${completedTasks.length})`)}</span>
                 </button>
                 <button
                   type="button"
@@ -466,7 +478,7 @@ export default function ModulePage() {
                   }`}
                 >
                   <ListFilter className="w-3.5 h-3.5" />
-                  <span>Всі ({tasks.length})</span>
+                  <span>{copy(`Всі (${tasks.length})`, `All (${tasks.length})`)}</span>
                 </button>
               </div>
             </div>
@@ -477,7 +489,7 @@ export default function ModulePage() {
                 <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  placeholder="Пошук завдань за назвою чи умовою..."
+                  placeholder={copy("Пошук завдань за назвою чи умовою...", "Search by task title or brief...")}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full text-xs pl-8 pr-3 py-1.5 bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-indigo-500 focus:bg-white transition-all"
@@ -487,15 +499,15 @@ export default function ModulePage() {
               {taskFilter !== "by_lesson" && (
                 <div className="flex items-center gap-1.5 text-xs text-stone-500">
                   <ArrowUpDown className="w-3.5 h-3.5 text-stone-400" />
-                  <span className="font-medium">Сортування:</span>
+                  <span className="font-medium">{copy("Сортування:", "Sort:")}</span>
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as "sequence" | "time" | "xp")}
                     className="bg-white border border-stone-200 rounded-lg px-2.5 py-1 text-xs text-stone-700 font-medium focus:outline-none focus:border-indigo-400 cursor-pointer"
                   >
-                    <option value="sequence">За порядком програми</option>
-                    <option value="time">За часом виконання</option>
-                    <option value="xp">За нагородою XP</option>
+                    <option value="sequence">{copy("За порядком програми", "Course order")}</option>
+                    <option value="time">{copy("За часом виконання", "Estimated time")}</option>
+                    <option value="xp">{copy("За нагородою XP", "XP reward")}</option>
                   </select>
                 </div>
               )}
@@ -545,7 +557,7 @@ export default function ModulePage() {
                               </Link>
                             </div>
                             <span className="text-[11px] text-stone-500">
-                              Практика уроку: {lessonTasksDone} з {lessonTasks.length} виконано
+                              {copy(`Практика уроку: ${lessonTasksDone} з ${lessonTasks.length} виконано`, `Lesson practice: ${lessonTasksDone} of ${lessonTasks.length} complete`)}
                             </span>
                           </div>
                         </div>
@@ -554,13 +566,13 @@ export default function ModulePage() {
                           {isLessonDone ? (
                             <Badge variant="success">
                               <CheckCircle className="w-3 h-3 mr-1 text-emerald-600" />
-                              Урок пройдено • Практика відкрита
+                              {copy("Урок пройдено • Практика відкрита", "Lesson completed • Practice available")}
                             </Badge>
                           ) : (
                             <Link href={`/lessons/${lesson.id}`}>
                               <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors flex items-center gap-1">
                                 <Lock className="w-3 h-3 text-amber-600" />
-                                Пройдіть урок для розблокування →
+                                {copy("Пройдіть урок для розблокування →", "Complete lesson to unlock →")}
                               </span>
                             </Link>
                           )}
@@ -575,7 +587,7 @@ export default function ModulePage() {
                   );
                 })}
 
-                {/* Milestone Capstone Block: Закріплення перших навичок */}
+                {/* Milestone Capstone Block */}
                 {(() => {
                   const thinkingTasksList = tasks
                     .filter((t) => (t.task_kind || t.kind) === "thinking")
@@ -594,20 +606,20 @@ export default function ModulePage() {
                           <div>
                             <div className="flex items-center gap-2">
                               <h3 className="font-bold text-base text-stone-900">
-                                Закріплення перших навичок
+                                {copy("Закріплення перших навичок", "Apply foundational skills")}
                               </h3>
                               <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200">
-                                15 комплексних завдань
+                                {copy(`${thinkingTasksList.length} комплексних завдань`, `${thinkingTasksList.length} integrated tasks`)}
                               </span>
                             </div>
                             <p className="text-xs text-stone-600 mt-0.5">
-                              Комплексна практика базових конструкцій: змінні, рядки, розгалуження, цикли та списки без підказок у коді • Виконано {thinkingDone} з {thinkingTasksList.length}
+                              {copy(`Комплексна практика базових конструкцій: змінні, рядки, розгалуження, цикли та списки без підказок у коді • Виконано ${thinkingDone} з ${thinkingTasksList.length}`, `Integrated practice of foundational concepts • Completed ${thinkingDone} of ${thinkingTasksList.length}`)}
                             </p>
                           </div>
                         </div>
 
                         <Badge variant="warning">
-                          На подумати (+75 XP)
+                          {copy("На подумати (+75 XP)", "Reasoning (+75 XP)")}
                         </Badge>
                       </div>
 
@@ -638,7 +650,7 @@ export default function ModulePage() {
                   if (sorted.length === 0) {
                     return (
                       <div className="text-center py-12 bg-stone-50 rounded-2xl border border-stone-200/60 p-6">
-                        <p className="text-stone-500 text-sm font-medium">За цим фільтром завдань не знайдено.</p>
+                        <p className="text-stone-500 text-sm font-medium">{copy("За цим фільтром завдань не знайдено.", "No tasks match this filter.")}</p>
                       </div>
                     );
                   }
@@ -655,27 +667,27 @@ export default function ModulePage() {
           <Card className="bg-gradient-to-br from-white to-amber-50/40 border border-amber-200/70 p-6 shadow-xs rounded-2xl">
             <div className="flex items-center gap-2 mb-3 text-amber-600">
               <Brain className="w-5 h-5" />
-              <h3 className="font-bold text-stone-900">Перевірка знань</h3>
+              <h3 className="font-bold text-stone-900">{copy("Перевірка знань", "Knowledge check")}</h3>
             </div>
             <p className="text-sm text-stone-600 mb-6 leading-relaxed">
-              Навчальний квіз перевіряє пройдені уроки. Діагностика може показати нові теми, але не додає їх у повторення.
+              {copy("Навчальний квіз перевіряє пройдені уроки. Діагностика може показати нові теми, але не додає їх у повторення.", "Learning quizzes cover completed lessons. Diagnostics may reveal new topics without adding them to review.")}
             </p>
             <Button
               onClick={() => handleOpenQuiz("learning")}
               disabled={doneLessons === 0}
               className="w-full bg-amber-500 hover:bg-amber-600 text-white border-none font-semibold shadow-xs"
             >
-              Пройти квіз модуля
+              {copy("Пройти квіз модуля", "Take module quiz")}
             </Button>
-            {doneLessons === 0 && <p className="mt-2 text-xs text-stone-500">Навчальний квіз відкриється після першого пройденого уроку.</p>}
+            {doneLessons === 0 && <p className="mt-2 text-xs text-stone-500">{copy("Навчальний квіз відкриється після першого пройденого уроку.", "The learning quiz unlocks after the first completed lesson.")}</p>}
             <Button variant="secondary" onClick={() => handleOpenQuiz("diagnostic")}
               className="mt-2 w-full border-amber-200 text-amber-900">
-              Діагностичний квіз
+              {copy("Діагностичний квіз", "Diagnostic quiz")}
             </Button>
           </Card>
 
           <Card className="p-6 bg-stone-50 border-stone-200">
-            <h3 className="font-bold text-stone-900 mb-2">Навіщо це на ринку?</h3>
+            <h3 className="font-bold text-stone-900 mb-2">{copy("Навіщо це на ринку?", "Why it matters in the job market")}</h3>
             <p className="text-sm text-stone-700 leading-relaxed">
               {node.market_relevance}
             </p>
@@ -684,20 +696,20 @@ export default function ModulePage() {
       </div>
 
       {/* Quiz Modal */}
-      <Modal isOpen={quizOpen} onClose={() => setQuizOpen(false)} title={`Квіз: ${node.title}`}>
+      <Modal isOpen={quizOpen} onClose={() => setQuizOpen(false)} title={copy(`Квіз: ${node.title}`, `Quiz: ${node.title}`)}>
         <div className="p-6 max-h-[75vh] overflow-y-auto">
           {quizLoading ? (
-            <div className="text-center py-12 text-stone-500">Завантаження запитань...</div>
+            <div className="text-center py-12 text-stone-500">{copy("Завантаження запитань...", "Loading questions...")}</div>
           ) : quizResult ? (
             <div className="space-y-6 text-center">
               <div className="w-16 h-16 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto">
                 <Brain className="w-8 h-8" />
               </div>
-              <h3 className="text-2xl font-bold text-stone-900">Результат: {quizResult.correct_count} із {quizResult.assigned_count}</h3>
+              <h3 className="text-2xl font-bold text-stone-900">{copy(`Результат: ${quizResult.correct_count} із ${quizResult.assigned_count}`, `Result: ${quizResult.correct_count} of ${quizResult.assigned_count}`)}</h3>
               <p className="text-stone-600 text-sm max-w-md mx-auto">
                 {quizResult.mode === "diagnostic"
-                  ? "Діагностика показує прогалини й не відкриває нові теми в повторенні."
-                  : "Пропущені питання враховано як неправильні. Перегляньте пояснення кожної помилки."}
+                  ? copy("Діагностика показує прогалини й не відкриває нові теми в повторенні.", "Diagnostics reveal gaps without unlocking new review topics.")
+                  : copy("Пропущені питання враховано як неправильні. Перегляньте пояснення кожної помилки.", "Skipped questions count as incorrect. Review each explanation.")}
               </p>
               
               <div className="space-y-3 text-left mt-6">
@@ -707,12 +719,12 @@ export default function ModulePage() {
                   return <div key={fb.item_id} className={`p-4 rounded-xl border text-sm ${fb.correct ? "bg-emerald-50/60 border-emerald-200" : "bg-rose-50/60 border-rose-200"}`}>
                     <div className="flex items-center gap-2 font-semibold mb-1">
                       <span className={fb.correct ? "text-emerald-700" : "text-rose-700"}>
-                        {fb.correct ? "✓ Правильно" : fb.selected_option_id === null ? "Пропущено" : "✕ Неправильно"}
+                        {fb.correct ? copy("✓ Правильно", "✓ Correct") : fb.selected_option_id === null ? copy("Пропущено", "Skipped") : copy("✕ Неправильно", "✕ Incorrect")}
                       </span>
                     </div>
                     {question && <MarkdownView content={question.prompt_markdown} className="my-2 font-medium" />}
-                    <p className="text-stone-600 text-xs">Ваша відповідь: {selectedText || "Пропущено"}</p>
-                    {!fb.correct && <p className="mt-1 text-stone-800 text-xs font-semibold">Правильна відповідь: {fb.correct_option_text}</p>}
+                    <p className="text-stone-600 text-xs">{copy("Ваша відповідь:", "Your answer:")} {selectedText || copy("Пропущено", "Skipped")}</p>
+                    {!fb.correct && <p className="mt-1 text-stone-800 text-xs font-semibold">{copy("Правильна відповідь:", "Correct answer:")} {fb.correct_option_text}</p>}
                     <p className="mt-2 text-stone-700 text-xs">{fb.explanation}</p>
                   </div>;
                 })}
@@ -722,7 +734,7 @@ export default function ModulePage() {
                 onRetry={() => void handleOpenQuiz("learning")} />
               <div className="pt-4">
                 <Button onClick={() => setQuizOpen(false)} className="w-full">
-                  Завершити
+                  {copy("Завершити", "Finish")}
                 </Button>
               </div>
             </div>
@@ -730,15 +742,15 @@ export default function ModulePage() {
             <div className="space-y-6">
               <p className="rounded-xl bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
                 {quizRun.mode === "diagnostic"
-                  ? "Діагностика: частина питань може бути з уроків, які ви ще не проходили."
-                  : "Навчальний квіз: питання тільки з пройдених уроків."}
+                  ? copy("Діагностика: частина питань може бути з уроків, які ви ще не проходили.", "Diagnostic: some questions may cover lessons you have not completed.")
+                  : copy("Навчальний квіз: питання тільки з пройдених уроків.", "Learning quiz: questions from completed lessons only.")}
               </p>
               {quizRun.questions.map((q, qIndex) => (
                 <div key={q.item_id} className="p-4 bg-stone-50 rounded-xl border border-stone-200">
                   <p className="mb-2 text-xs font-semibold text-indigo-700">
-                    Питання {qIndex + 1} з {quizRun.assigned_count} · {q.lesson_title || "Урок"} · {q.learned
-                      ? q.prerequisites_learned ? "Пройдені передумови" : "Потрібні інші уроки"
-                      : "Нова тема"}
+                    {copy(`Питання ${qIndex + 1} з ${quizRun.assigned_count}`, `Question ${qIndex + 1} of ${quizRun.assigned_count}`)} · {q.lesson_title || copy("Урок", "Lesson")} · {q.learned
+                      ? q.prerequisites_learned ? copy("Пройдені передумови", "Prerequisites completed") : copy("Потрібні інші уроки", "Other lessons required")
+                      : copy("Нова тема", "New topic")}
                   </p>
                   <MarkdownView content={q.prompt_markdown} className="mb-4 font-semibold text-stone-900" />
                   <div className="space-y-2">
@@ -766,18 +778,18 @@ export default function ModulePage() {
 
               <div className="pt-4 flex justify-end gap-3 border-t border-stone-100">
                 <Button variant="ghost" onClick={() => setQuizOpen(false)}>
-                  Скасувати
+                  {copy("Скасувати", "Cancel")}
                 </Button>
                 <Button
                   onClick={handleSubmitQuiz}
                   disabled={quizSubmitting}
                 >
-                  {quizSubmitting ? "Перевірка..." : "Надіслати відповіді (пропущені = 0)"}
+                  {quizSubmitting ? copy("Перевірка...", "Checking...") : copy("Надіслати відповіді (пропущені = 0)", "Submit answers (skipped = 0)")}
                 </Button>
               </div>
             </div>
           ) : (
-            <div className="text-center py-12 text-stone-500">{quizError || "Запитань для пройдених уроків цього модуля поки немає."}</div>
+            <div className="text-center py-12 text-stone-500">{quizError || copy("Запитань для пройдених уроків цього модуля поки немає.", "No questions are available for completed lessons in this module yet.")}</div>
           )}
           {quizError && quizRun && <p role="alert" className="mt-3 text-sm text-rose-700">{quizError}</p>}
         </div>
