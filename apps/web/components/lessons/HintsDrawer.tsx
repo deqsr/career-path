@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+
 import * as React from "react";
 import { Lightbulb, Zap, Code2, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -20,6 +22,8 @@ function HintsDrawerComponent({
   onToggle,
   onRevealNext,
 }: HintsDrawerProps) {
+  const { locale } = useTranslation();
+  const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   if (!hints || hints.length === 0) return null;
 
   const totalHints = hints.length;
@@ -38,12 +42,12 @@ function HintsDrawerComponent({
           </div>
           <div>
             <div className="text-sm font-bold text-amber-900">
-              Ступеневі підказки до задачі
+              {tr("Ступеневі підказки до задачі", "Progressive exercise hints")}
             </div>
             <div className="text-xs text-amber-700">
               {revealedCount === 0
-                ? "Натисніть, щоб отримати концептуальну або кодову підказку"
-                : `Відкрито ${revealedCount} з ${totalHints} підказок`}
+                ? tr("Натисніть, щоб отримати концептуальну або кодову підказку", "Open a conceptual or code hint")
+                : tr(`Відкрито ${revealedCount} з ${totalHints} підказок`, `${revealedCount} of ${totalHints} hints revealed`)}
             </div>
           </div>
         </div>
@@ -76,10 +80,10 @@ function HintsDrawerComponent({
                       ) : (
                         <Zap className="w-3.5 h-3.5 text-amber-600" />
                       )}
-                      {hint.title || `Підказка ${hint.level}`}
+                      {hint.title || tr(`Підказка ${hint.level}`, `Hint ${hint.level}`)}
                     </span>
                     <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-stone-100 text-stone-600">
-                      {hint.type === "code" ? "Кодовий зразок" : "Концепція"}
+                      {hint.type === "code" ? tr("Кодовий зразок", "Code example") : tr("Концепція", "Concept")}
                     </span>
                   </div>
                   <div className="text-xs sm:text-sm text-stone-800 leading-relaxed font-normal">
@@ -104,7 +108,7 @@ function HintsDrawerComponent({
                 className="text-xs bg-amber-100 hover:bg-amber-200 border-amber-300 text-amber-900"
               >
                 <Lightbulb className="w-3.5 h-3.5 mr-1.5" />
-                Відкрити наступну підказку (Рівень {revealedCount + 1})
+                {tr(`Відкрити наступну підказку (Рівень ${revealedCount + 1})`, `Reveal next hint (level ${revealedCount + 1})`)}
               </Button>
             </div>
           )}

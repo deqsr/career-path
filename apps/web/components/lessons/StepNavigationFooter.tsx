@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+
 import * as React from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Sparkles, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -31,6 +33,8 @@ function StepNavigationFooterComponent({
   onCompleteLesson,
   isCompleting,
 }: StepNavigationFooterProps) {
+  const { locale } = useTranslation();
+  const tr = React.useCallback((uk: string, en: string) => locale === "en" ? en : uk, [locale]);
   const isFirstStep = currentStep === 0;
   const isLastStep = currentStep === totalSteps - 1 || totalSteps === 0;
 
@@ -38,15 +42,15 @@ function StepNavigationFooterComponent({
   const getBlockReason = () => {
     if (isCurrentStepCompleted) return null;
     if (!isTheoryRead && hasMicroTask && !isMicroTaskPassed) {
-      return "Опрацюйте теорію до кінця та розв'яжіть мікрозадачу";
+      return tr("Опрацюйте теорію до кінця та розв'яжіть мікрозадачу", "Finish the theory and exercise");
     }
     if (!isTheoryRead) {
-      return "Ознайомтеся з теоретичним матеріалом до кінця";
+      return tr("Ознайомтеся з теоретичним матеріалом до кінця", "Review the theory first");
     }
     if (hasMicroTask && !isMicroTaskPassed) {
-      return "Успішно перевірте розв'язок мікрозадачі для переходу";
+      return tr("Успішно перевірте розв'язок мікрозадачі для переходу", "Verify the exercise solution to continue");
     }
-    return "Виконайте поточний крок для переходу";
+    return tr("Виконайте поточний крок для переходу", "Complete this step to continue");
   };
 
   const blockReason = getBlockReason();
@@ -57,7 +61,7 @@ function StepNavigationFooterComponent({
       <div className="flex flex-wrap items-center justify-between text-xs text-stone-600 gap-3 pb-3 border-b border-stone-100">
         <div className="flex items-center gap-4">
           <span className="font-semibold text-stone-800">
-            Вимоги кроку {currentStep + 1}:
+            {tr(`Вимоги кроку ${currentStep + 1}:`, `Step ${currentStep + 1} requirements:`)}
           </span>
           <span
             className={`inline-flex items-center gap-1 font-medium ${
@@ -69,7 +73,7 @@ function StepNavigationFooterComponent({
             ) : (
               <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
             )}
-            Теорія: {isTheoryRead ? "Опрацьовано" : "Не прочитано"}
+            {tr("Теорія:", "Theory:")} {isTheoryRead ? tr("Опрацьовано", "Reviewed") : tr("Не прочитано", "Unread")}
           </span>
 
           {hasMicroTask && (
@@ -83,7 +87,7 @@ function StepNavigationFooterComponent({
               ) : (
                 <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
               )}
-              Мікрозадача: {isMicroTaskPassed ? "Пройдено" : "Очікує розв'язку"}
+              {tr("Мікрозадача:", "Exercise:")} {isMicroTaskPassed ? tr("Пройдено", "Passed") : tr("Очікує розв'язку", "Pending solution")}
             </span>
           )}
         </div>
@@ -91,7 +95,7 @@ function StepNavigationFooterComponent({
         {isCurrentStepCompleted ? (
           <span className="text-emerald-700 font-bold flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            Крок виконано на 100%
+            {tr("Крок виконано на 100%", "Step 100% complete")}
           </span>
         ) : (
           <span className="text-amber-700 font-medium flex items-center gap-1">
@@ -108,15 +112,15 @@ function StepNavigationFooterComponent({
           <span>
             {!isTheoryRead && hasMicroTask && !isMicroTaskPassed ? (
               <>
-                Щоб перейти далі: підтвердіть опрацювання теорії та запустіть перевірку мікрозадачі.
+                {tr("Щоб перейти далі: підтвердіть опрацювання теорії та запустіть перевірку мікрозадачі.", "Confirm the theory review and run the exercise check to continue.")}
               </>
             ) : !isTheoryRead ? (
               <>
-                Щоб перейти далі: ознайомтеся з теоретичним матеріалом вище та натисніть «Підтвердити ознайомлення з теорією».
+                {tr("Щоб перейти далі: ознайомтеся з теоретичним матеріалом вище та натисніть «Підтвердити ознайомлення з теорією».", "Review the theory above and confirm it to continue.")}
               </>
             ) : (
               <>
-                Щоб перейти далі: напишіть код розв&apos;язку в редакторі мікрозадачі та натисніть зелену кнопку «Перевірити розв&apos;язок».
+                {tr("Щоб перейти далі: напишіть код розв'язку в редакторі мікрозадачі та натисніть зелену кнопку «Перевірити розв'язок».", "Write the exercise solution and select Verify solution to continue.")}
               </>
             )}
           </span>
@@ -132,7 +136,7 @@ function StepNavigationFooterComponent({
           className="text-stone-700 font-medium"
         >
           <ArrowLeft className="w-4 h-4 mr-1.5" />
-          Попередній крок
+          {tr("Попередній крок", "Previous step")}
         </Button>
 
         {isLastStep ? (
@@ -147,16 +151,16 @@ function StepNavigationFooterComponent({
             }`}
           >
             {isCompleting ? (
-              "Збереження..."
+              tr("Збереження...", "Saving...")
             ) : isLessonCompleted ? (
               <>
                 <CheckCircle2 className="w-4 h-4 mr-1.5" />
-                Урок завершено!
+                {tr("Урок завершено!", "Lesson completed!")}
               </>
             ) : (
               <>
                 <Sparkles className="w-4 h-4 mr-1.5 text-amber-300" />
-                Завершити урок та перейти до практики
+                {tr("Завершити урок та перейти до практики", "Complete lesson and continue to practice")}
               </>
             )}
           </Button>
@@ -184,11 +188,11 @@ function StepNavigationFooterComponent({
             {!isCurrentStepCompleted ? (
               <>
                 <Lock className="w-3.5 h-3.5 mr-1.5 text-amber-600" />
-                {hasMicroTask && !isMicroTaskPassed ? "Розв'яжіть мікрозадачу" : "Ознайомтеся з теорією"}
+                {hasMicroTask && !isMicroTaskPassed ? tr("Розв'яжіть мікрозадачу", "Complete exercise") : tr("Ознайомтеся з теорією", "Review theory")}
               </>
             ) : (
               <>
-                Наступний крок
+                {tr("Наступний крок", "Next step")}
                 <ArrowRight className="w-4 h-4 ml-1.5" />
               </>
             )}

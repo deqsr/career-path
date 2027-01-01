@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+
 import * as React from "react";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { BookOpen, Check, Copy, CheckCircle2, Terminal } from "lucide-react";
@@ -22,6 +24,8 @@ function TheoryViewerComponent({
   isTheoryRead,
   onMarkTheoryRead,
 }: TheoryViewerProps) {
+  const { locale } = useTranslation();
+  const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   const [copiedCode, setCopiedCode] = React.useState(false);
   const endRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -58,17 +62,17 @@ function TheoryViewerComponent({
         <div className="flex items-center gap-2">
           <BookOpen className="w-5 h-5 text-indigo-600" />
           <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
-            Крок {stepNumber} • Теоретичний блок
+            {tr(`Крок ${stepNumber} • Теоретичний блок`, `Step ${stepNumber} • Theory`)}
           </span>
         </div>
         {isTheoryRead ? (
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            Теорію опрацьовано
+            {tr("Теорію опрацьовано", "Theory reviewed")}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 text-xs text-stone-500 bg-stone-50 px-2.5 py-1 rounded-full border border-stone-200">
-            Ознайомтеся з матеріалом
+            {tr("Ознайомтеся з матеріалом", "Read the material")}
           </span>
         )}
       </div>
@@ -92,7 +96,7 @@ function TheoryViewerComponent({
                 <div className="flex items-center gap-1.5 ml-1.5">
                   <Terminal className="w-3.5 h-3.5 text-stone-400" />
                   <span className="font-mono text-[11px] text-stone-300 font-semibold uppercase tracking-wider">
-                    Зразок коду для вивчення
+                    {tr("Зразок коду для вивчення", "Code example")}
                   </span>
                 </div>
               </div>
@@ -100,17 +104,17 @@ function TheoryViewerComponent({
                 onClick={() => handleCopyCode(codeExample)}
                 type="button"
                 className="inline-flex items-center gap-1.5 text-xs text-stone-400 hover:text-stone-200 transition-colors px-2 py-0.5 rounded hover:bg-stone-800"
-                title="Скопіювати код"
+                title={tr("Скопіювати код", "Copy code")}
               >
                 {copiedCode ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="text-emerald-400 font-medium">Скопійовано!</span>
+                    <span className="text-emerald-400 font-medium">{tr("Скопійовано!", "Copied!")}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5" />
-                    <span>Копіювати код</span>
+                    <span>{tr("Копіювати код", "Copy code")}</span>
                   </>
                 )}
               </button>
@@ -129,8 +133,8 @@ function TheoryViewerComponent({
       >
         <div className="text-xs text-stone-500">
           {isTheoryRead
-            ? "✓ Ви ознайомилися з матеріалом цього кроку."
-            : "Прокрутіть блок до кінця або натисніть кнопку для підтвердження:"}
+            ? tr("✓ Ви ознайомилися з матеріалом цього кроку.", "✓ You reviewed the material for this step.")
+            : tr("Прокрутіть блок до кінця або натисніть кнопку для підтвердження:", "Scroll to the end or use the button to confirm:")}
         </div>
         {!isTheoryRead ? (
           <Button
@@ -140,12 +144,12 @@ function TheoryViewerComponent({
             className="text-xs"
           >
             <Check className="w-3.5 h-3.5 mr-1 text-emerald-600" />
-            Підтвердити ознайомлення з теорією
+            {tr("Підтвердити ознайомлення з теорією", "Confirm theory reviewed")}
           </Button>
         ) : (
           <div className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            Матеріал засвоєно
+            {tr("Матеріал опрацьовано", "Material reviewed")}
           </div>
         )}
       </div>
