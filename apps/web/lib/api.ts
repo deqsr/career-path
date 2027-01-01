@@ -251,7 +251,7 @@ export const api = {
     request<{ objective_id: string; status: string }>(`/notes/recall-drafts/${draftId}/publish`, { method: "POST" }),
     
   // Detailed learning endpoints
-  getLesson: (id: string) => request<LessonDetail>(`/lessons/${id}`),
+  getLesson: (id: string, locale?: string) => request<LessonDetail>(`/lessons/${id}${locale ? `?locale=${encodeURIComponent(locale)}` : ""}`),
   completeLesson: (lessonId: string, stepData?: Record<string, unknown>) =>
     request<{ status: string }>(`/lessons/${lessonId}/complete`, {
       method: "POST",
