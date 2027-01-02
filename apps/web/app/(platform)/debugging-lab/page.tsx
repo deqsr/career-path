@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { cases as casesUk, casesEn, makeHandoff } from "./cases";
+import { DebuggingAttemptComparison, type DebuggingTrial } from "./DebuggingAttemptComparison";
 import { useTranslation } from "@/lib/i18n";
 
 export default function DebuggingLab() {
@@ -15,6 +16,7 @@ export default function DebuggingLab() {
   const [experiment, setExperiment] = useState("");
   const [observed, setObserved] = useState(false);
   const [reviewed, setReviewed] = useState(false);
+  const [previousTrial, setPreviousTrial] = useState<DebuggingTrial | null>(null);
   const [status, setStatus] = useState<"" | "copied" | "error">("");
   const scenario = cases[index];
   const selectedExperiment = scenario.experiments.find((item) => item.id === experiment);
@@ -35,15 +37,26 @@ export default function DebuggingLab() {
     if (target === "conclusion") conclusionRef.current?.focus();
   }, [index, observed, reviewed]);
 
-  function chooseCase(next: number, returnToObservation = false) {
+  function resetAttempt(returnToObservation = false) {
     if (returnToObservation) focusAfterUpdate.current = "observation";
     copyRevision.current += 1;
-    setIndex(next);
     setCause("");
     setExperiment("");
     setObserved(false);
     setReviewed(false);
     setStatus("");
+  }
+
+  function chooseCase(next: number, returnToObservation = false) {
+    setPreviousTrial(null);
+    setIndex(next);
+    resetAttempt(returnToObservation);
+  }
+
+  function compareAnotherAttempt() {
+    if (!reviewed || !selectedCause || !selectedExperiment) return;
+    setPreviousTrial({ caseId: scenario.id, causeId: cause, experimentId: experiment });
+    resetAttempt(true);
   }
 
   async function copy() {
@@ -73,6 +86,11 @@ export default function DebuggingLab() {
           </button>
         ))}
       </div>
+      {previousTrial && !reviewed && <div role="status" className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 text-sm text-stone-700">
+        <p className="font-semibold">{t("Earlier attempt retained for comparison", "Попередню спробу збережено для порівняння")}</p>
+        <p className="mt-1">{scenario.causes.find(item => item.id === previousTrial.causeId)?.label} · {scenario.experiments.find(item => item.id === previousTrial.experimentId)?.label}</p>
+        <p className="mt-1 text-xs">{t("Try a different choice and review its simulated outcome. Restarting or changing cases clears the earlier attempt.", "Спробуй інший вибір і розглянь його симульований результат. Перезапуск або зміна випадку очищує попередню спробу.")}</p>
+      </div>}
       <div className="grid min-w-0 gap-5 lg:grid-cols-2">
         <section className="min-w-0 rounded-2xl bg-white border border-stone-200 p-4 sm:p-5 space-y-4">
           <h2 ref={observationRef} tabIndex={-1} className="scroll-mt-24 text-xl font-bold focus-visible:outline-2 focus-visible:outline-indigo-600">{t("1. Observation", "1. Спостереження")}</h2>
@@ -122,6 +140,18 @@ export default function DebuggingLab() {
           <p><strong>{t("Explanation:", "Розбір:")}</strong> {scenario.causes.find((item) => item.id === scenario.correctCause)?.explanation}</p>
           <p><strong>{t("Minimal fix:", "Мінімальне виправлення:")}</strong> {scenario.fix}</p>
           <p><strong>{t("Regression checks:", "Перевірки регресії:")}</strong> {scenario.regression}</p>
+          {previousTrial && <DebuggingAttemptComparison
+            scenario={scenario}
+            previous={previousTrial}
+            current={{ caseId: scenario.id, causeId: cause, experimentId: experiment }}
+            english={english}
+          />}
+          <div className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm">
+            <button type="button" onClick={compareAnotherAttempt} className="min-h-11 rounded-lg border border-indigo-300 bg-white px-3 py-2 font-semibold text-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-600">
+              {t("Try another approach and compare", "Спробувати інший підхід і порівняти")}
+            </button>
+            <p className="mt-1 text-xs text-stone-600">{t("Keep this attempt temporarily, then choose again. Only the immediately preceding attempt is retained; no score or actual execution.", "Тимчасово збережи цю спробу, потім обери знову. Залишається лише безпосередньо попередня спроба; без балів чи реального виконання.")}</p>
+          </div>
           <h3 className="font-semibold mt-4">{t("Give the AI mentor facts, not assumptions", "Передати AI-наставнику факти, а не припущення")}</h3>
           <textarea ref={handoffRef} readOnly aria-label={t("Learning prompt", "Навчальний запит")} value={handoff ?? ""} rows={10} wrap="soft" className="block min-w-0 max-w-full w-full resize-y rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm [overflow-wrap:anywhere]" />
           <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:flex-wrap">
