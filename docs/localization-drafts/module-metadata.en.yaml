@@ -1,0 +1,82 @@
+# Editorial review supplement only; NOT a runtime locale module.
+# The loader reads app/content/modules/<locale>/<module>.yaml, never this file.
+# All proposed English headings and summaries are drafts; do not copy a
+# reviewed status from a lesson or publish before independent human review.
+# Compare source fields with the current canonical YAML before transcribing
+# title/summary + an approved module_translation_status into its locale file.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+source_locale: uk
+target_locale: en
+modules:
+  - id: python-core
+    sequence: 1
+    prerequisites: []
+    source_title: "Python: від абсолютного початківця до надійного бекенд-інженера"
+    source_summary: "Глибокий фундаментальний курс вивчення Python 3.14 для бекенд-розробки. 19 сфокусованих уроків: від базових змінних, рядків, розгалужень та циклів до окремих модулів списків, кортежів, словників, множин, функцій, обробки помилок, 3 уроків ООП, інженерного дебагінгу та ментальних моделей."
+    title: "Python: From Absolute Beginner to Reliable Backend Engineer"
+    summary: "A thorough Python 3.14 foundation course for backend development. Nineteen focused lessons cover variables, strings, conditionals and loops; dedicated lessons on lists, tuples, dictionaries, sets, functions and error handling; three object-oriented programming lessons; and engineering debugging and mental models."
+    module_translation_status: draft
+  - id: engineering-habits
+    sequence: 2
+    prerequisites: ["python-core"]
+    source_title: "Інженерні звички та культура якості коду"
+    source_summary: "Цей модуль навчить вас працювати як справжній професіонал. Ви опануєте сучасний інструментарій Python-розробника, навчитеся писати надійні тести та налаштовувати автоматичні перевірки коду."
+    title: "Engineering Habits and Code Quality Culture"
+    summary: "Learn professional engineering habits, become familiar with the Python developer's toolset, write reliable tests and configure automated code checks."
+    module_translation_status: draft
+  - id: problem-solving
+    sequence: 3
+    prerequisites: ["python-core"]
+    source_title: "Алгоритмічне мислення та розв'язання задач"
+    source_summary: "Детальний розбір алгоритмів, структур даних та їх застосування у бекенд-розробці. Від розуміння Big O нотації до практичних патернів написання продуктового коду, включаючи графи, дерева та хешування."
+    title: "Algorithmic Thinking and Problem Solving"
+    summary: "Explore algorithms, data structures and their applications in backend development, from understanding Big O notation to practical patterns for production code, including graphs, trees and hashing."
+    module_translation_status: draft
+  - id: web-api
+    sequence: 4
+    prerequisites: ["python-core","engineering-habits"]
+    source_title: "Web-API: FastAPI від першого роуту до продакшн-сервера"
+    source_summary: "Детальне вивчення створення сучасних веб-API за допомогою FastAPI, Pydantic, та принципів REST."
+    title: "Web APIs: FastAPI from Your First Route to a Production Server"
+    summary: "Study how to build modern web APIs using FastAPI, Pydantic and REST principles."
+    module_translation_status: draft
+  - id: postgresql
+    sequence: 5
+    prerequisites: ["python-core","web-api"]
+    source_title: "PostgreSQL: реляційні бази даних для бекенду"
+    source_summary: "Від основ SQL до асинхронного SQLAlchemy ORM та управління міграціями. Ви дізнаєтесь, як ефективно зберігати, шукати та оптимізувати дані для високонавантажених застосунків."
+    title: "PostgreSQL: Relational Databases for Backend Development"
+    summary: "Progress from SQL fundamentals to asynchronous SQLAlchemy ORM and migration management. Learn how to store, retrieve and optimize data effectively for high-load applications."
+    module_translation_status: draft
+  - id: delivery-security
+    sequence: 6
+    prerequisites: ["web-api","postgresql"]
+    source_title: "Доставка та безпека: Docker, логування та захист"
+    source_summary: "Дізнайтесь, як пакувати застосунки в Docker-контейнери, налаштовувати структуроване логування, моніторинг та захищати API від поширених вразливостей (OWASP Top 10)."
+    title: "Delivery and Security: Docker, Logging and Protection"
+    summary: "Learn to package applications in Docker containers, configure structured logging and monitoring, and protect APIs against common security weaknesses such as the OWASP Top 10 risk categories."
+    module_translation_status: draft
+  - id: ai-backend
+    sequence: 7
+    prerequisites: ["web-api","postgresql"]
+    source_title: "AI-інтеграція в бекенд: LLM, RAG та агенти"
+    source_summary: "Цей модуль навчить вас інтегрувати штучний інтелект у ваші бекенд-застосунки. Ви дізнаєтесь, як працювати з API великих мовних моделей (LLM), створювати структуровані запити (RAG), використовувати векторні бази даних та будувати розумних агентів, які здатні виконувати функції та взаємодіяти з вашими API."
+    title: "AI Integration for Backend Development: LLMs, RAG and Agents"
+    summary: "Learn to integrate AI into backend applications by working with large language model (LLM) APIs, structuring queries with retrieval-augmented generation (RAG), using vector databases and building agents that can invoke functions and interact with your APIs."
+    module_translation_status: draft
+  - id: async-architecture
+    sequence: 8
+    prerequisites: ["web-api","postgresql"]
+    source_title: "Асинхронне програмування та архітектура"
+    source_summary: "Повне занурення в асинхронне програмування на Python, роботу з WebSockets, Redis та побудову масштабованої архітектури бекенд-додатків."
+    title: "Asynchronous Programming and Architecture"
+    summary: "Explore asynchronous Python programming, WebSockets, Redis and the design of scalable backend application architectures."
+    module_translation_status: draft
+  - id: portfolio-job
+    sequence: 9
+    prerequisites: ["delivery-security","ai-backend","async-architecture"]
+    source_title: "Портфоліо-проєкт та працевлаштування"
+    source_summary: "Створення фінального комплексного портфоліо-проєкту, оформлення резюме та GitHub-профілю, а також комплексна підготовка до проходження технічних та поведінкових співбесід на позицію Junior Python Backend Developer."
+    title: "Portfolio Project and Job Search"
+    summary: "Build a final integrated portfolio project, prepare a résumé and GitHub profile, and practice for technical and behavioral interviews for junior Python backend developer roles."
+    module_translation_status: draft
