@@ -51,7 +51,7 @@ async def test_private_latest_current_independent_evidence():
     # Isolated synthetic memory database; never uses app's configured DB.
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     sessions = async_sessionmaker(engine, expire_on_commit=False)
-    now = datetime.now(UTC)
+    now = datetime.now(UTC) - timedelta(days=1)
     try:
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
@@ -73,9 +73,10 @@ async def test_private_latest_current_independent_evidence():
                     semantic_hash=str(version), source_type="lesson", source_id="lesson-a",
                 ))
             for user, events in (
-                ("owner", [(2, False, "missed", "incorrect"), (2, False, "partial", "partial"),
+                ("owner", [(2, False, "missed", "correct"), (2, False, "partial", "partial"),
                            (2, True, "missed", "incorrect"), (1, False, "missed", "incorrect"),
-                           (2, False, "missed", "disputed")]),
+                           (2, False, "missed", "disputed"), (2, False, "missed", "incorrect"),
+                           (2, False, "missed", "incorrect"), (2, False, "missed", "incorrect")]),
                 ("other", [(2, False, "missed", "incorrect")]),
             ):
                 state = ReviewState(id=str(uuid4()), user_id=user, objective_id="objective-a",
@@ -84,6 +85,7 @@ async def test_private_latest_current_independent_evidence():
                                         budget_seconds=600, timezone="UTC")
                 db.add_all([state, session])
                 for index, (version, hinted, status, verdict) in enumerate(events):
+                    when = now + timedelta(seconds=index)
                     step = SessionStep(id=str(uuid4()), session_id=session.id, ordinal=index,
                                        review_state_id=state.id, item_id="item-a",
                                        item_version=version, expected_seconds=30)
@@ -91,24 +93,29 @@ async def test_private_latest_current_independent_evidence():
                         id=str(uuid4()), user_id=user, session_id=session.id, step_id=step.id,
                         item_id=step.item_id, item_version=version, attempt_kind="answer",
                         hinted=hinted, idempotency_key=str(uuid4()), request_hash="example",
-                        evaluation_status=verdict, submitted_at=now + timedelta(seconds=index),
+                        evaluation_status=verdict, submitted_at=when,
                         answer_payload={"answer": "PRIVATE"},
                     )
                     db.add_all([step, attempt])
                     db.add(RetentionEvaluation(
                         attempt_id=attempt.id, revision=1, method="deterministic",
-                        status="incorrect" if verdict == "disputed" else verdict,
+                        status="incorrect" if verdict == "disputed" or (user == "owner" and index == 0) else verdict,
                         criteria_results=[{"criterion_id": "bounds", "status": status,
                                            "evidence_quote": "PRIVATE"}],
                         rubric_version=version,
+                        evaluated_at=(when - timedelta(seconds=1) if user == "owner" and index == 6
+                                      else datetime.now(UTC) + timedelta(days=1) if user == "owner" and index == 7
+                                      else when),
                     ))
-                    if user == "owner" and index == 0:
-                        # Supersede an old missed verdict with a verified met
+                    if user == "owner" and index in (0, 5):
+                        # Index 0 is a legitimate update; index 5 deliberately
+                        # has a stale stored verdict. Supersede an old missed verdict with a verified met
                         # criterion. Only the latest revision is eligible.
                         db.add(RetentionEvaluation(
                             attempt_id=attempt.id, revision=2, method="deterministic",
                             status="correct", rubric_version=version,
                             criteria_results=[{"criterion_id": "bounds", "status": "met"}],
+                            evaluated_at=when + timedelta(seconds=1),
                         ))
             await db.commit()
             result = await review_priorities(db, "owner")
@@ -117,6 +124,7 @@ async def test_private_latest_current_independent_evidence():
             assert item["observations"] == 2 and item["partial"] == item["met"] == 1
             assert item["missed"] == 0 and item["item_version"] == 2
             assert "PRIVATE" not in str(result) and "REFERENCE" not in str(result)
+            assert (await review_priorities(db, "other"))["sample_attempts"] == 1
             assert (await review_priorities(db, "stranger"))["status"] == "no_evidence"
             assert (await review_priorities(db, "owner", "others-objective"))["status"] == "no_evidence"
     finally:
