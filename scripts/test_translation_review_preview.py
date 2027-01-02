@@ -7,7 +7,13 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from review_translation_preview import inspect_module, report, show_prose
+from review_translation_preview import (
+    inspect_module,
+    lesson_source_sha256,
+    read_module,
+    report,
+    show_prose,
+)
 
 
 class TranslationPreviewTests(unittest.TestCase):
@@ -59,6 +65,20 @@ class TranslationPreviewTests(unittest.TestCase):
         for expected in ("step count", "authored ID", "non-prose", "invalid translated content"):
             self.assertTrue(any(expected in item for item in problems), problems)
 
+    def test_reviewed_requires_current_source_fingerprint(self):
+        item = self.target["lessons"][0]
+        item["translation_status"] = "reviewed"
+        self.assertTrue(inspect_module(self.source, self.target, "example")[0][0][3])
+        item["source_record_sha256"] = lesson_source_sha256(self.source["lessons"][0])
+        self.assertEqual(inspect_module(self.source, self.target, "example")[0][0][3], [])
+        self.source["lessons"][0]["steps"][0]["content"] = "New canonical prose"
+        self.assertTrue(inspect_module(self.source, self.target, "example")[0][0][3])
+
+    def test_preview_rejects_duplicate_review_status(self):
+        raw = "id: example\\nlessons:\\n- id: lesson-a\\n  translation_status: draft\\n  translation_status: reviewed\\n"
+        with patch.object(Path, "read_text", return_value=raw):
+            self.assertIsNone(read_module(Path("/synthetic/example.yaml"))[0])
+
     def test_missing_unknown_and_duplicate(self):
         rows, warnings = inspect_module(self.source, None, "example")
         self.assertEqual((rows[0][2], warnings), ("missing-translation", []))
@@ -94,6 +114,7 @@ class TranslationPreviewTests(unittest.TestCase):
         self.assertIn("recorded marker: 'draft'", text)
         self.assertIn("Pending human review or structural re-check (1)", text)
         self.assertIn("English title", text)
+        self.assertIn("Current source_record_sha256:", text)
         self.assertIn("No files changed", text)
 
 
