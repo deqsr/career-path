@@ -4,7 +4,20 @@ from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LOCAL_JWT_SECRET = "career-path-local-jwt-secret-key-32chars-minimum!"
-KNOWN_INSECURE_JWT_SECRETS = {LOCAL_JWT_SECRET, "change-me-before-production"}
+LOCAL_SANDBOX_TOKEN = "local-development-sandbox-token"
+# Keep this known-default list aligned with scripts/check_production_config.py.
+KNOWN_INSECURE_SECRETS = {
+    LOCAL_JWT_SECRET,
+    LOCAL_SANDBOX_TOKEN,
+    "change-me-before-production",
+    "replace-with-a-long-random-secret-before-production",
+    "replace-with-a-long-random-sandbox-token-before-production",
+}
+
+
+def nondefault_production_secret(value: str) -> bool:
+    """Necessary length/default check, not a guarantee of randomness."""
+    return len(value) >= 32 and value == value.strip() and value not in KNOWN_INSECURE_SECRETS
 
 
 class Settings(BaseSettings):
@@ -20,14 +33,14 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     sandbox_url: str = "http://localhost:8001"
     sandbox_uds_path: str | None = None
-    sandbox_shared_token: str = "local-development-sandbox-token"
+    sandbox_shared_token: str = LOCAL_SANDBOX_TOKEN
     embedding_model: str = "intfloat/multilingual-e5-small"
     ai_allow_private_endpoints: bool = True
     retention_enabled: bool = False
     retention_ai_grading_enabled: bool = False
     retention_code_enabled: bool = False
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     @property
     def allowed_origins(self) -> list[str]:
@@ -38,10 +51,10 @@ class Settings(BaseSettings):
         if self.environment == "production":
             if self.allow_demo_user:
                 raise ValueError("ALLOW_DEMO_USER має бути false у production")
-            if self.jwt_secret in KNOWN_INSECURE_JWT_SECRETS or len(self.jwt_secret) < 32:
-                raise ValueError("JWT_SECRET має бути випадковим значенням від 32 символів")
-            if self.sandbox_shared_token == "local-development-sandbox-token":
-                raise ValueError("SANDBOX_SHARED_TOKEN має бути випадковим у production")
+            if not nondefault_production_secret(self.jwt_secret):
+                raise ValueError("JWT_SECRET потребує не менше 32 символів, без крайніх пробілів і відомих шаблонів")
+            if not nondefault_production_secret(self.sandbox_shared_token):
+                raise ValueError("SANDBOX_SHARED_TOKEN потребує не менше 32 символів, без крайніх пробілів і відомих шаблонів")
             if self.ai_allow_private_endpoints:
                 raise ValueError("AI_ALLOW_PRIVATE_ENDPOINTS має бути false у production")
         return self
