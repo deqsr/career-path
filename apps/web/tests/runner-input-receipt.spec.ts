@@ -2,6 +2,7 @@ import { createHash, webcrypto } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { isRunnerInputReceipt, verifyRunnerInput } from "../app/(platform)/tasks/[id]/runnerInputReceiptUtils";
 import { formatRunReceipt, selectRunReceipt, shareableTaskId } from "../app/(platform)/tasks/[id]/runReceiptExportUtils";
+import { captureStdoutExpectation, compareReturnedStdout, MAX_EXPECTED_STDOUT } from "../app/(platform)/tasks/[id]/stdoutPracticeUtils";
 
 const hex = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
 
@@ -89,4 +90,54 @@ test("shareable receipt omits optional fingerprints and distinguishes an earlier
   }
   expect(shareableTaskId("task-ai-16")).toBe("task-ai-16");
   for (const invalid of ["", "task/private", "task\nprivate", "x".repeat(129)]) expect(shareableTaskId(invalid)).toBeNull();
+});
+
+test("stdout expectation capture is a copy of the exact recorded editor snapshot", () => {
+  const code = "print('hello')";
+  const recorded = { code, stdout: "hello \n" };
+  const captured = captureStdoutExpectation(recorded, code, code);
+  expect(captured).toEqual(recorded);
+  expect(captured).not.toBe(recorded);
+  recorded.stdout = "changed";
+  expect(captured?.stdout).toBe("hello \n");
+  expect(captureStdoutExpectation(null, code, code)).toBeNull();
+  expect(captureStdoutExpectation(recorded, code + "\n", code + "\n")).toBeNull();
+  expect(captureStdoutExpectation(recorded, code, code + "\n")).toBeNull();
+  expect(captureStdoutExpectation({ code, stdout: "" }, code, code)).toEqual({ code, stdout: "" });
+  const maximum = { code, stdout: "x".repeat(MAX_EXPECTED_STDOUT) };
+  expect(captureStdoutExpectation(maximum, code, code)).toEqual(maximum);
+  expect(captureStdoutExpectation({ ...maximum, stdout: maximum.stdout + "x" }, code, code)).toBeNull();
+});
+
+test("stdout comparison does not normalize spaces, line endings, or empty text", () => {
+  const code = "fixture code";
+  const run = { ...receivedRun, executedCode: code, submitted_code_sha256: hex(code), submitted_stdin_sha256: hex(""), stdout: "Привіт 🌱 \n" };
+  for (const expected of ["Привіт 🌱 \n", "Привіт 🌱\n", "Привіт 🌱 \r\n", "Привіт 🌱 ", "", " Привіт 🌱 \n"]) {
+    expect(compareReturnedStdout({ code, stdout: expected }, run, "match")).toBe(expected === run.stdout ? "match" : "different");
+  }
+  expect(compareReturnedStdout({ code, stdout: "" }, { ...run, stdout: "" }, "match")).toBe("match");
+  expect(compareReturnedStdout({ code, stdout: "\n" }, { ...run, stdout: "" }, "match")).toBe("different");
+});
+
+test("stdout comparison requires the exact submitted snapshot and accepted successful runner response", async () => {
+  const code = "fixture code";
+  const captured = { code, stdout: "" };
+  const run = { ...receivedRun, executedCode: code, submitted_code_sha256: hex(code), submitted_stdin_sha256: hex(""), stdout: "" };
+  const subtle = webcrypto.subtle as unknown as SubtleCrypto;
+  const identity = await verifyRunnerInput(run, captured.code, "", subtle);
+  expect(compareReturnedStdout(captured, run, identity)).toBe("match");
+  expect(compareReturnedStdout(captured, { ...run, executedCode: code + "\n" }, "match")).toBe("unavailable");
+  for (const identity of ["mismatch", "unavailable"] as const) {
+    expect(compareReturnedStdout(captured, run, identity)).toBe("unavailable");
+  }
+  const mismatchedInput = { ...run, submitted_stdin_sha256: hex("unexpected stdin") };
+  expect(compareReturnedStdout(captured, mismatchedInput, await verifyRunnerInput(mismatchedInput, code, "", subtle))).toBe("unavailable");
+  expect(compareReturnedStdout(captured, { ...run, runner_response_received: false }, "match")).toBe("unavailable");
+  expect(compareReturnedStdout(captured, { ...run, submitted_code_sha256: "invalid" }, "match")).toBe("unavailable");
+  for (const status of ["runner_unavailable", "error", "timeout", "input_rejected"]) {
+    expect(compareReturnedStdout(captured, { ...run, status }, "match")).toBe("unfinished");
+  }
+  for (const exit_code of [1, null, undefined]) {
+    expect(compareReturnedStdout(captured, { ...run, exit_code }, "match")).toBe("unfinished");
+  }
 });
