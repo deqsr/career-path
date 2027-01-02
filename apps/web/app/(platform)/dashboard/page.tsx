@@ -45,33 +45,58 @@ export default function DashboardPage() {
     setIsLoading(true);
     const load = async () => {
       const failed: string[] = [];
-      const [d, plan, week, xp, retention] = await Promise.allSettled([
-        api.dashboard(), api.dailyPlan(), api.getWeeklyStats(), api.xpProfile(), api.retentionMetrics(),
-      ] as const);
-      if (!active) return;
-      if (d.status === "fulfilled") setDashboard(d.value); else failed.push("dashboard");
-      if (plan.status === "fulfilled") setDailyPlan(plan.value); else failed.push("plan");
-      if (week.status === "fulfilled") setWeekly(week.value); else failed.push("activity");
-      if (xp.status === "fulfilled") setXpProfile(xp.value); else failed.push("xp");
-      if (retention.status === "fulfilled") {
-        setRetentionMetrics(retention.value);
-        setReadiness(null);
-        setRetentionStatus("ready");
-      } else if (retention.reason instanceof ApiError && retention.reason.code === "retention_not_enabled") {
-        // Only an explicit server response selects the legacy mode.
-        setRetentionMetrics(null);
-        setRetentionStatus("legacy");
-        if (isDashboardOffline()) failed.push("readiness");
-        else {
-          try {
-            const legacy = await api.getReadiness();
-            if (active) setReadiness(legacy);
-          } catch { failed.push("readiness"); }
+      // Commit each independent result as it arrives. A slow retention request
+      // must not hold back the server's next step or activity card.
+      async function receive<T>(request: () => Promise<T>, accept: (data: T) => void, source: string) {
+        try {
+          const data = await request();
+          if (active) accept(data);
+        } catch {
+          if (active) failed.push(source);
         }
-      } else {
-        failed.push("retention");
-        setRetentionStatus(previous => previous === "loading" ? "error" : previous);
       }
+      async function receiveRetention() {
+        try {
+          const metrics = await api.retentionMetrics();
+          if (!active) return;
+          setRetentionMetrics(metrics);
+          setReadiness(null);
+          setRetentionStatus("ready");
+        } catch (error) {
+          if (!active) return;
+          if (error instanceof ApiError && error.code === "retention_not_enabled") {
+            // Only an explicit server response selects the legacy mode.
+            setRetentionMetrics(null);
+            setRetentionStatus("legacy");
+            if (isDashboardOffline()) failed.push("readiness");
+            else await receive(() => api.getReadiness(), setReadiness, "readiness");
+          } else {
+            failed.push("retention");
+            setRetentionStatus(previous => previous === "loading" ? "error" : previous);
+          }
+        }
+      }
+      await Promise.all([
+        // These two fields share the next-action card; publish them together
+        // rather than pair a new action with the previous plan explanation.
+        (async () => {
+          const [d, plan] = await Promise.allSettled([api.dashboard(), api.dailyPlan()] as const);
+          if (!active) return;
+          if (d.status === "fulfilled") {
+            setDashboard(d.value);
+            // A failed plan may not describe the newly received recommendation.
+            setDailyPlan(plan.status === "fulfilled" ? plan.value : null);
+          } else {
+            failed.push("dashboard");
+            // A fresh plan may not describe the previous recommendation.
+            if (plan.status === "fulfilled") setDailyPlan(null);
+          }
+          if (plan.status === "rejected") failed.push("plan");
+        })(),
+        receive(() => api.getWeeklyStats(), setWeekly, "activity"),
+        receive(() => api.xpProfile(), setXpProfile, "xp"),
+        receiveRetention(),
+      ]);
       if (active) {
         setFailedSources(failed);
         setNeedsRefresh(failed.length > 0 || isDashboardOffline());
