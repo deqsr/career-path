@@ -132,7 +132,7 @@ export function MicroTaskEditor({
   };
 
   return (
-    <div id="micro-task-editor" tabIndex={-1} role="region" aria-label={tr("Мікрозадача до кроку", "Step exercise")} className="min-w-0 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-white p-3 sm:p-8 rounded-2xl border-2 border-indigo-100 shadow-sm space-y-6">
+    <div id="micro-task-editor" tabIndex={-1} role="region" aria-label={tr("Мікрозадача до кроку", "Step exercise")} className="scroll-mt-24 min-w-0 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-white p-3 sm:p-8 rounded-2xl border-2 border-indigo-100 shadow-sm space-y-6">
       {/* Task Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-100">
         <div className="flex min-w-0 flex-wrap items-center gap-2">

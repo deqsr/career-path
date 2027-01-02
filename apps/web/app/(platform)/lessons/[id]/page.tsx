@@ -98,12 +98,23 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
   const currentStep = progression.currentStep;
   const activeStep = steps[currentStep];
   const activeMicroTask = progression.activeMicroTask;
-  const stepFocus = React.useRef(false);
+  type StepFocusTarget = "lesson-active-step" | "theory-viewer-block" | "micro-task-editor";
+  const stepFocus = React.useRef<StepFocusTarget | null>(null);
+  const focusResumeTarget = React.useCallback((target: StepFocusTarget) => {
+    const element = document.getElementById(target);
+    if (!element) return;
+    // Focus the region, not the textarea: on phones this avoids opening
+    // the keyboard before the learner is ready to type.
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({ block: "start", behavior: "instant" });
+  }, []);
   React.useEffect(() => {
-    if (!stepFocus.current) return;
-    stepFocus.current = false;
-    document.getElementById("lesson-active-step")?.focus();
-  }, [currentStep]);
+    const target = stepFocus.current;
+    if (!target) return;
+    stepFocus.current = null;
+    if (target === "lesson-active-step") document.getElementById(target)?.focus();
+    else focusResumeTarget(target);
+  }, [currentStep, focusResumeTarget]);
   const retryFocus = React.useRef(false);
   React.useEffect(() => {
     if (isLoading || !retryFocus.current) return;
@@ -119,6 +130,25 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
   const isCurrentStepCompleted = progression.isStepCompleted(currentStep);
   const isTheoryRead = Boolean(progression.theoryReadPerStep[currentStep]);
   const isMicroTaskPassed = Boolean(progression.microTaskPassedPerStep[currentStep]);
+
+  // Use the same lesson completion gates as the existing step controls.
+  // This is a navigation cue, not a knowledge/evidence metric.
+  const resumeIndex = steps.findIndex((_, index) => !progression.isStepCompleted(index));
+  const resumeStep = resumeIndex >= 0 ? steps[resumeIndex] : undefined;
+  const resumeTheoryRead = Boolean(progression.theoryReadPerStep[resumeIndex]);
+  const resumeExercise = resumeTheoryRead && Boolean(resumeStep?.micro_task)
+    && !progression.microTaskPassedPerStep[resumeIndex];
+  const canResume = Boolean(resumeStep && !progression.isStepLocked(resumeIndex));
+
+  const resumeUnfinished = () => {
+    if (!sessionCurrent() || !canResume) return;
+    const target: StepFocusTarget = resumeExercise ? "micro-task-editor" : "theory-viewer-block";
+    if (resumeIndex === currentStep) focusResumeTarget(target);
+    else {
+      stepFocus.current = target;
+      progression.goToStep(resumeIndex);
+    }
+  };
 
   const { markTheoryRead } = progression;
   const handleMarkTheoryRead = React.useCallback(() => {
@@ -218,6 +248,27 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
             <div role="progressbar" aria-label={tr("Опрацьовані кроки", "Completed steps")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent} aria-valuetext={tr(`${progression.completedSteps.length} з ${totalSteps}`, `${progression.completedSteps.length} of ${totalSteps}`)}><ProgressBar progress={progressPercent} /></div>
           </div>
         )}
+        {resumeStep && canResume && !progression.isCompleted && (
+          <section aria-label={tr("Продовжити цей урок", "Continue this lesson")}
+            className="mt-5 min-w-0 space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 sm:p-4">
+            <div>
+              <p className="text-xs font-semibold text-indigo-800">
+                {tr(`Крок ${resumeIndex + 1} з ${totalSteps} · наступна незавершена вимога`, `Step ${resumeIndex + 1} of ${totalSteps} · next unfinished requirement`)}
+              </p>
+              <h2 className="mt-1 font-semibold text-stone-900 [overflow-wrap:anywhere]">{resumeStep.title}</h2>
+              <p className="mt-1 text-sm text-stone-700">{resumeExercise
+                ? tr("Теорію вже опрацьовано; вправа очікує розв’язку. Перейдіть прямо до редактора, не змінюючи його вміст.",
+                  "Theory already reviewed; exercise still pending. Jump directly to the editor without changing its content.")
+                : tr("Опрацюйте теорію цього кроку, перш ніж переходити далі.", "Review this step’s theory before continuing.")}</p>
+              <p className="mt-1 text-xs text-stone-500">{tr("Це стан виконання уроку, а не підтвердження знань.", "This is lesson progress, not proof of mastery.")}</p>
+            </div>
+            <Button type="button" onClick={resumeUnfinished} className="min-h-11 w-full whitespace-normal sm:w-auto">
+              {resumeExercise
+                ? (resumeIndex === currentStep ? tr("Продовжити вправу", "Continue exercise") : tr(`Продовжити вправу кроку ${resumeIndex + 1}`, `Continue exercise in step ${resumeIndex + 1}`))
+                : (resumeIndex === currentStep ? tr("Продовжити теорію", "Continue theory") : tr(`Повернутися до кроку ${resumeIndex + 1}`, `Return to step ${resumeIndex + 1}`))}
+            </Button>
+          </section>
+        )}
       </div>
 
       {/* Interactive Step Tabs with Strict Gating & Lock Icons */}
@@ -228,7 +279,7 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
           completedSteps={progression.completedSteps}
           partiallyCompletedSteps={progression.partiallyCompletedSteps}
           isStepLocked={progression.isStepLocked}
-          onSelectStep={idx => { if (idx !== currentStep && !progression.isStepLocked(idx)) stepFocus.current = true; progression.goToStep(idx); }}
+          onSelectStep={idx => { if (idx !== currentStep && !progression.isStepLocked(idx)) stepFocus.current = "lesson-active-step"; progression.goToStep(idx); }}
         />
       )}
 
@@ -285,8 +336,8 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
             isMicroTaskPassed={isMicroTaskPassed}
             isCurrentStepCompleted={isCurrentStepCompleted}
             isLessonCompleted={progression.isCompleted}
-            onPrev={() => { if (currentStep > 0) stepFocus.current = true; progression.goToPrevStep(); }}
-            onNext={() => { if (isCurrentStepCompleted && currentStep + 1 < totalSteps) stepFocus.current = true; progression.goToNextStep(); }}
+            onPrev={() => { if (currentStep > 0) stepFocus.current = "lesson-active-step"; progression.goToPrevStep(); }}
+            onNext={() => { if (isCurrentStepCompleted && currentStep + 1 < totalSteps) stepFocus.current = "lesson-active-step"; progression.goToNextStep(); }}
             onCompleteLesson={handleCompleteLesson}
             isCompleting={progression.isCompleting}
             isRunnerBusy={progression.isRunningCode}
