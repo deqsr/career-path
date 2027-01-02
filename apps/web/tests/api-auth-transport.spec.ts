@@ -77,7 +77,52 @@ test("late unauthorized response cannot clear a newly signed-in account", async 
   const request = api.retentionHome();
   useAuthStore.getState().setAuth("fixture-new", "new@example.invalid");
   finish(Response.json({ detail: "not authorized" }, { status: 401 }));
-  await expect(request).rejects.toMatchObject({ status: 401, code: "session_expired" });
+  await expect(request).rejects.toMatchObject({ status: 401, code: "auth_context_changed" });
   expect(calls).toHaveLength(1);
   expect(useAuthStore.getState().token).toBe("fixture-new");
+});
+
+
+test("storage and memory mismatch fails before protected fetch", async () => {
+  useAuthStore.getState().setAuth("fixture-memory", "fixture@example.invalid");
+  values.set("career-path-auth-token", "fixture-other");
+  respond(200, {});
+  await expect(api.retentionHome()).rejects.toMatchObject({ code: "auth_context_changed", status: 401 });
+  expect(calls).toHaveLength(0);
+});
+
+test("successful prior-account response is discarded without replay", async () => {
+  useAuthStore.getState().setAuth("fixture-old", "old@example.invalid");
+  let finish!: (response: Response) => void;
+  globalThis.fetch = async (_input, init) => {
+    calls.push({ path: "fixture", method: init?.method ?? "GET",
+      authorization: new Headers(init?.headers).get("Authorization") });
+    return new Promise<Response>(resolve => { finish = resolve; });
+  };
+  const request = api.retentionHome();
+  useAuthStore.getState().setAuth("fixture-new", "new@example.invalid");
+  finish(Response.json({ private_fixture: true }));
+  await expect(request).rejects.toMatchObject({ code: "auth_context_changed", status: 401 });
+  expect(calls).toHaveLength(1);
+});
+
+test("account change during JSON parsing discards that result, even after the same token is restored", async () => {
+  useAuthStore.getState().setAuth("fixture-original", "fixture@example.invalid");
+  let finish!: (data: object) => void;
+  let started!: () => void;
+  const parsing = new Promise<void>(resolve => { started = resolve; });
+  globalThis.fetch = async () => {
+    const response = new Response("{}", { status: 200 });
+    response.json = () => {
+      started();
+      return new Promise(resolve => { finish = resolve; });
+    };
+    return response;
+  };
+  const request = api.retentionHome();
+  await parsing;
+  useAuthStore.getState().clearAuth();
+  useAuthStore.getState().setAuth("fixture-original", "fixture@example.invalid");
+  finish({ private_fixture: true });
+  await expect(request).rejects.toMatchObject({ code: "auth_context_changed", status: 401 });
 });
