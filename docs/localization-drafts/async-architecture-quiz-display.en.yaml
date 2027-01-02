@@ -1,0 +1,177 @@
+# EDITORIAL REVIEW ONLY. Not a runtime locale module or answer-key change.
+# Before transcribing into locale YAML, extend validation to permit ONLY quiz
+# display prompt, ordered options, explanation and independent draft status
+# differences. Preserve complete ordered IDs, correct_index, option positions,
+# difficulty (including its absence on quizzes 11-15), and all other fields.
+# Human review is required before any status can become reviewed.
+# Editorial follow-up: quiz 3 uses parallel wording for concurrency; quiz 4
+# should clarify that a child cancellation alone is not a failure triggering
+# sibling cancellation. Quiz 11 describes the basic Beat scheduler setup;
+# duplicate dispatch risk depends on scheduler configuration. Quiz 14 has
+# categorical cost/latency claims; deployment characteristics vary.
+# No question or canonical answer mapping changed.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: async-architecture
+source_locale: uk
+target_locale: en
+quizzes:
+  - id: "quiz-async-1"
+    source_quiz_position: 1
+    source_prompt: "Яка основна перевага асинхронного програмування у Python порівняно з синхронним?"
+    source_options: ["Воно автоматично робить програму багатопотоковою, використовуючи всі ядра процесора","Воно дозволяє ефективно обробляти I/O-bound задачі (мережа, БД), не блокуючи виконання іншого коду","Воно прискорює важкі математичні обчислення (CPU-bound) в кілька разів","Асинхронний код в Python виконується швидше на рівні інтерпретатора"]
+    correct_index: 1
+    source_explanation: "Асинхронність (asyncio) виконується в одному потоці. Вона не допомагає з CPU задачами, але ідеальна для I/O, оскільки під час очікування відповіді від мережі/БД перемикається на інші задачі."
+    source_difficulty: 1
+    prompt: "What is the main advantage of asynchronous programming in Python compared with synchronous programming?"
+    options: ["It automatically makes the program multithreaded, using all CPU cores","It handles I/O-bound tasks (network and database operations) efficiently without blocking other code","It speeds up heavy CPU-bound mathematical calculations several times over","Asynchronous Python code runs faster at the interpreter level"]
+    explanation: "Asyncio runs tasks on an event-loop thread. It does not speed up CPU-bound work by itself, but suits I/O: while waiting for a network or database response, it can switch to other tasks."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-2"
+    source_quiz_position: 2
+    source_prompt: "Що станеться, якщо виклик функції time.sleep(10) помістити всередину асинхронної корутини?"
+    source_options: ["Функція виконається асинхронно, цикл подій продовжить роботу","Python видасть синтаксичну помилку під час компіляції","Увесь Event Loop заблокується на 10 секунд, жодна інша асинхронна задача не зможе виконатися","time.sleep() автоматично перетвориться на asyncio.sleep()"]
+    correct_index: 2
+    source_explanation: "time.sleep() — це блокуючий, синхронний виклик. Оскільки asyncio працює в одному потоці, блокування цього потоку зупинить весь Event Loop."
+    source_difficulty: 2
+    prompt: "What happens if you call time.sleep(10) inside an asynchronous coroutine?"
+    options: ["The function executes asynchronously and the event loop continues","Python raises a syntax error during compilation","The event loop blocks for 10 seconds, so no other asynchronous task on that loop can run","time.sleep() is automatically converted to asyncio.sleep()"]
+    explanation: "time.sleep() is a blocking synchronous call. Blocking the event-loop thread stops the event loop from running other tasks."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-3"
+    source_quiz_position: 3
+    source_prompt: "Яку функцію використовують для паралельного виконання списку асинхронних задач та збирання їхніх результатів?"
+    source_options: ["asyncio.run()","asyncio.gather()","asyncio.create_task()","asyncio.wait_for()"]
+    correct_index: 1
+    source_explanation: "asyncio.gather() приймає набір корутин або задач і виконує їх паралельно, повертаючи список результатів."
+    source_difficulty: 1
+    prompt: "Which function runs a collection of asynchronous tasks concurrently and collects their results?"
+    options: ["asyncio.run()","asyncio.gather()","asyncio.create_task()","asyncio.wait_for()"]
+    explanation: "asyncio.gather() accepts coroutines or tasks, runs them concurrently, and returns a list of results."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-4"
+    source_quiz_position: 4
+    source_prompt: "Чим відрізняється використання TaskGroup від asyncio.gather()?"
+    source_options: ["TaskGroup працює швидше за gather()","TaskGroup автоматично скасовує всі інші задачі в групі, якщо одна з них падає з винятком","TaskGroup підтримує виконання синхронного коду","TaskGroup використовується виключно для багатопотоковості"]
+    correct_index: 1
+    source_explanation: "Головна фіча TaskGroup (з Python 3.11) — це надійне скасування. Якщо одна задача фейлиться, група гарантує скасування (cancellation) інших задач, уникаючи витоку ресурсів."
+    source_difficulty: 2
+    prompt: "How does TaskGroup differ from asyncio.gather()?"
+    options: ["TaskGroup is faster than gather()","TaskGroup automatically cancels the other tasks in the group if one fails with an exception","TaskGroup supports running synchronous code","TaskGroup is used exclusively for multithreading"]
+    explanation: "The key feature of TaskGroup (introduced in Python 3.11) is reliable cancellation. When one task fails, the group cancels the remaining tasks, helping avoid resource leaks."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-5"
+    source_quiz_position: 5
+    source_prompt: "Що таке Redis Pub/Sub?"
+    source_options: ["База даних для довгострокового зберігання статей та публікацій","Стійка черга завдань, де повідомлення зберігаються на диску до їх обробки","Механізм розсилки повідомлень, де підписники отримують дані миттєво, але повідомлення не зберігаються, якщо підписників немає в мережі","Вбудований модуль Python для надсилання електронних листів"]
+    correct_index: 2
+    source_explanation: "Redis Pub/Sub діє за принципом 'вогню і забудь'. Повідомлення транслюються онлайн-підписникам. Якщо ніхто не слухає канал в момент публікації, дані втрачаються. Це не персистентна черга."
+    source_difficulty: 2
+    prompt: "What is Redis Pub/Sub?"
+    options: ["A database for long-term storage of articles and publications","A durable task queue that stores messages on disk until they are processed","A messaging mechanism that delivers data immediately to connected subscribers but does not retain messages for offline subscribers","A built-in Python module for sending emails"]
+    explanation: "Redis Pub/Sub follows a fire-and-forget model. Messages are sent to online subscribers. If nobody is listening when a message is published, it is lost. Pub/Sub is not a persistent queue."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-6"
+    source_quiz_position: 6
+    source_prompt: "Для чого ідеально підходить протокол WebSocket?"
+    source_options: ["Для завантаження великих статичних файлів (відео, зображення)","Для стандартних CRUD операцій у REST API","Для кешування HTTP-відповідей на стороні клієнта","Для двостороннього спілкування в реальному часі (чати, стрімінг даних) між клієнтом і сервером"]
+    correct_index: 3
+    source_explanation: "WebSocket створює постійне з'єднання, дозволяючи серверу самостійно надсилати дані клієнту без постійних HTTP-запитів, що необхідно для чатів або лайв-оновлень."
+    source_difficulty: 1
+    prompt: "What is the WebSocket protocol particularly suited to?"
+    options: ["Downloading large static files (videos, images)","Standard CRUD operations in a REST API","Client-side caching of HTTP responses","Real-time two-way communication (chat, data streaming) between client and server"]
+    explanation: "WebSocket creates a persistent connection, allowing a server to send data to a client without repeated HTTP requests, as needed for chat or live updates."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-7"
+    source_quiz_position: 7
+    source_prompt: "Що описує стратегія кешування 'Cache-Aside'?"
+    source_options: ["Всі дані завжди пишуться і в базу, і в кеш одночасно","Додаток спочатку перевіряє кеш. Якщо даних немає - йде в БД, бере дані, зберігає в кеш і віддає клієнту","Кеш автоматично оновлюється базою даних при зміні записів (база сама пушить дані в Redis)","Кешуються лише HTTP-заголовки, а не тіло відповіді"]
+    correct_index: 1
+    source_explanation: "Cache-Aside — найпопулярніший патерн, коли логіка 'перевірити кеш -> сходити в БД -> оновити кеш' покладається на сам додаток."
+    source_difficulty: 2
+    prompt: "What does the Cache-Aside caching strategy describe?"
+    options: ["All data is always written to the database and the cache simultaneously","The application checks the cache first; on a miss, it gets data from the database, caches it, and returns it to the client","The database automatically updates the cache when records change (the database pushes data to Redis itself)","Only HTTP headers are cached, not the response body"]
+    explanation: "Cache-Aside is a common pattern in which the application is responsible for checking the cache, querying the database on a miss, and updating the cache."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-8"
+    source_quiz_position: 8
+    source_prompt: "Яка мета використання Dependency Injection (DI) у FastAPI?"
+    source_options: ["Прискорення роботи бази даних через впровадження індексів","Автоматична генерація Swagger-документації","Зменшення зв'язності коду шляхом зовнішнього надання залежностей (БД, сервісів) у функції, що спрощує тестування","Захист від SQL-ін'єкцій"]
+    correct_index: 2
+    source_explanation: "DI (через Depends) дозволяє передавати потрібні об'єкти в роутери 'ззовні', замість їх жорсткого створення всередині. Це дозволяє легко мокати залежності під час тестів."
+    source_difficulty: 2
+    prompt: "What is the purpose of dependency injection (DI) in FastAPI?"
+    options: ["Speeding up database operations by adding indexes","Generating Swagger documentation automatically","Reducing code coupling by providing dependencies (databases, services) to functions from outside, which simplifies testing","Protecting against SQL injection"]
+    explanation: "DI through Depends allows routers to receive the objects they need from outside instead of constructing them internally. This makes dependencies easy to mock in tests."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-9"
+    source_quiz_position: 9
+    source_prompt: "За що відповідає Service Layer (Сервісний шар) у багатошаровій архітектурі?"
+    source_options: ["Виключно за формування SQL запитів та спілкування з базою даних","За прийом HTTP запитів, валідацію Pydantic моделей та повернення JSON","За розміщення на серверах AWS або логіку розгортання","За бізнес-логіку програми (розрахунки, правила, оркестрацію репозиторіїв), незалежну від HTTP або конкретної БД"]
+    correct_index: 3
+    source_explanation: "Сервісний шар — це ядро вашого додатку. Він містить правила (наприклад, 'користувач не може купити товар, якщо баланс від'ємний'), але не знає про FastAPI чи SQLAlchemy."
+    source_difficulty: 2
+    prompt: "What is the Service Layer responsible for in a layered architecture?"
+    options: ["Exclusively building SQL queries and communicating with the database","Receiving HTTP requests, validating Pydantic models, and returning JSON","AWS hosting or deployment logic","Application business logic (calculations, rules, repository orchestration) independent of HTTP or a particular database"]
+    explanation: "The service layer is the core of the application. It contains business rules (for example, a user cannot buy a product with a negative balance) without needing to know about FastAPI or SQLAlchemy."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-10"
+    source_quiz_position: 10
+    source_prompt: "Який тип даних Redis найкраще підходить для реалізації лідерборду (рейтингу гравців)?"
+    source_options: ["Strings","Hashes","Lists","Sorted Sets (ZSET)"]
+    correct_index: 3
+    source_explanation: "Sorted Sets (ZSET) зберігають унікальні елементи, кожен з яких має певну 'оцінку' (score). Redis автоматично сортує їх, дозволяючи дуже швидко отримувати ТОП-10 або ранг конкретного гравця."
+    source_difficulty: 2
+    prompt: "Which Redis data type is most suitable for a player leaderboard?"
+    options: ["Strings","Hashes","Lists","Sorted Sets (ZSET)"]
+    explanation: "Sorted sets (ZSET) store unique members, each with a score. Redis keeps them ordered, making it quick to retrieve the top ten or a particular player's rank."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-11"
+    source_quiz_position: 11
+    source_prompt: "Що станеться, якщо запустити кілька інстансів Celery Beat одночасно?"
+    source_options: ["Періодичні задачі будуть розподілятися рівномірно (Load Balancing).","Задачі будуть дублюватися (виконуватися кілька разів одночасно).","Celery Beat видасть помилку при запуску.","Celery автоматично обере лідера (Leader Election)."]
+    correct_index: 1
+    source_explanation: "Celery Beat не має вбудованого механізму блокування. Якщо ви запустите кілька інстансів, кожен з них відправлятиме задачу в чергу за розкладом, що призведе до дублювання виконання."
+    prompt: "What happens if several Celery Beat instances are started at the same time?"
+    options: ["Periodic tasks are distributed evenly (load balancing).","Tasks are duplicated (executed multiple times).","Celery Beat reports an error on startup.","Celery automatically elects a leader (leader election)."]
+    explanation: "Celery Beat has no built-in locking in the setup described here. Each instance submits the scheduled task to the queue, causing duplicate execution."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-12"
+    source_quiz_position: 12
+    source_prompt: "Для чого використовується патерн Circuit Breaker?"
+    source_options: ["Для шифрування мережевого трафіку.","Для балансування навантаження між інстансами бази даних.","Для запобігання каскадним збоям при постійних помилках стороннього сервісу.","Для кешування HTTP відповідей."]
+    correct_index: 2
+    source_explanation: "Circuit Breaker (Запобіжник) \"розмикає\" ланцюг запитів до сервісу, що \"лежить\", запобігаючи виснаженню пулу з'єднань та каскадним падінням всієї системи."
+    prompt: "What is the Circuit Breaker pattern used for?"
+    options: ["Encrypting network traffic.","Balancing load between database instances.","Preventing cascading failures when an external service fails repeatedly.","Caching HTTP responses."]
+    explanation: "A circuit breaker opens the request circuit to an unavailable service, helping prevent connection-pool exhaustion and cascading system failures."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-13"
+    source_quiz_position: 13
+    source_prompt: "Яка основна роль API Gateway в мікросервісній архітектурі?"
+    source_options: ["Зберігати стан сесій користувачів.","Виконувати складні SQL запити та агрегації.","Бути єдиною точкою входу, маршрутизувати запити та виконувати наскрізні функції (аутентифікація, rate limiting).","Здійснювати резервне копіювання баз даних."]
+    correct_index: 2
+    source_explanation: "API Gateway ізолює клієнтів від складності мікросервісів, надаючи єдиний вхід та централізуючи аутентифікацію, роутинг та лімітування трафіку."
+    prompt: "What is the main role of an API gateway in a microservice architecture?"
+    options: ["Store user session state.","Execute complex SQL queries and aggregations.","Provide a single entry point, route requests, and handle cross-cutting functions (authentication, rate limiting).","Back up databases."]
+    explanation: "An API gateway isolates clients from microservice complexity by providing a single entry point and centralizing authentication, routing, and traffic limiting."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-14"
+    source_quiz_position: 14
+    source_prompt: "В яких випадках варто розбивати моноліт на мікросервіси?"
+    source_options: ["Завжди, з першого дня проекту.","Коли проект стає складним для підтримки великою командою та різні частини вимагають незалежного масштабування.","Коли потрібно збільшити швидкість мережевих запитів між модулями.","Щоб зменшити витрати на сервери (інфраструктуру)."]
+    correct_index: 1
+    source_explanation: "Мікросервіси вирішують організаційні проблеми росту та потреби точкового масштабування. Вони роблять мережеві запити ПОВІЛЬНІШИМИ та ЗБІЛЬШУЮТЬ витрати на інфраструктуру."
+    prompt: "When is it worth breaking a monolith into microservices?"
+    options: ["Always, from the first day of a project.","When a large team finds the project difficult to maintain and different parts require independent scaling.","When network calls between modules need to be faster.","To reduce server infrastructure costs."]
+    explanation: "Microservices address organizational growth and the need for targeted scaling. They introduce network overhead and can increase infrastructure costs."
+    quiz_translation_status: "draft"
+  - id: "quiz-async-15"
+    source_quiz_position: 15
+    source_prompt: "Що треба передавати як аргументи в задачу Celery?"
+    source_options: ["Повноцінні ORM об'єкти (наприклад, екземпляр SQLAlchemy Model).","Відкриті з'єднання з базою даних.","Прості типи даних (числа, рядки, словники), які легко серіалізуються в JSON.","Асинхронні функції (корутини)."]
+    correct_index: 2
+    source_explanation: "Celery серіалізує аргументи для передачі через брокер (Redis/RabbitMQ). Складні об'єкти, як моделі БД або з'єднання, не можна серіалізувати. Правильно передавати ID запису і діставати його з БД всередині задачі."
+    prompt: "What should be passed as arguments to a Celery task?"
+    options: ["Full ORM objects (for example, a SQLAlchemy model instance).","Open database connections.","Simple data types (numbers, strings, dictionaries) that can easily be serialized to JSON.","Asynchronous functions (coroutines)."]
+    explanation: "Celery serializes arguments for transfer through a broker (Redis or RabbitMQ). Complex objects such as database models or live connections are not appropriate JSON arguments. Pass a record ID and retrieve the record from the database inside the task."
+    quiz_translation_status: "draft"
