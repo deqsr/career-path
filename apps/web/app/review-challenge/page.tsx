@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "@/lib/i18n";
+import { PublicLanguageChoice } from "../PublicLanguageChoice";
 import { challenges, choiceFeedback } from "./cases";
 
 export default function ReviewChallengePage() {
@@ -12,7 +13,7 @@ export default function ReviewChallengePage() {
   return <main className="min-h-screen bg-stone-50 p-4 sm:p-8">
     <div className="mx-auto max-w-3xl space-y-5">
       <header className="rounded-2xl border border-indigo-200 bg-white p-5">
-        <Link href="/" className="text-sm text-indigo-700 underline inline-flex min-h-11 items-center">{t("Back to Career Path", "До Career Path")}</Link>
+        <div className="flex flex-wrap justify-between items-center gap-2"><Link href="/" className="text-sm text-indigo-700 underline inline-flex min-h-11 items-center">{t("Back to Career Path", "До Career Path")}</Link><PublicLanguageChoice /></div>
         <h1 className="text-3xl font-bold text-stone-900">{t("AI says the tests passed. What would you check?", "AI каже, що тести пройшли. Що перевіриш?")}</h1>
         <p className="mt-3 text-stone-700">{t("Try three short examples of missing evidence. Choose a check before shipping.", "Спробуй три короткі приклади браку доказів. Обери перевірку перед випуском.")}</p>
         <p className="mt-2 text-sm text-stone-500">{t("Synthetic teaching examples only. No code execution, AI requests, score or knowledge assessment.", "Лише навчальні приклади. Без запуску коду, запитів до AI, балів чи оцінки знань.")}</p>
