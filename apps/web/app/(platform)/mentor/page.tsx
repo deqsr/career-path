@@ -32,8 +32,9 @@ type Message = {
   sender: "user" | "mentor";
   content: string;
   model?: string;
-  modeNotice?: string;
-  styleNotice?: string;
+  modeNotice?: boolean;
+  styleNotice?: boolean;
+  localNotice?: "welcome" | "cleared";
   timestamp: string;
 };
 
@@ -54,10 +55,9 @@ function MentorChatContent() {
     {
       id: "welcome",
       sender: "mentor",
-      content:
-        "Привіт! Я твій персональний ІІ-наставник з Python Backend розробки. Допоможу розібрати складні концепції (AsyncIO, архітектуру FastAPI, транзакції PostgreSQL, патерни проектування), знайти баг у коді або провести тренувальну співбесіду. Чим можу допомогти сьогодні?",
-      model: mentorStore.model,
-      timestamp: "Зараз",
+      content: "",
+      localNotice: "welcome",
+      timestamp: "",
     },
   ]);
   const [input, setInput] = React.useState(initialPrompt || "");
@@ -66,7 +66,8 @@ function MentorChatContent() {
   const [isLoading, setIsLoading] = React.useState(false);
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
   const [isReindexing, setIsReindexing] = React.useState(false);
-  const [reindexMsg, setReindexMsg] = React.useState<string | null>(null);
+  const [reindexMsg, setReindexMsg] = React.useState<number | "error" | null>(null);
+  const [historyFailed, setHistoryFailed] = React.useState(false);
 
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const chatContainerRef = React.useRef<HTMLDivElement>(null);
@@ -81,13 +82,13 @@ function MentorChatContent() {
             sender: m.role === "user" ? "user" : "mentor",
             content: m.content,
             model: m.model,
-            timestamp: m.timestamp ? new Date(m.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Раніше",
+            timestamp: m.timestamp ?? "",
           }));
           setMessages(loaded);
         }
       })
       .catch(() => {
-        // Fallback to welcome message if history retrieval fails
+        setHistoryFailed(true);
       })
       .finally(() => {
         requestAnimationFrame(() => {
@@ -131,7 +132,7 @@ function MentorChatContent() {
       id: createClientId(),
       sender: "user",
       content: outgoing,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      timestamp: new Date().toISOString(),
     };
 
     setMessages((prev) => [...prev, userMsg]);
@@ -163,15 +164,9 @@ function MentorChatContent() {
         sender: "mentor",
         content: res.content,
         model: res.model,
-        modeNotice: tutorMode === "socratic" && !("mode" in res && res.mode === "socratic")
-          ? (english ? "The server did not confirm Socratic mode. This is not a confirmed Socratic response."
-            : "Сервер не підтвердив сократівський режим. Цю відповідь не підтверджено як сократівську.")
-          : undefined,
-        styleNotice: explanationStyle
-          ? (english ? "Explanation format requested; the server does not confirm that the model followed it."
-            : "Формат пояснення запитано; сервер не підтверджує, що модель його дотрималася.")
-          : undefined,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        modeNotice: tutorMode === "socratic" && !("mode" in res && res.mode === "socratic"),
+        styleNotice: Boolean(explanationStyle),
+        timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, mentorMsg]);
     } catch (err: unknown) {
@@ -179,9 +174,9 @@ function MentorChatContent() {
       const errorMsg: Message = {
         id: createClientId(),
         sender: "mentor",
-        content: `Виникла помилка зв'язку з наставником (${error.message || "Не вдалося отримати відповідь"}). Перевірте налаштування моделі та адреси проксі в розділі «Налаштування».`,
+        content: error.message || "",
         model: "error",
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, errorMsg]);
     } finally {
@@ -200,10 +195,10 @@ function MentorChatContent() {
     setReindexMsg(null);
     try {
       const res = await api.reindex();
-      setReindexMsg(res.message);
+      setReindexMsg(res.indexed);
       setTimeout(() => setReindexMsg(null), 4000);
     } catch {
-      setReindexMsg("Помилка індексації");
+      setReindexMsg("error");
       setTimeout(() => setReindexMsg(null), 4000);
     } finally {
       setIsReindexing(false);
@@ -219,18 +214,20 @@ function MentorChatContent() {
             <Sparkles className="w-5 h-5 text-amber-500" />
           </div>
           <div>
-            <h1 className="font-bold text-stone-900 text-lg">ШІ-Наставник</h1>
+            <h1 className="font-bold text-stone-900 text-lg">{english ? "AI mentor" : "ШІ-Наставник"}</h1>
             <div className="flex items-center gap-2 text-xs text-stone-500">
-              <span>Модель:</span>
+              <span>{english ? "Model:" : "Модель:"}</span>
               <Badge variant="neutral">{mentorStore.model}</Badge>
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          {reindexMsg && (
+          {reindexMsg !== null && (
             <span className="text-xs text-emerald-600 bg-emerald-50 px-2 py-1 rounded">
-              {reindexMsg}
+              {reindexMsg === "error" ? (english ? "Indexing failed" : "Помилка індексації")
+                : reindexMsg > 0 ? (english ? `Indexed ${reindexMsg} items` : `Проіндексовано: ${reindexMsg}`)
+                  : (english ? "No new fragments were indexed; the model may be unavailable." : "Нових фрагментів не проіндексовано; модель може бути недоступна.")}
             </span>
           )}
           <Button
@@ -239,10 +236,10 @@ function MentorChatContent() {
             onClick={handleReindex}
             disabled={isReindexing}
             className="text-stone-500 hover:text-stone-800 text-xs h-8"
-            title="Оновити векторну RAG базу з матеріалами курсу"
+            title={english ? "Refresh the course RAG index" : "Оновити векторну RAG базу з матеріалами курсу"}
           >
             <RefreshCw className={`w-3.5 h-3.5 mr-1 ${isReindexing ? "animate-spin" : ""}`} />
-            {isReindexing ? "Індексація..." : "Оновити RAG"}
+            {isReindexing ? (english ? "Indexing…" : "Індексація...") : (english ? "Refresh RAG" : "Оновити RAG")}
           </Button>
 
           <Button
@@ -256,29 +253,42 @@ function MentorChatContent() {
                 {
                   id: "welcome",
                   sender: "mentor",
-                  content: "Діалог очищено. Про що бажаєте поговорити?",
-                  model: mentorStore.model,
-                  timestamp: "Зараз",
+                  content: "",
+                  localNotice: "cleared",
+                  timestamp: "",
                 },
               ]);
             }}
             className="text-stone-500 hover:text-stone-800 text-xs h-8"
           >
-            <RotateCcw className="w-3.5 h-3.5 mr-1" /> Очистити
+            <RotateCcw className="w-3.5 h-3.5 mr-1" /> {english ? "Clear view" : "Очистити"}
           </Button>
 
           <Link href="/settings">
             <Button variant="ghost" size="sm" className="text-stone-500 hover:text-stone-800 text-xs h-8">
-              <Settings className="w-3.5 h-3.5 mr-1" /> Налаштування
+              <Settings className="w-3.5 h-3.5 mr-1" /> {english ? "Settings" : "Налаштування"}
             </Button>
           </Link>
         </div>
       </div>
 
+      {historyFailed && <p role="status" className="py-2 text-xs text-stone-600">{english ? "Previous messages could not be loaded; you can still ask a question." : "Не вдалося завантажити попередні повідомлення; ви все одно можете поставити запитання."}</p>}
       {/* Messages Stream */}
       <div ref={chatContainerRef} className="flex-1 overflow-y-auto py-6 space-y-5 pr-1 scrollbar-thin">
         {messages.map((msg) => {
           const isUser = msg.sender === "user";
+          const content = msg.localNotice === "welcome"
+            ? (english ? "Hi! I am your Python Backend learning mentor. Ask about a concept, a bug, or interview practice. What would you like to explore?"
+              : "Привіт! Я твій персональний ІІ-наставник з Python Backend розробки. Допоможу розібрати складні концепції (AsyncIO, архітектуру FastAPI, транзакції PostgreSQL, патерни проектування), знайти баг у коді або провести тренувальну співбесіду. Чим можу допомогти сьогодні?")
+            : msg.localNotice === "cleared"
+              ? (english ? "The local conversation view is cleared. What would you like to discuss?" : "Локальний вигляд діалогу очищено. Про що бажаєте поговорити?")
+              : msg.model === "error"
+                ? (english ? "Could not contact the mentor. Check your model and endpoint in Settings." : "Не вдалося зв’язатися з наставником. Перевірте модель та адресу в налаштуваннях.")
+                  + (msg.content ? "\n\n" + msg.content : "")
+                : msg.content;
+          const timestamp = msg.timestamp && !Number.isNaN(Date.parse(msg.timestamp))
+            ? new Date(msg.timestamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
+            : msg.localNotice ? (english ? "Now" : "Зараз") : (english ? "Earlier" : "Раніше");
           return (
             <div
               key={msg.id}
@@ -302,15 +312,15 @@ function MentorChatContent() {
                       : "bg-white border border-stone-200/90 text-stone-800 rounded-tl-xs shadow-xs"
                   }`}
                 >
-                  {msg.modeNotice && <p role="status" className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">{msg.modeNotice}</p>}
-                  {msg.styleNotice && <p className="mb-2 text-xs text-stone-600">{msg.styleNotice}</p>}
+                  {msg.modeNotice && <p role="status" className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">{english ? "The server did not confirm Socratic mode. This is not a confirmed Socratic response." : "Сервер не підтвердив сократівський режим. Цю відповідь не підтверджено як сократівську."}</p>}
+                  {msg.styleNotice && <p className="mb-2 text-xs text-stone-600">{english ? "Explanation format requested; the server does not confirm that the model followed it." : "Формат пояснення запитано; сервер не підтверджує, що модель його дотрималася."}</p>}
                   <div className={`prose prose-sm max-w-none ${isUser ? "prose-invert" : "prose-stone"}`}>
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
                   </div>
                 </div>
 
                 <div className={`flex items-center gap-2 text-[10px] text-stone-400 px-1 ${isUser ? "justify-end" : "justify-start"}`}>
-                  <span>{msg.timestamp}</span>
+                  <span>{timestamp}</span>
                   {msg.model && msg.model !== "error" && (
                     <>
                       <span>•</span>
@@ -320,9 +330,9 @@ function MentorChatContent() {
                   {!isUser && (
                     <button
                       type="button"
-                      onClick={() => handleCopy(msg.id, msg.content)}
+                      onClick={() => handleCopy(msg.id, content)}
                       className="hover:text-stone-600 transition-colors ml-1"
-                      title="Копіювати відповідь"
+                      title={english ? "Copy response" : "Копіювати відповідь"}
                     >
                       {copiedId === msg.id ? (
                         <Check className="w-3 h-3 text-emerald-600" />
@@ -346,7 +356,7 @@ function MentorChatContent() {
               <div className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce" />
               <div className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce [animation-delay:0.2s]" />
               <div className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce [animation-delay:0.4s]" />
-              <span className="ml-1">Наставник аналізує запит та готує відповідь...</span>
+              <span className="ml-1">{english ? "The mentor is preparing a response…" : "Наставник аналізує запит та готує відповідь..."}</span>
             </div>
           </div>
         )}
@@ -382,7 +392,7 @@ function MentorChatContent() {
       {showCodeInput && (
         <div className="p-3 bg-stone-50 rounded-xl mb-2 space-y-2 border border-stone-200 shadow-xs">
           <div className="flex items-center justify-between text-xs text-stone-600 font-medium">
-            <span className="font-mono">Вставити фрагмент коду Python:</span>
+            <span className="font-mono">{english ? "Add a Python code snippet:" : "Вставити фрагмент коду Python:"}</span>
             <button
               type="button"
               onClick={() => setShowCodeInput(false)}
@@ -418,7 +428,7 @@ function MentorChatContent() {
                 ? "bg-indigo-50 text-indigo-600"
                 : "text-stone-400 hover:text-stone-600 hover:bg-stone-100"
             }`}
-            title="Додати фрагмент коду"
+            title={english ? "Add code snippet" : "Додати фрагмент коду"}
           >
             <Code className="w-5 h-5" />
           </button>
@@ -463,8 +473,9 @@ function MentorChatContent() {
 }
 
 export default function MentorPage() {
+  const { locale } = useTranslation();
   return (
-    <React.Suspense fallback={<div className="p-8 text-stone-400">Завантаження наставника...</div>}>
+    <React.Suspense fallback={<div className="p-8 text-stone-400">{locale === "en" ? "Loading mentor…" : "Завантаження наставника..."}</div>}>
       <MentorChatContent />
     </React.Suspense>
   );
