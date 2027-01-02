@@ -93,7 +93,7 @@ function StepNavigationFooterComponent({
               ) : (
                 <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
               )}
-              {tr("Мікрозадача:", "Exercise:")} {isMicroTaskPassed ? tr("Пройдено", "Passed") : tr("Очікує розв'язку", "Pending solution")}
+              {tr("Мікрозадача:", "Exercise:")} {isMicroTaskPassed ? tr("Завершення зафіксовано", "Completion recorded") : tr("Очікує розв'язку", "Pending solution")}
             </span>
           )}
         </div>

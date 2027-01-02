@@ -103,6 +103,12 @@ export function MicroTaskEditor({
 
   const skillInfo = getSkillBadge(microTask.skill_category);
   const isSolutionLocked = attemptsCount < 3;
+  // Progress remembers earlier completion, while the progression hook clears
+  // codeOutput on editing, reset and step changes. Only that current check
+  // result can describe the editor revision shown here.
+  const latestCheckPassed = codeOutput?.isVerification === true &&
+    codeOutput.status === "success" && codeOutput.verificationSuccess === true;
+  const earlierCompletionOnly = isPassed && !latestCheckPassed;
 
   const handleCopyCode = async (text: string, target: "editor" | "solution") => {
     const version = ++copyVersion.current;
@@ -144,9 +150,11 @@ export function MicroTaskEditor({
         </div>
 
         {isPassed ? (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            {tr("Перевірку пройдено", "Check passed")}
+          <div className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${latestCheckPassed
+            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+            : "border-amber-200 bg-amber-50 text-amber-900"}`}>
+            {latestCheckPassed ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" /> : <AlertCircle className="h-4 w-4 shrink-0 text-amber-700" />}
+            {latestCheckPassed ? tr("Останню перевірку пройдено", "Latest check passed") : tr("Вправу завершено раніше", "Exercise completed earlier")}
           </div>
         ) : (
           <div className="text-xs text-stone-500 font-medium">
@@ -154,6 +162,15 @@ export function MicroTaskEditor({
           </div>
         )}
       </div>
+
+      {earlierCompletionOnly && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+        {codeOutput?.isVerification && codeOutput.status === "runner_unavailable"
+          ? tr("Результат останньої перевірки не підтверджено.", "The latest check could not be confirmed.")
+          : codeOutput?.isVerification && codeOutput.verificationSuccess === false
+            ? tr("Останню перевірку не пройдено.", "The latest check did not pass.")
+            : tr("Для коду у поточному редакторі тут не відображено успішної перевірки.", "No successful check is shown for the current editor here.")}{" "}
+        {tr("Попереднє завершення вправи збережено. Щоб підтвердити поточну версію коду, знову натисніть «Перевірити розв'язок».", "Earlier exercise completion remains recorded. Select Verify solution to check this revision before relying on it.")}
+      </p>}
 
       {/* Task Prompt */}
       <div className="bg-indigo-50/50 p-4 sm:p-5 rounded-xl border border-indigo-100/80 space-y-3">
