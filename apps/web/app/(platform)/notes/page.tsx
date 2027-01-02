@@ -928,6 +928,8 @@ export default function NotesPage() {
         noteId={selectedNoteId}
         noteTitle={selectedNote?.title}
         noteContent={protectDraft ? undefined : selectedNote?.content_markdown}
+        noteNodeId={selectedNote?.node_id}
+        noteLessonId={selectedNote?.lesson_id}
       />
       <NoteTopicQuizPanel isOpen={isQuizOpen} onClose={() => setIsQuizOpen(false)}
         nodeId={selectedNote?.node_id ?? null} lessonId={selectedNote?.lesson_id ?? null}

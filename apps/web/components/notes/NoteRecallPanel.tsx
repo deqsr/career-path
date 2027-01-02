@@ -13,14 +13,15 @@ import { isCurrentAuthSession, useAuthStore, useMentorStore } from "@/lib/store"
 import { confirmsRecallSave, confirmsRecallPublish, recallEditorFingerprint } from "./recallReceipts";
 import { NoteAIConsent } from "./NoteAIConsent";
 import { NoteSourceFinder } from "./NoteSourceFinder";
+import { NoteRecallStudySheet } from "./NoteRecallStudySheet";
 import { installNoteBeforeUnloadGuard } from "./noteNavigationGuard";
 import { useNoteAIPreview } from "./noteAIPreview";
 
 const emptyRubric = (): RecallCriterion[] => [{ criterion_id: "core", description: "" }];
 
-export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteContent }: {
+export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteContent, noteNodeId, noteLessonId }: {
   isOpen: boolean; onClose: () => void; noteId: string | null; noteTitle?: string;
-  noteContent?: string;
+  noteContent?: string; noteNodeId?: string | null; noteLessonId?: string | null;
 }) {
   const { locale } = useTranslation();
   const offline = useNotesOffline();
@@ -32,6 +33,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
   const [loadFailed, setLoadFailed] = React.useState(false);
   const [loadRetry, setLoadRetry] = React.useState(0);
   const [loadedNoteId, setLoadedNoteId] = React.useState<string | null>(null);
+  const [loadedSourceRevision, setLoadedSourceRevision] = React.useState<string | null>(null);
   const [prompt, setPrompt] = React.useState("");
   const [reference, setReference] = React.useState("");
   const [rubric, setRubric] = React.useState<RecallCriterion[]>(emptyRubric);
@@ -62,6 +64,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     savedEditor.current = emptyFingerprint;
     setDrafts([]);
     setLoadedNoteId(null);
+    setLoadedSourceRevision(null);
     setError(null);
     setEditing(null);
     setPrompt(""); setReference(""); setRubric(emptyRubric());
@@ -73,10 +76,18 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     const scope = scopeRef.current;
     const current = () => active && scope !== null && scopeRef.current === scope && isCurrentAuthSession(sessionEpoch);
     if (!current()) return;
+    setLoadedSourceRevision(null);
     if (isNotesOffline()) { setLoadFailed(true); setLoadingDrafts(false); return; }
     setLoadingDrafts(true);
     setLoadFailed(false);
-    api.noteRecallDrafts(noteId).then((result) => { if (current()) { setDrafts(result.drafts); setLoadedNoteId(noteId); } })
+    api.noteRecallDrafts(noteId).then((result) => {
+      if (!current()) return;
+      setDrafts(result.drafts); setLoadedNoteId(noteId);
+      // The existing list response carries a source revision, even on older
+      // clients that only consumed its drafts. Do not accept a missing receipt.
+      const revision = "source_revision" in result ? result.source_revision : null;
+      setLoadedSourceRevision(typeof revision === "string" && /^[0-9a-f]{64}$/.test(revision) ? revision : null);
+    })
       .catch(() => { if (current()) setLoadFailed(true); })
       .finally(() => { if (current()) setLoadingDrafts(false); });
     return () => { active = false; };
@@ -199,6 +210,11 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
       {offline && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{t("Немає з’єднання. Чернетку можна редагувати; збереження, AI та додавання в повторення потребують зв’язку.", "No connection. You can edit your draft; saving, AI and adding to reviews need connectivity.")}</p>}
       {loadFailed && <p role="alert" className="text-amber-900">{t("Список питань не завантажено.", "Question list not loaded.")}</p>}
       <button type="button" disabled={offline || busy || loadingDrafts} onClick={() => { if (!isNotesOffline()) setLoadRetry(value => value + 1); }} className="text-indigo-700 underline disabled:opacity-50">{t("Оновити список", "Reload list")}</button>
+      {isOpen && noteId && <NoteRecallStudySheet
+        key={`${sessionEpoch}:${noteId}:${loadedSourceRevision ?? "unconfirmed"}`}
+        noteId={noteId} noteTitle={noteTitle} noteContent={noteContent} nodeId={noteNodeId} lessonId={noteLessonId}
+        sourceRevision={loadedNoteId === noteId && !loadFailed && !loadingDrafts ? loadedSourceRevision : null}
+        drafts={visibleDrafts} sessionEpoch={sessionEpoch} busy={busy || loadingDrafts} />}
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-rose-800">{error}</p>}
       {notice && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{t("Попередню версію збережено. Наступне збереження оновить це питання, а не створить нове.", "The previous version was saved. The next save updates this question rather than creating a new one.")}</p>}
       {gate.previewFailed && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-900">{t("Попередній перегляд не підтверджено. AI не викликано.", "Preview was not confirmed. No AI request was made.")}</p>}
