@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import { CredentialFields } from "../CredentialFields";
 import { Button } from "@/components/ui/Button";
+import styles from "../../publicEditorial.module.css";
 import { isAuthOffline, useAuthOffline } from "../connection";
 import { useTranslation } from "@/lib/i18n";
 import { isReviewDemoSignup, reviewAuthHref, reviewSignInDestination } from "@/lib/reviewSignupIntent";
@@ -77,21 +78,21 @@ function LoginForm() {
 
   return (
     <>
-      <div className="text-center">
-        <h2 className="text-2xl font-bold tracking-tight text-stone-900">{t("auth.login.title")}</h2>
-        <p className="mt-2 text-sm text-stone-600">
+      <div className="min-w-0">
+        <h1 className="text-[1.85rem] font-semibold leading-tight tracking-[-0.035em] sm:text-[2.15rem]">{t("auth.login.title")}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-text-secondary">
           {t("auth.login.or")}{" "}
-          <Link href={reviewAuthHref("/register", search)} className="inline-flex min-h-11 items-center font-medium text-indigo-700 hover:underline focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <Link href={reviewAuthHref("/register", search)} className={`inline-flex min-h-11 items-center font-semibold underline ${styles.link}`}>
             {t("auth.login.createAccount")}
           </Link>
         </p>
-        {demoArrival && <p className="mt-3 text-sm text-indigo-700">
+        {demoArrival && <p className={`mt-2 rounded-[6px] border border-border bg-surface-alt p-3 text-sm leading-relaxed ${styles.accent}`}>
           {english ? "Sign in to continue your AI review practice. No AI model connection is needed."
             : "Увійдіть, щоб продовжити практику рев’ю AI. Підключення AI-моделі не потрібне."}
         </p>}
       </div>
 
-      <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+      <form className="mt-5 space-y-5" onSubmit={handleSubmit}>
         {offline && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{english ? "Your browser reports no connection. You can keep editing this form. Sign-in and session restoration need connectivity; retry manually when connected. Nothing is sent automatically." : "Браузер повідомляє про відсутність з’єднання. Можна редагувати форму. Вхід і відновлення сесії потребують зв’язку; повторіть вручну після відновлення. Нічого не надсилається автоматично."}</p>}
         <CredentialFields email={email} password={password} onEmailChange={setEmail} onPasswordChange={setPassword}
           passwordLabel={t("auth.password")} mode="login" english={english} busy={isLoading} errorId={error ? errorId : undefined} />
@@ -102,24 +103,24 @@ function LoginForm() {
           </div>
         )}
 
-        <Button type="submit" className="min-h-11 w-full h-auto whitespace-normal py-2" isLoading={isLoading} disabled={offline || isLoading}>
+        <Button type="submit" className={`min-h-12 w-full h-auto whitespace-normal py-2.5 text-base font-semibold shadow-none ${styles.primary}`} isLoading={isLoading} disabled={offline || isLoading}>
           {t("auth.register.signIn")}
         </Button>
 
         {developmentQuickAccess && <>
         <div className="relative my-4">
           <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-stone-200" />
+            <div className="w-full border-t border-border" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-2 text-stone-400">{t("auth.login.quickAccess")}</span>
+            <span className="bg-surface-raised px-2 text-text-muted">{t("auth.login.quickAccess")}</span>
           </div>
         </div>
 
         <div className="space-y-2">
           <Button
             type="button"
-            className="min-h-11 w-full h-auto whitespace-normal py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+            className={`min-h-11 w-full h-auto whitespace-normal py-2 font-medium shadow-none ${styles.secondary}`}
             onClick={handleRestoreSession}
             disabled={offline || isLoading}
             isLoading={isLoading}
@@ -130,7 +131,7 @@ function LoginForm() {
           <Button
             type="button"
             variant="secondary"
-            className="min-h-11 w-full h-auto whitespace-normal py-2 text-xs font-medium"
+            className={`min-h-11 w-full h-auto whitespace-normal py-2 text-xs font-medium shadow-none ${styles.secondary}`}
             onClick={handleDemoLogin}
           >
             {t("auth.login.demo")}
@@ -145,7 +146,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   const { locale } = useTranslation();
-  return <React.Suspense fallback={<p role="status" className="text-sm text-stone-600">{locale === "en" ? "Loading sign-in…" : "Завантажуємо вхід…"}</p>}>
+  return <React.Suspense fallback={<p role="status" className="text-sm text-text-secondary">{locale === "en" ? "Loading sign-in…" : "Завантажуємо вхід…"}</p>}>
     <LoginForm />
   </React.Suspense>;
 }

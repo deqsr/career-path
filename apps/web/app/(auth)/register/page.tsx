@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import { CredentialFields } from "../CredentialFields";
 import { Button } from "@/components/ui/Button";
+import styles from "../../publicEditorial.module.css";
 import { isAuthOffline, useAuthOffline } from "../connection";
 import { useTranslation } from "@/lib/i18n";
 import { isReviewDemoSignup, reviewAuthHref, welcomePaths } from "@/lib/reviewSignupIntent";
@@ -74,10 +75,10 @@ function RegisterForm() {
         <p className="text-sm font-semibold text-emerald-700">
           {english ? "Account created" : "Обліковий запис створено"}
         </p>
-        <h2 id="welcome-title" ref={welcomeRef} tabIndex={-1} className="focus-visible:ring-2 focus-visible:ring-indigo-500 text-2xl font-bold text-stone-900">
+        <h1 id="welcome-title" ref={welcomeRef} tabIndex={-1} className={`text-[1.85rem] font-semibold leading-tight tracking-[-0.035em] ${styles.disclosure}`}>
           {demoArrival ? (english ? "Continue your AI review practice" : "Продовжіть практику рев’ю AI") : (english ? "Make your first step" : "Зробіть перший крок")}
-        </h2>
-        <p className="text-sm text-stone-600">
+        </h1>
+        <p className="text-sm text-text-secondary">
           {demoArrival
             ? (english ? "Continue from a synthetic review example to tracing how a change affects the code around it. No AI model connection is needed. You can also start the regular curriculum."
               : "Перейдіть від навчального прикладу рев’ю до аналізу впливу змін на пов’язаний код. Підключення AI-моделі не потрібне. Ви також можете почати звичайний курс.")
@@ -93,18 +94,17 @@ function RegisterForm() {
             : path === "/change-impact" ? (english ? "Practise reviewing an AI change (no model needed)" : "Практикувати огляд змін AI (модель не потрібна)")
             : (english ? "Go to dashboard" : "До панелі прогресу");
           return <Link key={path} replace href={path} className={primary
-            ? "min-h-11 rounded-lg bg-indigo-700 px-4 py-3 text-center focus-visible:ring-2 focus-visible:ring-indigo-500 text-sm font-semibold text-white"
-            : path === "/dashboard" ? "min-h-11 px-4 py-2 text-center text-sm text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500"
-            : path === "/change-impact" ? "min-h-11 rounded-lg border border-indigo-300 px-4 py-3 text-center focus-visible:ring-2 focus-visible:ring-indigo-500 text-sm font-semibold text-indigo-800"
-            : "min-h-11 rounded-lg border border-stone-300 px-4 py-3 text-center focus-visible:ring-2 focus-visible:ring-indigo-500 text-sm font-semibold text-stone-800"}>
+            ? `min-h-12 px-4 py-3 text-center text-sm font-semibold ${styles.primary}`
+            : path === "/dashboard" ? `min-h-11 px-4 py-2 text-center text-sm underline ${styles.link}`
+            : `min-h-11 px-4 py-3 text-center text-sm font-semibold ${styles.secondary}`}>
             {label}
           </Link>;
         })}
       </div>
-      <div className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm text-stone-700">
+      <div className="rounded-[6px] border border-border bg-surface-alt p-3 text-sm leading-relaxed text-text-secondary">
         <p>{english ? "AI setup is optional. You can read lessons and start practice now. Configure your own model only when you want AI assistance."
           : "Налаштування ШІ необов’язкове. Починайте читати уроки та практикуватися зараз. Налаштуйте власну модель, коли знадобиться допомога ШІ."}</p>
-        <Link replace href="/settings" className="mt-2 inline-flex min-h-11 items-center font-semibold text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">
+        <Link replace href="/settings" className={`mt-2 inline-flex min-h-11 items-center font-semibold underline ${styles.link}`}>
           {english ? "Configure AI later or now" : "Налаштувати ШІ"}
         </Link>
       </div>
@@ -113,21 +113,21 @@ function RegisterForm() {
 
   return (
     <>
-      <div className="text-center">
-        <h2 className="text-2xl font-bold tracking-tight text-stone-900">{t("auth.register.title")}</h2>
-        <p className="mt-2 text-sm text-stone-600">
+      <div className="min-w-0">
+        <h1 className="text-[1.85rem] font-semibold leading-tight tracking-[-0.035em] sm:text-[2.15rem]">{t("auth.register.title")}</h1>
+        <p className="mt-2 text-sm leading-relaxed text-text-secondary">
           {t("auth.register.haveAccount")}{" "}
-          <Link href={reviewAuthHref("/login", search)} className="inline-flex min-h-11 items-center font-medium text-indigo-700 hover:underline focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <Link href={reviewAuthHref("/login", search)} className={`inline-flex min-h-11 items-center font-semibold underline ${styles.link}`}>
             {t("auth.register.signIn")}
           </Link>
         </p>
-        {demoIntent && <p className="mt-3 text-sm text-indigo-700">
+        {demoIntent && <p className={`mt-2 rounded-[6px] border border-border bg-surface-alt p-3 text-sm leading-relaxed ${styles.accent}`}>
           {english ? "Create an account or sign in to continue your AI review practice without a model connection."
             : "Створіть обліковий запис або увійдіть, щоб продовжити практику рев’ю AI без підключення моделі."}
         </p>}
       </div>
 
-      <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+      <form className="mt-5 space-y-5" onSubmit={handleSubmit}>
         {offline && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{english ? "Your browser reports no connection. You can keep editing this form. Creating an account requires connectivity; retry manually when connected. Nothing is sent automatically." : "Браузер повідомляє про відсутність з’єднання. Можна редагувати форму. Створення облікового запису потребує зв’язку; повторіть вручну після відновлення. Нічого не надсилається автоматично."}</p>}
         <CredentialFields email={email} password={password} onEmailChange={setEmail}
           onPasswordChange={value => { setPassword(value); if (passwordInvalid) { setPasswordInvalid(false); setError(""); } }}
@@ -140,7 +140,7 @@ function RegisterForm() {
           </div>
         )}
 
-        <Button type="submit" className="min-h-11 w-full h-auto whitespace-normal py-2" isLoading={isLoading} disabled={offline || isLoading}>
+        <Button type="submit" className={`min-h-12 w-full h-auto whitespace-normal py-2.5 text-base font-semibold shadow-none ${styles.primary}`} isLoading={isLoading} disabled={offline || isLoading}>
           {t("auth.register.submit")}
         </Button>
       </form>
@@ -150,7 +150,7 @@ function RegisterForm() {
 
 export default function RegisterPage() {
   const { locale } = useTranslation();
-  return <React.Suspense fallback={<p role="status" className="text-sm text-stone-600">{locale === "en" ? "Loading registration…" : "Завантажуємо реєстрацію…"}</p>}>
+  return <React.Suspense fallback={<p role="status" className="text-sm text-text-secondary">{locale === "en" ? "Loading registration…" : "Завантажуємо реєстрацію…"}</p>}>
     <RegisterForm />
   </React.Suspense>;
 }

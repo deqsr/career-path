@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import styles from "../publicEditorial.module.css";
 
 type Props = {
   email: string;
@@ -28,23 +29,25 @@ export function CredentialFields({
   // Never leave a previous reveal active during an authentication request.
   React.useEffect(() => { if (busy) setVisible(false); }, [busy]);
   const describedBy = [passwordHint ? hintId : undefined, errorId].filter(Boolean).join(" ") || undefined;
-  const inputClass = "min-h-11 w-full min-w-0 rounded-md border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-indigo-500";
+  const inputClass = `min-h-12 w-full min-w-0 px-3.5 py-2.5 text-base ${styles.field}`;
   return <div className="min-w-0 space-y-4">
-    <div className="space-y-1.5">
-      <label htmlFor={emailId} className="block text-sm font-medium text-stone-700">Email</label>
+    <div className="space-y-2">
+      <label htmlFor={emailId} className="block text-sm font-medium text-text-primary">Email</label>
       <input id={emailId} name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
         required value={email} onChange={event => onEmailChange(event.target.value)} placeholder="you@example.com" className={inputClass} aria-describedby={passwordInvalid ? undefined : errorId} />
     </div>
-    <div className="space-y-1.5">
-      <label htmlFor={passwordId} className="block text-sm font-medium text-stone-700">{passwordLabel}</label>
-      <input ref={passwordRef} id={passwordId} name="password" type={visible && !busy ? "text" : "password"} autoComplete={mode === "register" ? "new-password" : "current-password"}
-        autoCapitalize="none" spellCheck={false} required value={password} onChange={event => onPasswordChange(event.target.value)}
-        aria-invalid={passwordInvalid || undefined} aria-describedby={describedBy} className={inputClass + (passwordInvalid ? " border-rose-500" : "")} />
-      <button type="button" aria-controls={passwordId} disabled={busy} onClick={() => setVisible(previous => !previous)}
-        className="min-h-11 max-w-full rounded-md px-2 text-left text-sm font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">
-        {visible && !busy ? (english ? "Hide password" : "Приховати пароль") : (english ? "Show password" : "Показати пароль")}
-      </button>
-      {passwordHint && <p id={hintId} className="text-xs text-stone-600">{passwordHint}</p>}
+    <div className="space-y-2">
+      <label htmlFor={passwordId} className="block text-sm font-medium text-text-primary">{passwordLabel}</label>
+      <div className="relative min-w-0">
+        <input ref={passwordRef} id={passwordId} name="password" type={visible && !busy ? "text" : "password"} autoComplete={mode === "register" ? "new-password" : "current-password"}
+          autoCapitalize="none" spellCheck={false} required value={password} onChange={event => onPasswordChange(event.target.value)}
+          aria-invalid={passwordInvalid || undefined} aria-describedby={describedBy} className={`${inputClass} pr-[8.5rem]`} />
+        <button type="button" aria-controls={passwordId} disabled={busy} onClick={() => setVisible(previous => !previous)}
+          className={`absolute inset-y-0.5 right-1 flex min-h-11 items-center justify-center rounded-sm px-2 text-xs font-medium disabled:opacity-50 ${styles.link}`}>
+          {visible && !busy ? (english ? "Hide password" : "Приховати пароль") : (english ? "Show password" : "Показати пароль")}
+        </button>
+      </div>
+      {passwordHint && <p id={hintId} className="text-xs text-text-secondary">{passwordHint}</p>}
     </div>
   </div>;
 }
