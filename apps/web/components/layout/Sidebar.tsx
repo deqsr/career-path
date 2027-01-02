@@ -10,6 +10,7 @@ import { registerOverlay } from "@/components/ui/overlayStack";
 import { api } from "@/lib/api";
 import { XPProfile } from "@/lib/types";
 import { useTranslation } from "@/lib/i18n";
+import { discoverNavigation, matchesNavSearch } from "./navigationDiscovery";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "nav.dashboard", icon: LayoutDashboard },
@@ -27,16 +28,6 @@ const NAV_ITEMS = [
 ] as const;
 
 
-function normalizeNavSearch(value: string) {
-  return value.toLocaleLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-}
-
-function matchesNavSearch(query: string, label: string, href: string) {
-  const tokens = normalizeNavSearch(query).split(" ").filter(Boolean);
-  const searchable = normalizeNavSearch(label + " " + href);
-  return tokens.every(token => searchable.includes(token));
-}
-
 export interface SidebarProps {
   isOpen: boolean;
   isDesktop: boolean;
@@ -45,7 +36,7 @@ export interface SidebarProps {
 
 export function Sidebar({ isOpen, isDesktop, onClose }: SidebarProps) {
   const pathname = usePathname();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const router = useRouter();
   const { email, clearAuth } = useAuthStore();
   const [xp, setXp] = React.useState<XPProfile | null>(null);
@@ -53,6 +44,7 @@ export function Sidebar({ isOpen, isDesktop, onClose }: SidebarProps) {
   const overlayRoot = React.useRef<HTMLDivElement>(null);
   const sidebarRef = React.useRef<HTMLElement>(null);
   const searchRef = React.useRef<HTMLInputElement>(null);
+  const navRef = React.useRef<HTMLElement>(null);
   const closeRef = React.useRef<HTMLButtonElement>(null);
   const mobileOpen = !isDesktop && isOpen;
   const hidden = !isDesktop && !isOpen;
@@ -62,7 +54,10 @@ export function Sidebar({ isOpen, isDesktop, onClose }: SidebarProps) {
       initialFocus: () => closeRef.current });
   }, [mobileOpen, onClose]);
   const clearSearch = () => { setQuery(""); searchRef.current?.focus(); };
-  const filteredItems = NAV_ITEMS.filter(item => matchesNavSearch(query, t(item.label), item.href));
+  const filteredItems = [
+    ...NAV_ITEMS.filter(item => matchesNavSearch(query, t(item.label), item.href)).map(item => ({ ...item, label: t(item.label), extra: false })),
+    ...discoverNavigation(query, pathname, locale).map(item => ({ href: item.href, label: item[locale], icon: Sparkles, extra: true })),
+  ];
   const selectRoute = () => { setQuery(""); onClose(); };
 
   React.useEffect(() => {
@@ -123,8 +118,8 @@ export function Sidebar({ isOpen, isDesktop, onClose }: SidebarProps) {
                 if (event.key === "Escape" && query) { event.preventDefault(); event.stopPropagation(); clearSearch(); }
                 if (event.key === "Enter" && filteredItems.length === 1) {
                   event.preventDefault();
-                  selectRoute();
-                  router.push(filteredItems[0].href);
+                  // Activate the real same-tab anchor so route guards see the click.
+                  navRef.current?.querySelector<HTMLAnchorElement>("a[href]")?.click();
                 }
               }}
               className="min-h-11 w-full min-w-0 max-w-full rounded-lg border border-stone-200 bg-stone-50 py-2 pl-8 pr-10 text-sm [&::-webkit-search-cancel-button]:appearance-none focus-visible:outline-2 focus-visible:outline-indigo-600"
@@ -133,18 +128,20 @@ export function Sidebar({ isOpen, isDesktop, onClose }: SidebarProps) {
           </div>
           <p role="status" aria-atomic="true" className="mt-1 min-h-4 text-xs text-stone-500">{query.trim() ? `${t("nav.matches")} ${filteredItems.length}` : ""}</p>
         </div>
-        <nav id="platform-nav-links" aria-label={t("nav.platform")} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain py-3 px-3 space-y-1">
+        <nav ref={navRef} id="platform-nav-links" aria-label={t("nav.platform")} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain py-3 px-3 space-y-1">
           {filteredItems.length === 0 && <div className="rounded-lg border border-dashed border-stone-200 p-3 text-sm text-stone-600">
             <p>{t("nav.noMatches")}</p>
           </div>}
-          {filteredItems.map((item) => {
+          {filteredItems.map((item, index) => {
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
+              <React.Fragment key={item.href}>
+              {item.extra && !filteredItems[index - 1]?.extra && <p className="px-3 pt-3 text-xs font-semibold text-stone-500">{locale === "en" ? "More learning tools" : "Більше інструментів навчання"}</p>}
               <Link
                 key={item.href}
                 href={item.href}
                 prefetch={false}
-                onClick={selectRoute}
+                onClick={event => { if (!event.defaultPrevented) selectRoute(); }}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex min-h-11 min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors relative focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-inset",
@@ -157,8 +154,9 @@ export function Sidebar({ isOpen, isDesktop, onClose }: SidebarProps) {
                   <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-emerald-500 rounded-r-full" />
                 )}
                 <item.icon aria-hidden="true" className={cn("w-5 h-5 shrink-0", isActive ? "text-emerald-600" : "text-stone-400")} />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{t(item.label)}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{item.label}</span>
               </Link>
+              </React.Fragment>
             );
           })}
         </nav>

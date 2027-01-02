@@ -1,0 +1,16 @@
+import { expect, test } from "@playwright/test";
+import { discoverNavigation, matchesNavSearch } from "../components/layout/navigationDiscovery";
+
+test("finds extra tools by English or Ukrainian label, alias, or route", () => {
+  expect(discoverNavigation("parallel handoff", "/dashboard", "en").map(i => i.href)).toEqual(["/agent-plan"]);
+  expect(discoverNavigation("агентів", "/dashboard", "uk").map(i => i.href)).toEqual(["/agent-plan"]);
+  expect(discoverNavigation("/review-readiness", "/dashboard", "uk").map(i => i.href)).toEqual(["/review-readiness"]);
+  expect(discoverNavigation("докази", "/dashboard", "uk").map(i => i.href)).toEqual(["/evidence"]);
+  expect(discoverNavigation("evide", "/dashboard", "en").map(i => i.href)).toEqual(["/evidence"]);
+  expect(discoverNavigation("not-a-known-tool", "/dashboard", "en")).toEqual([]);
+  expect(matchesNavSearch("current", "Current lesson", "/current")).toBe(true);
+});
+test("keeps normal menu compact but exposes the active extra destination", () => {
+  expect(discoverNavigation("", "/dashboard", "en")).toEqual([]);
+  expect(discoverNavigation("", "/agent-plan", "en").map(i => i.href)).toEqual(["/agent-plan"]);
+});
