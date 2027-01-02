@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { LocaleDocument } from "@/components/ui/LocaleDocument";
-
-const inter = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "Career Path — Python Backend",
@@ -60,7 +57,7 @@ const EXTENSION_GUARD_SCRIPT = `(function(){
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="uk" className={inter.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="uk" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* suppressHydrationWarning on <script> prevents mismatch when
             extension injects `src` attribute onto this element */}
