@@ -1,0 +1,275 @@
+# EDITORIAL REVIEW ONLY. Not a runtime locale module or an assessment.
+# Preserve source IDs/order, category/difficulty/grade/company metadata and rubric mapping.
+# English display prose is draft; STAR examples are illustrative, not learner evidence or guarantees.
+# Canonical rows have no lesson ID; null below is explicit, not inferred.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+source_locale: uk
+target_locale: en
+modules:
+  - module_id: python-core
+    interview_questions:
+      - id: iq-python-core-1
+        source_interview_position: 1
+        source_lesson_id: null
+        source_category: "core"
+        source_difficulty: 1
+        source_grade: "Junior"
+        source_company_type: null
+        source_question: "У чому різниця між mutability та immutability в Python і як це впливає на передачу аргументів у функцію?"
+        source_model_answer: "Усі змінні в Python є посиланнями на об'єкти в пам'яті. Незмінні типи (int, float, str, tuple) не можна змінити після створення — будь-яка операція повертає новий об'єкт. Змінні типи (list, dict, set) можна модифікувати на місці. При передачі аргументів у функцію передається посилання (pass-by-assignment). Якщо функція модифікує змінний об'єкт (наприклад, викликає list.append()), ці зміни відобразяться і зовні функції."
+        source_key_points: ["Різниця між мутабельними (list, dict, set) та незмінними типами (int, str, tuple)", "Модель передачі аргументів pass-by-object-reference", "Небезпека зміни мутабельних аргументів усередині функцій"]
+        source_red_flags: ["Твердження, що Python передає аргументи строго за значенням (pass-by-value)", "Нерозуміння, чому кортеж не можна змінити"]
+        source_star_example: null
+        category_display: "Core"
+        company_type_display: null
+        question: "What is the difference between mutability and immutability in Python, and how does it affect passing arguments to functions?"
+        model_answer: "Python names refer to objects. Immutable types such as int, float, str and tuple cannot be modified in place after creation; mutable types such as list, dict and set can be changed in place. Function arguments are bound to the supplied objects (pass-by-assignment, or object sharing). If a function mutates a shared mutable object, for example by calling list.append(), the change can also be observed outside the function."
+        key_points: ["Distinguish mutable types (list, dict, set) from immutable types (int, str, tuple).", "Explain Python's pass-by-assignment / object-sharing argument model.", "Recognize the risk of changing mutable arguments inside functions."]
+        red_flags: ["Claims Python passes arguments strictly by value.", "Cannot explain why a tuple cannot be modified in place."]
+        star_example: null
+        star_example_kind: null
+        interview_translation_status: draft
+        editorial_note: "Clarifies that immutable operations do not necessarily allocate a new object; identity/allocation is not guaranteed."
+      - id: iq-python-core-2
+        source_interview_position: 2
+        source_lesson_id: null
+        source_category: "core"
+        source_difficulty: 1
+        source_grade: "Junior"
+        source_company_type: null
+        source_question: "Як працює пастка мутабельних аргументів за замовчуванням (def fn(x=[])) і як її вирішити?"
+        source_model_answer: "Значення аргументів за замовчуванням обчислюються один раз під час завантаження та компіляції функції інтерпретатором, а не при кожному її виклику. Якщо дефолтним значенням є мутабельний об'єкт (наприклад, список []), один і той самий екземпляр списку зберігається у внутрішніх атрибутах функції і розділяється між усіма викликами. Правильний шаблон — призначити дефолтне значення None і всередині функції перевіряти if x is None: x = []."
+        source_key_points: ["Обчислення значень за замовчуванням при визначенні функції", "Розділення мутабельного стану між викликами", "Використання sentinel-значення None та if x is None: x = []"]
+        source_red_flags: ["Незнання того, коли створюється дефолтний аргумент", "Пропозиція залишити список у аргументах і чистити його в кінці функції"]
+        source_star_example: null
+        category_display: "Core"
+        company_type_display: null
+        question: "How does the mutable-default-argument trap (def fn(x=[])) work, and how can you avoid it?"
+        model_answer: "Default argument values are evaluated once when the function definition executes, not on each call. If a default is a mutable object such as [], the same list is retained by the function and shared by calls that use that default. A common pattern is to use None as a sentinel and create a fresh list inside the function: if x is None: x = []."
+        key_points: ["Default arguments are evaluated at function definition time.", "Mutable default state can be shared across calls.", "Use the None sentinel and if x is None: x = []."]
+        red_flags: ["Does not know when the default argument is created.", "Suggests keeping the list as a default and clearing it at the end of the function."]
+        star_example: null
+        star_example_kind: null
+        interview_translation_status: draft
+        editorial_note: "Clarifies function-definition time rather than assuming module compilation/loading."
+      - id: iq-python-core-3
+        source_interview_position: 3
+        source_lesson_id: null
+        source_category: "advanced"
+        source_difficulty: 2
+        source_grade: "Strong Junior"
+        source_company_type: null
+        source_question: "Чим відрізняється генератор з yield від звичайної функції з return, і коли його обов'язково використовувати?"
+        source_model_answer: "Звичайна функція обчислює всі значення і повертає готовий результат (наприклад, весь список), завантажуючи його повністю в RAM. Генератор повертає лінивий ітератор: оператор yield віддає по одному значенню за раз і тимчасово заморожує стан функції. Генератори критично необхідні при читанні великих файлів (гігабайти логів), пагінації мільйонів записів із БД та потоковій обробці даних, де важливе споживання пам'яті O(1)."
+        source_key_points: ["Ліниві обчислення (lazy evaluation)", "Збереження стану виконання та відновлення після yield", "Економія пам'яті: O(1) проти O(N) у списках"]
+        source_red_flags: ["Твердження, що генератори працюють швидше за списки (вони оптимізують пам'ять, але не завжди CPU)", "Нерозуміння протоколу ітератора (__iter__, __next__)"]
+        source_star_example: null
+        category_display: "Advanced"
+        company_type_display: null
+        question: "How does a generator using yield differ from a regular function using return, and when is it particularly useful?"
+        model_answer: "A regular function returns a result, which may be an eagerly constructed collection. A generator yields values lazily, suspending and resuming its execution state at each yield. Generators are useful for large-file iteration, paginated database results and streaming data, where processing incrementally can avoid materializing an entire collection and keep working memory bounded, depending on the implementation."
+        key_points: ["Lazy evaluation.", "Preservation and resumption of execution state after yield.", "Memory savings when streaming with bounded working state rather than building an O(N) list."]
+        red_flags: ["Claims generators are always faster than lists (they often improve memory use, not necessarily CPU time).", "Does not understand the iterator protocol (__iter__, __next__)."]
+        star_example: null
+        star_example_kind: null
+        interview_translation_status: draft
+        editorial_note: "A regular function need not materialize a list, and a generator does not guarantee O(1) memory or always need to be used."
+      - id: iq-python-core-4
+        source_interview_position: 4
+        source_lesson_id: null
+        source_category: "oop"
+        source_difficulty: 2
+        source_grade: "Junior"
+        source_company_type: null
+        source_question: "Як влаштована інкапсуляція в Python, і що насправді роблять _single_underscore та __double_underscore?"
+        source_model_answer: "У Python немає справжніх модифікаторів доступу (private/public). Інкапсуляція базується на культурі та домовленостях розробників ('ми всі дорослі люди'). Одне підкреслення (_field) — це конвенція PEP 8, яка попереджає інших розробників, що атрибут є внутрішньою деталлю реалізації. Подвійне підкреслення (__field) вмикає Name Mangling: інтерпретатор автоматично перейменовує атрибут у _ClassName__field для запобігання випадковому конфлікту імен у дочірніх класах при успадкуванні."
+        source_key_points: ["Конвенція _protected для внутрішніх атрибутів", "Механізм Name Mangling для __private", "Філософія мови Python щодо доступу до даних"]
+        source_red_flags: ["Твердження, що __private робить атрибут фізично недоступним ззовні", "Використання подвійного підкреслення скрізь без розуміння Name Mangling"]
+        source_star_example: null
+        category_display: "Object-oriented programming"
+        company_type_display: null
+        question: "How does encapsulation work in Python, and what do _single_underscore and __double_underscore actually do?"
+        model_answer: "Python does not enforce conventional private/public access modifiers for ordinary attributes. Encapsulation relies in part on conventions and developer agreements. A single leading underscore (_field), as described by PEP 8, signals an internal implementation detail. A double leading underscore (__field) triggers name mangling: Python rewrites the name to a form such as _ClassName__field to reduce accidental name collisions in subclasses. It is not a security boundary."
+        key_points: ["The leading-underscore convention for internal attributes.", "Name mangling for names such as __private.", "Python's approach to attribute access and conventions."]
+        red_flags: ["Claims __private makes an attribute physically inaccessible from outside.", "Uses double leading underscores everywhere without understanding name mangling."]
+        star_example: null
+        star_example_kind: null
+        interview_translation_status: draft
+      - id: iq-python-core-5
+        source_interview_position: 5
+        source_lesson_id: null
+        source_category: "advanced"
+        source_difficulty: 2
+        source_grade: "Strong Junior"
+        source_company_type: null
+        source_question: "Що таке декоратор у Python і як зберегти метадані оригінальної функції?"
+        source_model_answer: "Декоратор — це функція вищого порядку, яка приймає іншу функцію як аргумент, додає поведінку (обгортає) та повертає нову функцію. Синтаксис @decorator є синтаксичним цукром для fn = decorator(fn). Для збереження імені (__name__), рядка документації (__doc__) та анотацій типів оригінальної функції обов'язково використовується @functools.wraps(fn) над внутрішньою функцією-обгорткою."
+        source_key_points: ["Функції як First-Class Citizens", "Синтаксис @ і замикання", "Роль @functools.wraps у збереженні метаданих для дебагінгу"]
+        source_red_flags: ["Нездатність пояснити, що робить @ без магії", "Забування про functools.wraps"]
+        source_star_example: null
+        category_display: "Advanced"
+        company_type_display: null
+        question: "What is a decorator in Python, and how do you preserve the original function's metadata?"
+        model_answer: "A typical function decorator is a higher-order function that accepts another function, wraps or extends its behavior, and returns a replacement callable. The @decorator syntax is equivalent to applying fn = decorator(fn). Using @functools.wraps(fn) on the inner wrapper is the usual way to preserve metadata such as __name__, __doc__ and annotations."
+        key_points: ["Functions as first-class objects.", "The @ syntax and closures.", "How @functools.wraps preserves metadata for debugging."]
+        red_flags: ["Cannot explain what @ does without describing it as magic.", "Forgets functools.wraps where the wrapper should preserve metadata."]
+        star_example: null
+        star_example_kind: null
+        interview_translation_status: draft
+        editorial_note: "Uses 'usual way' rather than claiming functools.wraps is a mandatory language requirement."
+      - id: iq-python-core-6
+        source_interview_position: 6
+        source_lesson_id: null
+        source_category: "architecture"
+        source_difficulty: 2
+        source_grade: "Strong Junior"
+        source_company_type: null
+        source_question: "Чому виклик print() заборонено у продакшн-сервісах і як організувати правильне логування?"
+        source_model_answer: "print() пише неструктурований текст напряму в stdout без рівнів важливості (DEBUG, INFO, ERROR), міток часу, імені мікросервісу та контексту запиту (request_id). Крім того, синхронний print блокує потік введення-виведення під навантаженням. У продакшні використовують модуль logging: налаштовують рівень логування (наприклад, INFO), структурований формат (JSON у мікросервісах) та логують винятки через logger.exception(), що автоматично додає повний стек викликів Traceback."
+        source_key_points: ["Рівні логування (DEBUG, INFO, WARNING, ERROR, CRITICAL)", "Структурований контекст: час, потік, request_id", "logger.exception() для автоматичного збереження стеку викликів"]
+        source_red_flags: ["Твердження, що print() достатньо, якщо налаштувати перенаправлення в файл", "Незнання рівнів модуля logging"]
+        source_star_example: null
+        category_display: "Architecture"
+        company_type_display: null
+        question: "Why is print() usually not sufficient for production-service logging, and how would you organize logging?"
+        model_answer: "print() writes plain text to stdout without built-in severity levels (DEBUG, INFO, ERROR), timestamps, service name or request context (request_id). Synchronous output can block under load. Production services commonly configure Python's logging module with severity levels, a structured format (for example JSON in microservices) and contextual fields. Within an exception handler, logger.exception() can attach the traceback automatically."
+        key_points: ["Logging levels (DEBUG, INFO, WARNING, ERROR, CRITICAL).", "Structured context: time, thread and request_id.", "logger.exception() for automatically including a traceback."]
+        red_flags: ["Claims print() is sufficient simply because output is redirected to a file.", "Does not know the logging module's severity levels."]
+        star_example: null
+        star_example_kind: null
+        interview_translation_status: draft
+        editorial_note: "Avoids a blanket claim that print is forbidden or that logging is necessarily non-blocking."
+  - module_id: problem-solving
+    interview_questions:
+      - id: iq-algo-1
+        source_interview_position: 1
+        source_lesson_id: null
+        source_category: "Алгоритми"
+        source_difficulty: 1
+        source_grade: "Junior"
+        source_company_type: "Продуктова компанія"
+        source_question: "Розкажіть про різницю між O(1) та O(n). У яких випадках слід уникати O(n)?"
+        source_model_answer: "O(1) означає, що час виконання константний і не залежить від обсягу даних (наприклад, доступ до хеш-таблиці). O(n) лінійний — час зростає разом з даними (перебір списку). У бекенді слід уникати O(n), коли ми часто шукаємо елементи в дуже великих колекціях (наприклад, перевірка унікальності ID). Краще конвертувати дані у set (O(1))."
+        source_key_points: ["Визначення O(1) та O(n).", "Приклад використання set/dict для досягнення O(1).", "Згадування великих обсягів даних."]
+        source_red_flags: ["Не розуміє, що O(n) це цикл.", "Вважає, що O(1) значить 'працює за 1 мілісекунду'."]
+        source_star_example: "Situation: У нас був ендпоінт, що перевіряв права користувача в масиві з 10 000 дозволів. Працював повільно.\nTask: Оптимізувати швидкість.\nAction: Я переробив список permissions на set. Складність пошуку впала з O(n) до O(1).\nResult: Час відповіді API зменшився з 200мс до 10мс.\n"
+        category_display: "Algorithms"
+        company_type_display: "Product company"
+        question: "Explain the difference between O(1) and O(n). When would you try to avoid O(n)?"
+        model_answer: "O(1) means running time does not grow with input size, for example expected average-case hash-table lookup. O(n) is linear: the work grows with the input, as with scanning a list. In a backend, repeated membership checks over very large collections can benefit from a set or dict. Building the set costs time and extra memory, but repeated lookups are typically O(1) on average."
+        key_points: ["Define O(1) and O(n).", "Give an example of using set/dict for expected O(1) lookups.", "Discuss large data volumes and repeated lookups."]
+        red_flags: ["Cannot recognize the linear work of scanning a collection.", "Thinks O(1) means 'runs in one millisecond'."]
+        star_example: "Situation: An endpoint checked permissions against a list of 10,000 permissions and was slow.\nTask: Improve response time.\nAction: I changed the permissions list to a set. Membership lookup changed from O(n) to expected O(1).\nResult: In this illustrative scenario, API response time decreased from 200 ms to 10 ms.\n"
+        star_example_kind: illustrative_source_scenario
+        interview_translation_status: draft
+        editorial_note: "Hash lookup is expected average-case O(1), not a wall-clock guarantee. STAR figures are source scenario assumptions, not observed learner outcomes."
+      - id: iq-algo-2
+        source_interview_position: 2
+        source_lesson_id: null
+        source_category: "Структури даних"
+        source_difficulty: 2
+        source_grade: "Junior"
+        source_company_type: "Аутсорс/Галера"
+        source_question: "Чому ви б обрали deque замість list для реалізації черги (queue) в Python?"
+        source_model_answer: "Список в Python — це динамічний масив. Якщо ми видаляємо перший елемент через pop(0) або вставляємо на початок insert(0, x), Python має зсунути всі інші елементи в пам'яті. Це дає складність O(n). deque (двостороння черга) реалізована як двобічно зв'язний список, де додавання і видалення з обох кінців відбувається за O(1)."
+        source_key_points: ["Складність pop(0) для списку це O(n).", "Складність popleft() для deque це O(1).", "Зсув елементів в пам'яті."]
+        source_red_flags: ["Плутає чергу і стек.", "Не знає про зсув елементів у масиві."]
+        source_star_example: "Situation: Ми писали воркер для розсилки повідомлень. Спочатку використали list як чергу.\nTask: Система почала 'задихатися' при 100 000 повідомленнях.\nAction: Я побачив, що `messages.pop(0)` створює bottle-neck, і замінив структуру на `collections.deque`.\nResult: Затримки зникли, споживання CPU впало, оскільки переміщення даних більше не відбувалося.\n"
+        category_display: "Data structures"
+        company_type_display: "Outsourcing company"
+        question: "Why would you choose deque instead of list to implement a queue in Python?"
+        model_answer: "A Python list is a dynamic array. Removing its first element with pop(0) or inserting at the front with insert(0, x) requires shifting the remaining elements, giving O(n) time. collections.deque provides efficient O(1) append and pop operations at either end. CPython implements it with linked blocks, rather than shifting all elements at the front."
+        key_points: ["list.pop(0) takes O(n).", "deque.popleft() takes O(1).", "Explain why array elements must shift."]
+        red_flags: ["Confuses a queue and a stack.", "Does not understand shifting elements in an array."]
+        star_example: "Situation: We built a worker to distribute messages and initially used a list as the queue.\nTask: The system struggled when handling 100,000 messages.\nAction: I identified messages.pop(0) as a bottleneck and switched to collections.deque.\nResult: In the illustrative scenario, delays and CPU usage fell because shifting all the remaining messages was no longer necessary.\n"
+        star_example_kind: illustrative_source_scenario
+        interview_translation_status: draft
+        editorial_note: "Clarifies CPython deque's linked-block implementation, not a simple individually linked list. STAR example is illustrative."
+      - id: iq-algo-3
+        source_interview_position: 3
+        source_lesson_id: null
+        source_category: "Python Internals"
+        source_difficulty: 3
+        source_grade: "Middle"
+        source_company_type: "High-load"
+        source_question: "Що таке хеш-колізія і як Python (dict) її вирішує?"
+        source_model_answer: "Хеш-колізія виникає, коли два різні ключі мають однаковий хеш, і вказують на той самий слот у пам'яті. У Python словники використовують метод 'відкритої адресації' (Open Addressing) з пробінгом. Якщо комірка зайнята, Python використовує спеціальну математичну формулу для обчислення наступної вільної комірки (probing sequence) і кладе елемент туди."
+        source_key_points: ["Визначення колізії (однаковий хеш для різних ключів).", "Python використовує Open Addressing."]
+        source_red_flags: ["Не знає, що таке хеш.", "Каже, що колізії неможливі."]
+        source_star_example: "Situation: На співбесіді мене запитали про внутрішню роботу dict.\nAction: Я пояснив, що колізії це нормально, оскільки множина можливих об'єктів нескінченна, а кількість хешів обмежена. Розповів про open addressing.\nResult: Інтерв'юер був задоволений розумінням того, що відбувається \"під капотом\", а не просто синтаксисом.\n"
+        category_display: "Python Internals"
+        company_type_display: "High-load"
+        question: "What is a hash collision, and how does Python's dict handle it?"
+        model_answer: "A hash collision occurs when distinct keys have the same hash; different hashes can also lead to the same initial table slot. CPython dictionaries use open addressing with a probing sequence. If the initial slot is occupied by a different key, the implementation probes additional slots and checks key equality until it finds the matching key or an available slot."
+        key_points: ["Define a collision as distinct keys sharing the same hash.", "Explain CPython dict's open-addressing approach."]
+        red_flags: ["Does not know what a hash is.", "Claims collisions are impossible."]
+        star_example: "Situation: During an interview, I was asked how dict works internally.\nAction: I explained why collisions are possible when the set of potential objects exceeds the finite hash space, and described open addressing.\nResult: In the illustrative interview example, the interviewer appreciated the explanation of what happens under the hood rather than only the syntax.\n"
+        star_example_kind: illustrative_source_scenario
+        interview_translation_status: draft
+        editorial_note: "Distinguishes a hash collision from an initial slot collision and identifies the implementation as CPython. No interview outcome is guaranteed."
+      - id: iq-algo-4
+        source_interview_position: 4
+        source_lesson_id: null
+        source_category: "Алгоритми"
+        source_difficulty: 2
+        source_grade: "Junior+"
+        source_company_type: "Усі типи"
+        source_question: "Розкажіть про патерн Sliding Window. Яку проблему він вирішує?"
+        source_model_answer: "Ковзне вікно використовується для знаходження підмасиву, що відповідає певним умовам (наприклад, максимальна сума або ліміт запитів). Замість того, щоб у вкладеному циклі перераховувати всі елементи вікна з нуля (O(n*k)), ми зберігаємо суму, віднімаємо елемент, що вийшов з вікна, і додаємо новий. Це дає лінійний час O(n)."
+        source_key_points: ["Застосування до безперервних підмасивів.", "Оптимізація часу з O(n*k) до O(n).", "Приклад (сума, rate limiting)."]
+        source_red_flags: ["Плутає з Two Pointers."]
+        source_star_example: "Situation: Треба було написати лімітер, що пропускає 100 запитів за хвилину.\nTask: Уникати збереження мільйонів логів у базі.\nAction: Використав ковзне вікно в Redis. Зберігав лише timestamps, викидав ті, що старіші за хвилину.\nResult: Rate limiter працював миттєво з мінімальним використанням пам'яті.\n"
+        category_display: "Algorithms"
+        company_type_display: "All company types"
+        question: "Explain the sliding-window pattern. What problem does it solve?"
+        model_answer: "A sliding window helps find or analyze a contiguous subarray that satisfies a condition, such as a maximum sum or request limit. Instead of recomputing every element of each window from scratch in a nested loop (O(n*k)), an incremental solution can maintain a running sum, subtract the element leaving the window and add the new element. When each update is constant-time, this gives O(n) time."
+        key_points: ["Apply the pattern to contiguous subarrays.", "Explain the improvement from O(n*k) to O(n) for incrementally maintained metrics.", "Give an example such as a running sum or rate limiting."]
+        red_flags: ["Confuses the pattern with a general two-pointer approach."]
+        star_example: "Situation: We needed a limiter allowing 100 requests per minute.\nTask: Avoid retaining millions of log entries in the database.\nAction: I used a sliding window in Redis, retaining timestamps and removing entries older than one minute.\nResult: In the illustrative scenario, the limiter responded quickly and kept memory use low.\n"
+        star_example_kind: illustrative_source_scenario
+        interview_translation_status: draft
+        editorial_note: "Claims depend on the metric and workload; the STAR result is an illustrative source scenario."
+      - id: iq-algo-5
+        source_interview_position: 5
+        source_lesson_id: null
+        source_category: "Алгоритми"
+        source_difficulty: 2
+        source_grade: "Middle"
+        source_company_type: "Tech/Product"
+        source_question: "Коли варто використовувати BFS, а коли DFS при обході графів/дерев?"
+        source_model_answer: "BFS ідеальний для знаходження найкоротшого шляху або найближчих сусідів у незважених графах. Він обходить все рівень за рівнем. Потребує більше пам'яті для широких дерев. DFS використовує менше пам'яті і йде глибоко. Добре підходить для пошуку циклів, топологічного сортування та перевірки наявності шляху взагалі. DFS легко реалізувати рекурсивно."
+        source_key_points: ["BFS - найкоротший шлях, ширина.", "DFS - цикли, глибина, менше пам'яті.", "BFS потребує чергу, DFS - стек/рекурсію."]
+        source_red_flags: ["Каже, що DFS завжди швидший.", "Не згадує, що BFS знаходить найкоротший шлях."]
+        source_star_example: "Situation: У мікросервісній архітектурі потрібно було знайти ланцюжки сервісів, що викликають одне одного циклічно.\nTask: Побудувати граф залежностей та знайти цикли.\nAction: Я зібрав логи викликів, побудував спрямований граф і написав рекурсивний DFS, що трекав 'стек викликів'.\nResult: Знайшли 3 циклічні залежності, що викликали таймаути при збоях.\n"
+        category_display: "Algorithms"
+        company_type_display: "Tech/Product"
+        question: "When should you use BFS versus DFS when traversing graphs or trees?"
+        model_answer: "BFS is useful for shortest paths or nearest neighbors in unweighted graphs because it explores level by level. It may need substantial memory for wide trees. DFS follows a path deeply before backtracking, which is useful for cycle detection, topological sorting and testing whether a path exists. DFS can be implemented recursively or with an explicit stack. Relative memory use depends on the graph's shape."
+        key_points: ["BFS: shortest path in unweighted graphs, level-by-level traversal.", "DFS: depth-first exploration and cycle detection; memory depends on graph shape.", "BFS uses a queue; DFS uses a stack or recursion."]
+        red_flags: ["Claims DFS is always faster.", "Does not mention BFS's shortest-path property for unweighted graphs."]
+        star_example: "Situation: In a microservice architecture, we needed to find chains of services calling one another cyclically.\nTask: Build a dependency graph and find cycles.\nAction: I collected call logs, built a directed graph and used recursive DFS to track the active call stack.\nResult: In the illustrative scenario, we identified three cyclic dependencies associated with timeouts during failures.\n"
+        star_example_kind: illustrative_source_scenario
+        interview_translation_status: draft
+        editorial_note: "DFS is not guaranteed to use less memory for every graph. STAR figures are illustrative, not verified outcomes."
+      - id: iq-algo-6
+        source_interview_position: 6
+        source_lesson_id: null
+        source_category: "System Design / Алгоритми"
+        source_difficulty: 3
+        source_grade: "Middle/Senior"
+        source_company_type: "High-load"
+        source_question: "У вас є розподілений кеш на 10 серверах. Як ви розподілите дані між ними, щоб при падінні 1 сервера не потрібно було перехешовувати всі ключі?"
+        source_model_answer: "Я використаю Consistent Hashing (Узгоджене хешування). Замість використання `hash(key) % N`, ми розміщуємо всі сервери на віртуальному 'кільці' хешів (від 0 до Max). Коли приходить ключ, ми хешуємо його і йдемо по кільцю за годинниковою стрілкою до найближчого сервера. При падінні сервера його ключі просто переходять до наступного сусіда по кільцю. Решта 90% ключів залишаються на своїх місцях."
+        source_key_points: ["Проблема modulo хешування (перерозподіл всього).", "Концепт кільця хешів.", "Маршрутизація до найближчого сервера за годинниковою стрілкою."]
+        source_red_flags: ["Пропонує просто зробити резервну копію.", "Не розуміє математики за modulo і чому вона ламається."]
+        source_star_example: "Situation: Наша система кешування Redis почала перевантажуватись. Ми додали 2 нові сервери до 5 існуючих.\nTask: Перенести ключі без повного холодного старту бази.\nAction: Ми перевели клієнтську бібліотеку на використання Consistent Hashing перед масштабуванням.\nResult: Коли додали сервери, мігрувало лише ~28% ключів замість 100%. Кеш не провалився.\n"
+        category_display: "System Design / Algorithms"
+        company_type_display: "High-load"
+        question: "You have a distributed cache on ten servers. How would you distribute data so that losing one server does not require rehashing every key?"
+        model_answer: "I would use consistent hashing. Rather than hash(key) % N, servers are placed on a virtual hash ring. A key is hashed and assigned to the next server clockwise. When a server is removed, its assigned keys move to the next server on the ring, while the others generally retain their assignments. With evenly distributed keys and server positions, roughly one tenth of keys may move when one of ten servers fails; the exact fraction depends on the distribution and virtual-node arrangement."
+        key_points: ["Explain why modulo hashing causes extensive redistribution when N changes.", "Describe the hash ring concept.", "Route a key to the next server clockwise."]
+        red_flags: ["Suggests only making a backup.", "Cannot explain why changing the modulo divisor redistributes keys."]
+        star_example: "Situation: Our Redis cache was overloaded, and we added two servers to five existing servers.\nTask: Move keys without a complete cold start of the cache.\nAction: We transitioned the client library to consistent hashing before scaling.\nResult: In the illustrative scenario, about 28% of keys migrated rather than all keys, and the cache remained available.\n"
+        star_example_kind: illustrative_source_scenario
+        interview_translation_status: draft
+        editorial_note: "The source's 90% and ~28% figures are illustrative approximations, not measured guarantees; actual redistribution depends on ring placement/data."
