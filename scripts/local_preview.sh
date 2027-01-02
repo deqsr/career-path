@@ -5,8 +5,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 case "${1:-}" in
-  ""|--check|--start) ;;
-  *) echo "Usage: bash scripts/local_preview.sh [--check|--start]" >&2; exit 2 ;;
+  ""|--check|--status|--start) ;;
+  *) echo "Usage: bash scripts/local_preview.sh [--check|--status|--start]" >&2; exit 2 ;;
 esac
 if [ "$#" -gt 1 ]; then echo "Expected at most one option." >&2; exit 2; fi
 
@@ -83,8 +83,87 @@ except (ValueError, KeyError, TypeError, IndexError, AttributeError, AssertionEr
   fail "Local preview configuration rejected. Use recent Compose (2.24.4+) and a development .env; no services were started."
 fi
 echo "Local preview configuration passed: loopback web/API, no published Postgres, demo login off, Docker sandbox isolation retained."
+if [ "${1:-}" = "--status" ]; then
+  # The runner is intentionally not published. Use Docker's existing health
+  # result (Unix socket connectivity), without executing into its container.
+  if ! compose ps --all --format json 2>/dev/null | python3 -I -c '
+import http.client, json, sys
+
+try:
+    raw = sys.stdin.read().strip()
+    try:
+        data = json.loads(raw) if raw else []
+    except ValueError:
+        data = [json.loads(line) for line in raw.splitlines() if line.strip()]
+    if isinstance(data, dict):
+        data = [data]
+    if not isinstance(data, list):
+        raise ValueError()
+    records = {}
+    for row in data:
+        if row.get("Project") != "career-path-local-preview":
+            continue
+        service = row.get("Service")
+        if service in ("web", "api", "sandbox", "postgres"):
+            if service in records:
+                raise ValueError()
+            records[service] = row
+except (ValueError, TypeError, AttributeError):
+    print("Could not read local preview status.")
+    sys.exit(1)
+
+def process_ready(service, require_health=False):
+    row = records.get(service, {})
+    return row.get("State") == "running" and (
+        not require_health or row.get("Health") == "healthy"
+    )
+
+def local_published(service, port):
+    row = records.get(service, {})
+    publishers = row.get("Publishers") or []
+    return len(publishers) == 1 and any(
+        item.get("URL") == "127.0.0.1"
+        and item.get("PublishedPort") == port
+        and item.get("TargetPort") == port
+        and item.get("Protocol") == "tcp"
+        for item in publishers
+    )
+
+def probe(port, path, expect_api=False):
+    # Fixed loopback targets, timeout, no proxy or redirects and no body output.
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=8)
+    try:
+        conn.request("GET", path, headers={"Accept": "application/json" if expect_api else "text/html"})
+        response = conn.getresponse()
+        if response.status != 200:
+            return False
+        if expect_api:
+            data = json.loads(response.read(4096))
+            return data.get("status") == "ok" and data.get("service") == "career-path-api"
+        return "text/html" in response.getheader("Content-Type", "").lower()
+    except (OSError, http.client.HTTPException, ValueError, AttributeError):
+        return False
+    finally:
+        conn.close()
+
+checks = {
+    "Web register page HTTP": process_ready("web") and local_published("web", 3000) and probe(3000, "/register"),
+    "API health HTTP": process_ready("api", True) and local_published("api", 8000) and probe(8000, "/health", True),
+    "Postgres health (Docker)": process_ready("postgres", True) and not any(item.get("PublishedPort") for item in (records.get("postgres", {}).get("Publishers") or [])),
+    "Runner socket health (Docker)": process_ready("sandbox", True) and not any(item.get("PublishedPort") for item in (records.get("sandbox", {}).get("Publishers") or [])),
+}
+for name, ready in checks.items():
+    print(name + ": " + ("OK" if ready else "NOT READY"))
+print("Readiness only: no signup, database query, learner-code execution or AI calls were tested.")
+sys.exit(0 if all(checks.values()) else 1)
+'; then
+    fail "Local preview is not ready. Check the local Compose project and startup logs."
+  fi
+  exit 0
+fi
 if [ "${1:-}" != "--start" ]; then
   echo "Preflight only. To build and run: bash scripts/local_preview.sh --start"
+  echo "When running, check readiness with: bash scripts/local_preview.sh --status"
   exit 0
 fi
 docker info >/dev/null 2>&1 || fail "Docker daemon is unavailable. Start your local Docker service and retry."
