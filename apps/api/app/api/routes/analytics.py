@@ -7,6 +7,7 @@ from app.services.analytics import calculate_readiness, module_progress, weekly_
 from app.services.code_check_status import code_check_status
 from app.services.delayed_recall import delayed_recall
 from app.services.learner_model import objective_mastery
+from app.services.objective_coverage import objective_coverage
 from app.services.revisit_comparison import objective_revisit_comparison
 from app.services.weekly_review_progress import weekly_review_progress
 
@@ -69,3 +70,11 @@ async def get_weekly_review_progress(user_id: str = UserId, session: AsyncSessio
     if not get_settings().retention_enabled:
         raise HTTPException(status_code=404, detail="Доказове повторення вимкнено")
     return await weekly_review_progress(session, user_id)
+
+
+@router.get("/analytics/objective-coverage")
+async def get_objective_coverage(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    """Current authored review coverage for private learner planning."""
+    if not get_settings().retention_enabled:
+        raise HTTPException(status_code=404, detail="Доказове повторення вимкнено")
+    return await objective_coverage(session, user_id)
