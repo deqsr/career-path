@@ -54,6 +54,17 @@ export default function ReviewsPage() {
   const lastStepIdRef = React.useRef<string | null>(null);
   const hydrateMentor = useMentorStore((state) => state.hydrate);
   const mentor = useMentorStore();
+  const stage = feedback ? `feedback:${feedback.attempt_id}` : snapshot?.status === "completed" ? `summary:${snapshot.id}` : snapshot?.status === "paused" ? `paused:${snapshot.id}` : snapshot?.next_step ? `step:${snapshot.next_step.id}` : snapshot ? `finish:${snapshot.id}` : quiz ? `quiz:${quiz.id}:${quiz.status}` : "home";
+  const previousStage = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (loading || busy) return;
+    const previous = previousStage.current;
+    previousStage.current = stage;
+    if (previous !== null && previous !== stage && document.activeElement === document.body) {
+      const target = stage.startsWith("quiz:") ? "review-quiz-heading" : stage.startsWith("feedback:") ? "review-feedback-heading" : stage.startsWith("step:") ? "review-step-heading" : stage.startsWith("paused:") ? "review-paused-heading" : stage.startsWith("finish:") ? "review-finish-heading" : stage.startsWith("summary:") ? "review-summary-heading" : "review-home-anchor";
+      document.getElementById(target)?.focus();
+    }
+  }, [stage, loading, busy]);
 
   React.useEffect(() => { hydrateMentor(); }, [hydrateMentor]);
   React.useEffect(() => {
@@ -326,8 +337,8 @@ export default function ReviewsPage() {
   if (loading) return <p className="p-6 text-stone-600" role="status">{t("Завантажуємо повторення…", "Loading reviews…")}</p>;
   if (legacy) return <><p className="rounded-xl bg-stone-100 p-3 text-sm text-stone-600">{t("Картки й авторські відповіді показано мовою оригіналу; оцінка пригадування є самооцінкою.", "Cards and authored reference answers stay in their source language; recall ratings are self-assessments.")}</p><LegacyReviewsPage /></>;
   return (
-    <main className="mx-auto max-w-4xl space-y-5 pb-12">
-      <p className="text-xs text-stone-500">{t("Запитання, відповіді й матеріали банку показано мовою оригіналу.", "Questions, reference answers, feedback and authored bank content are shown in their source language (usually Ukrainian).")}</p>
+    <main className="mx-auto w-full min-w-0 max-w-4xl space-y-5 pb-12">
+      <p id="review-home-anchor" tabIndex={-1} className="text-xs text-stone-500 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Запитання, відповіді й матеріали банку показано мовою оригіналу.", "Questions, reference answers, feedback and authored bank content are shown in their source language (usually Ukrainian).")}</p>
       {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
         {t("Браузер повідомляє, що немає з’єднання. Введені відповіді залишаються в цій відкритій вкладці; не оновлюйте сторінку. Після відновлення з’єднання повторіть потрібну дію вручну. Автоматичного повторного надсилання немає; стан уже відправлених запитів може бути невідомим.", "Your browser reports no connection. Answers stay in this open tab; do not reload. When connectivity returns, retry the action yourself. There is no automatic retry; previously sent requests may have an unknown outcome.")}
       </p>}
@@ -336,11 +347,11 @@ export default function ReviewsPage() {
       {error && <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-rose-900">{locale === "en" ? englishErrors[error] ?? error : error}</div>}
       {conflictAnswer && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
         <p className="font-semibold">{t("Локальна відповідь до зміни сесії", "Local answer before the session changed")}</p>
-        <pre className="mt-2 whitespace-pre-wrap break-words">{
+        <pre tabIndex={0} aria-label={t("Локальна відповідь", "Local answer")} className="mt-2 max-w-full overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-indigo-500">{
           "text" in conflictAnswer ? conflictAnswer.text : "stdout" in conflictAnswer ? conflictAnswer.stdout :
             "code" in conflictAnswer ? conflictAnswer.code : "option_id" in conflictAnswer ? conflictAnswer.option_id : t("Немає виводу", "No output")
         }</pre>
-        <button type="button" onClick={() => setConflictAnswer(null)} className="mt-2 text-indigo-700 underline">{t("Приховати", "Hide")}</button>
+        <button type="button" onClick={() => { setConflictAnswer(null); document.getElementById("review-home-anchor")?.focus(); }} className="mt-2 min-h-11 text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Приховати", "Hide")}</button>
       </div>}
       {((!snapshot && home && !quiz) || (snapshot?.status === "active" && snapshot.next_step?.kind === "code") || feedback?.item_kind === "code") &&
         <CodeCheckStatus english={locale === "en"} offline={offline} />}
@@ -352,42 +363,42 @@ export default function ReviewsPage() {
       {!snapshot && home && !quiz && !home.active_session_id && home.due_count + home.new_count > 0 && <BudgetRecommendation offline={offline} />}
       {!snapshot && home && <SessionStart home={home} busy={busy || offline} onStart={start}
         onResume={() => resume()} onPractice={startPractice} onResumePractice={() => resume(true)} onHistory={openHistory} />}
-      {!snapshot && home && <section className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
+      {!snapshot && home && <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-3 sm:p-6">
         <h2 className="text-xl font-bold text-stone-900">{t("Квізи за пройденими темами", "Quizzes for completed topics")}</h2>
         <p className="mt-1 text-sm text-stone-600">{t("Конкретні питання з опублікованого банку. Новий запуск змінює порядок відповідей.", "Questions from the published bank. Starting again changes option order.")}</p>
         {!quiz && <div className="mt-4 flex flex-wrap gap-2">{home.quiz_modules.length > 0 ? home.quiz_modules.map((module) =>
           <button key={module.module_id} type="button" disabled={busy || offline} onClick={() => startQuiz(module.module_id)}
-            className="rounded-lg border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 disabled:opacity-50">
+            className="min-h-11 max-w-full [overflow-wrap:anywhere] rounded-lg border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">
             {module.title} · {module.question_count} {t("у банку · до 10 у квізі", "in bank · up to 10 per quiz")}
           </button>) : <p className="text-sm text-stone-500">{t("Для пройдених тем ще немає опублікованих квізів.", "No published quizzes for completed topics yet.")}</p>}</div>}
         {quiz && <div className="mt-5 space-y-5">
-          <p className="font-semibold">{quiz.status === "completed" ? `${t("Результат:", "Result:")} ${quiz.correct_count} ${t("з", "of")} ${quiz.assigned_count}` : `${quiz.assigned_count} ${t("питань", "questions")}`}</p>
+          <p id="review-quiz-heading" tabIndex={-1} role="status" className="font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{quiz.status === "completed" ? `${t("Результат:", "Result:")} ${quiz.correct_count} ${t("з", "of")} ${quiz.assigned_count}` : `${quiz.assigned_count} ${t("питань", "questions")}`}</p>
           {quiz.questions.map((question, questionIndex) => {
             const result = quiz.feedback?.find((item) => item.item_id === question.item_id);
-            return <article key={question.item_id} className="space-y-2 rounded-xl border border-stone-200 p-4">
-              <div className="flex gap-2 font-semibold text-stone-900"><span>{questionIndex + 1}.</span>
+            return <fieldset key={question.item_id} aria-describedby={`review-prompt-${question.item_id}`} className="min-w-0 space-y-2 rounded-xl border border-stone-200 p-3 sm:p-4">
+              <legend className="px-1 text-sm font-semibold">{t("Питання", "Question")} {questionIndex + 1}</legend>
+              <div id={`review-prompt-${question.item_id}`} tabIndex={0} role="region" aria-label={t("Текст запитання", "Question text")} className="min-w-0 max-w-full overflow-x-auto [overflow-wrap:anywhere] font-semibold text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500">
                 <MarkdownView content={question.prompt_markdown} className="review-prompt min-w-0" />
               </div>
-              {question.options.map((option) => <button key={option.option_id} type="button"
-                disabled={quiz.status === "completed"}
-                onClick={() => setQuizAnswers((current) => ({ ...current, [question.item_id]: option.option_id }))}
-                className={`block w-full rounded-lg border p-2 text-left ${quizAnswers[question.item_id] === option.option_id
+              {question.options.map((option) => <label key={option.option_id}
+                className={`flex min-h-11 min-w-0 w-full items-start gap-2 rounded-lg border p-2 text-left has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500 ${quizAnswers[question.item_id] === option.option_id
                   ? "border-indigo-500 bg-indigo-50" : "border-stone-200"}`}>
-                {option.text}
-              </button>)}
+                <input type="radio" name={`review-quiz-${question.item_id}`} checked={quizAnswers[question.item_id] === option.option_id} disabled={quiz.status === "completed"} onChange={() => setQuizAnswers((current) => ({ ...current, [question.item_id]: option.option_id }))} className="mt-0.5 size-5 shrink-0 accent-indigo-600" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{option.text}</span>
+              </label>)}
               {result && <p className={`rounded-lg p-2 text-sm ${result.correct ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-900"}`}>
                 {result.correct ? t("Правильно. ", "Correct. ") : t("Помилка. ", "Incorrect. ")}{result.explanation}
               </p>}
-            </article>;
+            </fieldset>;
           })}
-          <div className="flex gap-2">{quiz.status === "active" && <button type="button" disabled={busy || offline} onClick={submitQuiz}
-            className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white disabled:opacity-50">{t("Перевірити відповіді", "Check answers")}</button>}
-            <button type="button" onClick={() => { setQuiz(null); setQuizAnswers({}); }} className="rounded-lg border px-4 py-2">{t("До списку тем", "Back to topics")}</button>
+          <div className="flex flex-wrap gap-2">{quiz.status === "active" && <button type="button" disabled={busy || offline} onClick={submitQuiz}
+            className="min-h-11 max-w-full rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">{t("Перевірити відповіді", "Check answers")}</button>}
+            <button type="button" onClick={() => { setQuiz(null); setQuizAnswers({}); }} className="min-h-11 max-w-full rounded-lg border px-4 py-2 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("До списку тем", "Back to topics")}</button>
           </div>
         </div>}
       </section>}
-      {snapshot?.status === "paused" && <section className="rounded-2xl border bg-white p-6">
-        <h1 className="text-xl font-bold">{t("Сесію призупинено", "Session paused")}</h1>
+      {snapshot?.status === "paused" && <section className="min-w-0 rounded-2xl border bg-white p-3 sm:p-6">
+        <h1 id="review-paused-heading" tabIndex={-1} className="text-xl font-bold focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Сесію призупинено", "Session paused")}</h1>
         <button type="button" disabled={busy || offline} onClick={() => resume()} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-white">{t("Продовжити", "Resume")}</button>
       </section>}
       {snapshot && feedback && (
@@ -404,7 +415,7 @@ export default function ReviewsPage() {
       )}
       {snapshot?.status === "active" && !feedback && !snapshot.next_step && (
         <section className="rounded-2xl border bg-white p-6">
-          <p className="text-stone-700">{t("Початковий маршрут завершено. Завершіть сесію, щоб побачити збережені результати.", "The initial route is complete. Finish the session to view saved results.")}</p>
+          <p id="review-finish-heading" tabIndex={-1} className="text-stone-700 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Початковий маршрут завершено. Завершіть сесію, щоб побачити збережені результати.", "The initial route is complete. Finish the session to view saved results.")}</p>
           <button type="button" disabled={busy || offline} onClick={finish} className="mt-4 rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{t("Завершити сесію", "Finish session")}</button>
         </section>
       )}
@@ -415,7 +426,7 @@ export default function ReviewsPage() {
           <h2 className="font-bold text-stone-900">{t("Відповіді цієї сесії", "Answers in this session")}</h2>
           <div className="mt-3 flex flex-wrap gap-2">{snapshot.attempt_history.map((attempt, index) => (
             <button key={attempt.attempt_id} type="button" disabled={busy || offline} onClick={() => openAttempt(attempt.attempt_id)}
-              className="rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-800 disabled:opacity-50">
+              className="min-h-11 max-w-full [overflow-wrap:anywhere] rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-800 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">
               {t("Відповідь", "Answer")} {index + 1} · {attempt.evaluation_status}
             </button>
           ))}</div>

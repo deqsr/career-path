@@ -21,12 +21,26 @@ export function GapSelfCheck({ objectiveId, disabled }: { objectiveId: string; d
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<"preview" | "generate" | "stale" | null>(null);
   const lock = React.useRef(false);
+  const previewTrigger = React.useRef<HTMLButtonElement>(null);
+  const previewHeading = React.useRef<HTMLParagraphElement>(null);
+  const draftHeading = React.useRef<HTMLParagraphElement>(null);
+  const focusSource = React.useRef<Element | null>(null);
+  const focusTarget = React.useRef<"preview" | "draft" | "discard" | null>(null);
+  React.useEffect(() => {
+    if (pending || !focusTarget.current) return;
+    const target = focusTarget.current, source = focusSource.current;
+    focusTarget.current = null;
+    focusSource.current = null;
+    if (target === "discard") previewTrigger.current?.focus();
+    else if (source && (document.activeElement === source || document.activeElement === document.body)) (target === "draft" ? draftHeading : previewHeading).current?.focus();
+  }, [pending, preview, draft]);
 
   async function loadPreview() {
     if (disabled || lock.current || isBrowserOffline()) return;
     lock.current = true;
+    focusSource.current = document.activeElement;
     setPending(true); setError(null); setPreview(null); setConsent(false); setDraft(null);
-    try { setPreview(await api.previewGapSelfCheck(objectiveId, responseLocale)); }
+    try { setPreview(await api.previewGapSelfCheck(objectiveId, responseLocale)); focusTarget.current = "preview"; }
     catch { setError("preview"); }
     finally { lock.current = false; setPending(false); }
   }
@@ -34,6 +48,7 @@ export function GapSelfCheck({ objectiveId, disabled }: { objectiveId: string; d
   async function generate() {
     if (disabled || lock.current || isBrowserOffline() || !configured || !consent || preview?.status !== "ready") return;
     lock.current = true;
+    focusSource.current = document.activeElement;
     setPending(true); setError(null); setConsent(false); setDraft(null);
     try {
       const result = await api.generateGapSelfCheck(objectiveId, {
@@ -42,6 +57,7 @@ export function GapSelfCheck({ objectiveId, disabled }: { objectiveId: string; d
           fallback_models: mentor.fallbacks.split(",").map(value => value.trim()).filter(Boolean).slice(0, 1) },
       });
       setDraft(result);
+      focusTarget.current = result.draft ? "draft" : "preview";
       if (result.status === "no_verified_gap") setPreview({ status: "no_verified_gap", preview: null });
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 409) {
@@ -50,23 +66,23 @@ export function GapSelfCheck({ objectiveId, disabled }: { objectiveId: string; d
     } finally { lock.current = false; setPending(false); }
   }
 
-  return <div className="mt-3 border-t border-indigo-100 pt-3 text-sm">
+  return <div className="min-w-0 mt-3 [overflow-wrap:anywhere] border-t border-indigo-100 pt-3 text-sm">
     <p className="font-semibold text-stone-900">{t("Чернетка питання для самоперевірки", "Draft a self-check question")}</p>
     <p className="mt-1 text-stone-600">{t("Поясни поняття власними словами або назви спосіб перевірки. Це не оцінювання.", "Explain the concept in your own words or name a way to verify it. This is not an assessment.")}</p>
-    <button type="button" disabled={disabled || pending || !!draft?.draft} onClick={() => void loadPreview()}
-      className="mt-2 rounded-lg border border-indigo-300 px-3 py-2 font-semibold text-indigo-800 disabled:opacity-50">
+    <button ref={previewTrigger} type="button" disabled={disabled || pending || !!draft?.draft} onClick={() => void loadPreview()}
+      className="mt-2 min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg border border-indigo-300 px-3 py-2 font-semibold text-indigo-800 disabled:opacity-50">
       {preview || error === "stale" ? t("Оновити попередній перегляд", "Refresh preview") : t("Переглянути дані для AI", "Preview data for AI")}
     </button>
-    {pending && <p role="status" className="mt-2 text-stone-600">{t("Запит обробляється…", "Request in progress…")}</p>}
+    <p role="status" aria-atomic="true" className="mt-2 text-stone-600">{pending ? t("Запит обробляється…", "Request in progress…") : draft?.draft ? t("Чернетка готова.", "Draft ready.") : preview?.status === "ready" ? t("Попередній перегляд готовий.", "Preview ready.") : ""}</p>
     {error && <p role="alert" className="mt-2 text-rose-800">
       {error === "stale" ? t("Ціль змінилася. Оновіть перегляд і підтвердьте знову.", "The objective changed. Refresh the preview and consent again.")
         : error === "preview" ? t("Перегляд недоступний. Повторіть вручну.", "Preview unavailable. Retry manually.")
           : t("Не отримано чернетки. Повторіть вручну, якщо потрібно; стан попереднього запиту може бути невідомим.", "No draft received. Retry manually if needed; the earlier request may have an unknown outcome.")}
     </p>}
-    {preview?.status === "no_verified_gap" && <p role="status" className="mt-2 text-stone-600">{t("Немає підтвердженої прогалини для цієї цілі. Це не доказ засвоєння.", "No verified gap for this objective. This is not proof of mastery.")}</p>}
+    {preview?.status === "no_verified_gap" && <p ref={previewHeading} tabIndex={-1} role="status" className="mt-2 text-stone-600 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Немає підтвердженої прогалини для цієї цілі. Це не доказ засвоєння.", "No verified gap for this objective. This is not proof of mastery.")}</p>}
     {preview?.status === "ready" && <div className="mt-3 rounded-lg border border-stone-200 p-3">
-      <p className="font-semibold">{t("Дані для налаштованої моделі", "Data sent to the configured model")}</p>
-      <dl className="mt-2 space-y-1 break-words">
+      <p ref={previewHeading} tabIndex={-1} className="font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Дані для налаштованої моделі", "Data sent to the configured model")}</p>
+      <dl className="mt-2 space-y-1 [overflow-wrap:anywhere]">
         <div><dt className="text-xs text-stone-600">{t("Публічна назва авторської цілі", "Public authored objective title")}</dt><dd>{preview.preview.objective_title}</dd></div>
         <div><dt className="text-xs text-stone-600">{t("Мова відповіді", "Requested response language")}</dt><dd>{preview.preview.response_locale === "en" ? "English" : "Українська"}</dd></div>
       </dl>
@@ -74,24 +90,24 @@ export function GapSelfCheck({ objectiveId, disabled }: { objectiveId: string; d
       <p className="mt-2 text-xs text-stone-600">{t(`Враховано на сервері: ${preview.imperfect_attempts} неповних/неправильних із ${preview.verified_attempts} перевірених спроб. Ці числа не надсилаються.`, `Checked on server: ${preview.imperfect_attempts} partial/incorrect of ${preview.verified_attempts} verified attempts. These counts are not sent.`)}</p>
       {!configured ? <p className="mt-2 text-stone-600">{t("Спершу налаштуйте модель у меню ментора.", "Configure a model in mentor settings first.")}</p> : <>
         <label className="mt-3 flex items-start gap-2">
-          <input type="checkbox" checked={consent} disabled={disabled || pending || !!draft?.draft} onChange={event => setConsent(event.target.checked)} className="mt-1" />
+          <input type="checkbox" checked={consent} disabled={disabled || pending || !!draft?.draft} onChange={event => setConsent(event.target.checked)} className="mt-1 size-5 shrink-0 accent-indigo-600" />
           <span>{t("Дозволяю надіслати ці дані налаштованій моделі для однієї чернетки.", "I consent to send these data to my configured model for one draft.")}</span>
         </label>
         <button type="button" disabled={disabled || pending || !consent || !!draft?.draft} onClick={() => void generate()}
-          className="mt-2 rounded-lg bg-indigo-700 px-3 py-2 font-semibold text-white disabled:opacity-50">
+          className="mt-2 min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg bg-indigo-700 px-3 py-2 font-semibold text-white disabled:opacity-50">
           {t("Створити чернетку", "Generate draft")}
         </button>
       </>}
     </div>}
     {draft?.draft && <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50/50 p-3">
-      <p className="font-semibold">{draft.status === "rule_based_fallback" ? t("Шаблонне питання: AI недоступний", "Rule-based question: AI unavailable") : t("AI-чернетка (неперевірена)", "AI draft (unverified)")}</p>
-      <p className="mt-2 break-words whitespace-pre-wrap">{draft.draft.question}</p>
+      <p ref={draftHeading} tabIndex={-1} className="font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{draft.status === "rule_based_fallback" ? t("Шаблонне питання: AI недоступний", "Rule-based question: AI unavailable") : t("AI-чернетка (неперевірена)", "AI draft (unverified)")}</p>
+      <p className="mt-2 [overflow-wrap:anywhere] whitespace-pre-wrap">{draft.draft.question}</p>
       <p className="mt-2 text-xs text-stone-600">{t("Лише в цій відкритій вкладці. Не опубліковано, не оцінено; не змінює знання, XP або графік.", "Only in this open tab. Unpublished and ungraded; does not change mastery, XP or schedule.")}</p>
       <LocalReflection
         question={draft.draft.question}
         title={preview?.status === "ready" ? preview.preview.objective_title : ""}
         source={draft.status === "rule_based_fallback" ? "rule_based" : "ai"}
-        onDiscard={() => setDraft(null)}
+        onDiscard={() => { focusTarget.current = "discard"; setDraft(null); }}
       />
     </div>}
   </div>;
@@ -110,6 +126,11 @@ function LocalReflection({ question, title, source, onDiscard }: {
   const [showHandoff, setShowHandoff] = React.useState(false);
   const [copyState, setCopyState] = React.useState<"idle" | "copied" | "manual">("idle");
   const handoffRef = React.useRef<HTMLTextAreaElement>(null);
+  const copyButton = React.useRef<HTMLButtonElement>(null);
+  const [copiedText, setCopiedText] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (showHandoff) handoffRef.current?.focus();
+  }, [showHandoff]);
   const reflectionRevision = React.useRef(0);
   const hasReflection = Boolean(answer.trim() || verification.trim());
   const handoff = [
@@ -125,20 +146,20 @@ function LocalReflection({ question, title, source, onDiscard }: {
 
   function update(setter: (value: string) => void, value: string) {
     reflectionRevision.current += 1;
-    setter(value); setCopyState("idle");
+    setter(value); setCopyState("idle"); setCopiedText(null);
   }
 
   async function copy() {
-    const revision = reflectionRevision.current;
+    const revision = ++reflectionRevision.current;
+    setCopyState("idle"); setCopiedText(null);
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
       await navigator.clipboard.writeText(handoff);
-      if (revision === reflectionRevision.current) setCopyState("copied");
+      if (revision === reflectionRevision.current && handoffRef.current?.value === handoff) { setCopiedText(handoff); setCopyState("copied"); }
     } catch {
-      if (revision !== reflectionRevision.current) return;
-      setCopyState("manual");
-      handoffRef.current?.focus();
-      handoffRef.current?.select();
+      if (revision !== reflectionRevision.current || handoffRef.current?.value !== handoff) return;
+      setCopiedText(handoff); setCopyState("manual");
+      if (document.activeElement === copyButton.current || document.activeElement === document.body) { handoffRef.current?.focus(); handoffRef.current?.select(); }
     }
   }
 
@@ -147,7 +168,7 @@ function LocalReflection({ question, title, source, onDiscard }: {
     <label className="block">
       <span className="font-medium">{t("Моє пояснення", "My explanation")}</span>
       <textarea value={answer} onChange={event => update(setAnswer, event.target.value)} maxLength={4000}
-        rows={3} className="mt-1 w-full rounded-lg border border-stone-300 bg-white p-2"
+        rows={3} className="mt-1 w-full min-w-0 max-w-full resize-y rounded-lg border border-stone-300 bg-white p-2 focus-visible:ring-2 focus-visible:ring-indigo-500"
         placeholder={t("Що відбувається і чому?", "What happens, and why?")} />
     </label>
     <label className="block">
@@ -158,11 +179,11 @@ function LocalReflection({ question, title, source, onDiscard }: {
     </label>
     <p className="text-xs text-stone-600">{t("Текст залишається лише в цій відкритій картці; зміна сторінки або запуск сесії його втратить. Нічого не надсилається й не зберігається автоматично.", "Text stays in this open card only; navigating away or starting a session loses it. Nothing is sent or saved automatically.")}</p>
     <div className="flex flex-wrap gap-2">
-      <button type="button" disabled={!hasReflection} onClick={() => { setShowHandoff(value => !value); setCopyState("idle"); }}
-        className="rounded-lg border border-indigo-300 px-3 py-2 font-semibold text-indigo-800 disabled:opacity-50">
+      <button type="button" disabled={!hasReflection} aria-expanded={showHandoff && hasReflection} onClick={() => { reflectionRevision.current += 1; setShowHandoff(value => !value); setCopyState("idle"); setCopiedText(null); }}
+        className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg border border-indigo-300 px-3 py-2 font-semibold text-indigo-800 disabled:opacity-50">
         {showHandoff ? t("Сховати текст для рев’ю", "Hide review handoff") : t("Переглянути текст для рев’ю", "Preview review handoff")}
       </button>
-      <button type="button" onClick={onDiscard} className="px-2 text-indigo-700 underline">
+      <button type="button" onClick={onDiscard} className="min-h-11 max-w-full px-2 text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">
         {t("Видалити чернетку й відповіді", "Discard draft and reflection")}
       </button>
     </div>
@@ -170,14 +191,14 @@ function LocalReflection({ question, title, source, onDiscard }: {
       <label className="block">
         <span className="font-semibold">{t("Текст для ручного копіювання", "Text for manual sharing")}</span>
         <textarea ref={handoffRef} value={handoff} readOnly rows={8}
-          className="mt-1 w-full rounded-lg border border-stone-300 bg-white p-2 text-xs" />
+          className="mt-1 w-full min-w-0 max-w-full resize-y rounded-lg border border-stone-300 bg-white p-2 text-xs focus-visible:ring-2 focus-visible:ring-indigo-500" />
       </label>
       <p className="text-xs text-stone-600">{t("Копіювання не надсилає текст ментору. Самостійно перевірте й оберіть, кому його передати.", "Copying does not send text to the mentor. Review it and choose who to share it with yourself.")}</p>
-      <button type="button" onClick={() => void copy()} className="rounded-lg bg-indigo-700 px-3 py-2 font-semibold text-white">
+      <button ref={copyButton} type="button" onClick={() => void copy()} className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg bg-indigo-700 px-3 py-2 font-semibold text-white">
         {t("Скопіювати текст", "Copy handoff")}
       </button>
-      <p role="status" className="text-xs text-stone-700">
-        {copyState === "copied" ? t("Скопійовано.", "Copied.") : copyState === "manual" ? t("Буфер недоступний. Виділіть і скопіюйте текст вручну.", "Clipboard unavailable. Select and copy the text manually.") : ""}
+      <p role="status" aria-atomic="true" className="text-xs text-stone-700">
+        {copiedText === handoff && copyState === "copied" ? t("Скопійовано.", "Copied.") : copiedText === handoff && copyState === "manual" ? t("Буфер недоступний. Виділіть і скопіюйте текст вручну.", "Clipboard unavailable. Select and copy the text manually.") : ""}
       </p>
     </div>}
   </div>;

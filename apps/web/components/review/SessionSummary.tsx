@@ -25,13 +25,13 @@ export function SessionSummary({
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
   if (retention) {
     return (
-      <section className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-stone-200 bg-white p-6 sm:p-8">
-        <h2 className="text-2xl font-bold text-stone-900">{t("Сесію завершено", "Session complete")}</h2>
+      <section className="mx-auto w-full min-w-0 max-w-2xl space-y-5 rounded-3xl border border-stone-200 bg-white p-3 sm:p-8">
+        <h2 id="review-summary-heading" tabIndex={-1} className="text-2xl font-bold text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Сесію завершено", "Session complete")}</h2>
         <p className="text-stone-600">
           {retention.finalized} {t("із", "of")} {retention.unique_total} {t("різних завдань опрацьовано.", "distinct tasks processed.")}
           {retention.retry_count > 0 && ` ${t("Додаткових спроб:", "Additional attempts:")} ${retention.retry_count}.`}
         </p>
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <dl className="grid min-w-0 grid-cols-1 min-[380px]:grid-cols-2 gap-3 sm:grid-cols-3">
           {([
             [t("Самостійно перевірено", "Independently verified"), retention.independent],
             [t("Із допомогою або частково", "Assisted or partial"), retention.assisted],
@@ -40,7 +40,7 @@ export function SessionSummary({
             [t("Очікують перевірки", "Awaiting verification"), retention.pending],
             [t("Відкладено", "Deferred"), retention.deferred],
           ] as const).map(([label, value]) => (
-            <div key={label} className="rounded-xl bg-stone-50 p-3">
+            <div key={label} className="min-w-0 [overflow-wrap:anywhere] rounded-xl bg-stone-50 p-3">
               <dt className="text-xs text-stone-600">{label}</dt><dd className="text-2xl font-bold text-stone-900">{value}</dd>
             </div>
           ))}
@@ -53,15 +53,15 @@ export function SessionSummary({
           <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 px-4">
             {retention.scheduled.map((item, index) => <li key={`${item.title}-${index}`}
               className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <span className="font-medium text-stone-800">{item.title}</span>
-              <time dateTime={item.due_at} className="shrink-0 text-stone-600">
+              <span className="min-w-0 [overflow-wrap:anywhere] font-medium text-stone-800">{item.title}</span>
+              <time dateTime={item.due_at} className="text-stone-600 sm:shrink-0">
                 {new Date(item.due_at).toLocaleString("uk-UA", { dateStyle: "medium", timeStyle: "short" })}
               </time>
             </li>)}
           </ul>
         </div>}
         <p className="text-sm text-stone-600">{t("Недоступна перевірка й самоперевірка не зараховані як самостійно підтверджена відповідь.", "Unavailable checks and self-checks are not counted as independently verified answers.")}</p>
-        <Link href="/current" className="inline-flex rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white">{t("До навчання", "Back to learning")}</Link>
+        <Link href="/current" className="inline-flex min-h-11 max-w-full items-center focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white">{t("До навчання", "Back to learning")}</Link>
       </section>
     );
   }
