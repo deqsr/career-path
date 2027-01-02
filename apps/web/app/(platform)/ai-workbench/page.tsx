@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { checklist as checklistUk, checklistEn, examples as examplesUk, examplesEn, makePrompts, reviewDiscardDecision, type Brief, type TaskKind } from "./workflow";
 import { useTranslation } from "@/lib/i18n";
+import { makeCompactReviewHandoff } from "./compactReviewHandoff";
 import { hasEphemeralHandoffData, useEphemeralHandoffGuard } from "@/hooks/useEphemeralHandoffGuard";
 
 const kindsUk: { value: TaskKind; label: string }[] = [
@@ -29,6 +30,7 @@ const fieldsEn = [
   ["acceptance", "How will you verify the result?", "Specific action and expected result"],
 ] as const;
 const initial: Brief = { kind: "feature", goal: "", context: "", boundaries: "", acceptance: "" };
+type CopyTarget = "prompt" | "review" | "compact";
 const briefValues = (brief: Brief) => [brief.goal, brief.context, brief.boundaries, brief.acceptance, ...(brief.goal.trim() || brief.context.trim() || brief.boundaries.trim() || brief.acceptance.trim() ? [brief.kind] : [])];
 
 export default function AiWorkbenchPage() {
@@ -44,13 +46,15 @@ export default function AiWorkbenchPage() {
   const [checks, setChecks] = useState<string[]>([]);
   const [evidence, setEvidence] = useState("");
   const [selectedPhase, setSelectedPhase] = useState(0);
+  const [compactPrepared, setCompactPrepared] = useState(false);
   const copyRevision = useRef(0);
-  const [copyState, setCopyState] = useState<{ target: "prompt" | "review"; status: "ok" | "error" } | null>(null);
+  const [copyState, setCopyState] = useState<{ target: CopyTarget; status: "ok" | "error" } | null>(null);
   useEphemeralHandoffGuard(hasEphemeralHandoffData([...briefValues(brief), evidence, ...checks], exampleBaseline));
   const prompts = makePrompts(brief, locale);
   const selectedPrompt = prompts?.[selectedPhase];
   const finalReview = prompts ? prompts[2].text + t("\n\nMy manual checks:\n", "\n\nМої ручні перевірки:\n") + checklist.map(([id, label]) => (checks.includes(id) ? "[x] " : "[ ] ") + label).join("\n") + t("\n\nObservations:\n", "\n\nСпостереження:\n") + (evidence.trim() || t("Not recorded", "Не записані")) : "";
-  const copyMessage = (target: "prompt" | "review") => copyState?.target !== target ? "" : copyState.status === "ok" ? t("Copied.", "Скопійовано.") : t("Clipboard unavailable. Select the text and copy manually.", "Буфер обміну недоступний. Виділіть текст і скопіюйте вручну.");
+  const compactReview = makeCompactReviewHandoff(checks, locale);
+  const copyMessage = (target: CopyTarget) => copyState?.target !== target ? "" : copyState.status === "ok" ? (target === "compact" ? t("Copied to your clipboard, not shared.", "Скопійовано до буфера обміну, не поширено.") : t("Copied.", "Скопійовано.")) : t("Clipboard unavailable. Select the text and copy manually.", "Буфер обміну недоступний. Виділіть текст і скопіюйте вручну.");
 
   const resetCopyState = () => { copyRevision.current += 1; setCopyState(null); };
 
@@ -64,10 +68,11 @@ export default function AiWorkbenchPage() {
     setBrief(next);
     setChecks([]);
     setEvidence("");
+    setCompactPrepared(false);
     resetCopyState();
   }
 
-  async function copy(text: string, target: "prompt" | "review") {
+  async function copy(text: string, target: CopyTarget) {
     const revision = ++copyRevision.current;
     setCopyState(null);
     try {
@@ -153,13 +158,32 @@ export default function AiWorkbenchPage() {
         <label className="block text-sm font-medium text-stone-700">{t("Record actual observations", "Запиши фактичні спостереження")}
           <textarea value={evidence} onChange={(event) => { setEvidence(event.target.value); resetCopyState(); }} disabled={!prompts} placeholder={t("What did you do, what did you observe, and what remains unchecked?", "Який крок виконав, що побачив, що ще не перевірив?")} maxLength={4000} rows={4} className="mt-1 block min-w-0 max-w-full w-full rounded-lg border border-stone-300 p-3 disabled:bg-stone-50 [overflow-wrap:anywhere]" />
         </label>
-        {prompts && <div className="space-y-2">
-          <button type="button" onClick={() => void copy(finalReview, "review")} className="min-h-11 w-full sm:w-auto rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">{t("Copy review with observations", "Копіювати огляд зі спостереженнями")}</button>
+        {prompts && <div className="space-y-4">
+          <section className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3" aria-labelledby="compact-review-title">
+            <h3 id="compact-review-title" className="font-semibold text-stone-900">{t("Share a compact review handoff", "Поділися коротким підсумком перевірки")}</h3>
+            <p className="text-sm text-stone-600">{t("Copy only the manual checklist and one suggested next action when you do not need to share the task brief, prompts or private observations. Your marks are self-reported, not verified by the app.", "Копіюй лише ручний список і одну пропоновану наступну дію, коли не потрібно поширювати опис задачі, запити чи приватні спостереження. Твої позначки — самооцінка, не перевірені застосунком докази.")}</p>
+            {!compactPrepared ? <button type="button" onClick={() => { setCompactPrepared(true); resetCopyState(); }} className="min-h-11 w-full sm:w-auto rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">{t("Prepare compact checklist", "Підготувати короткий список")}</button> : <>
+              <label className="block text-sm font-medium text-stone-700">
+                {t("Compact checklist preview", "Перегляд короткого списку")}
+                <textarea readOnly value={compactReview} rows={9} wrap="soft" className="mt-1 block min-w-0 max-w-full w-full resize-y rounded-lg border border-stone-300 bg-white p-3 font-mono text-xs [overflow-wrap:anywhere]" />
+              </label>
+              <p className="text-xs text-stone-600">{t("This preview updates with your manual marks. Review it before copying.", "Цей перегляд оновлюється за твоїми ручними позначками. Перевір його перед копіюванням.")}</p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => void copy(compactReview, "compact")} className="min-h-11 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">{t("Copy compact checklist", "Копіювати короткий список")}</button>
+                <button type="button" onClick={() => { setCompactPrepared(false); resetCopyState(); }} className="min-h-11 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700">{t("Close preview", "Закрити перегляд")}</button>
+              </div>
+              <p role="status" className="text-sm text-indigo-700">{copyMessage("compact")}</p>
+            </>}
+          </section>
+          <div className="space-y-2">
+          <p className="text-xs text-stone-600">{t("The full review includes your task brief, constraints, acceptance criteria and observations. Review private material before sharing.", "Повний огляд включає опис задачі, обмеження, критерії приймання та спостереження. Перевір приватні матеріали перед поширенням.")}</p>
+          <button type="button" onClick={() => void copy(finalReview, "review")} className="min-h-11 w-full sm:w-auto rounded-lg border border-indigo-300 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">{t("Copy full review with observations", "Копіювати повний огляд зі спостереженнями")}</button>
           <p role="status" className="text-sm text-indigo-700">{copyMessage("review")}</p>
           {copyState?.target === "review" && copyState.status === "error" && <label className="block text-sm font-medium text-stone-700">
             {t("Review and observations — manual copy", "Огляд і спостереження — ручне копіювання")}
             <textarea readOnly value={finalReview} rows={8} wrap="soft" onFocus={event => event.currentTarget.select()} className="mt-1 block min-w-0 max-w-full w-full resize-y rounded-lg border border-stone-300 bg-stone-50 p-3 text-sm [overflow-wrap:anywhere]" />
           </label>}
+          </div>
         </div>}
         <p className="text-xs text-stone-500">{t("Data stays on this page until it is closed. Copy the material if you want to save it.", "Дані залишаються на цій сторінці до її закриття. Скопіюй матеріали, якщо хочеш їх зберегти.")}</p>
       </section>
