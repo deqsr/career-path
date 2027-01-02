@@ -438,6 +438,7 @@ export const api = {
   getLearnerEvidence: () => request<{ objective_id: string; attempts: number; accuracy: number; average_seconds: number }[]>("/analytics/learner-model"),
   getReadiness: () => request<ReadinessData>("/analytics/readiness"),
   getWeeklyStats: () => request<WeeklyStats>("/analytics/weekly"),
+  getRevisitComparison: () => request<{ kind: "paired_authored_item_revisits"; status: "observed" | "insufficient_comparable_revisits"; objectives: { objective_id: string; title: string; windows: { min_gap_days: number; max_gap_days_exclusive: number | null; pair_count: number; baseline_correct: number; revisit_correct: number; improved: number; declined: number; unchanged: number }[] }[] }>("/analytics/revisit-comparison"),
   getDelayedRecall: () => request<{ kind: "observed_delayed_recall"; unit: "independent_daily_attempts_after_success"; windows: { min_gap_days: number; max_gap_days_exclusive: number | null; sample_count: number; correct: number; partial: number; incorrect: number; correct_percent: number | null }[] }>("/analytics/delayed-recall"),
   getModuleProgress: () => request<ModuleProgress[]>("/analytics/modules"),
   getInterviewQuestions: (category?: string, grade?: string, locale?: "uk" | "en") => {
