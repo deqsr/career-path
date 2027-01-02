@@ -34,6 +34,7 @@ import { TaskPrerequisitesCard } from "@/components/tasks/TaskPrerequisitesCard"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { SubmissionReview } from "@/components/tasks/SubmissionReview";
+import { TaskCodeDiff } from "@/components/tasks/TaskCodeDiff";
 import { TaskRunCoach, type TaskRunSnapshot } from "@/components/tasks/TaskRunCoach";
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 import { TaskDecompositionCard } from "@/components/tasks/TaskDecompositionCard";
@@ -800,6 +801,12 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                 className="h-[min(55vh,420px)] min-h-[240px] max-w-full border-none rounded-none sm:h-[420px] [&_.cm-editor]:h-full [&_.cm-scroller]:overflow-auto [&_.cm-focused]:ring-2 [&_.cm-focused]:ring-inset [&_.cm-focused]:ring-indigo-500"
               />
             </div>
+
+            <TaskCodeDiff
+              starter={task.starter_code || "# Напишіть ваше рішення тут\n"}
+              code={code}
+              sessionCurrent={sessionCurrent}
+            />
 
             {/* Console Output Terminal */}
             <div className="bg-[#18181b] border-t border-stone-800 p-4 font-mono text-xs">
