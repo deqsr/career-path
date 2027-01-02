@@ -128,6 +128,17 @@ export const api = {
     retention_enabled: boolean; code_checks_enabled: boolean; checker_verified: false;
   }>("/analytics/code-check-status"),
   retentionMetrics: () => request<RetentionMetrics>("/retention/metrics"),
+  practiceFormats: () => request<{
+    status: "available" | "no_fresh_eligible_practice";
+    formats: {
+      kind: string; category: "regular" | "practice_only"; available_objectives: number;
+      choices: {
+        objective_id: string; skill: string; item_id: string; item_version: number;
+        estimated_seconds: number; independent_attempts: number; independent_accuracy: number | null;
+      }[];
+    }[];
+    variant_rechecked_on_start: boolean; difficulty_available: boolean;
+  }>("/retention/practice-formats"),
   gapPracticeRecommendations: () => request<{
     status: "recommended" | "retention_disabled" | "no_evidence" | "no_observed_gap" | "no_fresh_eligible_practice";
     recommendations: {
