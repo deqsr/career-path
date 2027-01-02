@@ -52,6 +52,7 @@ import { RunnerInputReceiptCard } from "./RunnerInputReceipt";
 import { TaskRunReceiptExport } from "./TaskRunReceiptExport";
 import { TaskRunSaveRecovery } from "./TaskRunSaveRecovery";
 import { TaskRunnerRecovery } from "./TaskRunnerRecovery";
+import { nextHintSnapshot, readHintSnapshot, type HintSnapshot } from "./hintSnapshot";
 import type { UnconfirmedRunSave } from "./runSaveSnapshotUtils";
 import { TaskStdoutPractice } from "./TaskStdoutPractice";
 import { captureStdoutExpectation, MAX_EXPECTED_STDOUT, type StdoutExpectation } from "./stdoutPracticeUtils";
@@ -121,7 +122,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
 
   const offline = useTaskOffline();
   const [loadFailed, setLoadFailed] = React.useState(false);
-  const [actionFailure, setActionFailure] = React.useState<"hint" | "completion" | null>(null);
+  const [actionFailure, setActionFailure] = React.useState<"completion" | null>(null);
   const [unconfirmedRunSave, setUnconfirmedRunSave] = React.useState<UnconfirmedRunSave | null>(null);
   const sessionCurrent = React.useCallback(() => matchesSession(sessionToken, sessionEpoch), [sessionToken, sessionEpoch]);
   const transientDrafts = React.useRef<Partial<Record<TaskDraftKind, string>>>({});
@@ -202,9 +203,24 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
 
   const [retainedLocal, setRetainedLocal] = React.useState(false);
   const [checkedCriteria, setCheckedCriteria] = React.useState<Record<number, boolean>>({});
-  const [hints, setHints] = React.useState<{ hint_level: number; content: string }[]>([]);
-  const [hintsUsed, setHintsUsed] = React.useState(0);
-  const [totalHints, setTotalHints] = React.useState(0);
+  const [hintSnapshot, setHintSnapshot] = React.useState<HintSnapshot | null>(null);
+  const hintSnapshotRef = React.useRef<HintSnapshot | null>(null);
+  const [hintReadIssue, setHintReadIssue] = React.useState<"unconfirmed" | "check_failed" | null>(null);
+  const hintReadIssueRef = React.useRef<typeof hintReadIssue>(null);
+  const hintOperation = React.useRef(false);
+  const hintRevision = React.useRef(0);
+  const markHintReadIssue = React.useCallback((issue: typeof hintReadIssue) => {
+    hintReadIssueRef.current = issue;
+    setHintReadIssue(issue);
+  }, []);
+  const acceptHintSnapshot = React.useCallback((snapshot: HintSnapshot) => {
+    hintSnapshotRef.current = snapshot;
+    setHintSnapshot(snapshot);
+    markHintReadIssue(null);
+  }, [markHintReadIssue]);
+  const hints = hintSnapshot?.revealed ?? [];
+  const hintsUsed = hintSnapshot?.used ?? 0;
+  const totalHints = hintSnapshot?.total ?? 0;
   const [isLoading, setIsLoading] = React.useState(true);
 
   // Execution state
@@ -230,7 +246,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   };
 
   // Hints state
-  const [isLoadingHint, setIsLoadingHint] = React.useState(false);
+  const [hintBusy, setHintBusy] = React.useState<"reveal" | "check" | null>(null);
 
   // Completion modal state
   const [isModalOpen, setIsModalOpen] = React.useState(false);
@@ -314,9 +330,12 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     }
     setLoadFailed(false);
     if (!preserveDraft) setIsLoading(true);
+    const readHintRevision = hintRevision.current;
+    const hintReadIdle = !hintOperation.current;
     api.getTask(id)
       .then((data) => {
         if (!sessionCurrent()) return;
+        if (data?.id !== id) throw new Error("Unexpected task identity");
         setTask(data);
         if (!preserveDraft) {
           const officialStarter = data.starter_code || "# Напишіть ваше рішення тут\n";
@@ -337,14 +356,17 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
           setCode(resolved.code);
           setRetainedLocal(resolved.retainedLocal);
         }
-        setHints(data.revealed_hints || []);
-        setHintsUsed(data.hints_used || 0);
-        setTotalHints(data.total_hints || 0);
+        // A read begun before a hint action must never overwrite its newer result.
+        if (hintReadIdle && !hintOperation.current && hintRevision.current === readHintRevision) {
+          const snapshot = readHintSnapshot(id, data);
+          if (snapshot) acceptHintSnapshot(snapshot);
+          else markHintReadIssue("unconfirmed");
+        }
         if (!preserveDraft && data.self_rating) setRating(data.self_rating);
       })
       .catch(() => setLoadFailed(true))
       .finally(() => setIsLoading(false));
-  }, [id, readDraft, writeDraft, sessionCurrent, storedCodeMatches]);
+  }, [id, readDraft, writeDraft, sessionCurrent, storedCodeMatches, acceptHintSnapshot, markHintReadIssue]);
 
   React.useEffect(() => {
     fetchTask();
@@ -451,21 +473,45 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   };
 
   const handleGetHint = async () => {
-    if (!task || !sessionCurrent() || isTaskOffline() || isLoadingHint) return;
-    setActionFailure(null);
-    setIsLoadingHint(true);
+    const before = hintSnapshotRef.current;
+    if (!task || !sessionCurrent() || isTaskOffline() || hintOperation.current || hintReadIssueRef.current ||
+        !before || before.used >= before.total) return;
+    hintOperation.current = true;
+    hintRevision.current += 1;
+    setHintBusy("reveal");
     try {
-      const res = await api.getTaskHint(task.id);
+      const result = await api.getTaskHint(task.id);
       if (!sessionCurrent()) return;
-      if (res.content) {
-        setHints((prev) => [...prev, { hint_level: res.hint_level, content: res.content }]);
-        setHintsUsed(res.hints_used);
-        setTotalHints(res.total_hints);
-      }
+      const next = nextHintSnapshot(before, result);
+      if (next) acceptHintSnapshot(next);
+      else markHintReadIssue("unconfirmed");
     } catch {
-      setActionFailure("hint");
+      // A lost response may still have revealed a hint on the server.
+      if (sessionCurrent()) markHintReadIssue("unconfirmed");
     } finally {
-      setIsLoadingHint(false);
+      hintOperation.current = false;
+      setHintBusy(null);
+    }
+  };
+
+  const handleCheckHints = async () => {
+    if (!task || !sessionCurrent() || isTaskOffline() || hintOperation.current) return;
+    hintOperation.current = true;
+    hintRevision.current += 1;
+    setHintBusy("check");
+    try {
+      // Read only the revealed hints from the exact task. Do not reload or
+      // replace the editor, replay a reveal, or infer a missing hint.
+      const result = await api.getTask(id);
+      if (!sessionCurrent()) return;
+      const snapshot = readHintSnapshot(id, result);
+      if (snapshot) acceptHintSnapshot(snapshot);
+      else markHintReadIssue("check_failed");
+    } catch {
+      if (sessionCurrent()) markHintReadIssue("check_failed");
+    } finally {
+      hintOperation.current = false;
+      setHintBusy(null);
     }
   };
 
@@ -609,8 +655,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
         <Button type="button" variant="secondary" size="sm" className="ml-2" disabled={offline} onClick={() => fetchTask(true)}>{tr("Оновити стан", "Refresh status")}</Button>
       </p>}
       {actionFailure && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-        {actionFailure === "hint" ? tr("Не вдалося отримати підказку. Повторіть запит вручну.", "Could not retrieve the hint. Retry manually.") :
-          tr("Завершення завдання не підтверджено сервером. Ваша робота та оцінка залишилися у відкритій вкладці.", "Task completion was not confirmed by the server. Your work and rating remain in this open tab.")}
+        {tr("Завершення завдання не підтверджено сервером. Ваша робота та оцінка залишилися у відкритій вкладці.", "Task completion was not confirmed by the server. Your work and rating remain in this open tab.")}
       </p>}
       {unconfirmedRunSave && <TaskRunSaveRecovery run={unconfirmedRunSave} taskId={task.id} code={code}
         locale={locale} offline={offline} busy={isRunning || isSubmittingRating} sessionCurrent={sessionCurrent} />}
@@ -784,22 +829,35 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
                   <Lightbulb className="w-4 h-4 text-amber-500" />
-                  {tr(`Підказки (${hintsUsed}/${totalHints || hints.length})`, `Hints (${hintsUsed}/${totalHints || hints.length})`)}
+                  {hintSnapshot ? tr(`Підказки (${hintsUsed}/${totalHints})`, `Hints (${hintsUsed}/${totalHints})`) : tr("Підказки (не підтверджено)", "Hints (unconfirmed)")}
                 </h3>
-                {hintsUsed < totalHints && (
+                {!hintReadIssue && hintsUsed < totalHints && (
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={handleGetHint}
-                    disabled={isLoadingHint || offline}
+                    disabled={hintBusy !== null || offline}
                     className="text-xs text-amber-700 hover:bg-amber-50 h-auto min-h-11 max-w-full whitespace-normal py-2 px-2"
                   >
-                    {isLoadingHint ? tr("Завантаження...", "Loading...") : tr(`Відкрити підказку #${hintsUsed + 1}`, `Reveal hint #${hintsUsed + 1}`)}
+                    {hintBusy === "reveal" ? tr("Завантаження...", "Loading...") : tr(`Відкрити підказку #${hintsUsed + 1}`, `Reveal hint #${hintsUsed + 1}`)}
                   </Button>
                 )}
               </div>
 
-              <TaskHintsList hints={hints} />
+              {hintReadIssue && <div className="mb-3 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+                <p role="status">{hintReadIssue === "check_failed"
+                  ? tr("Не вдалося підтвердити відкриті підказки. Повторіть перевірку, а не відкриття нової підказки.", "Could not confirm revealed hints. Retry the check, not a new reveal.")
+                  : tr("Стан підказок не підтверджено: сервер міг уже відкрити підказку. Перевірте відкриті підказки, перш ніж запитувати наступну.", "Hint state is unconfirmed: the server may already have revealed a hint. Check revealed hints before requesting another.")}</p>
+                <Button type="button" variant="secondary" size="sm" className="h-auto min-h-11 whitespace-normal py-2" disabled={offline || hintBusy !== null} onClick={handleCheckHints}>
+                  {hintBusy === "check" ? tr("Перевіряємо підказки…", "Checking revealed hints…") : tr("Перевірити відкриті підказки", "Check revealed hints")}
+                </Button>
+                {hintSnapshot && <p>{tr("Нижче показано останні підтверджені підказки.", "Last confirmed hints are shown below.")}</p>}
+              </div>}
+              {hintReadIssue && !hints.length
+                ? <p className="text-xs text-stone-500">{tr("Ще немає підтверджених відкритих підказок.", "No revealed hints have been confirmed yet.")}</p>
+                : hintSnapshot && totalHints === 0 && !hintReadIssue
+                  ? <p className="text-xs text-stone-500">{tr("Для цього завдання немає підказок.", "No hints are available for this task.")}</p>
+                  : <TaskHintsList hints={hints} />}
             </div>
 
             {/* Gated Canonical Solution Section */}
