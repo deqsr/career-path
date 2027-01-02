@@ -1,5 +1,7 @@
 """Read reviewed curriculum prose without mutating the shared curriculum or learner state."""
 
+import hashlib
+import json
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -43,6 +45,15 @@ def _read(path: Path) -> dict:
     return document if isinstance(document, dict) else {}
 
 
+def lesson_source_sha256(row: dict) -> str | None:
+    """Fingerprint the complete canonical source, including prose and exercise setup."""
+    try:
+        raw = json.dumps(row, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    except (TypeError, ValueError, UnicodeError, RecursionError):
+        return None
+
+
 def localize_lesson(detail: dict, locale: str) -> dict:
     """Overlay reviewed titles, outcomes and step prose only; otherwise use the source."""
     source = {**detail, "lesson_text_locale": SOURCE_LOCALE}
@@ -80,6 +91,9 @@ def localize_lesson(detail: dict, locale: str) -> dict:
     if len(matches) != 1:
         return source
     original_lesson = matches[0]
+    fingerprint = lesson_source_sha256(original_lesson)
+    if fingerprint is None or lesson.get("source_record_sha256") != fingerprint:
+        return source
     original_steps = original_lesson.get("steps", [])
     if (not isinstance(original_steps, list)
             or original_lesson.get("title") != detail.get("title")
@@ -87,9 +101,9 @@ def localize_lesson(detail: dict, locale: str) -> dict:
             or ("content_markdown" in original_lesson
                 and original_lesson["content_markdown"] != detail.get("content_markdown"))
             or {k: v for k, v in original_lesson.items()
-                if k not in {"title", "outcome", "content_markdown", "steps", "translation_status"}}
+                if k not in {"title", "outcome", "content_markdown", "steps", "translation_status", "source_record_sha256"}}
             != {k: v for k, v in lesson.items()
-                if k not in {"title", "outcome", "content_markdown", "steps", "translation_status"}}):
+                if k not in {"title", "outcome", "content_markdown", "steps", "translation_status", "source_record_sha256"}}):
         return source
     steps = lesson.get("steps", [])
     if (not isinstance(steps, list) or len(steps) != len(detail["steps"])
