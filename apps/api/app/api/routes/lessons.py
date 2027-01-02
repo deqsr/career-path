@@ -183,6 +183,7 @@ async def complete_lesson(
             UserLessonProgress.lesson_id == lesson_id,
         )
     )
+    was_completed = bool(progress and progress.is_completed)
     if not progress:
         progress = UserLessonProgress(
             user_id=user_id,
@@ -194,27 +195,29 @@ async def complete_lesson(
         session.add(progress)
     else:
         progress.is_completed = True
-        progress.completed_at = datetime.now(UTC)
+        if not was_completed:
+            progress.completed_at = datetime.now(UTC)
         if payload and payload.step_data is not None:
             progress.step_data = payload.step_data
 
-    # Log activity
-    activity = UserActivity(
-        user_id=user_id,
-        activity_type="lesson_completion",
-        reference_id=lesson_id,
-    )
-    session.add(activity)
+    if not was_completed:
+        # Log activity
+        activity = UserActivity(
+            user_id=user_id,
+            activity_type="lesson_completion",
+            reference_id=lesson_id,
+        )
+        session.add(activity)
 
-    # Award +25 XP
-    await award_xp(
-        session=session,
-        user_id=user_id,
-        amount=25,
-        reason=f"Опрацьовано теоретичний урок: {lesson.title}",
-        source_type="lesson",
-        source_id=lesson_id,
-    )
+        # Award +25 XP
+        await award_xp(
+            session=session,
+            user_id=user_id,
+            amount=25,
+            reason=f"Опрацьовано теоретичний урок: {lesson.title}",
+            source_type="lesson",
+            source_id=lesson_id,
+        )
 
     # Canonical mode enrols authored objectives; legacy mode preserves its
     # historical card flow until the rollout flag is enabled.
