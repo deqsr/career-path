@@ -36,6 +36,7 @@ import { MarkdownView } from "@/components/ui/MarkdownView";
 import { SubmissionReview } from "@/components/tasks/SubmissionReview";
 import { TaskAIBrief } from "@/components/tasks/TaskAIBrief";
 import { TaskCodeDiff } from "@/components/tasks/TaskCodeDiff";
+import { TaskCandidateReview } from "@/components/tasks/TaskCandidateReview";
 import { TaskRunCoach, type TaskRunSnapshot } from "@/components/tasks/TaskRunCoach";
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 import { TaskDecompositionCard } from "@/components/tasks/TaskDecompositionCard";
@@ -131,6 +132,8 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   const [task, setTask] = React.useState<TaskDetail | null>(null);
   const statement = useTaskStatement(task, locale, sessionCurrent);
   const [code, setCode] = React.useState("");
+  const latestEditorCode = React.useRef(code);
+  React.useLayoutEffect(() => { latestEditorCode.current = code; }, [code]);
   const [retainedLocal, setRetainedLocal] = React.useState(false);
   const [checkedCriteria, setCheckedCriteria] = React.useState<Record<number, boolean>>({});
   const [hints, setHints] = React.useState<{ hint_level: number; content: string }[]>([]);
@@ -356,12 +359,19 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   };
 
   const handleCodeChange = (newCode: string) => {
+    latestEditorCode.current = newCode;
     setCode(newCode);
     try {
       writeDraft("code", newCode);
     } catch {
       // ignore localStorage errors
     }
+  };
+
+  const applyReviewedCandidate = (expected: string, next: string): boolean => {
+    if (!sessionCurrent() || progressAction.current || latestEditorCode.current !== expected) return false;
+    handleCodeChange(next);
+    return true;
   };
 
   const handleResetCode = () => {
@@ -371,6 +381,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   const confirmResetCode = () => {
     if (!task) return;
     const starter = task.starter_code || "# Напишіть ваше рішення тут\n";
+    latestEditorCode.current = starter;
     setCode(starter);
     setRetainedLocal(false);
     try {
@@ -838,6 +849,8 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               code={code}
               sessionCurrent={sessionCurrent}
             />
+
+            <TaskCandidateReview taskId={task.id} code={code} sessionCurrent={sessionCurrent} busy={isRunning || isSubmittingRating} onApply={applyReviewedCandidate} />
 
             {/* Console Output Terminal */}
             <div className="bg-[#18181b] border-t border-stone-800 p-4 font-mono text-xs">
