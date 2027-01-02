@@ -80,6 +80,7 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
     localized.id === lesson?.id && localized.steps.length === sourceSteps.length &&
     sourceSteps.every((step, index) => step.id === localized.steps[index]?.id)
     ? localized : null;
+  const contentLocale = translated ? "en" : "uk";
   const steps = translated
     ? sourceSteps.map((step, index) => ({ ...step, title: translated.steps[index].title,
       content_markdown: translated.steps[index].content_markdown }))
@@ -230,10 +231,10 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
             </Badge>
           )}
         </div>
-        <h1 id="lesson-page-title" tabIndex={-1} className="[overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-indigo-500 text-2xl sm:text-3xl font-bold text-stone-900 mb-3 tracking-tight">
+        <h1 id="lesson-page-title" lang={contentLocale} tabIndex={-1} className="[overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-indigo-500 text-2xl sm:text-3xl font-bold text-stone-900 mb-3 tracking-tight">
           {translated?.title ?? lesson.title}
         </h1>
-        <p className="[overflow-wrap:anywhere] text-stone-600 text-sm sm:text-base leading-relaxed">
+        <p lang={contentLocale} className="[overflow-wrap:anywhere] text-stone-600 text-sm sm:text-base leading-relaxed">
           {translated?.outcome ?? lesson.outcome}
         </p>
 
@@ -255,7 +256,7 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
               <p className="text-xs font-semibold text-indigo-800">
                 {tr(`Крок ${resumeIndex + 1} з ${totalSteps} · наступна незавершена вимога`, `Step ${resumeIndex + 1} of ${totalSteps} · next unfinished requirement`)}
               </p>
-              <h2 className="mt-1 font-semibold text-stone-900 [overflow-wrap:anywhere]">{resumeStep.title}</h2>
+              <h2 lang={contentLocale} className="mt-1 font-semibold text-stone-900 [overflow-wrap:anywhere]">{resumeStep.title}</h2>
               <p className="mt-1 text-sm text-stone-700">{resumeExercise
                 ? tr("Теорію вже опрацьовано; вправа очікує розв’язку. Перейдіть прямо до редактора, не змінюючи його вміст.",
                   "Theory already reviewed; exercise still pending. Jump directly to the editor without changing its content.")
@@ -275,6 +276,7 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
       {totalSteps > 1 && (
         <StepTabs
           steps={steps}
+          contentLocale={contentLocale}
           currentStep={currentStep}
           completedSteps={progression.completedSteps}
           partiallyCompletedSteps={progression.partiallyCompletedSteps}
@@ -285,10 +287,12 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
 
       {/* Active Step Content */}
       {activeStep && (
-        <div id="lesson-active-step" tabIndex={-1} role="region" aria-label={tr(`Крок ${currentStep + 1}: ${activeStep.title}`, `Step ${currentStep + 1}: ${activeStep.title}`)} className="min-w-0 space-y-6 focus-visible:ring-2 focus-visible:ring-indigo-500">
+        <div id="lesson-active-step" tabIndex={-1} role="region" aria-labelledby="lesson-active-step-label lesson-theory-title" className="min-w-0 space-y-6 focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <span id="lesson-active-step-label" className="sr-only">{tr(`Крок ${currentStep + 1}:`, `Step ${currentStep + 1}:`)}</span>
           {/* Step Theory Viewer */}
           <TheoryViewer
             title={activeStep.title}
+            contentLocale={contentLocale}
             content={activeStep.content_markdown}
             codeExample={activeStep.code_example}
             stepNumber={currentStep + 1}
