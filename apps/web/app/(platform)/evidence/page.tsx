@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
 import { useTranslation } from "@/lib/i18n";
+import { EvidenceSummaryExport } from "./EvidenceSummaryExport";
 
 type Detail = Awaited<ReturnType<typeof api.getDetailedLearnerEvidence>>[number];
 type Legacy = Awaited<ReturnType<typeof api.getLearnerEvidence>>[number];
@@ -105,7 +106,7 @@ export default function EvidencePage() {
         <p className="mt-1 text-sm text-stone-600">
           {english ? "Historical observations for authored objectives, not mastery of the current revision. Independent and assisted answers are counted separately. Transfer means a correct independent answer on a fresh authored practice variant after a verified success; delayed recall is a correct daily review answer at least 24 hours after a verified success. Response time is not an ability rating." : "Це історичні спостереження за авторськими цілями, а не оцінка засвоєння поточної редакції. Самостійні та підказані відповіді рахуються окремо. Перенос — правильне незалежне виконання нового авторського варіанта після підтвердженого успіху; відкладене відтворення — правильна відповідь у плановому повторенні щонайменше через 24 години після підтвердженого успіху. Час не є оцінкою здібностей."}
         </p>
-        {legacy && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{english ? "The detailed API is unavailable; only the older independent observations appear below. Missing labels and counts are not inferred." : "Детальний API ще недоступний: нижче лише старі незалежні спостереження. Назви та інші показники не відновлюються зі здогадів."}</p>}
+        {legacy && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{english ? "The detailed API is unavailable; only the older independent observations appear below. Missing labels and counts are not inferred; editable exports require the detailed API." : "Детальний API ще недоступний: нижче лише старі незалежні спостереження. Назви та інші показники не відновлюються зі здогадів; редагований експорт потребує детального API."}</p>}
         <p className="sr-only" role="status" aria-atomic="true">{skillsFailed ? (english ? "Could not load evidence." : "Не вдалося отримати докази.") : !skills ? (english ? "Loading objectives…" : "Завантажуємо цілі…") : skills.length === 0 ? (english ? "No verified observations yet." : "Немає доступних перевірених спостережень.") : (english ? "Objectives available." : "Цілі доступні.")}</p>
         {skillsFailed ? (
           <p className="mt-3 text-sm">{english ? "Could not load evidence. " : "Не вдалося отримати докази. "}<button type="button" onClick={() => retry("objectives")}
@@ -163,6 +164,7 @@ export default function EvidencePage() {
                         </>}
                       </dl>
                       <p className="mt-2 text-xs text-stone-500">{english ? "Average independent response time:" : "Середній час самостійної відповіді:"} {skill.data.average_seconds === null ? (english ? "no sample" : "немає вибірки") : `${skill.data.average_seconds} ${english ? "s" : "с"}`}</p>
+                      {skill.kind === "detail" && <EvidenceSummaryExport evidence={skill.data} english={english} />}
                     </article>
                   );
                 })}
