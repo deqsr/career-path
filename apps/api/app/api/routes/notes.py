@@ -135,11 +135,11 @@ async def update_note(
         note.title = payload.title
     if payload.content_markdown is not None:
         note.content_markdown = payload.content_markdown
-    if payload.node_id is not None:
+    if "node_id" in payload.model_fields_set:
         note.node_id = payload.node_id
-    if payload.lesson_id is not None:
+    if "lesson_id" in payload.model_fields_set:
         note.lesson_id = payload.lesson_id
-    if payload.task_id is not None:
+    if "task_id" in payload.model_fields_set:
         note.task_id = payload.task_id
     if payload.tags is not None:
         note.tags = payload.tags
