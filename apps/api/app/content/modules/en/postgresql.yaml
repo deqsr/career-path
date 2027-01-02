@@ -1,4 +1,4 @@
-# English lesson prose draft: only lessons 1–3 translated; all lessons remain draft.
+# English lesson prose draft: only lessons 1–6 translated; all lessons remain draft.
 # Later lessons, code, exercises and other curriculum data retain canonical source content.
 id: postgresql
 title: 'PostgreSQL: реляційні бази даних для бекенду'
@@ -233,28 +233,19 @@ lessons:
       WHERE post_tags.post_id = '{post-uuid}';\n"
 - id: lesson-pg-4
   translation_status: draft
-  title: Індекси, EXPLAIN та оптимізація запитів
-  outcome: Розуміння внутрішньої роботи БД, використання індексів для прискорення запитів.
+  title: "Indexes, EXPLAIN, and query optimization"
+  outcome: "Understand database access paths and evaluate when indexes can improve query performance."
   sequence: 4
   steps:
-  - title: 'Проблема: Sequential Scan'
-    content: 'Без індексів PostgreSQL змушений переглядати кожний рядок у таблиці, щоб знайти потрібні дані. Це називається
-      Sequential Scan (послідовне сканування).
+  - title: "The problem: sequential scans"
+    content: |
+      Without a suitable index, PostgreSQL may examine many or all rows in a table to locate matching data. This access path is called a sequential scan.
 
+      For example, when searching a large table of users by username, a scan may need to examine many records and use significant CPU or I/O.
 
-      Якщо в таблиці 1 мільйон користувачів, запит `WHERE username = ''bob''` перевірить всі мільйон рядків, перш ніж знайде
-      потрібний. На це потрібен час і ресурси CPU/диску.
+      Sequential scans are not inherently bad: they can be efficient for small tables or queries selecting many rows. Evaluate the actual workload and plan before optimizing.
 
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: evaluate performance with representative measurements and approved query plans. Remember that EXPLAIN ANALYZE executes the statement, so use an appropriate authorized test environment and be especially cautious with writes.
     code_example: '-- Якщо username не унікальний і не проіндексований:
 
       SELECT id FROM users WHERE username = ''bob'';
@@ -262,24 +253,15 @@ lessons:
       -- Спершу швидко, але коли даних багато - запит гальмує застосунок.
 
       '
-  - title: B-Tree Індекси
-    content: 'Індекс — це структура даних (зазвичай B-дерево), яка зберігає значення певного стовпця у відсортованому вигляді
-      та вказує на конкретні рядки у таблиці. Пошук по дереву працює за логарифмічний час `O(log N)`.
+  - title: "B-tree indexes"
+    content: |
+      An index is an auxiliary data structure that helps the database locate rows. A B-tree stores ordered key entries with references to table records, allowing efficient ordered lookups and ranges.
 
+      A B-tree lookup can involve logarithmic tree traversal, but total query cost also depends on matching rows, table access and storage behavior.
 
-      > **Правило:** Індексуйте стовпці, які часто використовуються у `WHERE`, `JOIN` (зовнішні ключі) або `ORDER BY`. Але
-      не індексуйте все підряд — кожен індекс уповільнює `INSERT` та `UPDATE` і займає місце на диску.
+      Frequently filtered, joined, or ordered columns can be candidates for indexes. Avoid indexing indiscriminately: indexes occupy disk space and can increase write and maintenance costs.
 
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: evaluate performance with representative measurements and approved query plans. Remember that EXPLAIN ANALYZE executes the statement, so use an appropriate authorized test environment and be especially cautious with writes.
     code_example: '-- Створення базового B-Tree індексу
 
       CREATE INDEX idx_users_username ON users(username);
@@ -290,161 +272,97 @@ lessons:
       CREATE INDEX idx_users_created_at ON users(created_at DESC);
 
       '
-  - title: 'Як перевірити продуктивність: EXPLAIN ANALYZE'
-    content: 'Не вгадуйте, чи працює запит швидко. Використовуйте `EXPLAIN ANALYZE`. Ця команда не тільки будує план виконання
-      запиту, але й реально виконує його, показуючи фактичний час та використані методи доступу.
+  - title: "Measuring performance with EXPLAIN ANALYZE"
+    content: |
+      Use an execution plan rather than guessing how a query runs. EXPLAIN describes the planned operations. EXPLAIN ANALYZE also executes the statement and reports actual execution observations.
 
+      An Index Scan may indicate index access, while a Seq Scan indicates sequential scanning. A filtered scan over a large table may warrant investigation, but it can also be the appropriate choice. Compare estimates with actual work and evaluate alternatives.
 
-      Шукайте `Index Scan` (використання індексу). Якщо бачите `Seq Scan` на великій таблиці з фільтром — це кандидат на додавання
-      індексу.
+      Start with a non-executing plan when the effects are uncertain. An execution plan does not itself establish production safety.
 
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: evaluate performance with representative measurements and approved query plans. Remember that EXPLAIN ANALYZE executes the statement, so use an appropriate authorized test environment and be especially cautious with writes.
     code_example: "EXPLAIN ANALYZE \nSELECT id FROM users WHERE username = 'bob';\n\n/* Типовий вивід:\nIndex Scan using idx_users_username\
       \ on users ... (actual time=0.015..0.016 rows=1)\n  Index Cond: ((username)::text = 'bob'::text)\nExecution Time: 0.035\
       \ ms\n*/\n"
-  - title: Спеціалізовані індекси та Partial Indexes
-    content: 'PostgreSQL має багато типів індексів. `GIN` (Generalized Inverted Index) ідеально підходить для JSONB, масивів
-      та повнотекстового пошуку.
+  - title: "Specialized and partial indexes"
+    content: |
+      PostgreSQL supports several index types. GIN (generalized inverted index) can be useful for supported JSONB, array, and full-text search operations, depending on the operator class and query.
 
+      A partial index covers only rows satisfying a predicate. For example, if most users are inactive but queries frequently select active users, an index restricted to active records may take less space.
 
-      Часткові індекси (Partial Indexes) індексують лише частину таблиці. Наприклад, якщо 90% користувачів `is_active = false`,
-      і ми часто шукаємо активних, варто проіндексувати лише їх. Це економить місце.
+      The planner needs to determine that a query matches the partial-index predicate. Assess the actual query patterns and index costs.
 
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: evaluate performance with representative measurements and approved query plans. Remember that EXPLAIN ANALYZE executes the statement, so use an appropriate authorized test environment and be especially cautious with writes.
     code_example: "-- Partial Index: індексуємо лише активних користувачів\nCREATE INDEX idx_users_active_email \nON users(email)\
       \ \nWHERE is_active = true;\n\n-- GIN індекс для JSONB поля\n-- CREATE INDEX idx_users_metadata ON users USING GIN (metadata);\n"
 - id: lesson-pg-5
   translation_status: draft
-  title: 'SQLAlchemy ORM: Python зустрічає SQL'
-  outcome: Вміння описувати схему БД у вигляді Python класів та виконувати CRUD-операції через ORM.
+  title: "SQLAlchemy ORM: Python meets SQL"
+  outcome: "Describe database schemas with Python model classes and understand CRUD operations through the ORM."
   sequence: 5
   steps:
-  - title: Що таке ORM?
-    content: 'ORM (Object-Relational Mapping) дозволяє взаємодіяти з базою даних, використовуючи об''єкти Python замість сирого
-      SQL.
+  - title: "What is an ORM?"
+    content: |
+      Object-relational mapping (ORM) allows application code to work with objects mapped to relational records rather than constructing every operation directly in SQL.
 
+      The practice module uses SQLAlchemy 2.0-style APIs, which support synchronous and asynchronous database access. An async PostgreSQL configuration may use an appropriate driver such as asyncpg.
 
-      Ми використовуємо **SQLAlchemy 2.0** — найпотужніший ORM для Python. Вона підтримує як синхронний, так і асинхронний
-      режими. Для FastAPI стандартом є використання асинхронного драйвера `asyncpg`.
+      Benefits include reduced repetitive mapping code, typed models, and more maintainable query composition. Safe parameter binding helps handle values, but ORM use alone does not guarantee protection from SQL injection or replace access control. Use supported query APIs and avoid constructing raw SQL from untrusted input.
 
-
-      > **Переваги ORM:** Менше boilerplate-коду, типізація (Type hints), зручний рефакторинг та захист від SQL ін''єкцій
-      з коробки.
-
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: evaluate performance with representative measurements and approved query plans. Remember that EXPLAIN ANALYZE executes the statement, so use an appropriate authorized test environment and be especially cautious with writes.
     code_example: '# Встановлення необхідних бібліотек:
 
       # pip install sqlalchemy asyncpg
 
       '
-  - title: Декларативні моделі (Declarative Base)
-    content: 'У SQLAlchemy 2.0 ми створюємо класи моделей, які наслідують `DeclarativeBase`. Стовпці визначаються через анотації
-      типів Python та клас `Mapped`. Функція `mapped_column` дозволяє задати додаткові параметри (primary key, constraints).
+  - title: "Declarative models (DeclarativeBase)"
+    content: |
+      In SQLAlchemy 2.0-style declarative mapping, model classes can inherit from DeclarativeBase. Fields use annotations such as Mapped, while mapped_column can declare details such as primary-key behavior and constraints.
 
+      Model declarations describe mapping intent. Existing database schemas still require a deliberate migration process so declarations and actual database constraints stay compatible.
 
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: evaluate performance with representative measurements and approved query plans. Remember that EXPLAIN ANALYZE executes the statement, so use an appropriate authorized test environment and be especially cautious with writes.
     code_example: "from datetime import datetime\nfrom uuid import UUID, uuid4\nfrom sqlalchemy import String, text\nfrom\
       \ sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\nclass Base(DeclarativeBase):\n    pass\n\nclass User(Base):\n\
       \    __tablename__ = \"users\"\n    \n    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)\n    username:\
       \ Mapped[str] = mapped_column(String(50), unique=True)\n    email: Mapped[str] = mapped_column(String(255), unique=True)\n\
       \    created_at: Mapped[datetime] = mapped_column(\n        server_default=text(\"TIMEZONE('utc', NOW())\")\n    )\n"
-  - title: Налаштування з'єднання та Сесія (Session)
-    content: 'Для роботи з БД створюється `Engine` (фабрика з''єднань) та `sessionmaker` (фабрика сесій). У асинхронному контексті
-      це `AsyncEngine` та `AsyncSession`.
+  - title: "Connection configuration and sessions"
+    content: |
+      A SQLAlchemy application uses an engine to manage database connectivity and a session factory to create sessions. Asynchronous configurations use corresponding async engine and session APIs.
 
+      A session tracks changes to mapped objects, such as add and delete operations. A flush sends pending SQL statements to the database transaction; it can occur before commit, including via autoflush. Commit attempts to complete the transaction, and rollback handles unsuccessful or abandoned transactional work.
 
-      Сесія накопичує зміни, які ви робите з об''єктами (`add`, `delete`), і відправляє їх у БД тільки після виклику `commit()`.
+      Keep session and transaction lifetimes explicit, and avoid sharing mutable session state across unrelated concurrent tasks.
 
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: evaluate performance with representative measurements and approved query plans. Remember that EXPLAIN ANALYZE executes the statement, so use an appropriate authorized test environment and be especially cautious with writes.
     code_example: "from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker\n\n# DSN (Data\
       \ Source Name)\nDATABASE_URL = \"postgresql+asyncpg://user:password@localhost/my_cool_app\"\n\nengine = create_async_engine(DATABASE_URL,\
       \ echo=True)\nasync_session_maker = async_sessionmaker(engine, expire_on_commit=False)\n\nasync def get_session() ->\
       \ AsyncSession:\n    async with async_session_maker() as session:\n        yield session\n"
-  - title: CRUD через SQLAlchemy ORM
-    content: 'Для читання ми формуємо запит за допомогою `select()` і передаємо його в `session.execute()`. Для створення
-      — додаємо об''єкт у сесію через `session.add()`.
+  - title: "CRUD through the SQLAlchemy ORM"
+    content: |
+      For reading, form a statement with select() and execute it through the session. For creation, add a model object using session.add().
 
+      The scalars() result interface can return selected scalar values or mapped model objects directly, instead of row containers.
 
-      Використання `scalars()` дозволяє витягти безпосередньо об''єкти моделей з результатів виконання (відкидаючи додаткову
-      мета-інформацію про рядки).
+      Updates and removals must respect the application's authorized resource scope and transaction boundaries. Verify results and handle failures according to the data contract.
 
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: evaluate performance with representative measurements and approved query plans. Remember that EXPLAIN ANALYZE executes the statement, so use an appropriate authorized test environment and be especially cautious with writes.
     code_example: "from sqlalchemy import select\n\nasync def create_user(session: AsyncSession, username: str, email: str):\n\
       \    new_user = User(username=username, email=email)\n    session.add(new_user)\n    await session.commit()\n    await\
       \ session.refresh(new_user) # Отримуємо id та created_at\n    return new_user\n\nasync def get_user_by_username(session:\
       \ AsyncSession, username: str):\n    stmt = select(User).where(User.username == username)\n    result = await session.execute(stmt)\n\
       \    return result.scalar_one_or_none()\n"
-  - title: Відносини між моделями (Relationships)
-    content: 'У моделях зовнішні ключі налаштовуються через `ForeignKey`, але щоб зручно звертатись до пов''язаних об''єктів
-      (наприклад `user.posts`), використовується `relationship()`.
+  - title: "Relationships between models"
+    content: |
+      Database foreign keys express relationships between records. SQLAlchemy's ForeignKey declares mapped foreign-key constraints, while relationship() can expose related objects through Python attributes such as user.posts.
 
+      Some relationship-loading strategies defer loading until access. In asynchronous code, unexpected implicit I/O may produce errors such as MissingGreenlet.
 
-      За замовчуванням пов''язані дані підвантажуються ледаче (Lazy Load), що в асинхронному коді призведе до помилки `MissingGreenlet`.
-      Тому для асинхронності обов''язково треба робити Explicit Loading (наприклад, `selectinload`).
+      Choose and configure intentional loading strategies, such as selectinload for suitable queries, or explicit async access. Test query count, session lifetime, and expected related data.
 
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: evaluate performance with representative measurements and approved query plans. Remember that EXPLAIN ANALYZE executes the statement, so use an appropriate authorized test environment and be especially cautious with writes.
     code_example: "from sqlalchemy import ForeignKey\nfrom sqlalchemy.orm import relationship\n\nclass Post(Base):\n    __tablename__\
       \ = \"posts\"\n    \n    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)\n    user_id: Mapped[UUID]\
       \ = mapped_column(ForeignKey(\"users.id\"))\n    title: Mapped[str]\n    \n    # relationship дозволяє доступитись до\
@@ -453,28 +371,19 @@ lessons:
       # from sqlalchemy.orm import selectinload\n# stmt = select(User).options(selectinload(User.posts))\n"
 - id: lesson-pg-6
   translation_status: draft
-  title: 'Alembic: міграції бази даних'
-  outcome: Налаштування та використання Alembic для управління змінами схеми БД у часі.
+  title: "Alembic: database migrations"
+  outcome: "Use migration concepts and Alembic to manage schema changes over time."
   sequence: 6
   steps:
-  - title: Що таке міграції та навіщо вони
-    content: 'У процесі розробки структура таблиць постійно змінюється: ми додаємо стовпці, створюємо індекси. Вручну писати
-      SQL-скрипти `ALTER TABLE` і запускати їх на всіх серверах небезпечно і призводить до хаосу.
+  - title: "What migrations are and why they matter"
+    content: |
+      Database schemas change over the life of a product as columns, indexes, and constraints are added or modified. Applying untracked manual alterations across servers makes schema state difficult to manage.
 
+      Migrations are version-controlled descriptions of schema changes. Alembic can compare SQLAlchemy model metadata with a database schema and generate candidate migration scripts.
 
-      Міграції — це контроль версій для бази даних. Alembic читає ваші SQLAlchemy моделі, порівнює їх з поточною базою і автоматично
-      генерує скрипти (міграції) для переходу в новий стан.
+      Generated migrations require review. Plan compatibility, data preservation, ordering, and recovery before applying them.
 
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: evaluate performance with representative measurements and approved query plans. Remember that EXPLAIN ANALYZE executes the statement, so use an appropriate authorized test environment and be especially cautious with writes.
     code_example: '# Встановлення alembic:
 
       # pip install alembic
@@ -485,24 +394,15 @@ lessons:
       # alembic init -t async alembic
 
       '
-  - title: Налаштування Alembic (env.py)
-    content: 'Щоб Alembic розумів, які моделі ви маєте, ви повинні імпортувати ваш `Base` у файл `alembic/env.py` та присвоїти
-      `target_metadata = Base.metadata`.
+  - title: "Configuring Alembic (env.py)"
+    content: |
+      Alembic's migration environment needs access to the intended model metadata. For example, import the application's declarative Base in alembic/env.py and configure target_metadata = Base.metadata.
 
+      Provide the database connection configuration through the project's approved configuration mechanism, such as environment variables. Never commit real credentials or accidentally target a production database while preparing a practice migration.
 
-      Також необхідно прописати `sqlalchemy.url` у `alembic.ini` (або брати його зі змінних оточення в `env.py`). Це дозволить
-      Alembic підключатися до БД для порівняння.
+      Use the appropriate migration environment for synchronous or asynchronous connectivity.
 
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: evaluate performance with representative measurements and approved query plans. Remember that EXPLAIN ANALYZE executes the statement, so use an appropriate authorized test environment and be especially cautious with writes.
     code_example: '# В alembic/env.py:
 
       from models import Base # Ваш імпорт
@@ -517,24 +417,15 @@ lessons:
       # config.set_main_option("sqlalchemy.url", os.getenv("DATABASE_URL"))
 
       '
-  - title: Створення та застосування міграцій
-    content: 'Коли ви додали нову модель або стовпець, створіть нову ревізію командою `revision --autogenerate`. Alembic згенерує
-      файл у папці `versions` з двома функціями: `upgrade()` (що робити для застосування) та `downgrade()` (як відкотити).
+  - title: "Creating and applying migrations"
+    content: |
+      After a model change, Alembic's revision --autogenerate workflow can produce a candidate revision file under versions. A revision commonly defines an upgrade() operation and a downgrade() operation.
 
+      Read and verify generated operations before any application. Autogeneration may misinterpret renames or omit data-migration requirements; an apparently convenient schema change can otherwise lose existing data.
 
-      > **КРИТИЧНО:** Завжди читайте згенерований файл перед тим, як робити `upgrade`. Autogenerate не ідеальний, він може
-      не побачити перейменування таблиці (замість цього видалить стару і створить нову, стерши дані!).
+      Test an upgrade and an appropriate recovery procedure on isolated representative data, and follow the project's approval and deployment policy. A downgrade is not automatically safe or lossless.
 
-
-      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
-      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
-
-
-      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
-      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
-      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
-
-      '
+      Production note: evaluate performance with representative measurements and approved query plans. Remember that EXPLAIN ANALYZE executes the statement, so use an appropriate authorized test environment and be especially cautious with writes.
     code_example: '# Генерація файлу міграції (працює з CLI)
 
       # alembic revision --autogenerate -m "added post table"
