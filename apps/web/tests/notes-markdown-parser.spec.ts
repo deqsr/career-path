@@ -16,3 +16,20 @@ test("supported table and block syntax continue to roundtrip", () => {
     expect(serializeBlocksToMarkdown(parseMarkdownToBlocks(input))).toBe(input);
   }
 });
+
+test("tables the visual model cannot faithfully represent stay verbatim", () => {
+  const inputs = [
+    "| A |\n| --- |\n| alpha | hidden |",
+    "| A | B |\n| --- | --- |\n| alpha |",
+    "| A | B |\n| --- | --- |\n| alpha \\| beta | end |",
+    "| A |\n| :---: |\n| alpha |",
+    "|  |\n| --- |\n| alpha |",
+    "| A |\n| --- |",
+    "| A | B |\n| --- |\n| alpha | bet |",
+  ];
+  for (const input of inputs) {
+    const blocks = parseMarkdownToBlocks(input);
+    expect(blocks[0].type).toBe("paragraph");
+    expect(serializeBlocksToMarkdown(blocks)).toBe(input);
+  }
+});
