@@ -1,0 +1,134 @@
+# EDITORIAL REVIEW ONLY. Not a runtime locale module.
+# Source records are pinned by ID, position and SHA-256 of their full canonical
+# parsed JSON (UTF-8, sorted keys, no separators whitespace, ensure_ascii=False).
+# Keep source metadata and ordered coaching criteria exact. Full reference
+# answers remain in the pinned source; this draft supplies display translations
+# without duplicating unnecessary security examples or introducing new steps.
+# STAR entries are illustrative source examples, not claims of actual learner
+# experience. Preserve the string/object distinction and object field names.
+# Review technical absolutes and illustrative benchmark claims before publication.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: web-api
+source_locale: uk
+target_locale: en
+source_path: apps/api/app/content/modules/web-api.yaml
+interview_questions:
+  - id: iq-webapi-1
+    source_question_position: 1
+    source_record_sha256: "fa72f3687b583f5c5e69428c19c74983d791e2cda4792dad97da83a0ffb6570e"
+    category: "FastAPI/Architecture"
+    difficulty: 1
+    grade: "Junior"
+    company_type: "Product/Outsource"
+    source_question: "Чим FastAPI відрізняється від Flask або Django?"
+    source_key_points: ["Type hints","Pydantic","Swagger/OpenAPI","Async/Await support"]
+    source_red_flags: ["Не знає про автоматичну документацію","Не знає різниці між синхронним та асинхронним фреймворком"]
+    source_star_example: "У моєму пет-проєкті перехід з Flask на FastAPI дозволив зменшити кількість коду завдяки автоматичній валідації Pydantic та зекономити час на написання документації API."
+    question: "How does FastAPI differ from Flask or Django?"
+    model_answer: "FastAPI is an async-capable Python web framework designed for high performance. Its main distinguishing features are standard Python type hints and Pydantic data validation, along with automatically generated Swagger/OpenAPI documentation. Actual speed depends on the application and workload."
+    key_points: ["Type hints","Pydantic","Swagger/OpenAPI","Async/Await support"]
+    red_flags: ["Does not know about automatic documentation","Does not understand the difference between synchronous and asynchronous frameworks"]
+    star_example: "In my personal project, moving from Flask to FastAPI reduced the amount of code through automatic Pydantic validation and saved time writing API documentation."
+    interview_translation_status: draft
+  - id: iq-webapi-2
+    source_question_position: 2
+    source_record_sha256: "ff7f621ccf67bbff5777d3489ed5e5b00d275dcc20d9f9234e7d4fd42656d3ac"
+    category: "HTTP/REST"
+    difficulty: 2
+    grade: "Junior"
+    company_type: "Product"
+    source_question: "Яка різниця між PUT та PATCH методами?"
+    source_key_points: ["PUT - повна заміна","PATCH - часткове оновлення","Ідемпотентність"]
+    source_red_flags: ["Вважає, що вони роблять одне й те саме"]
+    source_star_example: "Коли я розробляв форму редагування профілю, я використав PATCH для оновлення лише аватарки, щоб не передавати весь великий об'єкт користувача кожного разу."
+    question: "What is the difference between PUT and PATCH?"
+    model_answer: "PUT is used to replace a resource completely. If only some fields are supplied, omitted fields may be overwritten or the request may be rejected, depending on the API. PATCH is used for partial updates: only the supplied fields are updated."
+    key_points: ["PUT: complete replacement","PATCH: partial update","Idempotency"]
+    red_flags: ["Thinks PUT and PATCH do the same thing"]
+    star_example: "When I developed a profile editing form, I used PATCH to update only the avatar instead of sending the entire large user object every time."
+    interview_translation_status: draft
+  - id: iq-webapi-3
+    source_question_position: 3
+    source_record_sha256: "08057222421e9ed3d65b7257cd13ba4311b1dc4f42a0d832edcc73a8dd781b4c"
+    category: "Security"
+    difficulty: 2
+    grade: "Junior"
+    company_type: "All"
+    source_question: "Що таке CORS і навіщо він потрібен?"
+    source_key_points: ["Безпека браузера","Різні домени","Middleware"]
+    source_red_flags: ["Думає, що CORS захищає сервер (він захищає клієнта/браузер)"]
+    source_star_example: "Коли я підключав React фронтенд (localhost:3000) до FastAPI бекенду (localhost:8000), запити блокувалися. Я додав CORSMiddleware з allow_origins=['http://localhost:3000'], що вирішило проблему."
+    question: "What is CORS, and why is it needed?"
+    model_answer: "CORS (Cross-Origin Resource Sharing) is a browser security mechanism that lets a server declare which cross-origin requests a browser may permit. To allow requests from our frontend to our backend, configure the CORS middleware for the intended origins."
+    key_points: ["Browser security","Different origins","Middleware"]
+    red_flags: ["Thinks CORS is a general server security boundary rather than a browser-enforced policy"]
+    star_example: "When connecting a React frontend (localhost:3000) to a FastAPI backend (localhost:8000), the browser blocked requests. Configuring CORSMiddleware with the intended local frontend origin resolved the issue."
+    interview_translation_status: draft
+  - id: iq-webapi-4
+    source_question_position: 4
+    source_record_sha256: "93b70f55e9923f8078095affd4857e6bac9f2f36f3cb4f63f2b24ca9a50fb213"
+    category: "Security"
+    difficulty: 1
+    grade: "Junior"
+    company_type: "All"
+    source_question: "Чому не можна зберігати паролі у відкритому вигляді і як ви їх зберігаєте?"
+    source_key_points: ["Хешування","Незворотність","Сіль (salt)","bcrypt"]
+    source_red_flags: ["Каже про шифрування замість хешування (шифрування можна розшифрувати)"]
+    source_star_example: "В проєкті авторизації я використовував бібліотеку passlib з алгоритмом bcrypt. Замість збереження пароля я зберігав його хеш, а при логіні перевіряв відповідність введеного пароля хешу."
+    question: "Why should passwords not be stored in plaintext, and how do you store them?"
+    model_answer: "Plaintext password storage is a serious security risk: a database breach could expose the passwords used for accounts. Passwords should be hashed using a one-way password hashing algorithm with a salt. bcrypt is an example of such an algorithm."
+    key_points: ["Hashing","One-way transformation","Salt","bcrypt"]
+    red_flags: ["Proposes reversible encryption instead of password hashing"]
+    star_example: "In an authentication project, I used passlib with bcrypt. Instead of storing passwords, I stored their hashes and verified submitted passwords against the corresponding hash at login."
+    interview_translation_status: draft
+  - id: iq-webapi-5
+    source_question_position: 5
+    source_record_sha256: "d3650034be87cb1dc4d46653a620d6a0427d6f8d49e4443d563027db69937717"
+    category: "FastAPI/Pydantic"
+    difficulty: 3
+    grade: "Junior+"
+    company_type: "Outsource"
+    source_question: "Як працює Dependency Injection у FastAPI і де ви його використовували?"
+    source_key_points: ["Depends()","Перевикористання коду","Автоматичний виклик"]
+    source_red_flags: ["Плутає з імпортами в Python"]
+    source_star_example: "Я створив залежність get_current_user, яка перевіряла JWT токен. Потім просто додавав current_user: dict = Depends(get_current_user) в роути, які потребували авторизації."
+    question: "How does Dependency Injection work in FastAPI, and where have you used it?"
+    model_answer: "FastAPI implements dependency injection using Depends(). It extracts common logic, such as checking a token or obtaining a database session, and supplies the result to an endpoint. FastAPI calls the dependency function before running the route."
+    key_points: ["Depends()","Code reuse","Automatic invocation"]
+    red_flags: ["Confuses it with Python imports"]
+    star_example: "I created a get_current_user dependency that verifies a JWT, then used current_user: dict = Depends(get_current_user) in routes requiring authentication."
+    interview_translation_status: draft
+  - id: iq-webapi-6
+    source_question_position: 6
+    source_record_sha256: "7b86dd4841161d8980f8197fb91b07e7bb17151adb8bd77f22fb0c6a06b7b316"
+    category: "Architecture/Performance"
+    difficulty: 3
+    grade: "Middle"
+    company_type: "Product"
+    source_question: "Чим курсорна пагінація відрізняється від offset/limit, і коли її варто використовувати?"
+    source_key_points: ["O(1) vs O(N)","Використання індексів","Infinite scroll"]
+    source_red_flags: ["Не розуміє проблеми продуктивності offset"]
+    source_star_example: "На попередньому проєкті у нас була стрічка коментарів, яка гальмувала при гортанні. Я замінив limit/offset на cursor-based пагінацію, і швидкість завантаження стала стабільною незалежно від глибини."
+    question: "How does cursor-based pagination differ from offset/limit, and when would you use it?"
+    model_answer: "Offset/limit works well on small tables. With larger datasets, high offsets can become slow because the database must process skipped rows. Cursor-based pagination uses an ordered indexed position, such as id > cursor, allowing the cost to remain more stable as the reader moves deeper through the results. It suits infinite-scroll feeds, such as social feeds."
+    key_points: ["O(1) vs O(N) in the source's simplified comparison","Use of indexes","Infinite scroll"]
+    red_flags: ["Does not understand the performance problem with large offsets"]
+    star_example: "On a previous project, scrolling through a comment feed was slow. I replaced limit/offset with cursor-based pagination, and loading speed became stable regardless of scroll depth."
+    interview_translation_status: draft
+  - id: iq-webapi-7
+    source_question_position: 7
+    source_record_sha256: "7f224b873a00eb1f52af05bacc7d4732a6717bd1b485288fbb9d19e5d7fe4ada"
+    category: "Networking"
+    difficulty: 2
+    grade: "Junior+"
+    company_type: "All"
+    source_question: "В чому різниця між HTTP та WebSocket, і коли ви обрали б WebSocket?"
+    source_key_points: ["Двосторонній зв'язок","Постійне з'єднання","Real-time"]
+    source_red_flags: ["Думає, що WebSocket це фреймворк","Каже, що WebSocket замінює HTTP"]
+    source_star_example: "Коли потрібно було реалізувати 'живе' оновлення статусу замовлення в доставці, спочатку пробували long polling (постійні HTTP запити), але сервер не витримував навантаження. Перехід на WebSocket знизив навантаження в 10 разів."
+    question: "What is the difference between HTTP and WebSocket, and when would you choose WebSocket?"
+    model_answer: "HTTP follows a request-response model: the client requests and the server responds. WebSocket provides a persistent two-way connection, allowing the server to send data without waiting for a new request. It suits chat, trading dashboards and real-time notifications."
+    key_points: ["Two-way communication","Persistent connection","Real-time"]
+    red_flags: ["Thinks WebSocket is a framework","Claims WebSocket replaces HTTP"]
+    star_example: "For live delivery-order status updates, the first approach used long polling, which overloaded the server. Switching to WebSocket reduced load tenfold in the example."
+    interview_translation_status: draft
