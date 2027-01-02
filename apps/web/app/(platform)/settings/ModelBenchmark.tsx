@@ -3,10 +3,11 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { api } from "@/lib/api";
+import { classifyModelFailure, modelFailureMessage, type ModelFailure } from "./modelTestFailure";
 
 type BenchmarkCase = Awaited<ReturnType<typeof api.getModelReviewBenchmark>>;
 type Result = Awaited<ReturnType<typeof api.runModelReviewBenchmark>>;
-type Entry = { model: string; revision: number; result?: Result; failed?: true };
+type Entry = { model: string; revision: number; result?: Result; failed?: ModelFailure };
 type Props = { draft: { apiBaseUrl: string; model: string; apiKey: string; fallbacks: string }; revision: number; valid: boolean; english: boolean };
 
 const rubricUk: Record<string, string> = {
@@ -59,9 +60,9 @@ export function ModelBenchmark({ draft, revision, valid, english }: Props) {
         api_key: draft.apiKey, fallback_models: [] });
       if (result.case_id !== preview.case_id || result.executed !== false) throw new Error("unexpected benchmark result");
       setEntries(previous => [...previous, { model: modelAtClick, revision: revisionAtClick, result }]);
-    } catch {
-      // Never relay upstream messages or raw responses; all failures remain unconfirmed.
-      setEntries(previous => [...previous, { model: modelAtClick, revision: revisionAtClick, failed: true }]);
+    } catch (failure: unknown) {
+      // Store only an allowlisted diagnostic code, never the provider error.
+      setEntries(previous => [...previous, { model: modelAtClick, revision: revisionAtClick, failed: classifyModelFailure(failure) }]);
     } finally {
       lock.current = false;
       setBusy(false);
@@ -92,7 +93,7 @@ export function ModelBenchmark({ draft, revision, valid, english }: Props) {
         <div aria-live="polite" className="space-y-3">
           {visible.map(item => <div key={item.model} className="rounded-lg border border-stone-200 p-3">
             <p className="break-all font-semibold text-sm">{item.model}</p>
-            {item.failed ? <p className="mt-2 text-sm text-amber-900">{t("Result not confirmed. Check configuration, model access or provider quota. No score.", "Результат не підтверджено. Перевір налаштування, доступ моделі або ліміт. Без оцінки.")}</p> : item.result && <>
+            {item.failed ? <p className="mt-2 text-sm text-amber-900">{modelFailureMessage(item.failed, english)} {t("No score.", "Без оцінки.")}</p> : item.result && <>
               <p className="mt-2 font-bold text-lg">{item.result.met_count}/{item.result.check_count} {t("checks met", "критеріїв виконано")}</p>
               <ul className="mt-2 space-y-1 text-sm">{item.result.checks.map(check => <li key={check.id} className={check.met ? "text-emerald-800" : "text-amber-900"}><strong>{check.met ? t("Met", "Є") : t("Missed", "Немає")}:</strong> {english ? check.description : rubricUk[check.id] ?? check.description}</li>)}</ul>
             </>}
