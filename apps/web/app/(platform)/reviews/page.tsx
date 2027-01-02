@@ -116,15 +116,6 @@ export default function ReviewsPage() {
     return () => { cancelled = true; };
   }, [homeRetry]);
   React.useEffect(() => {
-    if (isBrowserOffline()) return;
-    const query = new URLSearchParams(window.location.search);
-    if (query.has("objective") || query.get("practice") !== "1") return;
-    let cancelled = false;
-    api.startRetentionPractice().then((result) => { if (!cancelled) setSnapshot(result); })
-      .catch((failure: unknown) => { if (!cancelled) setError(failure instanceof Error ? failure.message : "Не вдалося почати практику."); });
-    return () => { cancelled = true; };
-  }, []);
-  React.useEffect(() => {
     if (!snapshot?.next_step || lastStepIdRef.current === snapshot.next_step.id) return;
     lastStepIdRef.current = snapshot.next_step.id;
     stepStartedRef.current = Date.now();
