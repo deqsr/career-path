@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/store";
 import { Code2, Target, Brain, ArrowRight, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
+import { PublicLanguageChoice } from "./PublicLanguageChoice";
 
 const copy = {
   uk: { title: "AI пише код. Ти вирішуєш, чи можна його випускати.", intro: "Навчися ставити задачі AI, читати зміни, знаходити помилки та перевіряти результат — не просто копіювати відповіді.", challenge: "Перевір зміни за 30 секунд", requirement: "Вимога: повторний запит за тим самим замовленням не має резервувати товар двічі.", expected: "Очікується: 1 резерв", run: "Запустити сценарій", actual: "Фактично:", failed: "Перевірка не пройшла.", question: "Що ти зробиш?", accept: "Прийняти зміни", revise: "Вимагати захисту від повторного резерву", wrong: "Не приймай зміни: вони порушують вимогу.", right: "Так. Попроси AI перевіряти ідентифікатор замовлення, резервувати атомарно й додати тест повторного запиту.", demo: "Демонстрація, без балів та запуску коду відвідувача.", continueRight: "Продовжити: навчитись перевіряти зміни", continueWrong: "Навчитись знаходити такі помилки", nextRight: "У курсі ти потренуєшся формулювати вимоги, перевіряти поведінку й фіксувати докази.", nextWrong: "Одна помилка в демонстрації не є оцінкою твоїх знань. Спробуй ще раз або почни з основ." },
@@ -90,7 +91,8 @@ export default function LandingPage() {
           <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold">CP</div>
           <span className="font-semibold text-lg tracking-tight">career/path</span>
         </div>
-        <div className="flex min-w-0 flex-wrap gap-2 sm:gap-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4">
+          <PublicLanguageChoice />
           <Link href="/login" className="inline-flex min-h-11 items-center justify-center rounded-md px-4 py-2 text-sm font-medium text-stone-900 hover:bg-stone-100 focus-visible:ring-2 focus-visible:ring-indigo-500">{locale === "en" ? "Sign in" : "Увійти"}</Link>
           <Link href="/register" className="inline-flex min-h-11 items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">{locale === "en" ? "Register" : "Реєстрація"}</Link>
         </div>
