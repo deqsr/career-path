@@ -7,6 +7,7 @@ import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { useTranslation } from "@/lib/i18n";
 import RevisitObservations from "./RevisitObservations";
 import WeeklyReviewObservations from "./WeeklyReviewObservations";
+import ObjectiveCoverageObservations from "./ObjectiveCoverageObservations";
 import { EvidenceSummaryExport } from "./EvidenceSummaryExport";
 
 type Detail = Awaited<ReturnType<typeof api.getDetailedLearnerEvidence>>[number];
@@ -149,6 +150,7 @@ export default function EvidencePage() {
         )}
       </section>
 
+      <ObjectiveCoverageObservations key={sessionEpoch} sessionEpoch={sessionEpoch} locale={english ? "en" : "uk"} offline={offline} />
       <WeeklyReviewObservations key={sessionEpoch} sessionEpoch={sessionEpoch} locale={english ? "en" : "uk"} offline={offline} />
       <RevisitObservations key={sessionEpoch} sessionEpoch={sessionEpoch} locale={english ? "en" : "uk"} offline={offline} />
       <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-3 sm:p-5">
