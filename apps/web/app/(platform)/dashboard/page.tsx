@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
+import { currentPracticeReceipt } from "./currentPracticeReceipt";
 import { isDashboardOffline, useDashboardOffline } from "./connection";
 import { useTranslation } from "@/lib/i18n";
 import { Dashboard, DailyPlan, ReadinessData, RetentionMetrics, WeeklyStats, XPProfile } from "@/lib/types";
@@ -119,7 +120,11 @@ export default function DashboardPage() {
       ? "start"
       : "recorded";
 
-  const overallScore = readiness?.overall_percent ?? dashboard?.readiness_percent ?? null;
+  const currentPractice = currentPracticeReceipt(dashboard);
+  const reportedLegacyScore = readiness?.overall_percent ?? dashboard?.readiness_percent ?? null;
+  const overallScore = currentPractice && reportedLegacyScore !== null
+      && Number.isFinite(reportedLegacyScore) && reportedLegacyScore >= 0 && reportedLegacyScore <= 100
+    ? reportedLegacyScore : null;
   const quizPercent = retentionStatus === "ready" ? retentionMetrics?.quiz_percent
     : retentionStatus === "legacy" ? dashboard?.quiz_average_percent : null;
 
@@ -168,9 +173,10 @@ export default function DashboardPage() {
           {t("Не вдалося завантажити підтверджені результати. Скористайтеся кнопкою «Оновити дані».", "Could not load verified results. Use Refresh data and try again.")}
         </Card> : retentionStatus === "loading" ? <Card className="p-8 text-stone-500">{t("Завантажуємо результати…", "Loading results…")}</Card> :
         <Card className="min-w-0 flex flex-col items-center justify-center text-center p-4 sm:p-8 bg-gradient-to-b from-white to-stone-50/50">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500 mb-6">{t("Навчальний прогрес", "Learning progress")}</h3>
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500 mb-6">{t("Зафіксована навчальна активність", "Recorded learning activity")}</h3>
+          <p className="mb-4 text-xs text-stone-600">{t("Історичний показник, не підтверджена майстерність.", "Legacy activity measure, not verified mastery.")}</p>
           {overallScore === null ? <p className="text-sm text-stone-600">{t("Немає даних", "No data")}</p> : <ProgressRing progress={overallScore} size={150} strokeWidth={12} />}
-          {readiness && <div className="w-full mt-6 pt-6 border-t border-stone-100 space-y-2.5 text-left text-xs">
+          {currentPractice && overallScore !== null && readiness && <div className="w-full mt-6 pt-6 border-t border-stone-100 space-y-2.5 text-left text-xs">
             <div className="flex justify-between text-stone-600 font-medium">
               <span>{t("Практичні таски (40%)", "Practice tasks (40%)")}</span>
               <span className="font-semibold text-stone-900">{readiness.practice_percent}%</span>
@@ -234,10 +240,13 @@ export default function DashboardPage() {
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-sm font-medium text-stone-500">{t("Практик виконано", "Practice tasks completed")}</p>
+              <p className="text-sm font-medium text-stone-500">{t("Виконано задач поточного курсу", "Current practice tasks completed")}</p>
               <p className="text-2xl font-bold text-stone-900 mt-0.5">
-                {dashboard ? <>{dashboard.completed_tasks} <span className="text-stone-400 text-base font-normal">/ {dashboard.total_tasks}</span></> : t("Немає даних", "No data")}
+                {currentPractice ? <>{currentPractice.completed} <span className="text-stone-400 text-base font-normal">/ {currentPractice.total}</span></> : t("Не підтверджено", "Unconfirmed")}
               </p>
+              {currentPractice && dashboard && Number.isSafeInteger(dashboard.completed_tasks) && dashboard.completed_tasks > currentPractice.completed && (
+                <p className="text-xs text-stone-500 mt-1">{t(`Усі зафіксовані виконання, включно з попередніми задачами: ${dashboard.completed_tasks}`, `All recorded completions, including earlier tasks: ${dashboard.completed_tasks}`)}</p>
+              )}
             </div>
           </Card>
         </Link>
