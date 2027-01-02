@@ -37,14 +37,21 @@ def _reviewed(module: str, row_id: str, locale: str, key: str, marker: str,
         return None
     base = locales.MODULES / f"{module}.yaml"
     target = locales.MODULES / locale / f"{module}.yaml"
-    if not base.is_file() or not target.is_file():
+    # Most locale requests are currently drafts. Do not parse or inspect the
+    # canonical module until this specific row has passed its review marker.
+    if not target.is_file():
+        return None
+    translated = _rows(locales._read(target), module, key)
+    copy = translated.get(row_id) if translated is not None else None
+    if copy is None or copy.get(marker) != "reviewed":
+        return None
+    if not base.is_file():
         return None
     original = _rows(locales._read(base), module, key)
-    translated = _rows(locales._read(target), module, key)
-    if original is None or translated is None or list(original) != list(translated):
+    if original is None or list(original) != list(translated):
         return None
-    source, copy = original.get(row_id), translated.get(row_id)
-    if source is None or copy is None or copy.get(marker) != "reviewed":
+    source = original.get(row_id)
+    if source is None:
         return None
     excluded = prose | {marker, "source_record_sha256"}
     try:

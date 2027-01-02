@@ -114,3 +114,10 @@ class AssessmentLocaleTests(unittest.TestCase):
         self.ti["difficulty"] = 1
         self.idisplay["red_flags"] = ["Different DB source"]
         self.assertEqual(self.interview_display()["interview_text_locale"], "uk")
+
+    def test_draft_does_not_read_canonical_source(self):
+        self.tq["quiz_translation_status"] = "draft"
+        with patch.object(service.locales, "_read", return_value=self.target) as read:
+            self.assertEqual(self.quiz_display()["quiz_text_locale"], "uk")
+            self.assertEqual(read.call_count, 1)
+            self.assertEqual(read.call_args.args[0].parent.name, "en")

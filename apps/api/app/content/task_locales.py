@@ -67,20 +67,21 @@ def localize_task(detail: dict, locale: str) -> dict:
 
     source_path = locales.MODULES / f"{module}.yaml"
     target_path = locales.MODULES / locale / f"{module}.yaml"
-    if not source_path.is_file() or not target_path.is_file():
+    task_id = detail.get("id")
+    if not isinstance(task_id, str) or not target_path.is_file():
+        return source
+    target_rows = _task_rows(locales._read(target_path), module)
+    translated = target_rows.get(task_id) if target_rows is not None else None
+    if translated is None or translated.get("task_translation_status") != "reviewed":
+        return source
+    if not source_path.is_file():
         return source
     source_rows = _task_rows(locales._read(source_path), module)
-    target_rows = _task_rows(locales._read(target_path), module)
-    if source_rows is None or target_rows is None or list(source_rows) != list(target_rows):
+    if source_rows is None or list(source_rows) != list(target_rows):
         return source
-    task_id = detail.get("id")
-    if not isinstance(task_id, str):
-        return source
-    original, translated = source_rows.get(task_id), target_rows.get(task_id)
+    original = source_rows.get(task_id)
     if (
         original is None
-        or translated is None
-        or translated.get("task_translation_status") != "reviewed"
         or _canonical_fields(original) != _canonical_fields(translated)
         or not _matches_source_detail(original, detail)
     ):

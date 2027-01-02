@@ -12,12 +12,33 @@ _LOCALE = re.compile(r"[a-z]{2,3}(?:-[a-z0-9]{2,8})?")
 _MODULE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
+class _UniqueKeyLoader(yaml.SafeLoader):
+    """Reject ambiguous mappings rather than allowing a later review marker to win."""
+
+
+def _unique_mapping(loader, node, deep=False):
+    pairs = loader.construct_pairs(node, deep=deep)
+    result = {}
+    for key, value in pairs:
+        try:
+            duplicate = key in result
+        except TypeError as exc:
+            raise yaml.YAMLError("invalid mapping key") from exc
+        if duplicate:
+            raise yaml.YAMLError("duplicate mapping key")
+        result[key] = value
+    return result
+
+
+_UniqueKeyLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _unique_mapping)
+
+
 @lru_cache(maxsize=32)
 def _read(path: Path) -> dict:
     # Bundled content is immutable within a deployment. Restart on content updates.
     try:
-        document = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, yaml.YAMLError):
+        document = yaml.load(path.read_text(encoding="utf-8"), Loader=_UniqueKeyLoader)
+    except (OSError, UnicodeError, ValueError, RecursionError, yaml.YAMLError):
         return {}
     return document if isinstance(document, dict) else {}
 

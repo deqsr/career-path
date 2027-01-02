@@ -127,3 +127,12 @@ class TaskLocaleTests(unittest.TestCase):
             locales, "_read", return_value={},
         ):
             self.assert_source(localize_task(self.detail, "en"))
+
+    def test_draft_does_not_read_canonical_source(self):
+        self.translated["task_translation_status"] = "draft"
+        with patch.object(Path, "is_file", return_value=True), patch.object(
+            locales, "_read", return_value=self.target,
+        ) as read:
+            self.assert_source(localize_task(self.detail, "en"))
+            self.assertEqual(read.call_count, 1)
+            self.assertEqual(read.call_args.args[0].parent.name, "en")

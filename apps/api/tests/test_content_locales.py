@@ -70,6 +70,21 @@ class LocaleTests(unittest.TestCase):
                 raw = "[" if mutation == "invalid-yaml" else yaml.safe_dump(doc)
                 self.assertEqual(self.render(document=raw), {**self.detail, "lesson_text_locale": "uk"})
 
+    def test_ambiguous_duplicate_status_and_nested_fields_fall_back(self):
+        raw = yaml.safe_dump(self.doc)
+        for duplicate in (
+            raw.replace("translation_status: reviewed", "translation_status: draft\\n  translation_status: reviewed").replace("\\n", "\n"),
+            raw.replace("code_example: unreviewed replacement", "code_example: first\\n    code_example: unreviewed replacement").replace("\\n", "\n"),
+        ):
+            _read.cache_clear()
+            self.assertNotEqual(raw, duplicate)
+            self.assertEqual(self.render(document=duplicate), {**self.detail, "lesson_text_locale": "uk"})
+
+    def test_malformed_scalar_and_recursive_yaml_fall_back(self):
+        for raw in ("id: 2024-02-31\n", "recursive: &a [*a]\n", "a: " + "[" * 1000):
+            _read.cache_clear()
+            self.assertEqual(self.render(document=raw), {**self.detail, "lesson_text_locale": "uk"})
+
     def test_missing_file_and_invalid_locale(self):
         with patch.object(Path, "is_file", return_value=False):
             self.assertEqual(localize_lesson(self.detail, "de")["lesson_text_locale"], "uk")
