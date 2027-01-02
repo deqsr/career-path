@@ -2,9 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 
-type Skill = Awaited<ReturnType<typeof api.getLearnerEvidence>>[number];
+type Detail = Awaited<ReturnType<typeof api.getDetailedLearnerEvidence>>[number];
+type Legacy = Awaited<ReturnType<typeof api.getLearnerEvidence>>[number];
+type Skill = { kind: "detail"; data: Detail } | { kind: "legacy"; data: Legacy };
+
+const attempts = (skill: Skill) => skill.kind === "detail" ? skill.data.independent_attempts : skill.data.attempts;
+const accuracy = (skill: Skill) => skill.kind === "detail" ? skill.data.independent_accuracy : skill.data.accuracy;
 type Metrics = Awaited<ReturnType<typeof api.retentionMetrics>>;
 
 export default function EvidencePage() {
@@ -12,22 +17,36 @@ export default function EvidencePage() {
   const [metrics, setMetrics] = React.useState<Metrics | null>(null);
   const [skillsFailed, setSkillsFailed] = React.useState(false);
   const [metricsFailed, setMetricsFailed] = React.useState(false);
+  const [legacy, setLegacy] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [sort, setSort] = React.useState("accuracy");
   const [revision, setRevision] = React.useState(0);
 
   React.useEffect(() => {
     let current = true;
-    api.getLearnerEvidence().then(data => { if (current) setSkills(data); })
-      .catch(() => { if (current) setSkillsFailed(true); });
+    api.getDetailedLearnerEvidence().then(data => {
+      if (current) { setSkills(data.map(item => ({ kind: "detail", data: item }))); setLegacy(false); }
+    }).catch(async (failure: unknown) => {
+      if (!(failure instanceof ApiError && failure.status === 404)) {
+        if (current) setSkillsFailed(true);
+        return;
+      }
+      try {
+        const data = await api.getLearnerEvidence();
+        if (current) { setSkills(data.map(item => ({ kind: "legacy", data: item }))); setLegacy(true); }
+      } catch {
+        if (current) setSkillsFailed(true);
+      }
+    });
     api.retentionMetrics().then(data => { if (current) setMetrics(data); })
       .catch(() => { if (current) setMetricsFailed(true); });
     return () => { current = false; };
   }, [revision]);
 
-  const filtered = (skills ?? []).filter(skill => skill.objective_id.toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((a, b) => (sort === "attempts" ? b.attempts - a.attempts : a.accuracy - b.accuracy)
-      || a.objective_id.localeCompare(b.objective_id));
+  const filtered = (skills ?? []).filter(skill =>
+    (skill.data.objective_id + (skill.kind === "detail" ? " " + skill.data.title : "")).toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((a, b) => (sort === "attempts" ? attempts(b) - attempts(a) : (accuracy(a) ?? 2) - (accuracy(b) ?? 2))
+      || a.data.objective_id.localeCompare(b.data.objective_id));
 
   const retry = () => {
     setSkillsFailed(false); setMetricsFailed(false); setRevision(value => value + 1);
@@ -79,21 +98,24 @@ export default function EvidencePage() {
       <section className="rounded-2xl border border-stone-200 bg-white p-5">
         <h2 className="text-lg font-bold text-stone-900">Окремі цілі навчання</h2>
         <p className="mt-1 text-sm text-stone-600">
-          Цілі позначено кодами курсу. Точність нижче — частка правильних відповідей
-          у перевіреній незалежній вибірці, не оцінка засвоєння. Час — середній час відповіді, не оцінка здібностей.
+          Це історичні спостереження за авторськими цілями, а не оцінка засвоєння поточної редакції.
+          Самостійні та підказані відповіді рахуються окремо. Перенос — правильне незалежне виконання нового
+          авторського варіанта після підтвердженого успіху; відкладене відтворення — правильна відповідь
+          у плановому повторенні щонайменше через 24 години після підтвердженого успіху. Час не є оцінкою здібностей.
         </p>
+        {legacy && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Детальний API ще недоступний: нижче лише старі незалежні спостереження. Назви та інші показники не відновлюються зі здогадів.</p>}
         {skillsFailed ? (
           <p role="status" className="mt-3 text-sm">Не вдалося отримати докази. <button type="button" onClick={retry}
             className="font-semibold text-indigo-700 underline">Повторити</button></p>
         ) : !skills ? (
           <p role="status" className="mt-3 text-sm text-stone-600">Завантажуємо цілі…</p>
         ) : skills.length === 0 ? (
-          <p className="mt-3 text-sm text-stone-600">Немає перевірених незалежних спроб. Це не означає, що ви не знаєте матеріал.</p>
+          <p className="mt-3 text-sm text-stone-600">Немає доступних перевірених спостережень. Це не означає, що ви не знаєте матеріал.</p>
         ) : (
           <>
             <div className="mt-4 flex flex-wrap gap-3">
               <label className="flex flex-col gap-1 text-xs font-semibold text-stone-700">
-                Пошук коду цілі
+                Пошук назви або коду цілі
                 <input value={query} onChange={e => setQuery(e.target.value)} placeholder="pc-1…"
                   className="rounded-lg border border-stone-300 px-3 py-2 text-sm font-normal" />
               </label>
@@ -107,23 +129,39 @@ export default function EvidencePage() {
               </label>
             </div>
             {filtered.length === 0 ? <p className="mt-4 text-sm text-stone-600">Немає збігів.</p> : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[420px] text-left text-sm">
-                  <thead className="border-b border-stone-200 text-xs text-stone-600">
-                    <tr><th scope="col" className="p-2">Ціль</th><th scope="col" className="p-2">Правильні</th>
-                      <th scope="col" className="p-2">Спроби</th><th scope="col" className="p-2">Середній час</th></tr>
-                  </thead>
-                  <tbody>
-                    {filtered.map(skill => (
-                      <tr key={skill.objective_id} className="border-b border-stone-100">
-                        <th scope="row" className="p-2 font-mono font-medium text-stone-900">{skill.objective_id}</th>
-                        <td className="p-2 tabular-nums font-semibold">{Math.round(skill.accuracy * 100)}%</td>
-                        <td className="p-2 tabular-nums">{skill.attempts}</td>
-                        <td className="p-2 tabular-nums">{skill.average_seconds} с</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="mt-4 space-y-3">
+                {filtered.map(skill => {
+                  const count = attempts(skill);
+                  const rate = accuracy(skill);
+                  const title = skill.kind === "detail" ? skill.data.title : skill.data.objective_id;
+                  return (
+                    <article key={skill.data.objective_id} className="rounded-xl border border-stone-200 p-4">
+                      <h3 className="font-semibold text-stone-900">{title}</h3>
+                      {skill.kind === "detail" && (
+                        <>
+                          <p className="mt-1 text-xs text-stone-500">
+                            {skill.data.objective_id} · поточна редакція цілі {skill.data.current_content_revision}
+                            {" "}· історичні відповіді можуть стосуватися попередніх редакцій.
+                          </p>
+                          {skill.data.lesson_id && <Link href={`/lessons/${encodeURIComponent(skill.data.lesson_id)}`}
+                            className="mt-1 inline-block text-sm font-semibold text-indigo-700 underline">Відкрити урок</Link>}
+                        </>
+                      )}
+                      <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                        <div><dt className="text-xs text-stone-600">Самостійно</dt>
+                          <dd className="font-semibold tabular-nums">{rate === null ? "Немає вибірки" : `${Math.round(rate * 100)}%`}</dd>
+                          <dd className="text-xs text-stone-500">{skill.kind === "detail" ? `${skill.data.independent_correct} правильних із ${count}` : `${count} спроб`}</dd>
+                        </div>
+                        {skill.kind === "detail" && <>
+                          <div><dt className="text-xs text-stone-600">З допомогою</dt><dd className="font-semibold tabular-nums">{skill.data.assisted_correct} із {skill.data.assisted_attempts}</dd></div>
+                          <div><dt className="text-xs text-stone-600">Перенос</dt><dd className="font-semibold tabular-nums">{skill.data.transfer_correct} успіхів</dd></div>
+                          <div><dt className="text-xs text-stone-600">Відкладено</dt><dd className="font-semibold tabular-nums">{skill.data.delayed_correct} успіхів</dd></div>
+                        </>}
+                      </dl>
+                      <p className="mt-2 text-xs text-stone-500">Середній час самостійної відповіді: {skill.data.average_seconds === null ? "немає вибірки" : `${skill.data.average_seconds} с`}</p>
+                    </article>
+                  );
+                })}
               </div>
             )}
           </>
