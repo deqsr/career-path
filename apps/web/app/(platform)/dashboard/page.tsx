@@ -11,6 +11,7 @@ import { ProgressRing } from "@/components/ui/ProgressRing";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ReviewSpotlight } from "./ReviewSpotlight";
 import { AiToolkit } from "./AiToolkit";
+import { ReviewPrioritiesCard } from "./ReviewPrioritiesCard";
 import { XPBar } from "@/components/ui/XPBar";
 import { ArrowRight, CheckCircle2, RotateCcw, BrainCircuit, Activity, Calendar, Sparkles } from "lucide-react";
 
@@ -92,6 +93,7 @@ export default function DashboardPage() {
     <div className="min-w-0 space-y-8">
       <ReviewSpotlight plan={dailyPlan} metrics={retentionMetrics} due={dueCount} stale={offline || needsRefresh || isLoading} />
       <AiToolkit />
+      <ReviewPrioritiesCard offline={offline} />
       <div className="rounded-xl border border-stone-200 bg-white p-3 text-sm text-stone-700">
         {offline ? <p role="status" className="text-amber-900">{t("Браузер повідомляє про відсутність з’єднання. Раніше завантажені дані залишаються тут; свіжість не підтверджено. Локальний приклад рев’ю працює без мережі.", "Your browser reports no connection. Previously loaded data remains here; freshness is not confirmed. The local review exercise works offline.")}</p> :
           isLoading ? <p role="status">{t("Оновлюємо дані…", "Refreshing data…")}</p> :
