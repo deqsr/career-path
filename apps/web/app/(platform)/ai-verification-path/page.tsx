@@ -7,6 +7,7 @@ import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { useTranslation } from "@/lib/i18n";
 import type { RoadmapNode } from "@/lib/types";
 import { resolveCourseAccess } from "./courseAccess";
+import { resolveTaskProgress, summarizePractice, type CourseTaskProgress } from "./practiceNextStep";
 
 type Bilingual = readonly [en: string, uk: string];
 type CourseItem = { module: string; kind: "lesson" | "task"; id: string; label: Bilingual };
@@ -76,6 +77,10 @@ const stages: Stage[] = [
   },
 ];
 
+const pathTasks = stages.flatMap(stage => stage.course
+  .filter(item => item.kind === "task")
+  .map(item => ({ ...item, stageId: stage.id })));
+
 export default function AiVerificationPath() {
   const { locale } = useTranslation();
   const english = locale === "en";
@@ -130,6 +135,13 @@ export default function AiVerificationPath() {
   if (!isCurrentAuthSession(sessionEpoch)) return null;
   const confirmed = status === "ready" && accessEpoch === sessionEpoch && !offline && nodes !== null;
   const selected = stages.find(stage => stage.id === stageId);
+  const summary = summarizePractice(nodes, confirmed, pathTasks);
+  const next = summary?.next;
+  const nextStage = next && stages.find(stage => stage.id === next.item.stageId);
+  const progressLabel = (progress: CourseTaskProgress) => progress === "in_progress"
+    ? t("In progress", "У процесі") : progress === "not_started"
+      ? t("Not started", "Не розпочато") : progress === "completed"
+        ? t("Marked complete", "Позначено завершено") : t("Progress unknown", "Прогрес невідомий");
 
   return <section aria-labelledby="ai-verification-path-title" className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-12">
     <header>
@@ -138,6 +150,53 @@ export default function AiVerificationPath() {
       <p className="mt-2 text-stone-700">{t("Direct AI work, check code and decide what evidence is sufficient. Select a stage yourself. This path reuses existing authored course material and local practice tools; it does not change the curriculum, unlock content, mark progress or certify mastery.", "Спрямовуйте роботу AI, перевіряйте код і визначайте достатність доказів. Оберіть етап самостійно. Маршрут використовує наявний авторський матеріал і локальні інструменти; не змінює курс, не відкриває матеріал, не позначає прогрес і не засвідчує засвоєння.")}</p>
       <Link href="/roadmap" className="mt-3 inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{t("Open full Python Backend roadmap", "Відкрити повну карту Python Backend")}</Link>
     </header>
+    <section aria-labelledby="verification-next-practice" className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
+      <h2 id="verification-next-practice" className="text-lg font-semibold text-stone-900">{t("Your next practical step", "Ваш наступний практичний крок")}</h2>
+      <p className="text-sm text-stone-700">{t("Check your current course access and task status before choosing a stage. Started tasks take priority, then available tasks you have not started.", "Перевірте поточний доступ і статус задач перед вибором етапу. Спочатку вже розпочаті задачі, потім доступні нерозпочаті.")}</p>
+      <button type="button" disabled={offline || status === "loading"} onClick={() => void checkAccess()} className="min-h-11 rounded-lg bg-indigo-700 px-3 text-sm font-semibold text-white disabled:opacity-50">{confirmed ? t("Refresh course access", "Оновити доступ до курсу") : t("Check course access", "Перевірити доступ до курсу")}</button>
+      <p role="status" className="text-xs text-stone-600">{offline ? t("Offline; course access unconfirmed. Reconnect and check manually.", "Немає з’єднання; доступ не підтверджено. Підключіться та перевірте вручну.") : status === "loading" ? t("Checking current curriculum…", "Перевіряємо поточний курс…") : status === "error" ? t("Could not confirm access. No lesson or task link is enabled.", "Доступ не підтверджено. Посилання на уроки й задачі не активовано.") : confirmed ? t("Current roadmap access confirmed.", "Доступ за поточною картою підтверджено.") : t("Access is unknown until you check.", "Доступ невідомий до перевірки.")}</p>
+      {summary && (
+        <div className="space-y-3 border-t border-indigo-200 pt-3">
+          <p className="text-sm font-medium text-stone-900">{t(`Confirmed accessible practice tasks: ${summary.available}`, `Підтверджено доступних практичних задач: ${summary.available}`)}</p>
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {(["in_progress", "not_started", "completed", "unknown"] as const).map(progress => (
+              <div key={progress} className="rounded-lg border border-indigo-100 bg-white p-2 text-xs text-stone-700">
+                <dt>{progressLabel(progress)}</dt><dd className="mt-1 text-xl font-bold text-stone-900">{summary.counts[progress]}</dd>
+              </div>
+            ))}
+          </dl>
+          {summary.unavailable > 0 && <p className="text-xs text-stone-600">{t(`Access not confirmed for ${summary.unavailable} other curated tasks.`, `Доступ не підтверджено для ${summary.unavailable} інших задач маршруту.`)}</p>}
+          <p className="text-xs text-stone-600">{t("These are course task statuses from your checked roadmap, not verified evidence, test results or mastery.", "Це статуси задач із перевіреної карти курсу, а не підтверджені докази, результати тестів чи майстерність.")}</p>
+          {next ? <div className="rounded-lg border border-indigo-200 bg-white p-3 space-y-2">
+            <p className="text-xs font-bold text-indigo-700">
+              {next.kind === "prerequisite" ? t("Check a linked prerequisite", "Перевірте пов’язану передумову")
+                : next.progress === "in_progress" ? t("Resume started practice", "Продовжіть розпочату практику")
+                  : next.progress === "not_started" ? t("Start an available task", "Почніть доступну задачу")
+                    : t("Check an available task", "Перевірте доступну задачу")}
+            </p>
+            <p className="font-semibold break-words text-stone-900">{text(next.item.label)}</p>
+            {nextStage && <p className="text-xs text-stone-600">{text(nextStage.title)}</p>}
+            <p className="text-xs break-words text-stone-700">{next.kind === "prerequisite"
+              ? t("The task is still locked. This linked lesson is available; check its requirements before trying the task.", "Задача ще закрита. Пов’язаний урок доступний; перевірте його вимоги перед задачею.")
+              : next.progress === "unknown"
+                ? t("The task is accessible, but its progress was not supplied.", "Задача доступна, але її прогрес не надано.")
+                : next.title}</p>
+            {next.kind === "prerequisite" && <p className="text-sm break-words text-stone-700">{next.title}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Link href={next.href} className="inline-flex min-h-11 items-center rounded-lg bg-indigo-700 px-3 font-semibold text-white text-sm">
+                {next.kind === "prerequisite" ? t("Open prerequisite lesson", "Відкрити потрібний урок") : t("Open suggested task", "Відкрити запропоновану задачу")} →
+              </Link>
+              {nextStage && <button type="button" onClick={() => setStageId(nextStage.id)} className="min-h-11 rounded-lg border border-indigo-200 px-3 text-sm font-semibold text-indigo-700">
+                {t("View this stage", "Переглянути цей етап")}
+              </button>}
+            </div>
+          </div> : <p className="rounded-lg bg-white p-3 text-sm text-stone-700">
+            {t("No unfinished accessible task or linked available prerequisite was found in this check. Review your full roadmap for prerequisites, revisit a finished task, or choose a stage to use its local tools.", "Під час перевірки не знайдено незавершеної доступної задачі чи доступного пов’язаного уроку. Перевірте передумови на повній карті, повторіть завершену задачу або оберіть етап із локальними інструментами.")}{" "}
+            <Link href="/roadmap" className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{t("Open roadmap", "Відкрити карту")}</Link>
+          </p>}
+        </div>
+      )}
+    </section>
     <section className="rounded-xl border border-stone-200 p-4">
       <h2 className="font-semibold">{t("Choose a stage", "Оберіть етап")}</h2>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -158,13 +217,16 @@ export default function AiVerificationPath() {
       <div className="space-y-2">
         <h3 className="font-semibold">{t("Existing authored curriculum", "Наявний авторський курс")}</h3>
         <p className="text-xs text-stone-600">{t("Some modules may be locked. Check access against your current roadmap; source titles stay in their authored language.", "Деякі модулі можуть бути закритими. Перевірте доступ за поточною картою; назви джерел залишаються мовою автора.")}</p>
-        <button type="button" disabled={offline || status === "loading"} onClick={() => void checkAccess()} className="min-h-11 rounded-lg bg-indigo-700 px-3 text-sm font-semibold text-white disabled:opacity-50">{confirmed ? t("Refresh course access", "Оновити доступ до курсу") : t("Check course access", "Перевірити доступ до курсу")}</button>
-        <p role="status" className="text-xs text-stone-600">{offline ? t("Offline; course access unconfirmed. Reconnect and check manually.", "Немає з’єднання; доступ не підтверджено. Підключіться та перевірте вручну.") : status === "loading" ? t("Checking current curriculum…", "Перевіряємо поточний курс…") : status === "error" ? t("Could not confirm access. No lesson or task link is enabled.", "Доступ не підтверджено. Посилання на уроки й задачі не активовано.") : confirmed ? t("Current roadmap access confirmed.", "Доступ за поточною картою підтверджено.") : t("Access is unknown until you check.", "Доступ невідомий до перевірки.")}</p>
+        {!confirmed && <p className="text-xs text-stone-600">{t("Use the course access check above before opening curriculum links.", "Скористайтеся перевіркою доступу вище, перш ніж відкривати посилання курсу.")}</p>}
         <ol className="space-y-2">{selected.course.map(item => {
           const access = resolveCourseAccess(nodes, confirmed, item);
+          const progress = item.kind === "task" && access.status === "available"
+            ? resolveTaskProgress(nodes, confirmed, item) : null;
           return <li key={item.id} className="rounded-lg border border-stone-200 p-3 text-sm">
             <p className="font-medium break-words">{text(item.label)}</p>
-            {access.status === "available" ? <><p className="text-xs text-stone-600 break-words">{access.title}</p><Link href={access.href} className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{item.kind === "lesson" ? t("Open lesson", "Відкрити урок") : t("Open task", "Відкрити задачу")}</Link></> :
+            {access.status === "available" ? <><p className="text-xs text-stone-600 break-words">{access.title}</p>
+              {progress && <p className="text-xs text-stone-700">{t("Course progress:", "Прогрес курсу:")} <span className="font-semibold">{progressLabel(progress)}</span></p>}
+              <Link href={access.href} className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{item.kind === "lesson" ? t("Open lesson", "Відкрити урок") : t("Open task", "Відкрити задачу")}</Link></> :
               <><p className="text-xs text-stone-600">{access.status === "unknown" ? t("Access unknown", "Доступ невідомий") : access.status === "module_locked" ? t("Locked: complete the existing module prerequisites first", "Закрито: спочатку виконайте передумови модуля") : access.status === "task_locked" ? t("Task locked: complete its prerequisite lesson first", "Задача закрита: спочатку завершіть потрібний урок") : access.status === "task_unknown" ? t("Task access not confirmed by this roadmap response", "Доступ до задачі не підтверджено відповіддю карти") : t("Not found in current curriculum", "Не знайдено в поточному курсі")}</p>
               {(access.status === "task_locked" || access.status === "task_unknown") && <Link href={access.href} className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{t("Open module to check prerequisites", "Відкрити модуль і перевірити передумови")}</Link>}</>}
           </li>;
