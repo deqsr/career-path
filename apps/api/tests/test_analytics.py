@@ -178,13 +178,13 @@ async def test_canonical_profile_skips_legacy_readiness(monkeypatch) -> None:
 @pytest.mark.asyncio
 async def test_canonical_mentor_skips_legacy_readiness(monkeypatch) -> None:
     from app.api.routes import mentor as mentor_routes
+    from app.services import analytics as analytics_service
 
     monkeypatch.setattr(get_settings(), "retention_enabled", True)
     calculate = AsyncMock(side_effect=AssertionError("legacy readiness should not run"))
-    answer = AsyncMock(return_value={"content": "Спробуй інший приклад", "model": "test"})
-    monkeypatch.setattr(mentor_routes, "calculate_readiness", calculate)
-    monkeypatch.setattr(mentor_routes, "retrieve_context", AsyncMock(return_value=[]))
-    monkeypatch.setattr(mentor_routes, "ask_mentor", answer)
+    retrieve = AsyncMock(side_effect=AssertionError("unconfigured mentor must not retrieve"))
+    monkeypatch.setattr(analytics_service, "calculate_readiness", calculate)
+    monkeypatch.setattr(mentor_routes, "retrieve_context", retrieve)
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.post("/api/v1/mentor/message", json={
@@ -192,5 +192,6 @@ async def test_canonical_mentor_skips_legacy_readiness(monkeypatch) -> None:
         }, headers={"Authorization": f"Bearer {create_access_token(str(uuid4()))}"})
 
     assert response.status_code == 200
+    assert response.json()["response_kind"] == "rule_based"
     calculate.assert_not_awaited()
-    assert answer.await_args.kwargs["student_profile"] == {"current_module_id": "python-core"}
+    retrieve.assert_not_awaited()

@@ -1,3 +1,6 @@
+import json
+from uuid import uuid4
+
 import httpx
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -20,12 +23,36 @@ async def test_health_endpoint() -> None:
 
 
 @pytest.mark.asyncio
-async def test_run_code_execution_and_safety() -> None:
+async def test_run_code_receipts_from_isolated_runner(monkeypatch: pytest.MonkeyPatch) -> None:
+    fixtures = {
+        "x = 40 + 2\nprint(f'Answer is {x}')": {
+            "status": "ok", "stdout": "Answer is 42\n", "stderr": "", "exit_code": 0,
+        },
+        "import socket\ns = socket.socket()": {
+            "status": "error", "stdout": "", "stderr": "недоступний імпорт", "exit_code": 1,
+        },
+        "def broken_code(": {
+            "status": "error", "stdout": "", "stderr": "Синтаксична помилка", "exit_code": 1,
+        },
+    }
+    seen = []
+
+    def handler(request):
+        assert request.url.path == "/run"
+        assert request.headers["X-Sandbox-Token"] == get_settings().sandbox_shared_token
+        code = json.loads(request.content)["code"]
+        seen.append(code)
+        return httpx.Response(200, json=fixtures[code])
+
+    def sandbox_client(*args, **kwargs):
+        return httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://sandbox")
+
+    monkeypatch.setattr(sandbox_transport, "sandbox_client", sandbox_client)
     token = create_access_token("test-student")
     headers = {"Authorization": f"Bearer {token}"}
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        # 1. Valid python script execution
+        # 1. Preserve and normalize the isolated runner success receipt
         res_ok = await client.post(
             "/api/v1/mentor/run-code",
             json={"code": "x = 40 + 2\nprint(f'Answer is {x}')"},
@@ -38,7 +65,7 @@ async def test_run_code_execution_and_safety() -> None:
         assert "Answer is 42" in data_ok["stdout"]
         assert data_ok["exit_code"] == 0
 
-        # 2. Blocked unsafe import (AST security validation)
+        # 2. Preserve the isolated runner rejection receipt (no host execution)
         res_blocked = await client.post(
             "/api/v1/mentor/run-code",
             json={"code": "import socket\ns = socket.socket()"},
@@ -49,7 +76,7 @@ async def test_run_code_execution_and_safety() -> None:
         assert data_blocked["status"] == "error"
         assert "недоступний" in data_blocked["stderr"]
 
-        # 3. Syntax error detection
+        # 3. Preserve the isolated runner syntax error receipt
         res_syntax = await client.post(
             "/api/v1/mentor/run-code",
             json={"code": "def broken_code("},
@@ -59,10 +86,11 @@ async def test_run_code_execution_and_safety() -> None:
         data_syntax = res_syntax.json()
         assert data_syntax["status"] == "error"
         assert "Синтаксична помилка" in data_syntax["stderr"]
+        assert seen == list(fixtures)
 
 
 @pytest.mark.asyncio
-async def test_course_runner_falls_back_with_retention_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_course_runner_fails_closed_with_retention_enabled(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = get_settings()
     monkeypatch.setattr(settings, "retention_enabled", True)
 
@@ -89,9 +117,9 @@ async def test_course_runner_falls_back_with_retention_enabled(monkeypatch: pyte
             headers={"Authorization": f"Bearer {token}"},
         )
     assert response.status_code == 200
-    assert response.json()["status"] == "success"
-    assert response.json()["exit_code"] == 0
-    assert "tests passed" in response.json()["stdout"]
+    assert response.json()["status"] == "runner_unavailable"
+    assert response.json()["exit_code"] is None
+    assert not response.json()["stdout"]
 
 
 @pytest.mark.asyncio
@@ -141,39 +169,40 @@ async def test_course_runner_never_uses_local_fallback_in_production(
 
 
 @pytest.mark.asyncio
-async def test_profile_endpoint() -> None:
-    from app.db.base import Base
-    from app.db.ensure_schema import ensure_schema
-    from app.db.models import User
-    from app.db.session import SessionLocal, engine
+async def test_profile_endpoint_archives_legacy_without_verified_score() -> None:
+    from app.db.models import StudentEvaluation, User
+    from app.db.session import SessionLocal
 
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        await conn.run_sync(ensure_schema)
-
+    owner = str(uuid4())
+    legacy_id = str(uuid4())
     async with SessionLocal() as db:
-        user = await db.get(User, "b03ffb65-0f82-4b3b-a21c-c36673f023bb")
-        if not user:
-            user = User(id="b03ffb65-0f82-4b3b-a21c-c36673f023bb", email="student@career.path", password_hash="dummy")
-            db.add(user)
-            await db.commit()
+        db.add(User(id=owner, email=f"{owner}@example.test", password_hash="fixture"))
+        db.add(StudentEvaluation(
+            id=legacy_id, user_id=owner, version_title="Legacy report",
+            evaluator_type="human_mentor", evaluator_name="Fixture",
+            overall_score=5.0, current_level_label="Legacy score",
+            summary="Legacy inference", full_report_markdown="Legacy private score",
+            radar_competencies=[{"title": "Unverified"}],
+        ))
+        await db.commit()
 
-    token = create_access_token("b03ffb65-0f82-4b3b-a21c-c36673f023bb")
-    headers = {"Authorization": f"Bearer {token}"}
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    headers = {"Authorization": f"Bearer {create_access_token(owner)}"}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         res = await client.get("/api/v1/profile", headers=headers)
         assert res.status_code == 200
         data = res.json()
-        assert "email" in data
+        assert data["email"] == f"{owner}@example.test"
         assert "stats" in data
-        assert "latest_evaluation" in data
-        assert data["latest_evaluation"] is not None
-        assert data["latest_evaluation"]["overall_score"] == 5.0
-        assert len(data["latest_evaluation"]["radar_competencies"]) == 12
-        assert len(data["evaluations_history"]) >= 1
-
-
+        assert data["latest_evaluation"] is None
+        assert len(data["evaluations_history"]) == 1
+        archived = data["evaluations_history"][0]
+        assert archived["id"] == legacy_id
+        assert archived["evaluator_type"] == "legacy_progress"
+        assert archived["overall_score"] is None
+        detail = (await client.get(f"/api/v1/profile/evaluations/{legacy_id}", headers=headers)).json()
+        assert detail["overall_score"] is None
+        assert detail["radar_competencies"] == []
+        assert "Legacy private score" not in str(detail)
 
 
 @pytest.mark.asyncio
