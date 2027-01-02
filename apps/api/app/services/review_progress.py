@@ -282,6 +282,7 @@ async def finalize_session(db: AsyncSession, session: ReviewSession,
         LearningObjective.id.in_([state.objective_id for state in states.values()]),
     ))).all())
     learner = await db.get(User, session.user_id)
+    claims: list[RewardClaim] = []
     for (state_id, due_cycle), cycle_steps in groups.items():
         if (state_id, due_cycle) in existing:
             continue
@@ -361,7 +362,7 @@ async def finalize_session(db: AsyncSession, session: ReviewSession,
             )
             db.add(transaction)
             transaction_id = transaction.id
-        db.add(RewardClaim(
+        claims.append(RewardClaim(
             user_id=session.user_id, objective_id=state.objective_id,
             due_cycle=due_cycle, finalization_id=finalization.id,
             amount=reward, xp_transaction_id=transaction_id,
@@ -370,5 +371,12 @@ async def finalize_session(db: AsyncSession, session: ReviewSession,
         summary["finalized"] += 1
         summary["xp_awarded"] += reward
         summary["independent" if evidence_kind == "verified" else "failed" if rating == 1 else "assisted"] += 1
+    if claims:
+        # The claims carry scalar FK IDs, not ORM relationships. Flush both
+        # parent tables before adding claims so immediate PostgreSQL FK checks
+        # cannot see an uninserted XP transaction or finalization. Both flushes
+        # remain in the caller's transaction; there is no intermediate commit.
+        await db.flush()
+        db.add_all(claims)
     await db.flush()
     return summary
