@@ -53,6 +53,7 @@ import { TaskRunReceiptExport } from "./TaskRunReceiptExport";
 import { TaskRunSaveRecovery } from "./TaskRunSaveRecovery";
 import { TaskRunnerRecovery } from "./TaskRunnerRecovery";
 import { nextHintSnapshot, readHintSnapshot, type HintSnapshot } from "./hintSnapshot";
+import { readTaskProgressAck, type TaskProgressAck } from "./taskProgressAck";
 import type { UnconfirmedRunSave } from "./runSaveSnapshotUtils";
 import { TaskStdoutPractice } from "./TaskStdoutPractice";
 import { captureStdoutExpectation, MAX_EXPECTED_STDOUT, type StdoutExpectation } from "./stdoutPracticeUtils";
@@ -154,13 +155,15 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     return stored;
   }, [draftOwner, id, sessionCurrent]);
   const [task, setTask] = React.useState<TaskDetail | null>(null);
+  const [acknowledgedStatus, setAcknowledgedStatus] = React.useState<TaskProgressAck["status"] | null>(null);
+  const taskStatus = acknowledgedStatus ?? task?.status;
   const statement = useTaskStatement(task, locale, sessionCurrent);
   const [code, setCode] = React.useState("");
   const latestEditorCode = React.useRef(code);
   React.useLayoutEffect(() => { latestEditorCode.current = code; }, [code]);
   const draftStored = draftWriteReceipt?.code === code && draftWriteReceipt.stored;
   const draftStarter = task?.starter_code || "# Напишіть ваше рішення тут\n";
-  const draftBaseline = task ? (task.status === "completed"
+  const draftBaseline = task ? (taskStatus === "completed"
     ? task.submitted_code ?? task.solution_code ?? draftStarter
     : draftStarter) : null;
   const shouldWarnDraftDeparture = React.useCallback(() => {
@@ -256,6 +259,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   // Completion modal state
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [isCelebrationOpen, setIsCelebrationOpen] = React.useState(false);
+  const [completionAck, setCompletionAck] = React.useState<{ xpAwarded: number | null; submittedRating: number } | null>(null);
   const [rating, setRating] = React.useState<number>(4);
   const [isSubmittingRating, setIsSubmittingRating] = React.useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = React.useState(false);
@@ -303,7 +307,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     if (!host) { modalTrigger.current?.focus(); modalTrigger.current = null; return; }
     const dialog = host.closest<HTMLElement>('[role="dialog"]');
     if (!dialog) return;
-    dialog.setAttribute("aria-label", isCelebrationOpen ? (locale === "en" ? "Task completed" : "Завдання завершено") : (locale === "en" ? "Task completion and self-rating" : "Завершення завдання та самооцінка"));
+    dialog.setAttribute("aria-label", isCelebrationOpen ? (locale === "en" ? "Task completion confirmed" : "Завершення завдання підтверджено") : (locale === "en" ? "Task completion and self-rating" : "Завершення завдання та самооцінка"));
     dialog.querySelector<HTMLButtonElement>('button[aria-label="Закрити"], button[aria-label="Close dialog"]')?.setAttribute("aria-label", locale === "en" ? "Close dialog" : "Закрити");
     if (!dialog.contains(document.activeElement)) host.focus();
     function keepTab(event: KeyboardEvent) {
@@ -337,11 +341,19 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     if (!preserveDraft) setIsLoading(true);
     const readHintRevision = hintRevision.current;
     const hintReadIdle = !hintOperation.current;
+    const readProgressRevision = reviewSourceRevision.current;
+    const progressReadIdle = !progressAction.current;
     api.getTask(id)
       .then((data) => {
         if (!sessionCurrent()) return;
         if (data?.id !== id) throw new Error("Unexpected task identity");
         setTask(data);
+        // Only a fresh canonical read outside a save may supersede its status
+        // receipt. An older read must not erase acknowledged task progress.
+        if (progressReadIdle && !progressAction.current && readProgressRevision === reviewSourceRevision.current &&
+            ["not_started", "in_progress", "completed"].includes(data.status)) {
+          setAcknowledgedStatus(null);
+        }
         if (!preserveDraft) {
           const officialStarter = data.starter_code || "# Напишіть ваше рішення тут\n";
           const isTaskCompleted = data.status === "completed";
@@ -435,8 +447,10 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
           invalidateSavedReview();
           try {
             const saved = await api.updateTask(task.id, "in_progress", undefined, submittedCode);
-            if (sessionCurrent() && (saved.task_id !== task.id || !["in_progress", "completed"].includes(saved.status))) {
-              setUnconfirmedRunSave({ submittedCode, reason: "unconfirmed_response" });
+            if (sessionCurrent()) {
+              const ack = readTaskProgressAck(task.id, saved);
+              if (ack) setAcknowledgedStatus(ack.status);
+              else setUnconfirmedRunSave({ submittedCode, reason: "unconfirmed_response" });
             }
           } catch {
             if (sessionCurrent()) setUnconfirmedRunSave({ submittedCode, reason: "unconfirmed_response" });
@@ -606,12 +620,17 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     if (!task || !sessionCurrent() || isTaskOffline() || progressAction.current) return;
     progressAction.current = true;
     setActionFailure(null);
+    setCompletionAck(null);
     setIsSubmittingRating(true);
+    const submittedRating = rating;
     invalidateSavedReview();
     try {
-      const saved = await api.updateTask(task.id, "completed", rating, code);
+      const saved = await api.updateTask(task.id, "completed", submittedRating, code);
       if (!sessionCurrent()) return;
-      if (saved.task_id !== task.id || saved.status !== "completed") { setActionFailure("completion"); return; }
+      const ack = readTaskProgressAck(task.id, saved);
+      if (!ack || ack.status !== "completed") { setActionFailure("completion"); return; }
+      setAcknowledgedStatus(ack.status);
+      setCompletionAck({ xpAwarded: ack.xpAwarded, submittedRating });
       setUnconfirmedRunSave(null);
       setRetainedLocal(false);
       setIsModalOpen(false);
@@ -647,7 +666,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     );
   }
 
-  const isCompleted = task.status === "completed";
+  const isCompleted = taskStatus === "completed";
   const isSolutionUnlocked = isCompleted || failedAttempts >= 3 || (totalHints > 0 && hintsUsed >= totalHints);
 
   return (
@@ -689,8 +708,8 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
             </>
           )}
           <span className="text-stone-300">/</span>
-          <Badge variant={isCompleted ? "success" : task.status === "in_progress" ? "warning" : "neutral"}>
-            {isCompleted ? tr("Виконано", "Completed") : task.status === "in_progress" ? tr("В процесі", "In progress") : tr("Не розпочато", "Not started")}
+          <Badge variant={isCompleted ? "success" : taskStatus === "in_progress" ? "warning" : "neutral"}>
+            {isCompleted ? tr("Виконано", "Completed") : taskStatus === "in_progress" ? tr("В процесі", "In progress") : tr("Не розпочато", "Not started")}
           </Badge>
           <WorkspaceKindBadge kind={task.task_kind} english={locale === "en"} />
           <span className="flex items-center text-xs text-stone-500">
@@ -743,9 +762,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
             <div>
               <div className="text-sm font-bold text-emerald-950 flex items-center gap-2">
                 <span>{tr("Завдання позначено виконаним!", "Task marked complete!")}</span>
-                <span className="text-[11px] font-extrabold bg-emerald-200/80 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300">
-                  +{task.bonus_xp || 50} XP
-                </span>
+
               </div>
               <p className="text-xs text-emerald-800/90 mt-0.5">
                 {tr("Перейдіть до наступної задачі або повторіть урок. Завершення не є незалежним підтвердженням знань.", "Continue to the next task or review the relevant lesson. Completion is not independent proof of mastery.")}
@@ -1277,7 +1294,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
       <Modal
         isOpen={isCelebrationOpen}
         onClose={() => setIsCelebrationOpen(false)}
-        title={tr("🎉 Вітаємо з успішним виконанням!", "🎉 Task completed!")}
+        title={tr("Завершення завдання підтверджено", "Task completion confirmed")}
         className="min-w-0 max-w-[calc(100%_-_1rem)] p-3 sm:max-w-lg sm:p-6"
       >
         <div ref={celebrationHost} tabIndex={-1} className="min-w-0 [overflow-wrap:anywhere] p-2 sm:p-6 space-y-6 text-center focus-visible:ring-2 focus-visible:ring-indigo-500">
@@ -1296,13 +1313,15 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
 
           <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-200/80 flex flex-wrap items-center justify-around gap-2">
             <div className="text-center">
-              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">{tr("Нагорода", "Reward")}</span>
-              <span className="text-2xl font-black text-emerald-800">+{task.bonus_xp || 50} XP</span>
+              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">{tr("Нові XP за цей запит", "New XP from this request")}</span>
+              <span className="text-2xl font-black text-emerald-800">{completionAck?.xpAwarded == null
+                ? tr("Не підтверджено", "Unconfirmed") : completionAck.xpAwarded === 0 ? "0 XP" : `+${completionAck.xpAwarded} XP`}</span>
+              {completionAck?.xpAwarded === 0 && <p className="text-xs text-emerald-800">{tr("Нові XP не нараховано.", "No new XP awarded.")}</p>}
             </div>
             <div className="hidden sm:block h-8 w-px bg-emerald-200" />
             <div className="text-center">
-              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">{tr("Оцінка SM-2", "SM-2 self-rating")}</span>
-              <span className="text-2xl font-black text-emerald-800">{rating}/5</span>
+              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">{tr("Надіслана самооцінка", "Submitted self-rating")}</span>
+              <span className="text-2xl font-black text-emerald-800">{completionAck?.submittedRating ?? "—"}/5</span>
             </div>
             <div className="hidden sm:block h-8 w-px bg-emerald-200" />
             <div className="text-center">
