@@ -193,6 +193,9 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
       {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
         {tr("Браузер повідомляє про відсутність з’єднання. Можна читати завантажену теорію, редагувати код і переглядати наявні підказки. Нові запуски, перевірки, AI-запити та завершення уроку потребують зв’язку; повторіть їх вручну після відновлення. Автоматичного повторного надсилання немає; стан уже відправлених запитів може бути невідомим.", "Your browser reports no connection. You can read loaded theory, edit code and use available hints. New runs, checks, AI requests and lesson completion need connectivity; retry manually when connected. Nothing is resubmitted automatically; previously sent requests may have an unknown outcome.")}
       </p>}
+      {progression.cacheReadIssue && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {tr("Не вдалося прочитати частину локальної чернетки цього уроку. Показано доступні локальні дані та збережені дані сервера; незбережені локальні зміни можуть бути відсутні.", "Some of this lesson's local draft could not be read. Showing recoverable local data and saved server data; unsaved local edits may be missing.")}
+      </p>}
       {progression.progressSaveFailed && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
         {tr("Збереження прогресу на сервері не підтверджено. Поточний результат і чернетка залишаються тут. Після відновлення зв’язку можна повторно перевірити вправу або завершити урок, якщо всі кроки виконано.", "Server progress save was not confirmed. Your current result and draft remain here. When connected, you may verify again or complete the lesson if all steps are finished.")}
       </p>}
