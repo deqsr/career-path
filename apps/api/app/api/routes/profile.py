@@ -3,6 +3,7 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import load_only
 
 from app.api.deps import DBSession, UserId
 from app.api.schemas.profile import (
@@ -96,13 +97,20 @@ async def get_profile(
 
     # 3. Fetch evaluations from DB
     eval_stmt = (
-        select(StudentEvaluation)
+        select(StudentEvaluation).options(load_only(
+            StudentEvaluation.id, StudentEvaluation.version_title, StudentEvaluation.evaluator_name,
+            StudentEvaluation.evaluator_type, StudentEvaluation.overall_score,
+            StudentEvaluation.current_level_label, StudentEvaluation.created_at, raiseload=True,
+        ))
         .where(StudentEvaluation.user_id == user_id, StudentEvaluation.id != f"eval-{user_id[:8]}-baseline")
         .order_by(StudentEvaluation.created_at.desc())
     )
     evaluations = list((await session.scalars(eval_stmt)).all())
 
-    latest = next((ev for ev in evaluations if _is_verified_format(ev)), None)
+    latest_id = next((ev.id for ev in evaluations if _is_verified_format(ev)), None)
+    latest = await session.scalar(select(StudentEvaluation).where(
+        StudentEvaluation.id == latest_id, StudentEvaluation.user_id == user_id,
+    )) if latest_id is not None else None
     latest_evaluation = _detail(latest) if latest else None
 
     history = [
