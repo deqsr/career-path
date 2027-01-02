@@ -9,9 +9,12 @@ from unittest.mock import patch
 
 from review_translation_preview import (
     inspect_module,
+    inspect_module_metadata,
     lesson_source_sha256,
+    main,
     read_module,
     report,
+    report_module_metadata,
     show_prose,
 )
 
@@ -117,6 +120,150 @@ class TranslationPreviewTests(unittest.TestCase):
         self.assertIn("Current source_record_sha256:", text)
         self.assertIn("No files changed", text)
 
+
+
+class ModuleMetadataPreviewTests(unittest.TestCase):
+    def setUp(self):
+        self.sources = {
+            "first": {"id": "first", "sequence": 1, "prerequisites": [],
+                      "title": "Назва", "summary": "Опис", "lessons": ["PRIVATE_NONPROSE"]},
+            "second": {"id": "second", "sequence": 2, "prerequisites": ["first"],
+                       "title": "Наступна", "summary": "Текст"},
+        }
+        self.supplement = {
+            "source_commit": "a" * 40, "source_locale": "uk", "target_locale": "en",
+            "modules": [
+                {"id": source["id"], "sequence": source["sequence"],
+                 "prerequisites": copy.deepcopy(source["prerequisites"]),
+                 "source_title": source["title"], "source_summary": source["summary"],
+                 "title": "English title", "summary": "English summary",
+                 "module_translation_status": "draft"}
+                for source in self.sources.values()
+            ],
+        }
+
+    def inspect(self):
+        return inspect_module_metadata(self.sources, self.supplement, "en")
+
+    def report(self, module=None, prose=False):
+        root = Path("/synthetic-canonical")
+        drafts = Path("/synthetic-drafts")
+        output = io.StringIO()
+        source_paths = [root / f"{slug}.yaml" for slug in reversed(self.sources)]
+
+        def read(path):
+            if path == drafts / "module-metadata.en.yaml":
+                return self.supplement, None
+            return self.sources[path.stem], None
+
+        with (
+            patch.object(Path, "glob", return_value=source_paths),
+            patch("review_translation_preview.read_module", side_effect=read),
+            redirect_stdout(output),
+        ):
+            result = report_module_metadata(root, drafts, "en", module, prose)
+        return result, output.getvalue()
+
+    def test_valid_complete_draft_and_filtered_prose_without_mutation(self):
+        source_before = copy.deepcopy(self.sources)
+        target_before = copy.deepcopy(self.supplement)
+        rows, warnings = self.inspect()
+        self.assertEqual(warnings, [])
+        self.assertEqual([row[2:] for row in rows], [("draft", []), ("draft", [])])
+        result, output = self.report("second", True)
+        self.assertEqual(result, 0)
+        self.assertIn("second: draft", output)
+        self.assertNotIn("first: draft", output)
+        self.assertIn("Наступна", output)
+        self.assertIn("English summary", output)
+        self.assertNotIn("PRIVATE_NONPROSE", output)
+        self.assertIn("draft=2", output)
+        self.assertIn("Pending human review: 2", output)
+        self.assertEqual((self.sources, self.supplement), (source_before, target_before))
+
+    def test_module_filter_never_hides_drift_elsewhere(self):
+        self.supplement["modules"][0]["source_summary"] = "Stale"
+        result, output = self.report("second", True)
+        self.assertEqual(result, 1)
+        self.assertIn("WARNING first: recorded source summary differs", output)
+
+    def test_invalid_rows_are_not_editorially_eligible(self):
+        valid = copy.deepcopy(self.supplement)
+        for patch_fields in (
+            {"sequence": True}, {"prerequisites": ["second"]}, {"source_title": "Stale"},
+            {"source_summary": "Stale"}, {"title": ""}, {"summary": "Опис"},
+            {"module_translation_status": "reviewed"}, {"module_translation_status": "published"},
+            {"lessons": []}, {"module_translation_status": None},
+        ):
+            with self.subTest(fields=patch_fields):
+                self.supplement = copy.deepcopy(valid)
+                self.supplement["modules"][0].update(patch_fields)
+                rows, _ = self.inspect()
+                self.assertTrue(rows[0][3])
+                self.assertEqual(self.report()[0], 1)
+
+    def test_reject_missing_unknown_duplicate_or_reordered_module(self):
+        valid = copy.deepcopy(self.supplement["modules"])
+        for rows in (
+            valid[:1], list(reversed(valid)), valid + [valid[0]],
+            valid + [{**valid[0], "id": "unknown"}], [{"id": []}],
+        ):
+            with self.subTest(rows=rows):
+                self.supplement["modules"] = rows
+                self.assertTrue(self.inspect()[1])
+                self.assertEqual(self.report()[0], 1)
+
+    def test_reject_wrong_provenance_locale_and_root_fields(self):
+        valid = copy.deepcopy(self.supplement)
+        for patch_fields in (
+            {"source_commit": "not-a-sha"}, {"source_locale": "en"}, {"target_locale": "uk"},
+            {"translation_status": "reviewed"},
+        ):
+            with self.subTest(fields=patch_fields):
+                self.supplement = {**valid, **patch_fields}
+                self.assertTrue(self.inspect()[1])
+                self.assertEqual(self.report()[0], 1)
+
+    def test_malformed_canonical_metadata_fails_closed(self):
+        valid = copy.deepcopy(self.sources)
+        for patch_fields in (
+            {"id": "wrong"}, {"sequence": True}, {"sequence": 2},
+            {"prerequisites": [["second"]]}, {"prerequisites": ["unknown"]},
+        ):
+            with self.subTest(fields=patch_fields):
+                self.sources = copy.deepcopy(valid)
+                self.sources["first"].update(patch_fields)
+                self.assertEqual(self.report()[0], 1)
+
+    def test_cli_validates_current_existing_metadata(self):
+        root = Path(__file__).resolve().parents[1]
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = report_module_metadata(
+                root / "apps/api/app/content/modules", root / "docs/localization-drafts",
+                "en", None, False,
+            )
+        self.assertEqual(result, 0, output.getvalue())
+        count = len(list((root / "apps/api/app/content/modules").glob("*.yaml")))
+        self.assertGreater(count, 0)
+        self.assertIn(f"draft={count}", output.getvalue())
+        self.assertIn(f"Pending human review: {count}. Structural warnings: 0", output.getvalue())
+
+    def test_metadata_cli_dispatch_and_mode_conflicts(self):
+        with (
+            patch("sys.argv", ["preview", "--metadata", "--module", "first", "--show-prose"]),
+            patch("review_translation_preview.report_module_metadata", return_value=7) as preview,
+        ):
+            self.assertEqual(main(), 7)
+        self.assertEqual(preview.call_args.args[2:], ("en", "first", True))
+        for mode in (["--lesson", "lesson-a"], ["--tasks"], ["--quizzes"], ["--interviews"]):
+            with (
+                self.subTest(mode=mode),
+                patch("sys.argv", ["preview", "--metadata", *mode]),
+                patch("sys.stderr", io.StringIO()),
+                self.assertRaises(SystemExit),
+            ):
+                main()
 
 if __name__ == "__main__":
     unittest.main()
