@@ -8,18 +8,30 @@ export function MentorConversationExport({ messages, english }: {
   english: boolean;
 }) {
   const [scope, setScope] = React.useState<ConversationExportScope | "">("");
+  const [selection, setSelection] = React.useState<ExportableMentorMessage[]>([]);
+  const [nextAction, setNextAction] = React.useState("");
   const [preview, setPreview] = React.useState<string | null>(null);
   const [status, setStatus] = React.useState<"copied" | "unavailable" | null>(null);
-  const allCount = selectConversationMessages(messages, "all").length;
+  const copyVersion = React.useRef(0);
+  const available = selectConversationMessages(messages, "all");
+  const allCount = available.length;
   const latestCount = selectConversationMessages(messages, "latest").length;
+  const selectedCount = selectConversationMessages(messages, "selected", selection).length;
+
+  function invalidatePreview() {
+    copyVersion.current++;
+    setPreview(null);
+    setStatus(null);
+  }
 
   async function copyPreview() {
     if (!preview?.trim()) return;
+    const version = ++copyVersion.current;
     try {
       await navigator.clipboard.writeText(preview);
-      setStatus("copied");
+      if (version === copyVersion.current) setStatus("copied");
     } catch {
-      setStatus("unavailable");
+      if (version === copyVersion.current) setStatus("unavailable");
     }
   }
 
@@ -44,9 +56,10 @@ export function MentorConversationExport({ messages, english }: {
                 value={scope}
                 onChange={event => {
                   const next = event.target.value;
-                  setScope(next === "latest" || next === "all" ? next : "");
-                  setPreview(null);
-                  setStatus(null);
+                  setScope(next === "latest" || next === "all" || next === "selected" ? next : "");
+                  setSelection([]);
+                  setNextAction("");
+                  invalidatePreview();
                 }}
                 className="mt-1 block w-full rounded border border-stone-300 bg-white p-2 font-normal"
               >
@@ -54,20 +67,72 @@ export function MentorConversationExport({ messages, english }: {
                 <option value="latest" disabled={!latestCount}>
                   {english ? "Latest question and subsequent replies" : "Останнє запитання й наступні відповіді"} ({latestCount})
                 </option>
+                <option value="selected">{english ? "Only messages I choose" : "Лише вибрані мною повідомлення"}</option>
                 <option value="all">{english ? "All loaded messages" : "Усі завантажені повідомлення"} ({allCount})</option>
               </select>
             </label>
-            <button type="button" disabled={!scope} onClick={() => {
-              if (scope) setPreview(buildConversationMarkdown(messages, scope, english));
-              setStatus(null);
-            }} className="rounded-lg bg-indigo-600 px-3 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
-              {english ? "Prepare preview" : "Підготувати перегляд"}
-            </button>
           </div>
+          {scope === "selected" && <div className="space-y-2 rounded-lg border border-stone-200 bg-stone-50 p-2">
+            <fieldset className="space-y-1">
+              <legend className="font-semibold">{english ? "Choose individual messages" : "Обери окремі повідомлення"}</legend>
+              <p role="status" className="text-stone-600">
+                {english ? `Selected ${selectedCount} of ${allCount}. Nothing is selected automatically.` : `Вибрано ${selectedCount} з ${allCount}. Нічого не вибирається автоматично.`}
+              </p>
+              <p className="text-stone-600">{english ? "Short excerpts from the message source; review the full preview before copying." : "Короткі уривки з джерела повідомлень; перевір повний перегляд перед копіюванням."}</p>
+              <div className="max-h-40 space-y-1 overflow-y-auto rounded border border-stone-200 bg-white p-1">
+                {available.map((message, index) => {
+                  const title = message.sender === "user"
+                    ? (english ? "Learner" : "Учень")
+                    : (english ? "Mentor" : "Наставник");
+                  const excerpt = message.content.replace(/\s+/g, " ").trim().slice(0, 120);
+                  return <label key={message.id ?? index} className="flex items-start gap-2 rounded p-2 hover:bg-stone-50">
+                    <input
+                      type="checkbox"
+                      checked={selection.includes(message)}
+                      onChange={event => {
+                        const checked = event.target.checked;
+                        setSelection(current => checked
+                          ? [...current, message]
+                          : current.filter(candidate => candidate !== message));
+                        invalidatePreview();
+                      }}
+                      className="mt-0.5 shrink-0"
+                    />
+                    <span className="min-w-0 space-y-0.5">
+                      <span className="block font-semibold">{index + 1}. {title}</span>
+                      <span className="block break-words font-normal text-stone-600">{excerpt}{message.content.length > 120 ? "…" : ""}</span>
+                    </span>
+                  </label>;
+                })}
+              </div>
+            </fieldset>
+            <label className="block font-semibold">
+              {english ? "My next question or action (optional)" : "Моє наступне запитання чи дія (необов’язково)"}
+              <textarea
+                rows={2}
+                maxLength={500}
+                value={nextAction}
+                onChange={event => {
+                  setNextAction(event.target.value);
+                  invalidatePreview();
+                }}
+                placeholder={english ? "e.g. Verify the edge case before accepting the fix" : "Напр., перевірити граничний випадок перед прийняттям виправлення"}
+                className="mt-1 block w-full rounded border border-stone-300 bg-white p-2 font-normal"
+              />
+            </label>
+          </div>}
+          <button type="button" disabled={!scope || (scope === "selected" && !selectedCount)} onClick={() => {
+            copyVersion.current++;
+            if (scope) setPreview(buildConversationMarkdown(messages, scope, english, selection, nextAction));
+            setStatus(null);
+          }} className="rounded-lg bg-indigo-600 px-3 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
+            {english ? "Prepare preview" : "Підготувати перегляд"}
+          </button>
           {preview !== null && <>
             <label className="block font-semibold">
               {english ? "Editable Markdown preview" : "Редагований перегляд Markdown"}
               <textarea rows={7} value={preview} onChange={event => {
+                copyVersion.current++;
                 setPreview(event.target.value);
                 setStatus(null);
               }} className="mt-1 block w-full rounded border border-stone-300 p-2 font-mono font-normal" />
