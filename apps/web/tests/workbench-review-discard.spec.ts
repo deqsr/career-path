@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { makeCompactReviewHandoff } from "../app/(platform)/ai-workbench/compactReviewHandoff";
-import { reviewDiscardDecision, type Brief } from "../app/(platform)/ai-workbench/workflow";
+import { reviewDiscardDecision, candidateReviewDiscardDecision, type Brief } from "../app/(platform)/ai-workbench/workflow";
 
 const brief: Brief = { kind: "feature", goal: "Goal", context: "Context", boundaries: "Boundaries", acceptance: "Check" };
 
@@ -70,4 +70,14 @@ test("all checked still requires a real evidence decision in both locales", () =
   expect(ukrainian).toContain("Позначено учнем: 5 із 5.");
   expect(ukrainian).toContain("Самі позначки не доводять готовність.");
   expect(ukrainian).not.toContain("- [ ]");
+});
+
+
+test("candidate changes invalidate review work without requiring a task change", () => {
+  expect(candidateReviewDiscardDecision("patch 1", "patch 1", ["scope"], "Observed")).toBe("unchanged");
+  expect(candidateReviewDiscardDecision("patch 1", "patch 2", ["scope"], "")).toBe("confirm");
+  expect(candidateReviewDiscardDecision("patch 1", "", [], "Observed")).toBe("confirm");
+  expect(candidateReviewDiscardDecision("patch 1", "patch 2", [], " ")).toBe("replace");
+  expect(reviewDiscardDecision(brief, { ...brief, goal: "Changed" }, [], "", "patch 1")).toBe("confirm");
+  expect(reviewDiscardDecision(brief, { ...brief }, [], "", "patch 1")).toBe("unchanged");
 });
