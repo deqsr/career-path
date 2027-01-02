@@ -1,3 +1,4 @@
+import { useTranslation } from "@/lib/i18n";
 import * as React from "react";
 import { EMOJI_PALETTE } from "./NoteUtils";
 
