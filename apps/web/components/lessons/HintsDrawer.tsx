@@ -80,7 +80,7 @@ function HintsDrawerComponent({
                       ) : (
                         <Zap className="w-3.5 h-3.5 text-amber-600" />
                       )}
-                      {hint.title || tr(`Підказка ${hint.level}`, `Hint ${hint.level}`)}
+                      {hint.title ? <span lang="uk">{hint.title}</span> : tr(`Підказка ${hint.level}`, `Hint ${hint.level}`)}
                     </span>
                     <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-stone-100 text-stone-600">
                       {hint.type === "code" ? tr("Кодовий зразок", "Code example") : tr("Концепція", "Concept")}
@@ -92,7 +92,7 @@ function HintsDrawerComponent({
                         <code>{hint.content}</code>
                       </pre>
                     ) : (
-                      <p>{hint.content}</p>
+                      <p lang="uk">{hint.content}</p>
                     )}
                   </div>
                 </div>
