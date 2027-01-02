@@ -35,7 +35,7 @@ PURE_WEB_SPECS = frozenset({
     "notes-markdown-parser.spec.ts", "notes-navigation-guard.spec.ts",
     "notes-save-receipt.spec.ts", "profile-coaching-preview-receipt.spec.ts",
     "recall-receipts.spec.ts", "review-ai-consent.spec.ts", "review-challenge.spec.ts",
-    "runner-input-receipt.spec.ts", "task-ai-brief.spec.ts",
+    "review-departure-guard.spec.ts", "runner-input-receipt.spec.ts", "task-ai-brief.spec.ts",
     "task-candidate-review.spec.ts", "task-draft-resolution.spec.ts",
     "workbench-review-discard.spec.ts",
 })
