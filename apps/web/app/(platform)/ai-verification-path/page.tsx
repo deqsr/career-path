@@ -130,10 +130,10 @@ export default function AiVerificationPath() {
   const confirmed = status === "ready" && accessEpoch === sessionEpoch && !offline && nodes !== null;
   const selected = stages.find(stage => stage.id === stageId);
 
-  return <main className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-12">
+  return <section aria-labelledby="ai-verification-path-title" className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-12">
     <header>
       <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">{t("Optional curated path", "Необов’язковий обраний маршрут")}</p>
-      <h1 className="mt-2 text-3xl font-bold text-stone-900">{t("AI-assisted developer verification path", "Маршрут перевірки для розробника з AI")}</h1>
+      <h1 id="ai-verification-path-title" className="mt-2 text-3xl font-bold text-stone-900">{t("AI-assisted developer verification path", "Маршрут перевірки для розробника з AI")}</h1>
       <p className="mt-2 text-stone-700">{t("Direct AI work, check code and decide what evidence is sufficient. Select a stage yourself. This path reuses existing authored course material and local practice tools; it does not change the curriculum, unlock content, mark progress or certify mastery.", "Спрямовуйте роботу AI, перевіряйте код і визначайте достатність доказів. Оберіть етап самостійно. Маршрут використовує наявний авторський матеріал і локальні інструменти; не змінює курс, не відкриває матеріал, не позначає прогрес і не засвідчує засвоєння.")}</p>
       <Link href="/roadmap" className="mt-3 inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{t("Open full Python Backend roadmap", "Відкрити повну карту Python Backend")}</Link>
     </header>
@@ -161,15 +161,19 @@ export default function AiVerificationPath() {
         <p role="status" className="text-xs text-stone-600">{offline ? t("Offline; course access unconfirmed. Reconnect and check manually.", "Немає з’єднання; доступ не підтверджено. Підключіться та перевірте вручну.") : status === "loading" ? t("Checking current curriculum…", "Перевіряємо поточний курс…") : status === "error" ? t("Could not confirm access. No lesson or task link is enabled.", "Доступ не підтверджено. Посилання на уроки й задачі не активовано.") : confirmed ? t("Current roadmap access confirmed.", "Доступ за поточною картою підтверджено.") : t("Access is unknown until you check.", "Доступ невідомий до перевірки.")}</p>
         <ol className="space-y-2">{selected.course.map(item => {
           const courseNode = confirmed ? nodes.find(node => node.id === item.module) : undefined;
-          const source = item.kind === "lesson" ? courseNode?.lessons?.find(row => row.id === item.id) : courseNode?.tasks?.find(row => row.id === item.id);
-          const available = confirmed && courseNode?.unlocked === true && source !== undefined;
+          const taskSource = item.kind === "task" ? courseNode?.tasks?.find(row => row.id === item.id) : undefined;
+          const source = item.kind === "lesson" ? courseNode?.lessons?.find(row => row.id === item.id) : taskSource;
+          const available = confirmed && courseNode?.unlocked === true && source !== undefined &&
+            (item.kind === "lesson" || taskSource?.is_unlocked === true);
+          const moduleFallback = confirmed && courseNode?.unlocked === true && item.kind === "task" && taskSource !== undefined && !available;
           return <li key={item.id} className="rounded-lg border border-stone-200 p-3 text-sm">
             <p className="font-medium break-words">{text(item.label)}</p>
             {available ? <><p className="text-xs text-stone-600 break-words">{source.title}</p><Link href={`/${item.kind === "lesson" ? "lessons" : "tasks"}/${encodeURIComponent(item.id)}`} className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{item.kind === "lesson" ? t("Open lesson", "Відкрити урок") : t("Open task", "Відкрити задачу")}</Link></> :
-              <p className="text-xs text-stone-600">{!confirmed ? t("Access unknown", "Доступ невідомий") : courseNode && !courseNode.unlocked ? t("Locked: complete the existing prerequisites first", "Закрито: спочатку виконайте наявні передумови") : t("Not found in current curriculum", "Не знайдено в поточному курсі")}</p>}
+              <><p className="text-xs text-stone-600">{!confirmed ? t("Access unknown", "Доступ невідомий") : courseNode && !courseNode.unlocked ? t("Locked: complete the existing module prerequisites first", "Закрито: спочатку виконайте передумови модуля") : moduleFallback ? taskSource?.is_unlocked === false ? t("Task locked: complete its prerequisite lesson first", "Задача закрита: спочатку завершіть потрібний урок") : t("Task access not confirmed by this roadmap response", "Доступ до задачі не підтверджено відповіддю карти") : t("Not found in current curriculum", "Не знайдено в поточному курсі")}</p>
+              {moduleFallback && <Link href={`/modules/${encodeURIComponent(item.module)}`} className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{t("Open module to check prerequisites", "Відкрити модуль і перевірити передумови")}</Link>}</>}
           </li>;
         })}</ol>
       </div>
     </section> : <p className="rounded-xl bg-stone-50 p-4 text-sm text-stone-600">{t("Choose any stage to see its immediate tools and the existing authored path. Nothing is started automatically.", "Оберіть будь-який етап, щоб побачити локальні інструменти й авторський маршрут. Нічого не починається автоматично.")}</p>}
-  </main>;
+  </section>;
 }

@@ -36,6 +36,22 @@ async def get_revision_sequence(
     return await recommend_revision_sequence(session, user_id, focus_module_id)
 
 
+def _target_lesson_id(task: LearningTask) -> str | None:
+    target = task.target_lesson_id
+    if not target and task.prerequisites and isinstance(task.prerequisites, list):
+        target = task.prerequisites[-1].get("lesson_id")
+    return target
+
+
+def _task_is_unlocked(task: LearningTask, status: str, completed_lessons: set[str], has_lessons: bool) -> bool:
+    target = _target_lesson_id(task)
+    return bool(
+        status == "completed"
+        or (target and target in completed_lessons)
+        or (not target and not has_lessons)
+    )
+
+
 @router.get("/roadmap")
 async def get_roadmap(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
     """Returns complete roadmap hierarchy with user progress and unlocked status."""
@@ -52,6 +68,13 @@ async def get_roadmap(user_id: str = UserId, session: AsyncSession = DBSession) 
         ).all()
     )
     progress = {row.task_id: row.status for row in progress_rows}
+    # One account-scoped read for the same task access rule as module detail.
+    completed_lessons = set((await session.scalars(select(UserLessonProgress.lesson_id).where(
+        UserLessonProgress.user_id == user_id, UserLessonProgress.is_completed.is_(True),
+    ))).all())
+    lesson_ids_by_node: dict[str, set[str]] = {}
+    for lesson in lessons:
+        lesson_ids_by_node.setdefault(lesson.node_id, set()).add(lesson.id)
 
     completed_by_node = {
         node.id: sum(
@@ -63,6 +86,8 @@ async def get_roadmap(user_id: str = UserId, session: AsyncSession = DBSession) 
 
     result = []
     for node in nodes:
+        node_lesson_ids = lesson_ids_by_node.get(node.id, set())
+        completed_node_lessons = completed_lessons & node_lesson_ids
         prerequisites_met = all(
             completed_by_node.get(prerequisite, 0) >= task_count.get(prerequisite, 1)
             for prerequisite in node.prerequisites
@@ -101,6 +126,8 @@ async def get_roadmap(user_id: str = UserId, session: AsyncSession = DBSession) 
                         "starter_code": t.starter_code,
                         "status": progress.get(t.id, "not_started"),
                         "target_lesson_id": t.target_lesson_id,
+                        "is_unlocked": _task_is_unlocked(t, progress.get(t.id, "not_started"),
+                                                         completed_node_lessons, bool(node_lesson_ids)),
                     }
                     for t in tasks
                     if t.node_id == node.id
@@ -195,15 +222,8 @@ async def get_module(
     tasks_out = []
     for t in tasks:
         t_status = progress_map.get(t.id, "not_started")
-        target_lesson = t.target_lesson_id
-        if not target_lesson and t.prerequisites and isinstance(t.prerequisites, list):
-            target_lesson = t.prerequisites[-1].get("lesson_id")
-
-        is_unlocked = bool(
-            t_status == "completed"
-            or (target_lesson and target_lesson in completed_lessons)
-            or (not target_lesson and not lessons)
-        )
+        target_lesson = _target_lesson_id(t)
+        is_unlocked = _task_is_unlocked(t, t_status, completed_lessons, bool(lessons))
 
         tasks_out.append(
             {
