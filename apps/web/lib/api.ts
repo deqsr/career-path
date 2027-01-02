@@ -196,8 +196,9 @@ export const api = {
     }),
   // Existing endpoints
   roadmap: () => request<{ nodes: RoadmapNode[] }>("/roadmap"),
-  roadmapRevisionSequence: () => request<{
-    status: "recommended" | "retention_disabled" | "no_evidence" | "no_eligible_evidence" | "no_observed_gap";
+  roadmapRevisionSequence: (focusModuleId?: string) => request<{
+    status: "recommended" | "retention_disabled" | "no_evidence" | "no_eligible_evidence" | "no_observed_gap" | "no_evidence_in_focus" | "focus_unavailable";
+    focus_module_id?: string | null;
     steps: {
       objective_id: string; skill: string; lesson_id: string;
       independent_attempts: number; independent_accuracy: number;
@@ -206,7 +207,7 @@ export const api = {
     }[];
     ranking: "observed_accuracy_with_neutral_prior_and_sample_size";
     evidence_scope: "historical_independent_answers"; changes_curriculum: false;
-  }>("/roadmap/revision-sequence"),
+  }>(`/roadmap/revision-sequence${focusModuleId ? `?focus_module_id=${encodeURIComponent(focusModuleId)}` : ""}`),
   roadmapNextStep: () => request<{
     status: "recommended" | "retention_disabled" | "no_evidence" | "no_eligible_evidence" | "no_observed_gap";
     next_step: {

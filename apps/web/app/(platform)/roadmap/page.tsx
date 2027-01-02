@@ -149,7 +149,7 @@ export default function RoadmapPage() {
         {offline ? (english ? "Offline. Previously loaded curriculum and progress stay visible; freshness is unconfirmed. Reconnect and retry manually." : "Немає з’єднання. Раніше завантажені курс і прогрес залишаються видимими; актуальність не підтверджено. Після відновлення зв’язку повторіть вручну.") : isLoading ? (english ? "Refreshing curriculum and progress. Previous figures are not yet confirmed fresh." : "Оновлюємо курс і прогрес. Актуальність попередніх показників ще не підтверджено.") : (english ? "Could not refresh all data. Previously loaded figures are not confirmed fresh." : "Не вдалося оновити всі дані. Актуальність попередніх показників не підтверджено.")}
         <button type="button" disabled={offline || isLoading || diagnosticOpen} onClick={refresh} className="ml-2 font-semibold underline disabled:opacity-50">{english ? "Retry loading" : "Повторити завантаження"}</button>
       </div>}
-      <AdaptiveNextStep offline={offline} />
+      <AdaptiveNextStep offline={offline} modules={nodes.filter(node => node.unlocked)} modulesFresh={nodesLoaded && !nodesFailed && !isLoading} />
 
       {nodes.some(n => n.unlocked) && (
         <section className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-5">
