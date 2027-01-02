@@ -6,6 +6,7 @@ import { useTranslation } from "@/lib/i18n";
 import * as React from "react";
 import { api } from "@/lib/api";
 import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
+import { confirmsNoteSave } from "@/components/notes/confirmNoteSave";
 import { NoteDetail } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -210,14 +211,16 @@ export default function NotesPage() {
         if (!isCurrentAuthSession(sessionEpoch) || isNotesOffline() || pauseAutosaveRef.current || pauseEpochRef.current !== epoch || selectedNoteIdRef.current !== selectedNoteId) return;
         setSaveStatus("saving");
         try {
-          const updated = await api.updateNote(selectedNoteId, {
+          const snapshot = {
             title: title || "Без назви",
             content_markdown: contentMarkdown,
             node_id: nodeId || null,
             tags,
             is_pinned: isPinned,
-          });
+          };
+          const updated = await api.updateNote(selectedNoteId, snapshot);
           if (!isCurrentAuthSession(sessionEpoch)) return;
+          if (!confirmsNoteSave(updated, selectedNoteId, snapshot)) throw new Error("Note save not confirmed");
           setNotes((prev) =>
             prev.map((n) => (n.id === selectedNoteId ? { ...n, ...updated } : n))
           );
@@ -264,14 +267,16 @@ export default function NotesPage() {
     }
     setSaveStatus("saving");
     try {
-      const updated = await api.updateNote(selectedNoteId, {
+      const snapshot = {
         title: title || "Без назви",
         content_markdown: contentMarkdown,
         node_id: nodeId || null,
         tags,
         is_pinned: isPinned,
-      });
+      };
+      const updated = await api.updateNote(selectedNoteId, snapshot);
       if (!isCurrentAuthSession(sessionEpoch)) return false;
+      if (!confirmsNoteSave(updated, selectedNoteId, snapshot)) throw new Error("Note save not confirmed");
 
       setNotes((prev) =>
         prev.map((n) => (n.id === selectedNoteId ? { ...n, ...updated } : n))
