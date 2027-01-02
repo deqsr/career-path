@@ -68,8 +68,32 @@ def localize_lesson(detail: dict, locale: str) -> dict:
         return source
 
     lesson = candidates[0]
-    steps = lesson.get("steps")
-    if not isinstance(steps, list) or len(steps) != len(detail["steps"]):
+    # Equal step counts cannot establish correspondence when authored steps change.
+    base = MODULES / f"{module}.yaml"
+    if not base.is_file():
+        return source
+    canonical = _read(base)
+    rows = canonical.get("lessons")
+    if canonical.get("id") != module or not isinstance(rows, list):
+        return source
+    matches = [row for row in rows if isinstance(row, dict) and row.get("id") == detail["id"]]
+    if len(matches) != 1:
+        return source
+    original_lesson = matches[0]
+    original_steps = original_lesson.get("steps", [])
+    if (not isinstance(original_steps, list)
+            or original_lesson.get("title") != detail.get("title")
+            or original_lesson.get("outcome", "") != detail.get("outcome", "")
+            or ("content_markdown" in original_lesson
+                and original_lesson["content_markdown"] != detail.get("content_markdown"))
+            or {k: v for k, v in original_lesson.items()
+                if k not in {"title", "outcome", "content_markdown", "steps", "translation_status"}}
+            != {k: v for k, v in lesson.items()
+                if k not in {"title", "outcome", "content_markdown", "steps", "translation_status"}}):
+        return source
+    steps = lesson.get("steps", [])
+    if (not isinstance(steps, list) or len(steps) != len(detail["steps"])
+            or len(steps) != len(original_steps)):
         return source
 
     title, outcome = lesson.get("title"), lesson.get("outcome", "")
@@ -80,8 +104,14 @@ def localize_lesson(detail: dict, locale: str) -> dict:
 
     localized_steps = []
     markdown = [f"# {title}", outcome]
-    for original, translated in zip(detail["steps"], steps, strict=True):
-        if not isinstance(translated, dict):
+    for original, authored, translated in zip(detail["steps"], original_steps, steps, strict=True):
+        if (not isinstance(authored, dict) or not isinstance(translated, dict)
+                or {k: v for k, v in authored.items() if k not in {"title", "content"}}
+                != {k: v for k, v in translated.items() if k not in {"title", "content"}}
+                or any(original.get(key) != value for key, value in {
+                    "title": authored.get("title"), "content_markdown": authored.get("content", ""),
+                    "code_example": authored.get("code_example"), "micro_task": authored.get("micro_task"),
+                }.items())):
             return source
         heading, body = translated.get("title"), translated.get("content", "")
         if not isinstance(heading, str) or not heading.strip() or not isinstance(body, str):

@@ -26,14 +26,20 @@ class LocaleTests(unittest.TestCase):
             "id": self.detail["id"], "translation_status": "reviewed",
             "title": "Printing", "outcome": "Print a value",
             "steps": [{"title": "Output", "content": "Send a value to stdout.",
-                       "code_example": "unreviewed replacement", "micro_task": {}}],
+                       "code_example": "print(1)", "micro_task": {"prompt": "Вправа"}}],
         }
         self.doc = {"id": "python-core", "lessons": [self.lesson]}
+        self.canonical = {"id": "python-core", "lessons": [{
+            "id": self.detail["id"], "title": self.detail["title"], "outcome": self.detail["outcome"],
+            "steps": [{"title": "Вивід", "content": "Текст.", "code_example": "print(1)",
+                       "micro_task": {"prompt": "Вправа"}}],
+        }]}
 
     def render(self, locale="en", document=None):
         raw = yaml.safe_dump(self.doc) if document is None else document
         with patch.object(Path, "is_file", return_value=True), patch.object(
-            Path, "read_text", return_value=raw
+            Path, "read_text", autospec=True,
+            side_effect=lambda path, **kw: raw if path.parent.name == "en" else yaml.safe_dump(self.canonical)
         ):
             return localize_lesson(self.detail, locale)
 
@@ -74,7 +80,7 @@ class LocaleTests(unittest.TestCase):
         raw = yaml.safe_dump(self.doc)
         for duplicate in (
             raw.replace("translation_status: reviewed", "translation_status: draft\\n  translation_status: reviewed").replace("\\n", "\n"),
-            raw.replace("code_example: unreviewed replacement", "code_example: first\\n    code_example: unreviewed replacement").replace("\\n", "\n"),
+            raw.replace("code_example: print(1)", "code_example: first\\n    code_example: print(1)").replace("\\n", "\n"),
         ):
             _read.cache_clear()
             self.assertNotEqual(raw, duplicate)
@@ -84,6 +90,25 @@ class LocaleTests(unittest.TestCase):
         for raw in ("id: 2024-02-31\n", "recursive: &a [*a]\n", "a: " + "[" * 1000):
             _read.cache_clear()
             self.assertEqual(self.render(document=raw), {**self.detail, "lesson_text_locale": "uk"})
+
+    def test_reviewed_step_setup_drift_falls_back(self):
+        self.lesson["steps"][0]["code_example"] = "different"
+        self.assertEqual(self.render()["lesson_text_locale"], "uk")
+
+    def test_reviewed_stale_database_source_falls_back(self):
+        self.detail["steps"][0]["content_markdown"] = "old source"
+        self.assertEqual(self.render()["lesson_text_locale"], "uk")
+
+    def test_reviewed_reordered_steps_fall_back(self):
+        self.canonical["lessons"][0]["steps"].append({
+            "title": "Two", "content": "Second", "code_example": "print(2)",
+        })
+        self.detail["steps"].append({
+            "id": "step-2", "title": "Two", "content_markdown": "Second",
+            "code_example": "print(2)",
+        })
+        self.lesson["steps"].insert(0, {"title": "Second", "content": "Two", "code_example": "print(2)"})
+        self.assertEqual(self.render()["lesson_text_locale"], "uk")
 
     def test_missing_file_and_invalid_locale(self):
         with patch.object(Path, "is_file", return_value=False):
