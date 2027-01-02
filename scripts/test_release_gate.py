@@ -46,10 +46,11 @@ class ReleaseGateTests(unittest.TestCase):
     def test_unclassified_specs_never_enter_pure_suite(self):
         pure, unknown = gate.classify_specs({
             "apps/web/tests/api-auth-transport.spec.ts",
+            "apps/web/tests/note-recall-source-transport.spec.ts",
             "apps/web/tests/retention.spec.ts", "apps/web/tests/new.spec.ts",
             "apps/web/tests/server.test.mjs",
         })
-        self.assertEqual(pure, ["api-auth-transport.spec.ts"])
+        self.assertEqual(pure, ["api-auth-transport.spec.ts", "note-recall-source-transport.spec.ts"])
         self.assertEqual(unknown, ["new.spec.ts", "server.test.mjs"])
 
     def test_environment_is_whitelist_not_parent_environment(self):
