@@ -43,7 +43,7 @@ async def test_report_cites_only_owned_current_independent_evidence(monkeypatch)
                     id=str(uuid4()), step_id=step.id, session_id=session.id, user_id=owner,
                     item_id=step.item_id, item_version=1, attempt_kind="answer", hinted=i == 1,
                     idempotency_key=str(uuid4()), request_hash="test", active_duration_seconds=12,
-                    answer_payload={"text": "not for the report"})
+                    answer_payload={"text": "not for the report"}, evaluation_status="correct")
                 db.add_all([step, attempt])
                 await db.flush()
                 db.add(RetentionEvaluation(attempt_id=attempt.id, revision=1, method="deterministic",

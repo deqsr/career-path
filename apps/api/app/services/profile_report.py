@@ -4,7 +4,7 @@ import json
 import re
 from dataclasses import dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas.retention import AIConnection
@@ -13,6 +13,7 @@ from app.db.models import (
     LearningObjective,
     RetentionAttempt,
     RetentionEvaluation,
+    ReviewItemVersion,
     ReviewSession,
     ReviewState,
     SessionStep,
@@ -42,6 +43,8 @@ async def recent_evidence(db: AsyncSession, user_id: str) -> list[Evidence]:
         select(RetentionAttempt.id.label("attempt"), LearningObjective.title.label("topic"),
                RetentionAttempt.submitted_at.label("submitted"), RetentionEvaluation.status,
                RetentionEvaluation.method, RetentionEvaluation.criteria_results,
+               RetentionEvaluation.rubric_version, ReviewItemVersion.version.label("item_version"),
+               ReviewItemVersion.rubric.label("authored_rubric"),
                func.row_number().over(partition_by=RetentionAttempt.id,
                                       order_by=RetentionEvaluation.revision.desc()).label("rank"))
         .select_from(RetentionAttempt)
@@ -49,27 +52,46 @@ async def recent_evidence(db: AsyncSession, user_id: str) -> list[Evidence]:
         .join(ReviewSession, ReviewSession.id == SessionStep.session_id)
         .join(ReviewState, ReviewState.id == SessionStep.review_state_id)
         .join(LearningObjective, LearningObjective.id == ReviewState.objective_id)
+        .join(ReviewItemVersion, and_(
+            ReviewItemVersion.item_id == RetentionAttempt.item_id,
+            ReviewItemVersion.version == RetentionAttempt.item_version,
+            ReviewItemVersion.objective_id == LearningObjective.id,
+        ))
         .join(RetentionEvaluation, RetentionEvaluation.attempt_id == RetentionAttempt.id)
         .where(RetentionAttempt.user_id == user_id, ReviewState.user_id == user_id,
                ReviewSession.user_id == user_id, RetentionAttempt.session_id == ReviewSession.id,
+               ReviewSession.mode.in_(("daily", "practice")),
                LearningObjective.owner_user_id.is_(None), RetentionAttempt.attempt_kind == "answer",
+               ReviewItemVersion.owner_user_id.is_(None), ReviewItemVersion.source_type == "lesson",
+               ReviewItemVersion.source_id == LearningObjective.lesson_id,
+               SessionStep.item_id == RetentionAttempt.item_id,
+               SessionStep.item_version == RetentionAttempt.item_version,
+               RetentionAttempt.evaluation_status.not_in(("pending", "disputed", "unavailable")),
                RetentionAttempt.hinted.is_(False), RetentionAttempt.revealed_before_answer.is_(False),
                SessionStep.retry_of_step_id.is_(None))
         .subquery()
     )
     rows = (await db.execute(
         select(ranked).where(ranked.c.rank == 1, ranked.c.method.in_(VERIFIABLE_METHODS),
-                             ranked.c.status.in_(GRADED_STATUSES))
+                             ranked.c.status.in_(GRADED_STATUSES),
+                             ranked.c.rubric_version == ranked.c.item_version)
         .order_by(ranked.c.submitted.desc(), ranked.c.attempt.desc()).limit(12)
     )).mappings()
-    return [
-        Evidence(row["attempt"], row["topic"], row["status"], tuple(
+    evidence = []
+    for row in rows:
+        # Only criterion identifiers from the immutable authored rubric can
+        # become model metadata. Arbitrary evaluation keys are not evidence.
+        allowed = {c["criterion_id"] for c in (row["authored_rubric"] or [])
+                   if isinstance(c, dict) and isinstance(c.get("criterion_id"), str)}
+        criteria = tuple(
             f"{c['criterion_id']}={c['status']}" for c in (row["criteria_results"] or [])[:8]
             if isinstance(c, dict) and isinstance(c.get("criterion_id"), str)
+            and c["criterion_id"] in allowed
             and re.fullmatch(r"[\w.-]{1,64}", c["criterion_id"]) and c.get("status") in
             ("met", "partial", "missed")
-        )) for row in rows
-    ]
+        )
+        evidence.append(Evidence(row["attempt"], row["topic"], row["status"], criteria))
+    return evidence
 
 
 async def coaching_question(focus: Evidence, connection: AIConnection, settings: Settings) -> str | None:
