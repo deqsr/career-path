@@ -51,7 +51,13 @@ def _provider_reason(status: int) -> str:
 async def _validated_base_url(connection: AIConnection, settings: Settings,
                               skip_dns: bool = False) -> str:
     parsed = urlsplit(str(connection.api_base_url))
-    if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password or parsed.fragment:
+    if (
+        parsed.scheme not in ("http", "https") or not parsed.hostname
+        or parsed.username is not None or parsed.password is not None
+        or connection.api_base_url.query is not None or connection.api_base_url.fragment is not None
+    ):
+        # Base endpoints must not carry credential-like URL components.
+        # Match the explicit model tests and mentor policy; never echo the URL.
         raise GatewayUnavailable()
     if not settings.ai_allow_private_endpoints:
         host = parsed.hostname.lower()
