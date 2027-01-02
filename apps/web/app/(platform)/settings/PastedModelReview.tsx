@@ -6,9 +6,25 @@ import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { isSettingsOffline } from "./connection";
 
 type Receipt = { epoch: number; data: PastedReviewEvaluation };
+type Rubric = { id: string; description: string }[];
+type RubricReceipt = {
+  case_id: string; checks: { id: string; description: string; met: boolean }[];
+  check_count: number; met_count: number; executed: boolean;
+};
+type ConfiguredReceipt = { model: string; result: RubricReceipt };
 
-export function PastedModelReview({ caseId, english, offline, disabled }: {
+export function matchesAuthoredRubric(receipt: RubricReceipt, caseId: string, rubric: Rubric): boolean {
+  return receipt.case_id === caseId && receipt.executed === false && Array.isArray(receipt.checks) && rubric.length > 0 &&
+    new Set(rubric.map(item => item.id)).size === rubric.length &&
+    receipt.check_count === rubric.length && receipt.checks.length === rubric.length &&
+    receipt.checks.every((check, index) => check.id === rubric[index].id &&
+      check.description === rubric[index].description && typeof check.met === "boolean") &&
+    receipt.met_count === receipt.checks.filter(check => check.met).length;
+}
+
+export function PastedModelReview({ caseId, english, offline, disabled, rubric, configuredReceipts }: {
   caseId: string; english: boolean; offline: boolean; disabled: boolean;
+  rubric: Rubric; configuredReceipts: ConfiguredReceipt[];
 }) {
   const t = (en: string, uk: string) => english ? en : uk;
   const epoch = useAuthStore(state => state.sessionEpoch);
@@ -16,6 +32,7 @@ export function PastedModelReview({ caseId, english, offline, disabled }: {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [pending, setPending] = useState<number | null>(null);
   const [failed, setFailed] = useState<number | null>(null);
+  const [comparison, setComparison] = useState<{ epoch: number; model: string } | null>(null);
   const sequence = useRef(0);
   const inFlight = useRef<number | null>(null);
   const active = useRef(false);
@@ -27,7 +44,7 @@ export function PastedModelReview({ caseId, english, offline, disabled }: {
     sequence.current++;
     inFlight.current = null;
     setInput({ epoch, text: value.slice(0, 512) });
-    setReceipt(null); setFailed(null); setPending(null);
+    setReceipt(null); setFailed(null); setPending(null); setComparison(null);
   };
   const evaluate = async () => {
     if (disabled || offline || isSettingsOffline() || inFlight.current === epoch ||
@@ -49,6 +66,9 @@ export function PastedModelReview({ caseId, english, offline, disabled }: {
       if (current()) { inFlight.current = null; setPending(null); }
     }
   };
+  const currentChoices = configuredReceipts.filter(item => matchesAuthoredRubric(item.result, caseId, rubric));
+  const choice = comparison?.epoch === epoch ? currentChoices.find(item => item.model === comparison.model) : undefined;
+  const comparable = result && matchesAuthoredRubric(result, caseId, rubric);
   const keys = caseId === "shared-default-list-v1"
     ? "line, first, second, expected, shared_default" : "line, input, expected, actual, operator";
   return <section className="min-w-0 space-y-3 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm [overflow-wrap:anywhere]">
@@ -77,6 +97,27 @@ export function PastedModelReview({ caseId, english, offline, disabled }: {
       <ul className="space-y-1">{result.checks.map(check => <li key={check.id} className={check.met ? "text-emerald-800" : "text-amber-900"}>
         <strong>{check.met ? t("Met", "Є") : t("Missed", "Немає")}:</strong> {check.description}</li>)}</ul>
       <p className="text-xs">{result.limitations}</p>
+      <section className="space-y-2 border-t border-stone-200 pt-3">
+        <h6 className="font-semibold">{t("Compare the same authored checks", "Порівняй ті самі авторські критерії")}</h6>
+        <p className="text-xs">{t("Only matching case and rubric receipts can be compared. The model behind the pasted answer is not verified. This is not a model ranking or speed comparison.", "Порівнюються лише результати з однаковим зразком і критеріями. Авторство вставленої відповіді не перевірено. Це не рейтинг моделей і не порівняння швидкості.")}</p>
+        {!comparable || currentChoices.length === 0 ? <p className="text-xs">{t("Comparison unavailable: no matching confirmed configured-model receipt for this case and rubric.", "Порівняння недоступне: немає підтвердженого результату налаштованої моделі з цим самим зразком і критеріями.")}</p>
+          : <><label className="block font-medium">{t("Configured-model sample to compare", "Зразок налаштованої моделі для порівняння")}
+            <select value={choice?.model ?? ""} onChange={event => setComparison(event.target.value ? { epoch, model: event.target.value } : null)}
+              className="mt-1 block min-h-11 w-full rounded-lg border border-stone-300 p-2 text-sm">
+              <option value="">{t("Select a confirmed sample", "Обери підтверджений зразок")}</option>
+              {currentChoices.map(item => <option key={item.model} value={item.model}>{item.model}</option>)}
+            </select>
+          </label>
+          {choice && <div className="space-y-2" aria-label={t("Same-case rubric comparison", "Порівняння критеріїв одного зразка")}>
+            {result.checks.map((check, index) => <div key={check.id} className="rounded-md border border-stone-200 p-2 text-xs">
+              <p className="font-semibold">{check.description}</p>
+              <div className="mt-1 grid grid-cols-2 gap-2">
+                <p>{t("Pasted response", "Вставлена відповідь")}: <strong>{check.met ? t("Met", "Є") : t("Missed", "Немає")}</strong></p>
+                <p className="break-all">{t("Configured sample", "Налаштований зразок")} ({choice.model}): <strong>{choice.result.checks[index].met ? t("Met", "Є") : t("Missed", "Немає")}</strong></p>
+              </div>
+            </div>)}
+          </div>}</>}
+      </section>
       <p className="text-xs">{t("No code executed, no provider called, no learning credit. This does not establish model quality.", "Код не виконувався, провайдера не викликали, навчальний прогрес не змінено. Це не доводить якість моделі.")}</p>
     </div>}
   </section>;
