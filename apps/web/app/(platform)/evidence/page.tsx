@@ -8,7 +8,7 @@ import { useTranslation } from "@/lib/i18n";
 import RevisitObservations from "./RevisitObservations";
 import WeeklyReviewObservations from "./WeeklyReviewObservations";
 import ObjectiveCoverageObservations from "./ObjectiveCoverageObservations";
-import { EvidenceSummaryExport } from "./EvidenceSummaryExport";
+import { EvidenceSummaryExport, type EvidenceSummaryPreview } from "./EvidenceSummaryExport";
 import { EvidenceAttemptAccounting } from "./EvidenceAttemptAccounting";
 
 type Detail = Awaited<ReturnType<typeof api.getDetailedLearnerEvidence>>[number];
@@ -30,6 +30,18 @@ export default function EvidencePage() {
   const [legacy, setLegacy] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [sort, setSort] = React.useState("accuracy");
+  // Keep local edits with this page/account, not with the filtered cards.
+  // The platform layout remounts this workspace on session generation changes.
+  const [previews, setPreviews] = React.useState<Map<string, EvidenceSummaryPreview>>(() => new Map());
+  function updatePreview(objectiveId: string, preview: EvidenceSummaryPreview | null) {
+    if (!isCurrentAuthSession(sessionEpoch)) return;
+    setPreviews(previous => {
+      const next = new Map(previous);
+      if (preview === null) next.delete(objectiveId);
+      else next.set(objectiveId, preview);
+      return next;
+    });
+  }
   const [revision, setRevision] = React.useState(0);
   const [offline, setOffline] = React.useState(false);
   const [skillsPending, setSkillsPending] = React.useState(true);
@@ -96,6 +108,9 @@ export default function EvidencePage() {
     (skill.data.objective_id + (skill.kind === "detail" ? " " + skill.data.title : "")).toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => (sort === "attempts" ? attempts(b) - attempts(a) : (accuracy(a) ?? 2) - (accuracy(b) ?? 2))
       || a.data.objective_id.localeCompare(b.data.objective_id));
+  const visibleIds = new Set(filtered.map(skill => skill.data.objective_id));
+  const hiddenPreviews = (skills ?? []).filter(skill => skill.kind === "detail" &&
+    previews.has(skill.data.objective_id) && !visibleIds.has(skill.data.objective_id)).length;
 
   const retry = (section: "overall" | "objectives") => {
     document.getElementById(`evidence-${section}`)?.focus();
@@ -177,7 +192,7 @@ export default function EvidencePage() {
             <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
               <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-stone-700">
                 {english ? "Search by title or objective code" : "Пошук назви або коду цілі"}
-                <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="pc-1…"
+                <input id="evidence-objective-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="pc-1…"
                   className="min-h-11 w-full min-w-0 max-w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-normal focus-visible:ring-2 focus-visible:ring-indigo-500" />
               </label>
               <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-stone-700">
@@ -190,6 +205,13 @@ export default function EvidencePage() {
               </label>
             </div>
             <p role="status" aria-atomic="true" className="mt-4 text-sm text-stone-600">{filtered.length === 0 ? (english ? "No matches." : "Немає збігів.") : english ? `${filtered.length} of ${skills.length} objectives shown` : `Показано ${filtered.length} із ${skills.length} цілей`}</p>
+            {hiddenPreviews > 0 && <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-900">
+              <p role="status">{english ? "Some of your open previews are hidden by the search. Your edits remain on this page." : "Деякі відкриті перегляди приховано пошуком. Ваші зміни залишаються на цій сторінці."}</p>
+              <button type="button" className="min-h-11 font-semibold underline focus-visible:ring-2 focus-visible:ring-indigo-500" onClick={() => {
+                setQuery("");
+                document.getElementById("evidence-objective-search")?.focus();
+              }}>{english ? `Show hidden previews (${hiddenPreviews})` : `Показати приховані перегляди (${hiddenPreviews})`}</button>
+            </div>}
             {filtered.length > 0 && (
               <div className="mt-3 min-w-0 space-y-3">
                 {filtered.map(skill => {
@@ -221,7 +243,8 @@ export default function EvidencePage() {
                         </>}
                       </dl>
                       <p className="mt-2 text-xs text-stone-500">{english ? "Average independent response time:" : "Середній час самостійної відповіді:"} {skill.data.average_seconds === null ? (english ? "no sample" : "немає вибірки") : `${skill.data.average_seconds} ${english ? "s" : "с"}`}</p>
-                      {skill.kind === "detail" && <EvidenceSummaryExport evidence={skill.data} english={english} freshnessUnconfirmed={offline || skillsFailed || skillsPending} />}
+                      {skill.kind === "detail" && <EvidenceSummaryExport evidence={skill.data} english={english} freshnessUnconfirmed={offline || skillsFailed || skillsPending}
+                        preview={previews.get(skill.data.objective_id) ?? null} onPreviewChange={preview => updatePreview(skill.data.objective_id, preview)} />}
                     </article>
                   );
                 })}
