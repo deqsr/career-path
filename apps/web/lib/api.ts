@@ -27,6 +27,18 @@ export type SubmissionReviewResult = {
   findings: { line: number; quote: string; criterion_id: number; criterion: string; question: string }[];
 };
 
+export type ProfileCoachingPreview = {
+  retention_enabled: boolean;
+  evidence_count: number;
+  coaching_metadata: {
+    ref: "E1";
+    topic: string;
+    verdict: "correct" | "partial" | "incorrect";
+    criteria: string[];
+  } | null;
+  snapshot: true;
+};
+
 export type ReviewPriority = {
   objective_id: string;
   objective_title: string;
@@ -491,6 +503,7 @@ export const api = {
 
   // Student Profile & Diagnostic Evaluations
   getProfile: () => request<ProfileResponse>("/profile"),
+  previewProfileCoaching: () => request<ProfileCoachingPreview>("/profile/evaluation-preview"),
   getEvaluation: (id: string) => request<EvaluationDetail>(`/profile/evaluations/${id}`),
   generateEvaluation: (payload?: { focus_notes?: string; evaluator_name?: string; ai_connection?: RetentionAIConnection; ai_report_kind?: "question" | "action_narrative" }) =>
     request<EvaluationDetail>("/profile/evaluations/generate", {
