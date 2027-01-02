@@ -33,3 +33,26 @@ test("tables the visual model cannot faithfully represent stay verbatim", () => 
     expect(serializeBlocksToMarkdown(blocks)).toBe(input);
   }
 });
+
+test("mixed lists and unsupported markers remain exact editable text", () => {
+  const inputs = [
+    "- plain\n- [x] done", "- [x] done\n- plain", "5. fifth\n6. sixth",
+    "1. a\n1. b", "- a\n      - deep", "* [X] alternate", "- a\n* b", "- a\n- ",
+  ];
+  for (const input of inputs) {
+    const blocks = parseMarkdownToBlocks(input);
+    expect(blocks[0].type).toBe("paragraph");
+    expect(serializeBlocksToMarkdown(blocks)).toBe(input);
+  }
+  const visual = ["- a\n- b", "* a\n* b", "1. a\n2. b", "- [x] done\n- [ ] next", "- parent\n  - child\n    - grandchild"];
+  for (const input of visual) {
+    const blocks = parseMarkdownToBlocks(input);
+    expect(blocks[0].type).toBe("list");
+    expect(serializeBlocksToMarkdown(blocks)).toBe(input);
+  }
+  const mixed = "- plain\n- [x] done";
+  const blocks = parseMarkdownToBlocks(`# Before\n\n${mixed}\n\nAfter`);
+  if (blocks[0].type !== "heading") throw new Error("Expected heading");
+  blocks[0].text = "Edited";
+  expect(serializeBlocksToMarkdown(blocks)).toBe(`# Edited\n\n${mixed}\n\nAfter`);
+});

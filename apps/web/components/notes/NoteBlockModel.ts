@@ -194,6 +194,7 @@ export function parseMarkdownToBlocks(md: string): NoteBlock[] {
     const isBullet = /^(\s*)\*\s+(.*)$/.test(rawLine);
 
     if (isTodo || isNumbered || isDash || isBullet) {
+      const sourceStart = i;
       let currentStyle: ListStyle = isTodo
         ? "todo"
         : isNumbered
@@ -261,12 +262,13 @@ export function parseMarkdownToBlocks(md: string): NoteBlock[] {
       }
 
       if (items.length > 0) {
-        blocks.push({
-          id: generateBlockId(),
-          type: "list",
-          style: currentStyle,
-          items,
-        });
+        const list: ListBlock = { id: generateBlockId(), type: "list", style: currentStyle, items };
+        const source = lines.slice(sourceStart, i).join("\n");
+        // Mixed styles, custom numbering, deep nesting and alternate markers
+        // cannot all be represented by the visual list model. Never discard them.
+        blocks.push(serializeBlocksToMarkdown([list]) === source
+          ? list
+          : { id: list.id, type: "paragraph", text: source });
         continue;
       }
     }
