@@ -39,7 +39,8 @@ async def retention_metrics(db: AsyncSession, user_id: str, now: datetime | None
     sessions = {session.id: session for session in (await db.execute(select(ReviewSession.id, ReviewSession.mode, ReviewSession.status).where(
         ReviewSession.user_id == user_id,
     ))).all()}
-    steps = {step.id: step for step in (await db.execute(select(SessionStep.id, SessionStep.review_state_id, SessionStep.retry_of_step_id).where(
+    steps = {step.id: step for step in (await db.execute(select(SessionStep.id, SessionStep.review_state_id, SessionStep.retry_of_step_id,
+                                                                 SessionStep.session_id, SessionStep.item_id, SessionStep.item_version).where(
         SessionStep.session_id.in_(sessions.keys())
     ))).all()} if sessions else {}
     application_items = set((await db.execute(
@@ -65,7 +66,7 @@ async def retention_metrics(db: AsyncSession, user_id: str, now: datetime | None
     evaluation_rows = (await db.execute(
         select(
             RetentionEvaluation.attempt_id, RetentionEvaluation.status, RetentionEvaluation.method,
-            RetentionEvaluation.evaluated_at, latest_revisions.c.first_evaluated_at,
+            RetentionEvaluation.evaluated_at, RetentionEvaluation.rubric_version, latest_revisions.c.first_evaluated_at,
         ).join(latest_revisions, and_(
             RetentionEvaluation.attempt_id == latest_revisions.c.attempt_id,
             RetentionEvaluation.revision == latest_revisions.c.revision,
@@ -119,18 +120,31 @@ async def retention_metrics(db: AsyncSession, user_id: str, now: datetime | None
             self_checked += 1
         elif independent:
             verified += 1
-            prior = prior_by_objective.get(objective_id) if objective_id else None
-            if session.mode == "practice" and unseen_item and (attempt.item_id, attempt.item_version) in application_items and objective_id and prior and prior[1] != attempt.item_id and (
-                objective_id, attempt.item_id
-            ) not in distinct_transfer_items:
-                distinct_transfer_items.add((objective_id, attempt.item_id))
-                transfer += 1
-            if session.mode == "daily" and prior and _utc(attempt.submitted_at) - prior[0] >= timedelta(hours=24):
-                delayed_verified += 1
+            # Transfer and delayed recall are observations after a previous
+            # verified independent success, not after any evaluated answer.
+            submitted = _utc(attempt.submitted_at)
+            evaluated = _utc(evaluation.evaluated_at)
+            consistent = (
+                objective_id is not None
+                and attempt.evaluation_status == evaluation.status
+                and evaluation.rubric_version == attempt.item_version == step.item_version
+                and attempt.item_id == step.item_id
+                and attempt.session_id == step.session_id
+                and submitted <= evaluated <= _utc(now)
+            )
+            if consistent:
+                prior = prior_by_objective.get(objective_id)
+                if (session.mode == "practice" and unseen_item
+                        and (attempt.item_id, attempt.item_version) in application_items
+                        and prior and prior[1] != attempt.item_id and submitted >= prior[0]
+                        and (objective_id, attempt.item_id) not in distinct_transfer_items):
+                    distinct_transfer_items.add((objective_id, attempt.item_id))
+                    transfer += 1
+                if session.mode == "daily" and prior and submitted - prior[0] >= timedelta(hours=24):
+                    delayed_verified += 1
+                prior_by_objective[objective_id] = (evaluated, attempt.item_id)
         elif evaluation.status in ("correct", "partial"):
             assisted += 1
-        if objective_id:
-            prior_by_objective[objective_id] = (_utc(evaluation.evaluated_at), attempt.item_id)
     quizzes = list((await db.execute(select(QuizRun.assigned_count, QuizRun.correct_count).where(
         QuizRun.user_id == user_id, QuizRun.submitted_at.is_not(None)
     ))).all())
