@@ -2,15 +2,18 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import { CredentialFields } from "../CredentialFields";
 import { Button } from "@/components/ui/Button";
 import { isAuthOffline, useAuthOffline } from "../connection";
 import { useTranslation } from "@/lib/i18n";
-import { isReviewDemoSignup, welcomePaths } from "@/lib/reviewSignupIntent";
+import { isReviewDemoSignup, reviewAuthHref, welcomePaths } from "@/lib/reviewSignupIntent";
 
-export default function RegisterPage() {
+function RegisterForm() {
+  const search = useSearchParams().toString();
+  const demoIntent = isReviewDemoSignup(search);
   const { t, locale } = useTranslation();
   const english = locale === "en";
   const offline = useAuthOffline();
@@ -51,7 +54,7 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      const reviewIntent = isReviewDemoSignup(window.location.search);
+      const reviewIntent = demoIntent;
       const { access_token } = await api.register(email, password);
       setAuth(access_token, email);
       setPassword("");
@@ -114,10 +117,14 @@ export default function RegisterPage() {
         <h2 className="text-2xl font-bold tracking-tight text-stone-900">{t("auth.register.title")}</h2>
         <p className="mt-2 text-sm text-stone-600">
           {t("auth.register.haveAccount")}{" "}
-          <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-indigo-700 hover:underline focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <Link href={reviewAuthHref("/login", search)} className="inline-flex min-h-11 items-center font-medium text-indigo-700 hover:underline focus-visible:ring-2 focus-visible:ring-indigo-500">
             {t("auth.register.signIn")}
           </Link>
         </p>
+        {demoIntent && <p className="mt-3 text-sm text-indigo-700">
+          {english ? "Create an account or sign in to continue your AI review practice without a model connection."
+            : "Створіть обліковий запис або увійдіть, щоб продовжити практику рев’ю AI без підключення моделі."}
+        </p>}
       </div>
 
       <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
@@ -139,4 +146,11 @@ export default function RegisterPage() {
       </form>
     </>
   );
+}
+
+export default function RegisterPage() {
+  const { locale } = useTranslation();
+  return <React.Suspense fallback={<p role="status" className="text-sm text-stone-600">{locale === "en" ? "Loading registration…" : "Завантажуємо реєстрацію…"}</p>}>
+    <RegisterForm />
+  </React.Suspense>;
 }

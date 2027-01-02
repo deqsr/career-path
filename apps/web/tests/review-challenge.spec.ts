@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { evidenceClassifications, evidenceTriage } from "../app/(platform)/review-readiness/evidenceTriage";
 import { challenges, choiceFeedback } from "../app/review-challenge/cases";
-import { isReviewDemoSignup, REVIEW_DEMO_SIGNUP_HREF, welcomePaths } from "../lib/reviewSignupIntent";
+import { isReviewDemoSignup, REVIEW_DEMO_SIGNUP_HREF, reviewAuthHref, reviewSignInDestination, welcomePaths } from "../lib/reviewSignupIntent";
 
 test("both locales have the same cases, choices and answer mapping", () => {
   expect(challenges.en.map(c => [c.id, c.choices.length, c.answer])).toEqual(challenges.uk.map(c => [c.id, c.choices.length, c.answer]));
@@ -22,6 +22,18 @@ test("only the fixed review-demo intent changes signup welcome ordering", () => 
   }
   expect(welcomePaths(true)).toEqual(["/change-impact", "/current", "/roadmap", "/dashboard"]);
   expect(welcomePaths(false)).toEqual(["/current", "/roadmap", "/change-impact", "/dashboard"]);
+});
+
+test("review-demo auth handoff preserves only the fixed local intent", () => {
+  const fixed = "?intent=review-demo&next=https://example.invalid";
+  expect(reviewAuthHref("/login", fixed)).toBe("/login?intent=review-demo");
+  expect(reviewAuthHref("/register", fixed)).toBe(REVIEW_DEMO_SIGNUP_HREF);
+  expect(reviewSignInDestination(fixed)).toBe("/change-impact");
+  for (const invalid of ["", "?next=/change-impact", "?intent=https://example.invalid", "?intent=review-demo&intent=review-demo"]) {
+    expect(reviewAuthHref("/login", invalid)).toBe("/login");
+    expect(reviewAuthHref("/register", invalid)).toBe("/register");
+    expect(reviewSignInDestination(invalid)).toBe("/dashboard");
+  }
 });
 
 test("evidence triage teaches the same three distinct authored classifications in both locales", () => {
