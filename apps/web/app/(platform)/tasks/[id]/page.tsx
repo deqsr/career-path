@@ -226,6 +226,11 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   // Execution state
   const [isRunning, setIsRunning] = React.useState(false);
   const progressAction = React.useRef(false);
+  // Any attempted server code write can obsolete a prepared review excerpt,
+  // even when its response is lost. Local edits/outages without a write do not.
+  const reviewSourceRevision = React.useRef(0);
+  const [reviewSourceVersion, setReviewSourceVersion] = React.useState(0);
+  const invalidateSavedReview = () => setReviewSourceVersion(++reviewSourceRevision.current);
   const [isSavingRun, setIsSavingRun] = React.useState(false);
   const [output, setOutput] = React.useState<(TaskRunSnapshot & Partial<RunnerInputReceipt>) | null>(null);
   const [recordedStdout, setRecordedStdout] = React.useState<StdoutExpectation | null>(null);
@@ -427,6 +432,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
         if (isTaskOffline()) setUnconfirmedRunSave({ submittedCode, reason: "offline_before_save" });
         else {
           setIsSavingRun(true);
+          invalidateSavedReview();
           try {
             const saved = await api.updateTask(task.id, "in_progress", undefined, submittedCode);
             if (sessionCurrent() && (saved.task_id !== task.id || !["in_progress", "completed"].includes(saved.status))) {
@@ -601,6 +607,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     progressAction.current = true;
     setActionFailure(null);
     setIsSubmittingRating(true);
+    invalidateSavedReview();
     try {
       const saved = await api.updateTask(task.id, "completed", rating, code);
       if (!sessionCurrent()) return;
@@ -1184,7 +1191,10 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
             />
           )}
 
-          <SubmissionReview key={task.id} taskId={task.id} offline={offline} sessionCurrent={sessionCurrent} />
+          <SubmissionReview key={`${task.id}:${reviewSourceVersion}`} taskId={task.id} offline={offline}
+            sourceBusy={isRunning || isSubmittingRating} sourceChanged={reviewSourceVersion > 0}
+            sessionCurrent={() => sessionCurrent() && reviewSourceRevision.current === reviewSourceVersion}
+            sourceActionReady={() => !progressAction.current} />
 
           {/* Below Terminal: Student Subtasks Checklist & Algorithmic Hints for Thinking Tasks */}
           {task.task_kind === "thinking" && (
