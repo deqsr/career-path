@@ -193,22 +193,26 @@ async def get_module(
     )
     completed_lessons = {p.lesson_id for p in lesson_progress_rows if p.is_completed}
 
+    # Count only the loaded authored lessons in one grouped read.
+    steps_by_lesson: dict[str, int] = {}
+    if lessons:
+        count_rows = await session.execute(
+            select(LessonStep.lesson_id, func.count(LessonStep.id))
+            .where(LessonStep.lesson_id.in_([lesson.id for lesson in lessons]))
+            .group_by(LessonStep.lesson_id)
+        )
+        steps_by_lesson = {lesson_id: count for lesson_id, count in count_rows.all()}
+
     # Lessons with steps and completion status
     lessons_out = []
     for lesson in lessons:
-        steps_count = (
-            await session.scalar(
-                select(func.count(LessonStep.id)).where(LessonStep.lesson_id == lesson.id)
-            )
-            or 0
-        )
         lessons_out.append(
             {
                 "id": lesson.id,
                 "title": lesson.title,
                 "outcome": lesson.outcome,
                 "sequence": lesson.sequence,
-                "steps_count": steps_count,
+                "steps_count": steps_by_lesson.get(lesson.id, 0),
                 "is_completed": lesson.id in completed_lessons,
             }
         )
