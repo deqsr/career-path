@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { isModuleOffline, useModuleOffline } from "./connection";
 import { useTranslation } from "@/lib/i18n";
 import { api, ApiError } from "@/lib/api";
 import { RoadmapNode, RetentionQuiz } from "@/lib/types";
@@ -104,13 +105,22 @@ function CapabilityMap({ node }: { node: RoadmapNode }) {
 }
 
 export default function ModulePage() {
-  const { locale } = useTranslation();
-  const copy = (uk: string, en: string) => locale === "en" ? en : uk;
   const params = useParams();
   const id = params.id as string;
+  return <ModuleWorkspace key={id} id={id} />;
+}
+
+function ModuleWorkspace({ id }: { id: string }) {
+  const { locale } = useTranslation();
+  const copy = (uk: string, en: string) => locale === "en" ? en : uk;
+  const offline = useModuleOffline();
   
   const [node, setNode] = React.useState<RoadmapNode | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [loadFailed, setLoadFailed] = React.useState(false);
+  const [needsRefresh, setNeedsRefresh] = React.useState(false);
+  const moduleLock = React.useRef(false);
+  React.useEffect(() => { if (offline) setNeedsRefresh(true); }, [offline]);
 
   // Task filter & sorting state
   const [taskFilter, setTaskFilter] = React.useState<"by_lesson" | "unlocked" | "thinking" | "completed" | "all">("by_lesson");
@@ -125,6 +135,9 @@ export default function ModulePage() {
   const [quizError, setQuizError] = React.useState<string | null>(null);
   const [quizLoading, setQuizLoading] = React.useState(false);
   const [quizSubmitting, setQuizSubmitting] = React.useState(false);
+  const [requestedMode, setRequestedMode] = React.useState<"learning" | "diagnostic" | null>(null);
+  const [quizStartFailed, setQuizStartFailed] = React.useState(false);
+  const quizLock = React.useRef(false);
   const quizBody = React.useRef<HTMLDivElement>(null);
   const quizTrigger = React.useRef<HTMLElement | null>(null);
   const closeQuiz = React.useCallback(() => setQuizOpen(false), []);
@@ -155,10 +168,19 @@ export default function ModulePage() {
   }, [quizOpen, quizLoading, quizResult, quizRun]);
 
   const fetchModule = React.useCallback(() => {
+    if (isModuleOffline()) { setLoadFailed(true); setNeedsRefresh(true); setIsLoading(false); return; }
+    if (moduleLock.current) return;
+    moduleLock.current = true;
+    setLoadFailed(false);
+    setIsLoading(true);
     api.getModule(id)
-      .then(setNode)
-      .catch(console.error)
-      .finally(() => setIsLoading(false));
+      .then(detail => {
+        if (detail.id !== id || !Array.isArray(detail.lessons) || !Array.isArray(detail.tasks)) throw new Error("Incomplete module");
+        setNode(detail);
+        setNeedsRefresh(isModuleOffline());
+      })
+      .catch(() => { setLoadFailed(true); setNeedsRefresh(true); })
+      .finally(() => { moduleLock.current = false; setIsLoading(false); });
   }, [id]);
 
   React.useEffect(() => {
@@ -166,43 +188,52 @@ export default function ModulePage() {
   }, [fetchModule]);
 
   const handleOpenQuiz = async (mode: "learning" | "diagnostic") => {
+    if (isModuleOffline() || quizLock.current) return;
+    quizLock.current = true;
     if (!quizOpen) quizTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setQuizOpen(true);
-    setQuizResult(null);
-    setQuizRun(null);
+    setRequestedMode(mode);
     setQuizError(null);
-    setQuizAnswers({});
+    setQuizStartFailed(false);
     setQuizLoading(true);
     try {
-      setQuizRun(await api.startRetentionQuiz(id, mode));
+      const next = await api.startRetentionQuiz(id, mode);
+      setQuizRun(next);
+      setQuizResult(null);
+      setQuizAnswers({});
     } catch (err) {
+      setQuizStartFailed(true);
       setQuizError(err instanceof ApiError && err.code === "no_learned_quiz_content"
         ? copy("Спочатку завершіть урок цього модуля або відкрийте діагностичний квіз.", "Complete a lesson in this module or open a diagnostic quiz first.")
         : err instanceof ApiError && err.code === "no_published_quiz_items"
           ? copy("Для цієї теми ще немає перевірених питань з вибором відповіді.", "No reviewed multiple-choice questions are available for this topic yet.")
-          : err instanceof Error ? err.message : copy("Не вдалося створити квіз.", "Could not start the quiz."));
+          : copy("Створення квізу не підтверджено. Сервер міг отримати запит; повторіть вручну.", "Quiz start not confirmed. The server may have received the request; retry manually."));
     } finally {
+      quizLock.current = false;
       setQuizLoading(false);
     }
   };
 
   const handleSubmitQuiz = async () => {
-    if (!quizRun) return;
+    if (!quizRun || quizLock.current || isModuleOffline()) return;
+    quizLock.current = true;
+    setQuizStartFailed(false);
     setQuizSubmitting(true); setQuizError(null);
     try {
       const answers = Object.entries(quizAnswers).map(([item_id, option_id]) => ({ item_id, option_id }));
       const res = await api.submitRetentionQuiz(quizRun.id, quizRun.version, answers);
       setQuizResult(res);
       if (quizRun.mode === "learning") fetchModule();
-    } catch (err) {
-      setQuizError(err instanceof Error ? err.message : copy("Не вдалося перевірити квіз.", "Could not submit the quiz."));
+    } catch {
+      setQuizError(copy("Надсилання не підтверджено. Вибрані відповіді залишилися тут; сервер міг отримати запит. Повторіть вручну.", "Submission was not confirmed. Your selected answers remain here; the server may already have received the request. Retry manually."));
     } finally {
+      quizLock.current = false;
       setQuizSubmitting(false);
     }
   };
 
-  if (isLoading) return <div className="animate-pulse p-8 text-stone-500">{copy("Завантаження модуля...", "Loading module...")}</div>;
-  if (!node) return <div className="p-8 text-stone-500">{copy("Модуль не знайдено", "Module not found")}</div>;
+  if (isLoading && !node) return <div className="animate-pulse p-8 text-stone-500">{copy("Завантаження модуля...", "Loading module...")}</div>;
+  if (!node) return <div className="p-8 space-y-3 text-stone-600"><p role="alert">{offline ? copy("Браузер повідомляє про відсутність з’єднання. Модуль не завантажено.", "Your browser reports no connection. Module not loaded.") : copy("Не вдалося завантажити модуль.", "Could not load the module.")}</p><Button type="button" disabled={offline || isLoading} onClick={fetchModule}>{copy("Повторити", "Retry")}</Button><Link href="/roadmap" className="block underline">{copy("До карти знань", "View roadmap")}</Link></div>;
 
   const tasks = node.tasks || [];
   const lessons = node.lessons || [];
@@ -329,6 +360,13 @@ export default function ModulePage() {
 
   return (
     <div className="w-full min-w-0 space-y-8">
+      <div className="rounded-xl border border-stone-200 bg-white p-3 text-sm text-stone-700">
+        {offline ? <p role="status" className="text-amber-900">{copy("Браузер повідомляє про відсутність з’єднання. Завантажені уроки, завдання, фільтри й відповіді квізу доступні; свіжість не підтверджено. Надсилання потребує зв’язку.", "Your browser reports no connection. Loaded lessons, tasks, filters and quiz answers remain available; freshness is not confirmed. Submission needs connectivity.")}</p> :
+          isLoading ? <p role="status">{copy("Оновлюємо модуль; попередні дані збережено.", "Refreshing the module; previous data remains visible.")}</p> :
+          loadFailed || needsRefresh ? <p role="status" className="text-amber-900">{copy("Актуальність модуля не підтверджено. Оновіть вручну.", "Module freshness is unconfirmed. Refresh manually.")}</p> :
+          <p role="status">{copy("Модуль отримано від сервера.", "Module received from the server.")}</p>}
+        <Button type="button" variant="secondary" size="sm" className="mt-2" disabled={offline || isLoading || quizSubmitting} onClick={fetchModule}>{copy("Оновити модуль", "Refresh module")}</Button>
+      </div>
       {/* Back button */}
       <div>
         <Link href="/roadmap" className="inline-flex items-center text-sm font-medium text-stone-500 hover:text-stone-900 transition-colors">
@@ -699,16 +737,17 @@ export default function ModulePage() {
             </p>
             <Button
               onClick={() => handleOpenQuiz("learning")}
-              disabled={doneLessons === 0}
+              disabled={doneLessons === 0 || offline || quizLoading || quizSubmitting}
               className="h-auto min-h-11 max-w-full whitespace-normal py-2 w-full bg-amber-500 hover:bg-amber-600 text-white border-none font-semibold shadow-xs"
             >
               {copy("Пройти квіз модуля", "Take module quiz")}
             </Button>
             {doneLessons === 0 && <p className="mt-2 text-xs text-stone-500">{copy("Навчальний квіз відкриється після першого пройденого уроку.", "The learning quiz unlocks after the first completed lesson.")}</p>}
-            <Button variant="secondary" onClick={() => handleOpenQuiz("diagnostic")}
+            <Button variant="secondary" disabled={offline || quizLoading || quizSubmitting} onClick={() => handleOpenQuiz("diagnostic")}
               className="mt-2 h-auto min-h-11 max-w-full whitespace-normal py-2 w-full border-amber-200 text-amber-900">
               {copy("Діагностичний квіз", "Diagnostic quiz")}
             </Button>
+            {!quizOpen && (quizRun || quizResult) && <Button type="button" variant="secondary" className="mt-2 w-full" onClick={() => { quizTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setQuizOpen(true); }}>{quizResult ? copy("Переглянути останній результат", "View last result") : copy("Продовжити відкритий квіз", "Resume open quiz")}</Button>}
           </Card>
 
           <Card className="min-w-0 p-3 sm:p-6 bg-stone-50 border-stone-200">
@@ -723,6 +762,8 @@ export default function ModulePage() {
       {/* Quiz Modal */}
       <Modal isOpen={quizOpen} onClose={closeQuiz} title={quizTitle} className="min-w-0 max-w-[calc(100%_-_1rem)] p-3 sm:max-w-lg sm:p-6 [&>div:first-child>h2]:[overflow-wrap:anywhere]">
         <div ref={quizBody} tabIndex={-1} className="min-w-0 max-h-[75vh] overflow-y-auto [overflow-wrap:anywhere] p-2 sm:p-4 focus-visible:ring-2 focus-visible:ring-indigo-500">
+          {offline && <p role="status" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{copy("Немає з’єднання. Вибрані відповіді й попередній результат залишаються тут. Після відновлення надішліть вручну; автоматичного повтору немає.", "No connection. Selected answers and previous results remain here. Submit manually when connected; there is no automatic retry.")}</p>}
+          {quizStartFailed && !quizLoading && <div role="alert" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-950"><p>{quizError}</p>{(quizRun || quizResult) && <p>{copy("Попередній квіз не замінено.", "The previous quiz was not replaced.")}</p>}{requestedMode && <Button type="button" variant="secondary" size="sm" className="mt-2" disabled={offline || quizSubmitting} onClick={() => void handleOpenQuiz(requestedMode)}>{copy("Повторити запуск", "Retry start")}</Button>}</div>}
           {quizLoading ? (
             <p data-quiz-stage tabIndex={-1} role="status" className="text-center py-8 text-stone-500">{copy("Завантаження запитань...", "Loading questions...")}</p>
           ) : quizResult ? (
@@ -755,7 +796,7 @@ export default function ModulePage() {
                 })}
               </div>
 
-              <QuizFollowup result={quizResult} busy={quizLoading || quizSubmitting}
+              <QuizFollowup result={quizResult} busy={quizLoading || quizSubmitting || offline}
                 onRetry={() => void handleOpenQuiz("learning")} />
               <div className="pt-4">
                 <Button type="button" onClick={closeQuiz} className="h-auto min-h-11 w-full whitespace-normal py-2">
@@ -790,7 +831,7 @@ export default function ModulePage() {
                               : "bg-white border-stone-200 hover:bg-stone-100/70 text-stone-700"
                           }`}
                         >
-                          <input type="radio" name={`quiz-item-${q.item_id}`} checked={isSelected} onChange={() => setQuizAnswers((prev) => ({ ...prev, [q.item_id]: opt.option_id }))} className="mt-0.5 size-5 shrink-0 accent-emerald-600" />
+                          <input type="radio" name={`quiz-item-${q.item_id}`} checked={isSelected} disabled={quizSubmitting} onChange={() => setQuizAnswers((prev) => ({ ...prev, [q.item_id]: opt.option_id }))} className="mt-0.5 size-5 shrink-0 accent-emerald-600" />
                           <span className="min-w-0 [overflow-wrap:anywhere]">{opt.text}</span>
                         </label>
                       );
@@ -808,16 +849,16 @@ export default function ModulePage() {
                   type="button"
                   className="h-auto min-h-11 max-w-full whitespace-normal py-2"
                   onClick={handleSubmitQuiz}
-                  disabled={quizSubmitting}
+                  disabled={quizSubmitting || offline}
                 >
                   {quizSubmitting ? copy("Перевірка...", "Checking...") : copy("Надіслати відповіді (пропущені = 0)", "Submit answers (skipped = 0)")}
                 </Button>
               </div>
             </div>
           ) : (
-            <div data-quiz-stage tabIndex={-1} role="status" className="text-center py-12 text-stone-500">{quizError || copy("Запитань для пройдених уроків цього модуля поки немає.", "No questions are available for completed lessons in this module yet.")}</div>
+            <div data-quiz-stage tabIndex={-1} role="status" className="text-center py-12 text-stone-500">{quizStartFailed ? copy("Новий квіз не завантажено.", "New quiz not loaded.") : quizError || copy("Запитань для пройдених уроків цього модуля поки немає.", "No questions are available for completed lessons in this module yet.")}</div>
           )}
-          {quizError && quizRun && <p role="alert" className="mt-3 text-sm text-rose-700">{quizError}</p>}
+          {quizError && !quizStartFailed && quizRun && <p role="alert" className="mt-3 text-sm text-rose-700">{quizError}</p>}
         </div>
       </Modal>
     </div>
