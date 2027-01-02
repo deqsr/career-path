@@ -354,7 +354,7 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
                       <span className="font-bold text-amber-900 bg-amber-100/90 px-1.5 py-0.5 rounded text-[10px] shrink-0 border border-amber-200 mt-0.5">
                         {tr(`Критерій #${idx + 1}`, `Criterion #${idx + 1}`)}
                       </span>
-                      <span className="leading-relaxed text-stone-800">{crit}</span>
+                      <span lang="uk" className="leading-relaxed text-stone-800">{crit}</span>
                     </div>
 
                     <button
