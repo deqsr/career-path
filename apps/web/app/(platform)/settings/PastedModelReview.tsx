@@ -13,13 +13,15 @@ type RubricReceipt = {
 };
 type ConfiguredReceipt = { model: string; result: RubricReceipt };
 
-export function matchesAuthoredRubric(receipt: RubricReceipt, caseId: string, rubric: Rubric): boolean {
-  return receipt.case_id === caseId && receipt.executed === false && Array.isArray(receipt.checks) && rubric.length > 0 &&
+export function matchesAuthoredRubric(receipt: unknown, caseId: string, rubric: Rubric): boolean {
+  if (!receipt || typeof receipt !== "object") return false;
+  const row = receipt as Partial<RubricReceipt>;
+  return row.case_id === caseId && row.executed === false && Array.isArray(row.checks) && rubric.length > 0 &&
     new Set(rubric.map(item => item.id)).size === rubric.length &&
-    receipt.check_count === rubric.length && receipt.checks.length === rubric.length &&
-    receipt.checks.every((check, index) => check.id === rubric[index].id &&
-      check.description === rubric[index].description && typeof check.met === "boolean") &&
-    receipt.met_count === receipt.checks.filter(check => check.met).length;
+    row.check_count === rubric.length && row.checks.length === rubric.length &&
+    row.checks.every((check, index) => check !== null && typeof check === "object" &&
+      check.id === rubric[index].id && check.description === rubric[index].description && typeof check.met === "boolean") &&
+    row.met_count === row.checks.filter(check => check.met).length;
 }
 
 export function PastedModelReview({ caseId, english, offline, disabled, rubric, configuredReceipts }: {
@@ -39,7 +41,7 @@ export function PastedModelReview({ caseId, english, offline, disabled, rubric, 
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const text = input?.epoch === epoch ? input.text : "";
   const busy = pending === epoch;
-  const result = receipt?.epoch === epoch ? receipt.data : null;
+  const result = receipt?.epoch === epoch && matchesAuthoredRubric(receipt.data, caseId, rubric) ? receipt.data : null;
   const edit = (value: string) => {
     sequence.current++;
     inFlight.current = null;
@@ -58,7 +60,8 @@ export function PastedModelReview({ caseId, english, offline, disabled, rubric, 
       if (!current()) return;
       if (data.case_id !== caseId || data.evaluation_kind !== "deterministic_pasted_response" ||
           data.executed !== false || data.provider_called !== false || data.learning_credit !== false ||
-          data.rubric_locale !== "en") throw new Error("unexpected pasted benchmark receipt");
+          data.rubric_locale !== "en" || typeof data.limitations !== "string" ||
+          !matchesAuthoredRubric(data, caseId, rubric)) throw new Error("unexpected pasted benchmark receipt");
       setReceipt({ epoch, data });
     } catch {
       if (current()) setFailed(epoch);

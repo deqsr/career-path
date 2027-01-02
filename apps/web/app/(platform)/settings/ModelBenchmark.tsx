@@ -7,7 +7,7 @@ import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { isSettingsOffline } from "./connection";
 import { ModelTestElapsed } from "./ModelTestElapsed";
 import { ModelComparisonReport } from "./ModelComparisonReport";
-import { PastedModelReview } from "./PastedModelReview";
+import { matchesAuthoredRubric, PastedModelReview } from "./PastedModelReview";
 import { classifyModelFailure, modelFailureMessage, type ModelFailure } from "./modelTestFailure";
 
 type BenchmarkCase = Awaited<ReturnType<typeof api.getModelReviewBenchmark>>;
@@ -118,7 +118,9 @@ export function ModelBenchmark({ draft, revision, valid, english, offline = fals
       const result = await api.runModelReviewBenchmark({ api_base_url: draft.apiBaseUrl, model: modelAtClick,
         api_key: draft.apiKey, fallback_models: [] }, caseAtClick);
       if (!isCurrentAuthSession(epoch)) return;
-      if (result.case_id !== caseAtClick || result.executed !== false) throw new Error("unexpected benchmark result");
+      if (!matchesAuthoredRubric(result, caseAtClick, preview.rubric) || typeof result.limitations !== "string") {
+        throw new Error("unexpected benchmark result");
+      }
       setEntries(previous => [...previous.filter(item => item.epoch === epoch && item.revision === revisionAtClick && !sameSample(item)), { epoch, model: modelAtClick, caseId: caseAtClick, revision: revisionAtClick, result }]);
     } catch (failure: unknown) {
       if (!isCurrentAuthSession(epoch)) return;
