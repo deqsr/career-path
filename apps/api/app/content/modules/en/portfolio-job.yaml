@@ -1,4 +1,4 @@
-# English lesson prose draft: only lessons 1–3 translated; all lessons remain draft.
+# English lesson prose draft: only lessons 1–6 translated; all lessons remain draft.
 # Later lessons, code, exercises and other curriculum data retain canonical source content.
 id: portfolio-job
 title: Портфоліо-проєкт та працевлаштування
@@ -415,38 +415,26 @@ lessons:
       http://test\") as c:\n        yield c\n    app.dependency_overrides.clear()\n"
 - id: lesson-portfolio-4
   translation_status: draft
-  title: Тестування та CI/CD пайплайн
-  outcome: Студент зможе автоматизувати перевірку якості коду та деплой за допомогою GitHub Actions.
+  title: "Testing and CI/CD pipelines"
+  outcome: "Automate code-quality checks and deployment workflows using GitHub Actions."
   sequence: 4
   steps:
-  - title: Стратегія тестування портфоліо
-    content: 'Вам не потрібне 100% покриття коду. 100% покриття часто означає, що ви тестуєте стандартні бібліотеки або витрачаєте
-      час на непотрібні тести.
+  - title: "Portfolio testing strategy"
+    content: |
+      You do not need to chase 100% code coverage. It can encourage low-value tests; prioritize meaningful behavior and risk.
 
+      For API integration tests, make an HTTP request to an endpoint, check the status code, validate the JSON response and verify the expected database effects using an isolated test database.
 
-      Зосередьтеся на "Інтеграційних тестах" (Integration Tests). Для API це означає: робимо HTTP-запит до ендпоінту -> перевіряємо
-      статус код -> перевіряємо JSON відповідь -> перевіряємо, чи змінились дані в БД.
+      Prioritize:
+      1. **Authentication and permissions:** Verify that unauthorized users are denied access to protected data.
+      2. **Happy paths:** Main successful workflows.
+      3. **Edge cases:** Negative prices or out-of-stock products.
 
+      Use `pytest-cov` to generate a coverage report. Coverage helps locate untested code but does not establish correctness.
 
-      Що тестувати в першу чергу:
-
-      1. **Auth & Permissions:** Чи може неавторизований юзер видалити дані?
-
-      2. **Happy Paths:** Основний сценарій використання.
-
-      3. **Edge Cases:** Що якщо передати від''ємну ціну? Що якщо товар закінчився на складі?
-
-
-      Використовуйте `pytest-cov` для генерації звіту про покриття.
-
-
-
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через
-      нерозуміння базових принципів, тому завжди тестуйте код на реальних об''ємах даних.
-
-
-      > **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу,
-      потім зробіть його читабельним, і лише після цього — швидким.'
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: "# tests/api/test_orders.py\nimport pytest\nfrom httpx import AsyncClient\n\n# Маркуємо тести як асинхронні\
       \ (для pytest-asyncio)\npytestmark = pytest.mark.asyncio\n\nasync def test_create_order_success(client: AsyncClient,\
       \ normal_user_token_headers):\n    \"\"\"Happy path: успішне створення замовлення\"\"\"\n    response = await client.post(\n\
@@ -458,15 +446,23 @@ lessons:
       \ response.status_code == 400\n    assert \"out of stock\" in response.json()[\"detail\"].lower()\n    \nasync def test_create_order_unauthorized(client:\
       \ AsyncClient):\n    \"\"\"Security: перевірка доступу\"\"\"\n    response = await client.post(\"/api/v1/orders/\",\
       \ json={\"product_id\": 1})\n    assert response.status_code == 401\n"
-  - title: Вступ до CI/CD (GitHub Actions)
-    content: "CI (Continuous Integration) — це практика злиття всього коду в головну гілку декілька разів на день, з автоматичною\
-      \ перевіркою (лінтери, тести).\nCD (Continuous Deployment) — автоматичне розгортання коду на сервері.\n\nДля портфоліо\
-      \ наявність CI/CD пайплайну в GitHub Actions показує, що ви знаєте інфраструктурні інструменти. \n\nБазовий CI пайплайн\
-      \ має:\n1. Перевіряти форматування (Black, isort).\n2. Перевіряти типізацію (mypy).\n3. Запускати лінтери (flake8 /\
-      \ ruff).\n4. Запускати тести (pytest).\n\n\n> **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом\
-      \ в продакшн. Найбільше проблем виникає через нерозуміння базових принципів, тому завжди тестуйте код на реальних об'ємах\
-      \ даних.\n\n> **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код\
-      \ вирішував задачу, потім зробіть його читабельним, і лише після цього — швидким."
+  - title: "Introduction to CI/CD (GitHub Actions)"
+    content: |
+      Continuous integration (CI) integrates small code changes frequently with automated checks such as linting and tests. Continuous delivery/deployment (CD) automates the preparation or release of software according to an approved deployment policy.
+
+      A GitHub Actions CI pipeline can demonstrate familiarity with infrastructure tooling.
+
+      Example checks:
+      1. Formatting (Black, isort).
+      2. Type checking (mypy).
+      3. Linting (flake8 or ruff).
+      4. Tests (pytest).
+
+      Respect the project's existing branch and release rules.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: "# .github/workflows/ci.yml\nname: CI Pipeline\n\non:\n  push:\n    branches: [ \"main\" ]\n  pull_request:\n\
       \    branches: [ \"main\" ]\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    \n    # Сервіси, потрібні для тестів\
       \ (наприклад, БД)\n    services:\n      postgres:\n        image: postgres:15\n        env:\n          POSTGRES_USER:\
@@ -479,25 +475,17 @@ lessons:
       \  - name: Linting (Ruff)\n      run: ruff check .\n      \n    - name: Type checking (Mypy)\n      run: mypy src/\n\
       \      \n    - name: Test with pytest\n      env:\n        DATABASE_URL: postgresql+asyncpg://test_user:test_password@localhost:5432/test_db\n\
       \        SECRET_KEY: test_secret_key\n      run: pytest --cov=src tests/\n"
-  - title: Docker в CI/CD та DockerHub
-    content: 'Якщо ваші тести пройшли успішно, наступним кроком зазвичай є збірка Docker-образу (Build) та публікація його
-      в реєстр (Push).
+  - title: "Docker in CI/CD and image registries"
+    content: |
+      After tests pass, a pipeline may build a Docker image and publish it to an authorized image registry.
 
+      Deployment can then retrieve that version using `docker pull ...`.
 
-      Це дозволить дуже легко деплоїти ваш застосунок на будь-який сервер, просто виконавши `docker pull ...`.
+      For a portfolio project, you could configure image publication to Docker Hub or GitHub Container Registry (`ghcr.io`) after an approved merge to `main`. Limit publishing permissions and keep private projects and secrets private.
 
-
-      Для портфоліо ви можете налаштувати автоматичну публікацію образу в Docker Hub або GitHub Container Registry (ghcr.io)
-      при злитті в гілку `main`.
-
-
-
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через
-      нерозуміння базових принципів, тому завжди тестуйте код на реальних об''ємах даних.
-
-
-      > **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу,
-      потім зробіть його читабельним, і лише після цього — швидким.'
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: "# Додаємо до файлу .github/workflows/ci.yml нову job-у\n# Вона запуститься ТІЛЬКИ якщо job 'test' пройшла\
       \ успішно\n\n  build-and-push:\n    needs: test\n    # Запускаємо тільки при пуші в main (не для pull requests)\n  \
       \  if: github.ref == 'refs/heads/main' && github.event_name == 'push'\n    runs-on: ubuntu-latest\n    \n    steps:\n\
@@ -506,27 +494,20 @@ lessons:
       \  \n    - name: Build and push backend image\n      uses: docker/build-push-action@v5\n      with:\n        context:\
       \ .\n        push: true\n        tags: |\n          yourusername/smartlink-api:latest\n          yourusername/smartlink-api:${{\
       \ github.sha }}\n"
-  - title: Інтеграція Code Quality Badges
-    content: 'Після налаштування CI, додайте "баджі" (значки) у ваш README. Вони динамічно показують статус вашого проєкту.
-      Це створює "Вау-ефект" для рекрутера — проєкт виглядає живим і професійним.
+  - title: "Code-quality badges"
+    content: |
+      After configuring CI, add accurate status badges to the README. They help visitors understand the project's current state.
 
+      Possible sources:
+      - GitHub Actions workflow status badges.
+      - Codecov or Coveralls coverage badges, subject to the service's current terms and project configuration.
+      - Shields.io static badges for information such as Python version or license.
 
-      Де брати баджі:
+      Do not display a passing or coverage badge that does not represent actual results.
 
-      - GitHub Actions дає бадж статусу збірки (Passing/Failing).
-
-      - Codecov або Coveralls (безкоштовно для публічних репо) дають бадж відсотка покриття тестами.
-
-      - Shields.io дозволяє генерувати будь-які статичні баджі (версія Python, ліцензія).
-
-
-
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через
-      нерозуміння базових принципів, тому завжди тестуйте код на реальних об''ємах даних.
-
-
-      > **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу,
-      потім зробіть його читабельним, і лише після цього — швидким.'
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: '<!-- Додайте це на самий верх README.md -->
 
 
@@ -561,36 +542,22 @@ lessons:
       '
 - id: lesson-portfolio-5
   translation_status: draft
-  title: Git-профіль та резюме
-  outcome: Студент оформить GitHub, складе професійне CV для ATS систем та оптимізує профіль LinkedIn.
+  title: "GitHub profile and résumé"
+  outcome: "Prepare a clear GitHub profile, ATS-readable résumé and relevant LinkedIn profile."
   sequence: 5
   steps:
-  - title: Оптимізація GitHub Профілю
-    content: 'GitHub — це ваше обличчя як розробника. Коли технічний спеціаліст відкриває ваше резюме, він в першу чергу клікає
-      на посилання GitHub.
+  - title: "Improving your GitHub profile"
+    content: |
+      GitHub can help technical reviewers find evidence of your work.
 
+      1. **Profile and bio:** Use a clear name and short professional description. Share a photo, location and external links only if you are comfortable making them public.
+      2. **Profile README:** A repository named after your username (for example, `username/username`) can contain an introduction, your actual technology experience and what you are learning.
+      3. **Pinned repositories:** Highlight two to four strong projects with clear ownership, useful READMEs and meaningful contributions.
+      4. **Contribution graph:** Consistent authentic work is more valuable than trying to maximize green squares.
 
-      Що потрібно зробити:
-
-      1. **Якісне фото та біо:** Нормальне фото, зрозуміле ім''я, локація, посилання на LinkedIn/сайт.
-
-      2. **README профілю:** Створіть репозиторій з таким самим ім''ям як ваш логін (наприклад, `username/username`). Додайте
-      туди короткий текст про себе, стек технологій (іконками) та що ви зараз вивчаєте.
-
-      3. **Pinned Repositories:** Закріпіть 2-4 найкращих проєкти на головній. Нікому не цікаві форки чужих репозиторіїв або
-      пусті проєкти з курсів (hw1, hw2).
-
-      4. **Contribution Graph (зелені квадратики):** Він не має бути повністю зеленим, але повинен показувати регулярну активність
-      (що ви не просто написали код за день і забули).
-
-
-
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через
-      нерозуміння базових принципів, тому завжди тестуйте код на реальних об''ємах даних.
-
-
-      > **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу,
-      потім зробіть його читабельним, і лише після цього — швидким.'
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: "<!-- Приклад README для GitHub профілю (username/username/README.md) -->\n\n### Hi there, I'm Oleksandr\
       \ \U0001F44B\n\nI'm a Junior Python Backend Developer from Kyiv, Ukraine, passionate about \nbuilding scalable APIs\
       \ and automating workflows.\n\n* \U0001F52D I’m currently working on **SmartLink (Analytics URL Shortener)**\n* \U0001F331\
@@ -598,18 +565,23 @@ lessons:
       * \U0001F4EB How to reach me: [LinkedIn](https://linkedin.com) or email@example.com\n\n### \U0001F6E0 Tech Stack\n![Python](https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)\n\
       ![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)\n![Postgres](https://img.shields.io/badge/postgres-%23316192.svg?style=for-the-badge&logo=postgresql&logoColor=white)\n\
       ![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)\n"
-  - title: Створення технічного резюме (CV) для ATS
-    content: "ATS (Applicant Tracking System) — це програми, які автоматично сканують резюме і відсіюють кандидатів до того,\
-      \ як їх побачить людина. \nЩоб пройти ATS, ваше резюме має бути простим (чорно-білим, без колонок, графіки та \"зірочок\"\
-      \ навичок) у форматі PDF (з текстовим шаром, не картинка!).\n\nСтруктура ідеального Junior резюме (1 сторінка!):\n1.\
-      \ **Header:** Ім'я, Контакти, Місто (чи релокейт), 링크 на GitHub, LinkedIn.\n2. **Summary:** 2-3 речення про вас. (Junior\
-      \ Python Developer with experience in building REST APIs...).\n3. **Skills:** Розділені по категоріям (Languages: Python,\
-      \ SQL. Frameworks: FastAPI, Django...).\n4. **Projects:** Найважливіший блок для джуна! (Замість досвіду роботи).\n\
-      5. **Education:** Університет (навіть якщо не ІТ) або профільні курси.\n6. **Languages:** English (B1/B2/C1).\n\n\n\
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через\
-      \ нерозуміння базових принципів, тому завжди тестуйте код на реальних об'ємах даних.\n\n> **Типова помилка:** Не\
-      \ намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу, потім зробіть його читабельним,\
-      \ і лише після цього — швидким."
+  - title: "Creating an ATS-readable technical résumé"
+    content: |
+      An applicant tracking system (ATS) helps employers process applications, and some systems parse résumé fields. A simple layout and selectable text make the document easier to read. Follow the employer's requested PDF or other file format.
+
+      A concise junior résumé may include:
+      1. **Header:** Name, appropriate contact information, location or relocation preference and relevant GitHub/LinkedIn links.
+      2. **Summary:** Two or three factual sentences about relevant experience and goals.
+      3. **Skills:** Group truthful skills by category, such as languages and frameworks.
+      4. **Projects:** Describe your own contribution and concrete verified outcomes, especially if you lack job experience.
+      5. **Education:** Relevant school or training.
+      6. **Languages:** State your actual proficiency; do not invent a certification.
+
+      A one-page format often works well for early-career applications, but no formatting guarantees ATS selection.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: '# Формат опису проєкту в резюме (УВАГА: використовуйте Action Verbs!)
 
 
@@ -637,63 +609,39 @@ lessons:
       # - Configured CI/CD pipelines via GitHub Actions with 85% test coverage (Pytest).
 
       '
-  - title: 'LinkedIn: пасивний пошук роботи'
-    content: 'LinkedIn — це не просто онлайн-резюме, це інструмент нетворкінгу. Часто рекрутери самі шукають джунів (через
-      брак часу на розбір сотень відгуків).
+  - title: "LinkedIn: passive job search"
+    content: |
+      LinkedIn is a professional profile and networking tool. Recruiters may discover candidates through search, referrals and posts.
 
+      1. **Headline:** Describe the role you seek and relevant skills truthfully, for example "Junior Python Backend Developer | FastAPI | SQL" if accurate.
+      2. **Keywords:** Include relevant technologies you actually know in About and Skills.
+      3. **Open to Work:** If appropriate, review the current visibility options before enabling this status.
+      4. **Connections:** Build genuine connections with recruiters, developers and people at companies that interest you.
+      5. **Content:** Share a completed project or a clear description of a problem you solved, avoiding confidential information.
 
-      Секрети оптимізації LinkedIn:
+      Networking may improve discovery, but it does not guarantee interviews.
 
-      1. **Headline:** Це те, що бачать у пошуку. Не пишіть "Student at XXX". Пишіть "Junior Python Backend Developer | FastAPI
-      | SQL | Ready to work".
-
-      2. **Keywords (Ключові слова):** Впишіть у блок "About" і "Skills" всі технології, які знаєте. Рекрутери шукають саме
-      по ним.
-
-      3. **Open to Work:** Увімкніть цей статус (можна тільки для рекрутерів).
-
-      4. **Connections:** Додавайте в друзі HR та рекрутерів з компаній, які вам цікаві. Додавайте інших розробників.
-
-      5. **Контент:** Написали новий проєкт? Зробили складну фічу? Напишіть короткий пост про те, з якою проблемою стикнулися
-      і як її вирішили. Це показує вашу мотивацію.
-
-
-
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через
-      нерозуміння базових принципів, тому завжди тестуйте код на реальних об''ємах даних.
-
-
-      > **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу,
-      потім зробіть його читабельним, і лише після цього — швидким.'
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: "# Приклад повідомлення для конекту з рекрутером (Connection request note - до 300 символів)\n\n\"Hi [Name],\
       \ \nI'm a Junior Python Developer expanding my network in the [City/Country] tech ecosystem. \nI admire the work [Company\
       \ Name] is doing in [Industry]. \nI would love to connect and keep in touch for any future backend opportunities.\n\
       Best, [Your Name]\"\n"
-  - title: Cover Letter (Супровідний лист)
-    content: 'Більшість кандидатів не пишуть Cover Letter, або використовують шаблонний ("Я такий-то, хочу працювати у вас").
-      Хороший лист виділить вас з натовпу.
+  - title: "Cover letter"
+    content: |
+      A concise, tailored cover letter can help explain why you are interested and what you can contribute.
 
+      Guidelines:
+      1. **Short:** Aim for three or four compact paragraphs.
+      2. **Specific:** Explain why the particular company or role interests you, drawing on its real product or relevant technology.
+      3. **Value:** Explain the relevant skills or projects you can bring, without inventing experience.
 
-      Правила:
+      Structure: greeting → who you are and the role → why it interests you → relevant evidence or portfolio → invitation to discuss the application.
 
-      1. **Коротко:** 3-4 абзаци максимум. Ніхто не читає поеми.
-
-      2. **Кастомізація:** Вкажіть, чому саме ця компанія (побачили їхній продукт, цікавий стек).
-
-      3. **Value proposition:** Що ви можете їм дати, а не що ви хочете отримати.
-
-
-      Формула: Привітання -> Хто ви і на яку вакансію -> Чому компанія цікава -> Який релевантний досвід/проєкти ви маєте
-      (згадайте портфоліо) -> Call to action.
-
-
-
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через
-      нерозуміння базових принципів, тому завжди тестуйте код на реальних об''ємах даних.
-
-
-      > **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу,
-      потім зробіть його читабельним, і лише після цього — швидким.'
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: "# Шаблон супровідного листа (можна і українською, якщо вакансія укр.)\n\nDear Hiring Manager (або ім'я,\
       \ якщо відомо),\n\nI am writing to express my interest in the Junior Python Backend Developer \nposition at [Company\
       \ Name]. I've been following your recent developments in \n[згадайте щось про компанію/продукт], and I'm very excited\
@@ -706,36 +654,25 @@ lessons:
       [Your Name]\n[Link to LinkedIn/GitHub]\n"
 - id: lesson-portfolio-6
   translation_status: draft
-  title: 'Підготовка до співбесіди: технічна частина'
-  outcome: Студент зрозуміє формат технічних співбесід, навчиться відповідати на теоретичні питання та готуватися до лайвкодингу.
+  title: "Technical interview preparation"
+  outcome: "Understand technical interview formats, practice theoretical questions and prepare for live coding."
   sequence: 6
   steps:
-  - title: Етапи інтерв'ю (The Pipeline)
-    content: 'Процес найму зазвичай складається з кількох етапів:
+  - title: "Interview stages (the pipeline)"
+    content: |
+      Hiring processes vary by company and role. A common illustrative sequence is:
 
+      1. **HR screening (15–30 minutes):** Introductions, motivation, communication, language and compensation expectations. Technical depth varies.
+      2. **Take-home task:** A project with a stated deadline, sometimes one to three days. Clarify expected effort, evaluation criteria and ownership; decline unreasonable unpaid scope if needed.
+      3. **Technical interview (about 60–90 minutes):** Discussion of engineering knowledge and practical tasks.
+      4. **Live coding or whiteboarding:** Solve a problem or build a small feature in real time, sometimes as part of the technical interview.
+      5. **Manager/CTO discussion:** Goals, team expectations and working style.
 
-      1. **HR Screening (15-30 хв):** Знайомство, перевірка адекватності, мотивації, англійської, очікувань по ЗП. *Технічних
-      питань тут майже немає.*
+      Treat durations as examples, not promises.
 
-      2. **Take-home task (Тестове завдання):** Дають на 1-3 дні. Перевіряють здатність написати робочий код, структурувати
-      проєкт. *Увага: іноді компанії дають величезні безкоштовні задачі — навчіться відмовляти, якщо завдання займає більше
-      8-10 годин.*
-
-      3. **Technical Interview (1-1.5 год):** Найважливіший етап. Спілкування з Senior розробником. Теорія + практичні задачі.
-
-      4. **Live Coding / Whiteboarding (часто поєднано з п.3):** Вирішення алгоритмічних задач (LeetCode) або написання простого
-      сервісу в реальному часі.
-
-      5. **Manager / CTO fit (30 хв):** Фінальна співбесіда про цілі, культуру компанії.
-
-
-
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через
-      нерозуміння базових принципів, тому завжди тестуйте код на реальних об''ємах даних.
-
-
-      > **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу,
-      потім зробіть його читабельним, і лише після цього — швидким.'
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: '# Як готуватися:
 
       # Не намагайтеся завчити всі відповіді. Розумійте концепції.
@@ -765,13 +702,15 @@ lessons:
       # - N+1 проблема в ORM
 
       '
-  - title: Типові питання по Python
-    content: "На співбесіді люблять задавати питання \"на розуміння під капотом\". \nГоловне правило: якщо не знаєте точну\
-      \ відповідь — міркуйте вголос. Інтерв'юер оцінює ваш процес мислення.\n\nЧасто дають фрагмент коду і запитують: \"Що\
-      \ виведе цей код і чому?\"\n\n\n> **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн.\
-      \ Найбільше проблем виникає через нерозуміння базових принципів, тому завжди тестуйте код на реальних об'ємах даних.\n\
-      \n> **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував\
-      \ задачу, потім зробіть його читабельним, і лише після цього — швидким."
+  - title: "Common Python interview questions"
+    content: |
+      Interviewers often ask questions about how Python behaves under the hood. If you do not know the exact answer, be honest and reason through the evidence aloud rather than guessing confidently.
+
+      You may receive a code snippet and be asked what it outputs and why. Explain the execution step by step.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: "# Популярне питання: \"Що не так з цим кодом?\"\ndef add_item(item, items=[]):\n    items.append(item)\n\
       \    return items\n    \nprint(add_item(1))  # [1]\nprint(add_item(2))  # Очікуємо [2], але отримаємо [1, 2]!\n\n# Відповідь:\
       \ \n# Дефолтні аргументи обчислюються ОДИН раз при визначенні функції.\n# Оскільки список - mutable, він зберігає стан\
@@ -779,34 +718,22 @@ lessons:
       \   items.append(item)\n    return items\n    \n# Інше питання: \"Різниця між == та is?\"\n# Відповідь:\n# == перевіряє\
       \ рівність значень (value equality).\n# is перевіряє ідентичність об'єктів у пам'яті (ідентифікатори).\na = [1, 2, 3]\n\
       b = [1, 2, 3]\nprint(a == b)  # True\nprint(a is b)  # False\n"
-  - title: Whiteboarding та Live Coding
-    content: 'Live coding — найстресовіша частина. Ви пишете код, а за вами спостерігають.
+  - title: "Whiteboarding and live coding"
+    content: |
+      Live coding can feel stressful because someone is observing while you write code.
 
+      **Common mistake:** Immediately coding silently without clarifying the problem.
 
-      **Ключова помилка:** Одразу кидатися писати код мовчки.
+      Use the REACT sequence:
+      1. **Repeat:** Restate the requirement in your own words.
+      2. **Examples:** Work through examples and edge cases, such as empty input or negative values when relevant.
+      3. **Approach:** Explain the algorithm and estimated time/space complexity before coding.
+      4. **Code:** Implement while explaining key decisions.
+      5. **Test:** Trace or run the examples and check edge cases.
 
-
-      **Правильний алгоритм вирішення задачі (REACT):**
-
-      1. **R**epeat: Повторіть умову своїми словами ("Тобто мені потрібно знайти...").
-
-      2. **E**xamples: Придумайте edge-cases (Що якщо масив пустий? Що якщо є від''ємні числа?).
-
-      3. **A**pproach: Розкажіть свій підхід ДО написання коду ("Я планую використати словник (hash map) для збереження...").
-      Оцініть складність (Big O).
-
-      4. **C**ode: Пишіть код, коментуючи вголос.
-
-      5. **T**est: Пройдіться по коду очима з вашими тестовими прикладами.
-
-
-
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через
-      нерозуміння базових принципів, тому завжди тестуйте код на реальних об''ємах даних.
-
-
-      > **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу,
-      потім зробіть його читабельним, і лише після цього — швидким.'
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: "# Класична задача: Two Sum (LeetCode #1)\n# Знайти індекси двох чисел у списку, які в сумі дають target.\n\
       \n# 1. Поганий підхід (O(n^2)):\ndef two_sum_bad(nums, target):\n    for i in range(len(nums)):\n        for j in range(i\
       \ + 1, len(nums)):\n            if nums[i] + nums[j] == target:\n                return [i, j]\n                \n#\
@@ -814,30 +741,19 @@ lessons:
       \ словник (O(1) lookup), щоб зберігати різницю.\"\n\n# 3. Хороший підхід (O(n) час, O(n) пам'ять):\ndef two_sum_good(nums,\
       \ target):\n    seen = {}  # Зберігає {число: індекс}\n    for i, num in enumerate(nums):\n        diff = target - num\n\
       \        if diff in seen:\n            return [seen[diff], i]\n        seen[num] = i\n    return []\n"
-  - title: Питання по архітектурі та БД (System Design lite)
-    content: 'Для джуніорів не дають повноцінний System Design (спроєктувати YouTube), але обов''язково запитають про бази
-      даних та взаємодію компонентів.
+  - title: "Architecture and database questions (lightweight system design)"
+    content: |
+      Junior interviews may cover basic component interactions and database decisions rather than a full distributed-system design. Expect variation by role.
 
+      Examples:
+      - How can you avoid N+1 queries in an ORM? Consider appropriate eager loading, such as `joinedload` or `selectinload` in SQLAlchemy.
+      - What are database indexes, and when are they useful? Indexes can improve reads at the cost of write and storage overhead; choose them based on query workload.
+      - What is JWT-based authentication, and how do you independently enforce authorization?
+      - When might Redis or Celery be useful?
 
-      Часті питання:
-
-      - "Як вирішити проблему N+1 запиту?" (Використовувати `joinedload` або `selectinload` в SQLAlchemy).
-
-      - "Що таке індекси в БД, коли їх не варто використовувати?" (Пришвидшують SELECT, але сповільнюють INSERT/UPDATE. Не
-      варто вішати на кожну колонку).
-
-      - "Як працює авторизація через JWT?"
-
-      - "Для чого потрібен Redis / Celery?"
-
-
-
-      > **Інсайд з індустрії:** Ретельно перевіряйте ці аспекти перед виходом в продакшн. Найбільше проблем виникає через
-      нерозуміння базових принципів, тому завжди тестуйте код на реальних об''ємах даних.
-
-
-      > **Типова помилка:** Не намагайтеся оптимізувати те, що ще не працює. Спочатку зробіть так, щоб код вирішував задачу,
-      потім зробіть його читабельним, і лише після цього — швидким.'
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
     code_example: "# Демонстрація розуміння N+1 проблеми\n\n# Припустимо, є User та Post (1 to many).\n\n# ПОГАНА ЛОГІКА (Генерує\
       \ 1 запит для користувачів + N запитів для постів):\n# users = session.query(User).all()\n# for user in users:\n#  \
       \   print(f\"{user.name} has {len(user.posts)} posts\") \n\n# ХОРОША ЛОГІКА (Генерує 1-2 запити):\nfrom sqlalchemy.orm\
