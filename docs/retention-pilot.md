@@ -50,6 +50,19 @@ items; later lessons include code and short answers. With AI and code checking d
 unavailability remain separate from independent verified outcomes. This is
 closed-pilot preparation, not public release or retention evidence.
 
+**Fresh learner STOP if the required runner is unavailable:** the current
+Python Core lesson 1 has mandatory verified microtasks before every step can
+be completed. Disabling code review grading does not remove that curriculum
+requirement. A no-runner profile is suitable only for backend/UI rehearsal of
+already-eligible review material, not fresh learner Day 0 enrollment. The
+intended host must supply an approved, verified isolated lesson sandbox or a
+separately reviewed authored prerequisite path that works without a runner.
+Never use synthetic fixture completion, direct API/database progress edits,
+local host code execution or a self-check in place of actual learner exercise
+verification. Synthetic backend fixture completion may be used only to test
+post-prerequisite mechanics in disposable accounts, explicitly labelled and
+excluded from real pilot Day 0 and cohort evidence.
+
 1. Pin the exact build and allocate a **fresh empty private PostgreSQL database**
    with pgvector and a dedicated restricted operator/application role. Keep the
    existing working database, backups and secrets out of this operation. Set
