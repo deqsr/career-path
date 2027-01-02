@@ -11,7 +11,7 @@ import { useMentorStore } from "@/lib/store";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 
-export function SubmissionReview({ taskId, offline = false }: { taskId: string; offline?: boolean }) {
+export function SubmissionReview({ taskId, offline = false, sessionCurrent }: { taskId: string; offline?: boolean; sessionCurrent: () => boolean }) {
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   const mentor = useMentorStore();
@@ -32,13 +32,15 @@ export function SubmissionReview({ taskId, offline = false }: { taskId: string; 
   const configured = Boolean(mentor.apiBaseUrl.trim() && mentor.model.trim() && mentor.apiKey.trim());
 
   const loadPreview = async () => {
-    if (busy || isTaskOffline()) return;
+    if (busy || isTaskOffline() || !sessionCurrent()) return;
     focusSource.current = document.activeElement;
     setStatus(null);
     setBusy(true);
     setError("");
     try {
-      setPreview(await api.getSubmissionReviewPreview(taskId));
+      const next = await api.getSubmissionReviewPreview(taskId);
+      if (!sessionCurrent()) return;
+      setPreview(next);
       setStatus("preview");
       setResult(null);
     } catch (err) {
@@ -51,19 +53,21 @@ export function SubmissionReview({ taskId, offline = false }: { taskId: string; 
   };
 
   const requestReview = async () => {
-    if (!preview || !configured || busy || isTaskOffline()) return;
+    if (!preview || !configured || busy || isTaskOffline() || !sessionCurrent()) return;
     focusSource.current = document.activeElement;
     setStatus(null);
     setBusy(true);
     setError("");
     setResult(null);
     try {
-      setResult(await api.requestSubmissionReview(taskId, preview.digest, {
+      const next = await api.requestSubmissionReview(taskId, preview.digest, {
         api_base_url: mentor.apiBaseUrl,
         api_key: mentor.apiKey,
         model: mentor.model,
         fallback_models: mentor.fallbacks.split(",").map((name) => name.trim()).filter(Boolean).slice(0, 1),
-      }));
+      });
+      if (!sessionCurrent()) return;
+      setResult(next);
       setStatus("result");
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
