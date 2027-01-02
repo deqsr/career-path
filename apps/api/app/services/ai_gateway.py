@@ -6,6 +6,7 @@ exception strings, and redirects are never followed.
 
 import asyncio
 import ipaddress
+import json
 import socket
 from urllib.parse import urlsplit
 
@@ -45,7 +46,8 @@ async def _validated_base_url(connection: AIConnection, settings: Settings,
 
 
 async def request_completion(connection: AIConnection, messages: list[dict[str, str]],
-                             settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None) -> str:
+                             settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None,
+                             max_output_tokens: int | None = None) -> str:
     """Return only a nonempty content string within 15s and two requests."""
     models = [connection.model, *(connection.fallback_models[:1])]
     if len(models) == 1:
@@ -59,17 +61,32 @@ async def request_completion(connection: AIConnection, messages: list[dict[str, 
             ) as client:
                 for model in models[:2]:
                     try:
-                        response = await client.post(
-                            f"{base}/chat/completions",
+                        payload = {"model": model, "messages": messages,
+                                   "temperature": 0, "stream": False,
+                                   "response_format": {"type": "json_object"}}
+                        if max_output_tokens is not None:
+                            payload["max_tokens"] = max_output_tokens
+                        async with client.stream(
+                            "POST", f"{base}/chat/completions",
                             headers={"Authorization": f"Bearer {connection.api_key}"},
-                            json={"model": model, "messages": messages,
-                                  "temperature": 0, "stream": False,
-                                  "response_format": {"type": "json_object"}},
-                        )
-                        if response.is_redirect:
-                            raise GatewayUnavailable()
-                        response.raise_for_status()
-                        content = response.json()["choices"][0]["message"]["content"]
+                            json=payload,
+                        ) as response:
+                            if response.is_redirect:
+                                raise GatewayUnavailable()
+                            response.raise_for_status()
+                            if max_output_tokens is not None:
+                                # Bound even noncompliant providers; a JSON envelope
+                                # for a 24-token capability probe needs little space.
+                                chunks = bytearray()
+                                async for chunk in response.aiter_bytes(chunk_size=4096):
+                                    if len(chunks) + len(chunk) > 8192:
+                                        raise ValueError("completion too large")
+                                    chunks.extend(chunk)
+                                result = json.loads(chunks)
+                            else:
+                                await response.aread()
+                                result = response.json()
+                        content = result["choices"][0]["message"]["content"]
                         if isinstance(content, str) and content.strip():
                             return content.strip()
                     except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
