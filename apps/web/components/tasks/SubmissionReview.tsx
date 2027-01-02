@@ -115,7 +115,7 @@ export function SubmissionReview({ taskId, offline = false, sourceBusy, sourceCh
   };
 
   return (
-    <Card className="min-w-0 space-y-4 p-3 sm:p-5">
+    <Card withShadow={false} className="min-w-0 space-y-3 p-4 sm:p-5">
       <div className="flex items-center gap-2">
         <ClipboardCheck className="h-5 w-5 shrink-0 text-indigo-600" />
         <h2 className="font-bold text-stone-900">{tr("Перевірка рішення: що може піти не так?", "Review the solution: what could go wrong?")}</h2>
@@ -131,14 +131,14 @@ export function SubmissionReview({ taskId, offline = false, sourceBusy, sourceCh
       <p role="status" aria-atomic="true" className="text-xs text-stone-600">{busy ? tr("Очікуємо відповідь…", "Waiting for a response…") : status === "preview" ? tr("Фрагмент готовий до перегляду.", "Excerpt ready for review.") : status === "result" ? tr("Поради AI отримано.", "AI guidance received.") : ""}</p>
       {error && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{error}</p>}
       {preview && (
-        <div className="min-w-0 space-y-3 rounded-xl border border-stone-200 p-3">
+        <div className="min-w-0 space-y-3 rounded-md border border-border p-3">
           <p ref={previewHeading} tabIndex={-1} className="flex items-center gap-2 text-sm font-semibold text-stone-800 focus-visible:ring-2 focus-visible:ring-indigo-500">
             <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" /> {tr("Точні дані для AI", "Exact data for AI")}
           </p>
           <p className="text-xs text-stone-600">
             {tr("Імена, коментарі, рядки та більшість чисел приховано. Номери рядків збережено. AI не бачить прихованих значень і не запускає код.", "Names, comments, strings and most numbers are hidden; line numbers remain. AI cannot see hidden values and does not run code.")}
           </p>
-          <pre tabIndex={0} aria-label={tr("Точний фрагмент для AI", "Exact excerpt for AI")} className="min-w-0 max-w-full max-h-56 overflow-auto focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg bg-slate-950 p-3 text-xs text-slate-100">
+          <pre tabIndex={0} aria-label={tr("Точний фрагмент для AI", "Exact excerpt for AI")} className="min-w-0 max-w-full max-h-56 overflow-auto focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-md bg-[#232822] p-3 text-[13px] text-[#F1F3EF]">
             {preview.lines.map((line) => line.line + "  " + line.quote).join("\n") || tr("Немає видимих рядків", "No visible lines")}
           </pre>
           <ul className="list-inside list-disc [overflow-wrap:anywhere] text-xs text-stone-700">

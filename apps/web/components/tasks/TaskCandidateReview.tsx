@@ -47,39 +47,39 @@ export function TaskCandidateReview({ taskId, code, sessionCurrent, busy, onAppl
   };
 
   if (!sessionCurrent()) return null;
-  return <details className="space-y-3 border-t border-stone-800 bg-[#252526] px-3 py-3 text-sm text-stone-200">
-    <summary className="cursor-pointer min-h-11 py-2 font-semibold">{t("Перевірити вставлений AI-код перед застосуванням", "Review pasted AI code before applying")}</summary>
-    <p className="text-xs text-stone-300">{t("Вставте запропонований код і порівняйте з поточним редактором, не зі стартовим шаблоном. Зміни лише локальні, без запуску, надсилання або перевірки правильності.", "Paste suggested code and compare it with your current editor, not the starter. Changes are local only: nothing executes, is sent, or is verified.")}</p>
-    <label className="block text-xs text-stone-300">{t("Код-кандидат (до 60 000 символів)", "Candidate code (up to 60,000 characters)")}
+  return <details className="space-y-3 border-t border-border bg-surface-raised px-4 py-3 text-sm text-text-primary">
+    <summary className="cursor-pointer min-h-11 py-3 font-semibold text-primary">{t("Перевірити вставлений AI-код перед застосуванням", "Review pasted AI code before applying")}</summary>
+    <p className="text-[13px] text-text-secondary">{t("Вставте запропонований код і порівняйте з поточним редактором, не зі стартовим шаблоном. Зміни лише локальні, без запуску, надсилання або перевірки правильності.", "Paste suggested code and compare it with your current editor, not the starter. Changes are local only: nothing executes, is sent, or is verified.")}</p>
+    <label className="block text-[13px] text-text-secondary">{t("Код-кандидат (до 60 000 символів)", "Candidate code (up to 60,000 characters)")}
       <textarea value={candidate} rows={6} spellCheck={false} onChange={event => {
         if (!sessionCurrent()) return;
         setPreview(null); setStatus({ kind: "idle" });
         const value = event.target.value;
         if (value.length > MAX_CANDIDATE_LENGTH) { setTooLarge(true); return; }
         setTooLarge(false); setCandidate(value);
-      }} className="mt-1 w-full rounded-lg border border-stone-600 bg-[#18181b] p-2 font-mono text-xs text-stone-100" />
+      }} className="mt-1 w-full rounded-md border border-control-border bg-surface p-3 font-mono text-sm text-text-primary" />
     </label>
-    {tooLarge && <p role="alert" className="text-xs text-amber-200">{t("Текст завеликий; вставлення відхилено повністю, попередній кандидат не змінено. Введіть менший фрагмент.", "Too large; the paste was rejected in full and the previous candidate is unchanged. Enter a smaller candidate.")}</p>}
-    <button type="button" disabled={tooLarge} onClick={compare} className="min-h-11 rounded-lg border border-stone-500 px-3 py-2 font-semibold disabled:opacity-50">{t("Порівняти з редактором", "Compare with editor")}</button>
+    {tooLarge && <p role="alert" className="text-[13px] text-amber-900">{t("Текст завеликий; вставлення відхилено повністю, попередній кандидат не змінено. Введіть менший фрагмент.", "Too large; the paste was rejected in full and the previous candidate is unchanged. Enter a smaller candidate.")}</p>}
+    <button type="button" disabled={tooLarge} onClick={compare} className="min-h-11 rounded-md border border-control-border px-3 py-2 font-semibold disabled:opacity-50">{t("Порівняти з редактором", "Compare with editor")}</button>
     {current?.diff.kind === "same" && <p role="status" className="text-xs">{t("Текст ідентичний поточному редактору.", "The candidate is identical to the current editor.")}</p>}
-    {current?.diff.kind === "too-large" && <p role="status" className="text-xs text-amber-200">{t("Порівняння завелике; застосування недоступне. Перевірте менший фрагмент.", "Comparison too large; apply is unavailable. Review a smaller candidate.")}</p>}
+    {current?.diff.kind === "too-large" && <p role="status" className="text-[13px] text-amber-900">{t("Порівняння завелике; застосування недоступне. Перевірте менший фрагмент.", "Comparison too large; apply is unavailable. Review a smaller candidate.")}</p>}
     {current?.diff.kind === "changed" && <div className="space-y-2">
       <p className="font-mono text-xs">+{current.diff.added} / −{current.diff.removed} {t("рядків", "lines")}</p>
-      {current.candidate === "" && <p role="alert" className="text-xs text-amber-200">{t("Порожній кандидат очистить редактор.", "An empty candidate will clear the editor.")}</p>}
-      {current.diff.added + current.diff.removed > current.diff.lines.length && <p className="text-xs text-amber-200">{t("Показано лише перші змінені рядки.", "Only the first changed lines are shown.")}</p>}
-      <div tabIndex={0} role="region" aria-label={t("Зміни кандидата", "Candidate changes")} className="max-h-64 overflow-auto rounded-lg border border-stone-600 font-mono text-xs">
+      {current.candidate === "" && <p role="alert" className="text-[13px] text-amber-900">{t("Порожній кандидат очистить редактор.", "An empty candidate will clear the editor.")}</p>}
+      {current.diff.added + current.diff.removed > current.diff.lines.length && <p className="text-[13px] text-amber-900">{t("Показано лише перші змінені рядки.", "Only the first changed lines are shown.")}</p>}
+      <div tabIndex={0} role="region" aria-label={t("Зміни кандидата", "Candidate changes")} className="max-h-64 overflow-auto rounded-md border border-border-strong font-mono text-xs">
         {current.diff.lines.map((line, i) => {
           const { text, ending } = describeCodeLine(line.value);
-          return <div key={i} className={`flex min-w-fit gap-2 px-2 py-1 ${line.kind === "added" ? "bg-emerald-950 text-emerald-200" : "bg-rose-950 text-rose-200"}`}>
+          return <div key={i} className={`flex min-w-fit gap-2 px-2 py-1 ${line.kind === "added" ? "bg-emerald-50 text-emerald-950" : "bg-rose-50 text-rose-950"}`}>
             <span className="shrink-0">{line.kind === "added" ? "+" : "−"}{line.line}</span>
-            <code className="whitespace-pre">{text || "\u00a0"}</code><span className="shrink-0 text-stone-400">[{ending}]</span>
+            <code className="whitespace-pre">{text || "\u00a0"}</code><span className="shrink-0 text-text-muted">[{ending}]</span>
           </div>;
         })}
       </div>
-      <button type="button" disabled={busy} onClick={apply} className="min-h-11 rounded-lg bg-indigo-700 px-3 py-2 font-semibold text-white disabled:opacity-50">{t("Замінити редактор кандидатом", "Replace editor with candidate")}</button>
+      <button type="button" disabled={busy} onClick={apply} className="min-h-11 rounded-md bg-primary px-3 py-2 font-semibold text-white disabled:opacity-50">{t("Замінити редактор кандидатом", "Replace editor with candidate")}</button>
     </div>}
-    {restorable && <button type="button" disabled={busy} onClick={undo} className="min-h-11 rounded-lg border border-stone-500 px-3 py-2 font-semibold disabled:opacity-50">{t("Відновити попередній код", "Restore previous code")}</button>}
-    {visibleStatus !== "idle" && <p role="status" className="text-xs text-stone-300">
+    {restorable && <button type="button" disabled={busy} onClick={undo} className="min-h-11 rounded-md border border-control-border px-3 py-2 font-semibold disabled:opacity-50">{t("Відновити попередній код", "Restore previous code")}</button>}
+    {visibleStatus !== "idle" && <p role="status" className="text-[13px] text-text-secondary">
       {visibleStatus === "applied" ? t("Кандидат у редакторі. Код не запускався.", "Candidate is in the editor. No code was run.") :
         visibleStatus === "restored" ? t("Попередній код відновлено.", "Previous code restored.") :
         t("Редактор змінився; порівняйте ще раз.", "Editor changed; compare again.")}

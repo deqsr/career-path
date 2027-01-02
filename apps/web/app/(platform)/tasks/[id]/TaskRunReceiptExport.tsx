@@ -68,7 +68,7 @@ export function TaskRunReceiptExport({ run, currentCode, taskId, locale, busy, s
 
   if (!sessionCurrent()) return null;
   return (
-    <section className="min-w-0 rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-stone-900 text-sm font-sans space-y-2 [overflow-wrap:anywhere]">
+    <section className="min-w-0 rounded-md border border-border bg-surface-raised p-3 text-text-primary text-sm font-sans space-y-2 [overflow-wrap:anywhere]">
       <h3 className="font-semibold">{t("Verification handoff", "Квитанція для передачі")}</h3>
       <p className="text-xs leading-relaxed text-stone-600">
         {t("Prepare a local, metadata-only receipt for a mentor or collaborator. No source code, stdin, output, errors or credentials are included, and nothing is sent.",
@@ -94,10 +94,10 @@ export function TaskRunReceiptExport({ run, currentCode, taskId, locale, busy, s
           </p>}
           <fieldset className="space-y-1 text-xs">
             <legend className="font-medium">{t("Include in handoff", "Включити у квитанцію")}</legend>
-            <label className="flex items-start gap-2"><input type="checkbox" checked={fingerprints} onChange={e => setFingerprints(e.target.checked)} className="mt-0.5" />
+            <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={fingerprints} onChange={e => setFingerprints(e.target.checked)} className="size-5 shrink-0 accent-primary" />
               {t("Exact submitted input fingerprints (SHA-256)", "Точні відбитки надісланого вводу (SHA-256)")}
             </label>
-            {shareableTaskId(taskId) && <label className="flex items-start gap-2"><input type="checkbox" checked={includeTaskId} onChange={e => setIncludeTaskId(e.target.checked)} className="mt-0.5" />
+            {shareableTaskId(taskId) && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={includeTaskId} onChange={e => setIncludeTaskId(e.target.checked)} className="size-5 shrink-0 accent-primary" />
               {t("Authored task identifier", "Ідентифікатор завдання")}
             </label>}
           </fieldset>
@@ -106,7 +106,7 @@ export function TaskRunReceiptExport({ run, currentCode, taskId, locale, busy, s
           </p>
           <label className="block space-y-1">
             <span className="text-xs font-medium">{t("Receipt preview (local only)", "Перегляд квитанції (лише локально)")}</span>
-            <textarea ref={previewRef} value={preview} readOnly rows={7} className="w-full min-w-0 resize-y rounded-lg border border-stone-300 bg-white p-2 font-mono text-xs" />
+            <textarea ref={previewRef} value={preview} readOnly rows={7} className="w-full min-w-0 resize-y rounded-lg border border-control-border bg-surface p-3 font-mono text-xs" />
           </label>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" onClick={copy} disabled={busy} className="min-h-11 h-auto whitespace-normal">{t("Copy receipt", "Скопіювати квитанцію")}</Button>

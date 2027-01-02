@@ -66,10 +66,9 @@ function WorkspaceKindBadge({ kind, english }: { kind?: string; english: boolean
   return <Badge variant={kind === "thinking" ? "warning" : "neutral"}>{label}</Badge>;
 }
 
-const TaskBrief = React.memo(function TaskBrief({ title, brief, actualLocale }: { title: string; brief: string; actualLocale: string }) {
+const TaskBrief = React.memo(function TaskBrief({ brief, actualLocale }: { brief: string; actualLocale: string }) {
   return (
     <div lang={actualLocale}>
-      <h1 id="task-page-title" tabIndex={-1} className="[overflow-wrap:anywhere] text-xl font-bold text-stone-900 mb-2 focus-visible:ring-2 focus-visible:ring-indigo-500">{title}</h1>
       <div className="min-w-0 max-w-full overflow-x-auto [overflow-wrap:anywhere]"><MarkdownView content={brief} /></div>
     </div>
   );
@@ -671,7 +670,6 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
 
   return (
     <div className="w-full min-w-0 space-y-6">
-      {draftOwner && <p className="text-xs text-stone-500">{tr("Локальні чернетки прив’язані до підтвердженого облікового запису; старі спільні чернетки не відкриваються автоматично.", "Local drafts are tied to the confirmed account; old shared drafts are not opened automatically.")}</p>}
       {!draftOwner && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{tr("Не підтверджено власника локальної чернетки. Редагування доступне лише у відкритій вкладці; скопіюйте код перед виходом. Старі спільні чернетки не відкриваються.", "Local draft ownership was not confirmed. Editing is available only in this open tab; copy your code before leaving. Old shared drafts are not opened.")}</p>}
       {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
         {tr("Браузер повідомляє про відсутність з’єднання. Редактор та локальні чернетки доступні у відкритій вкладці. Запуск коду, підказки, збереження результатів та AI-запити призупинено. Після відновлення зв’язку повторіть дію вручну; автоматичного надсилання немає. Стан уже відправлених запитів може бути невідомим.", "Your browser reports no connection. The editor and local drafts remain available in this open tab. Code runs, hints, result saves and AI requests are paused. Retry manually when connected; nothing is resubmitted automatically. Previously sent requests may have an unknown outcome.")}
@@ -685,9 +683,8 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
       </p>}
       {unconfirmedRunSave && <TaskRunSaveRecovery run={unconfirmedRunSave} taskId={task.id} code={code}
         locale={locale} offline={offline} busy={isRunning || isSubmittingRating} sessionCurrent={sessionCurrent} />}
-      {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <header className="min-w-0 space-y-3 border-b border-border pb-4">
+        <nav aria-label={tr("Навігація завдання", "Task navigation")} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0">
           <Link
             href={`/modules/${task.node_id}`} onNavigate={guardTaskNavigation}
             className="inline-flex min-h-11 max-w-full items-center text-xs sm:text-sm font-medium text-stone-500 hover:text-stone-900 transition-colors"
@@ -696,10 +693,10 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
           </Link>
           {task.target_lesson_id && (
             <>
-              <span className="text-stone-300">/</span>
+              <span aria-hidden="true" className="text-text-muted">/</span>
               <Link
                 href={`/lessons/${task.target_lesson_id}`} onNavigate={guardTaskNavigation}
-                className="inline-flex items-center text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/70 px-2.5 py-1 rounded-lg transition-colors min-h-11 min-w-0 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="inline-flex items-center text-sm font-medium text-primary hover:underline px-1 py-1 transition-colors min-h-11 min-w-0 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500"
                 title={task.target_lesson_title || tr("Перейти до уроку", "Open lesson")}
               >
                 <BookOpen className="w-3.5 h-3.5 mr-1.5 text-indigo-600 shrink-0" />
@@ -707,7 +704,10 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               </Link>
             </>
           )}
-          <span className="text-stone-300">/</span>
+        </nav>
+        <h1 id="task-page-title" tabIndex={-1} lang={statement.actualLocale} className="max-w-4xl [overflow-wrap:anywhere] text-2xl font-bold leading-tight text-text-primary sm:text-3xl focus-visible:ring-2 focus-visible:ring-primary-focus">{statement.title}</h1>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           <Badge variant={isCompleted ? "success" : taskStatus === "in_progress" ? "warning" : "neutral"}>
             {isCompleted ? tr("Виконано", "Completed") : taskStatus === "in_progress" ? tr("В процесі", "In progress") : tr("Не розпочато", "Not started")}
           </Badge>
@@ -715,48 +715,39 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
           <span className="flex items-center text-xs text-stone-500">
             <Clock className="w-3.5 h-3.5 mr-1" /> {tr(`~${task.estimated_minutes} хв`, `~${task.estimated_minutes} min`)}
           </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+          </div>
+          <nav aria-label={tr("Інші завдання", "Other tasks")} className="flex min-w-0 flex-wrap items-center gap-2">
           {task.prev_task && (
-            <Link href={`/tasks/${task.prev_task.id}`} onNavigate={guardTaskNavigation} aria-label={tr(`Попередня: ${task.prev_task.title}`, `Previous: ${task.prev_task.title}`)} className="inline-flex min-h-11 max-w-full items-center rounded-md px-3 py-2 text-xs text-stone-600 hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500">
+            <Link href={`/tasks/${task.prev_task.id}`} onNavigate={guardTaskNavigation} aria-label={tr(`Попередня: ${task.prev_task.title}`, `Previous: ${task.prev_task.title}`)} className="inline-flex min-h-11 max-w-full items-center rounded-md px-3 py-2 text-sm text-text-secondary hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500">
                 <ArrowLeft className="w-3.5 h-3.5 mr-1" />
                 <span className="">{tr("Попередня", "Previous")}</span>
               </Link>
           )}
           {task.next_task && (
-            <Link href={`/tasks/${task.next_task.id}`} onNavigate={guardTaskNavigation} aria-label={tr(`Наступна: ${task.next_task.title}`, `Next: ${task.next_task.title}`)} className="inline-flex min-h-11 max-w-full items-center rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-100 focus-visible:ring-2 focus-visible:ring-indigo-500">
+            <Link href={`/tasks/${task.next_task.id}`} onNavigate={guardTaskNavigation} aria-label={tr(`Наступна: ${task.next_task.title}`, `Next: ${task.next_task.title}`)} className="inline-flex min-h-11 max-w-full items-center rounded-md border border-border-strong bg-surface-raised px-3 py-2 text-sm font-medium text-primary hover:bg-surface-alt focus-visible:ring-2 focus-visible:ring-indigo-500">
                 <span className="">{tr("Наступна", "Next")}</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Link>
           )}
           <Button
-            variant="ghost"
-            size="sm"
-            disabled={offline}
-            onClick={() => { if (sessionCurrent() && !isTaskOffline()) setIsAiDrawerOpen(true); }}
-            className="text-indigo-600 hover:bg-indigo-50 border border-indigo-200/80 shadow-2xs min-h-11"
-          >
-            <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
-            {tr("Спитати ШІ", "Ask AI")}
-          </Button>
-          <Button
             disabled={offline || isRunning || isSubmittingRating}
             onClick={() => { if (sessionCurrent() && !isTaskOffline() && !progressAction.current) { modalTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setIsModalOpen(true); } }}
-            variant={isCompleted ? "secondary" : "primary"}
-            className={isCompleted ? "border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 min-h-11" : "bg-emerald-600 hover:bg-emerald-500 text-white min-h-11"}
+            variant="secondary"
+            className="h-auto min-h-11 max-w-full whitespace-normal text-primary"
           >
             <CheckCircle className="w-4 h-4 mr-1.5" />
             {isCompleted ? tr("Оновити оцінку", "Update self-rating") : tr("Завершити завдання", "Mark task complete")}
           </Button>
+          </nav>
         </div>
-      </div>
+        <p className="text-[13px] leading-relaxed text-text-secondary">{tr("Завершення та самооцінка допомагають планувати навчання; вони не підтверджують майстерність.", "Completion and self-rating help plan your study; they do not verify mastery.")}</p>
+      </header>
 
       {/* Completed celebration banner on page */}
       {isCompleted && (
-        <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50/70 border border-emerald-300/80 rounded-2xl p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3 animate-in fade-in">
+        <div className="bg-primary-soft border border-primary-border rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="size-9 rounded-md bg-primary text-white flex items-center justify-center shrink-0">
               <CheckCircle className="w-5 h-5" />
             </div>
             <div>
@@ -792,12 +783,12 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
         </div>
       )}
 
-      {/* Main Grid: Left Spec, Right Editor */}
-      <div className="grid min-w-0 grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Brief, Criteria & Hints */}
-        <div className="min-w-0 lg:col-span-5 space-y-6">
-          <Card className="min-w-0 p-3 sm:p-6 space-y-5">
-            <p role="status" className="mb-3 text-xs font-medium text-stone-600">
+      {/* Task source and result are the primary workspace; supporting material follows. */}
+      <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] xl:gap-6">
+        <section aria-labelledby="task-statement-heading" className="min-w-0 space-y-4 rounded-lg border border-border bg-surface-raised p-4 sm:p-5">
+          <h2 id="task-statement-heading" className="text-base font-semibold text-text-primary">{tr("Умова завдання", "Task statement")}</h2>
+            <TaskBrief brief={statement.brief} actualLocale={statement.actualLocale} />
+            <p role="status" className="text-[13px] leading-relaxed text-text-muted">
               {statement.actualLocale === "en"
                 ? tr("Назва й умова — перевірений англійський переклад; критерії, підказки й код залишаються оригінальними.", "Title and statement: reviewed English. Criteria, hints and code remain canonical.")
                 : locale === "en"
@@ -807,39 +798,27 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                   : "Назва й умова — український оригінал."}
             </p>
             {locale === "en" && statement.actualLocale !== "en" && statement.status !== "loading" && (
-              <Button type="button" variant="secondary" size="sm" className="mb-3" disabled={offline} onClick={statement.retryStatement}>
+              <Button type="button" variant="secondary" size="sm" disabled={offline} onClick={statement.retryStatement}>
                 {tr("Перевірити переклад", "Check translation")}
               </Button>
-            )}
-            <TaskBrief title={statement.title} brief={statement.brief} actualLocale={statement.actualLocale} />
-            <TaskAIBrief authored={{ task_id: task.id, title: task.title, brief: task.brief, task_kind: task.task_kind, acceptance_criteria: task.acceptance_criteria, starter_code: task.starter_code }} offline={offline} sessionCurrent={sessionCurrent} />
-
-            {/* Prerequisites & Required Competencies */}
-            {task.prerequisites && task.prerequisites.length > 0 && (
-              <div className="pt-2">
-                <TaskPrerequisitesCard prerequisites={task.prerequisites} offline={offline} sessionCurrent={sessionCurrent} onNavigate={guardTaskNavigation} />
-              </div>
             )}
 
             {/* Acceptance Criteria (DoD) for standard coding tasks */}
             {task.task_kind !== "thinking" && task.acceptance_criteria && task.acceptance_criteria.length > 0 && (
-              <div className="pt-4 border-t border-stone-100">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
+              <div className="space-y-2 border-t border-border pt-4">
+                <h3 className="text-base font-semibold text-text-primary">
                   {tr("Критерії прийомки (DoD)", "Acceptance criteria (DoD)")}
                 </h3>
-                <div className="space-y-2">
+                <p className="text-[13px] text-text-secondary">{tr("Позначайте виконані критерії самостійно. Цей список не є результатом перевірки.", "Mark criteria yourself as you check them. This checklist is not a verification result.")}</p>
+                <div className="divide-y divide-border">
                   {task.acceptance_criteria.map((criterion, idx) => {
                     const isChecked = !!checkedCriteria[idx];
                     return (
                       <label
                         key={idx}
-                        className={`flex min-h-11 min-w-0 items-start gap-2.5 p-2.5 rounded-lg cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500 transition-all border text-xs sm:text-sm ${
-                          isChecked
-                            ? "bg-emerald-50/60 border-emerald-200 text-emerald-950"
-                            : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100/70"
-                        }`}
+                        className={`flex min-h-11 min-w-0 items-start gap-3 rounded-sm py-3 cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-focus text-sm leading-relaxed ${isChecked ? "text-primary-ink" : "text-text-secondary hover:bg-surface"}`}
                       >
-                        <input type="checkbox" checked={isChecked} onChange={() => handleToggleCriteria(idx)} className="mt-0.5 size-5 shrink-0 accent-emerald-600" />
+                        <input type="checkbox" checked={isChecked} onChange={() => handleToggleCriteria(idx)} className="mt-0.5 size-5 shrink-0 accent-primary" />
                         <span lang="uk" className={`min-w-0 [overflow-wrap:anywhere] ${isChecked ? "line-through text-stone-500" : ""}`}>{criterion}</span>
                       </label>
                     );
@@ -848,10 +827,220 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               </div>
             )}
 
+            <div className="flex min-w-0 flex-wrap gap-x-4 border-t border-border pt-2">
+              <a href="#task-editor-heading" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline xl:hidden"><Code2 className="size-4" />{tr("До редактора", "Go to editor")}</a>
+              <a href="#task-support-heading" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline"><Lightbulb className="size-4" />{tr("Підказки та матеріали", "Hints and resources")}</a>
+            </div>
+        </section>
+
+        <div className="min-w-0 space-y-4">
+          <Card padding="none" withShadow={false} className="min-w-0 overflow-hidden">
+            <h2 id="task-editor-heading" tabIndex={-1} className="scroll-mt-20 border-b border-border px-4 py-3 text-base font-semibold text-text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-focus">{tr("Робочий простір", "Code workspace")}</h2>
+            {/* Editor Toolbar */}
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-3 py-2 text-sm">
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-text-primary">
+                {task.task_kind === "cognitive" || task.task_kind === "abstract_thinking" ? (
+                  <>
+                    <Brain className="size-4 text-primary" />
+                    <span className="min-w-0 font-mono font-medium [overflow-wrap:anywhere]">cognitive_canvas.py</span>
+                    <span className="text-[13px] text-text-secondary">
+                      {tr("Когнітивна лабораторія", "Reasoning lab")}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Code2 className="size-4 text-primary" />
+                    <span className="font-mono font-medium">solution.py</span>
+                    <span className="text-[13px] text-text-secondary">Python 3.14</span>
+                  </>
+                )}
+              </div>
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  onClick={handleRunCode}
+                  disabled={runDisabled}
+                  aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
+                  className="h-auto min-h-11 max-w-full whitespace-normal py-2 px-3 text-sm"
+                >
+                  <Play className="w-3.5 h-3.5 mr-1 fill-current" />
+                  {isSavingRun ? tr("Збереження...", "Saving...") : isRunning ? tr("Виконання...", "Running...") : tr("Запустити код", "Run code")}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleResetCode}
+                  className="text-text-secondary h-auto min-h-11 max-w-full whitespace-normal py-2 px-2.5 text-sm"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 mr-1" /> {tr("Скинути", "Reset")}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={offline}
+                  onClick={() => { if (sessionCurrent() && !isTaskOffline()) setIsAiDrawerOpen(true); }}
+                  className="text-primary h-auto min-h-11 max-w-full whitespace-normal py-2 px-2.5 text-sm"
+                >
+                  <Sparkles className="w-3.5 h-3.5 mr-1 text-primary" /> {tr("Спитати ШІ", "Ask AI")}
+                </Button>
+              </div>
+            </div>
+
+            {retainedLocal && <p role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">{tr("Локальну чернетку збережено: шаблон або рішення на сервері відрізняється. Перевірте свої зміни перед надсиланням; скидання поверне поточний стартовий шаблон.", "Your local draft was kept because the starter or server solution differs. Review your changes before submitting; Reset restores the current starter template.")}</p>}
+            {/* CodeMirror Workspace */}
+            <p id="task-editor-keyboard-help" className="border-b border-border px-3 py-2 text-[13px] leading-relaxed text-text-secondary">
+              {tr("Tab додає відступ. Щоб вийти з редактора клавіатурою, натисніть Escape, потім Tab.", "Tab indents. To leave the editor by keyboard, press Escape, then Tab.")}{" "}
+              {tr("Запустити код із редактора:", "Run code from the editor:")}{" "}
+              <kbd className="font-semibold text-primary-ink">Ctrl+Shift+Enter</kbd>{" / "}
+              <kbd className="font-semibold text-primary-ink">Cmd+Shift+Enter</kbd>{" (Mac)."}
+            </p>
+            <div ref={editorHost} onKeyDownCapture={handleEditorRunShortcut} className="min-w-0">
+              <CodeEditor
+                value={code}
+                onChange={handleCodeChange}
+                className="h-[min(45vh,280px)] min-h-[220px] max-w-full rounded-none border-none shadow-none sm:h-[340px] [&_.cm-editor]:h-full [&_.cm-scroller]:overflow-auto [&_.cm-focused]:ring-2 [&_.cm-focused]:ring-inset [&_.cm-focused]:ring-indigo-500"
+              />
+            </div>
+
+            <TaskDraftSaveStatus
+              code={code}
+              saved={draftStored}
+              ownerConfirmed={draftOwner !== null}
+              sessionCurrent={sessionCurrent}
+              editorStillCurrent={() => latestEditorCode.current === code}
+              onRetry={() => { if (sessionCurrent() && latestEditorCode.current === code) writeDraft("code", code); }}
+            />
+
+            {draftOwner && <p className="px-3 pb-3 text-[13px] text-text-secondary">{tr("Локальні чернетки прив’язані до підтвердженого облікового запису; старі спільні чернетки не відкриваються автоматично.", "Local drafts are tied to the confirmed account; old shared drafts are not opened automatically.")}</p>}
+            {canRestoreCandidate(referenceRestore, code) && (
+              <section aria-label={tr("Відновлення чернетки після еталону", "Restore draft after reference")} className="space-y-2 border-t border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-950">
+                <p role="status">{tr("Еталон вставлено локально. Ваш попередній код можна відновити лише до наступної зміни редактора або виходу з цієї сторінки.", "Reference inserted locally. You can restore your previous code until the next editor change or leaving this page.")}</p>
+                <Button type="button" variant="secondary" size="sm" disabled={isRunning || isSubmittingRating}
+                  className="h-auto min-h-11 max-w-full whitespace-normal py-2" onClick={restoreBeforeReference}>
+                  {tr("Відновити мій попередній код", "Restore my previous code")}
+                </Button>
+              </section>
+            )}
+
+            {/* Console Output Terminal */}
+            <div ref={terminalHost} tabIndex={-1} data-task-result className="min-w-0 space-y-3 border-t border-border bg-surface px-4 py-4 text-sm focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-focus">
+              <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-text-primary">
+                <div className="flex items-center gap-2">
+                  <Terminal className="w-4 h-4" />
+                  <h3 className="text-base font-semibold">{tr("Термінал / Вивід", "Terminal / output")}</h3>
+                </div>
+                {output && output.status !== "runner_unavailable" && (
+                  <span
+                    className={`rounded-md border px-2 py-1 text-[13px] font-semibold tabular-nums ${
+                      typeof output.exit_code !== "number" ? "border-border bg-surface-raised text-text-secondary"
+                        : output.exit_code === 0 ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                          : "border-rose-200 bg-rose-50 text-rose-900"
+                    }`}
+                  >
+                    {typeof output.exit_code === "number" ? `${tr("Код виходу", "Exit code")}: ${output.exit_code}` : tr("Код виходу не отримано", "No exit code reported")}
+                  </span>
+                )}
+              </div>
+
+            <p role="status" aria-atomic="true" className="sr-only">{isSavingRun ? tr("Зберігаємо результат…", "Saving run result…") : isRunning ? tr("Виконуємо код…", "Running code…") : output?.status === "runner_unavailable" ? tr("Середовище не повернуло результат.", "Runner returned no result.") : output ? tr("Вивід запуску доступний.", "Run output available.") : ""}</p>
+            {output && code !== output.executedCode && <p className="text-[13px] font-medium text-amber-900">{tr("Цей результат належить попередній версії коду, не поточному редактору.", "This result belongs to an earlier code revision, not the current editor.")}</p>}
+            {output?.status === "runner_unavailable" ? (
+                <TaskRunnerRecovery run={output} earlierRevision={code !== output.executedCode}
+                  locale={locale} offline={offline} busy={isRunning || isSubmittingRating}
+                  lessonId={task.target_lesson_id} moduleId={task.node_id}
+                  onRetry={() => {
+                    if (!sessionCurrent() || isTaskOffline() || runDisabled || progressAction.current || latestEditorCode.current !== code) return;
+                    terminalHost.current?.focus();
+                    void handleRunCode();
+                  }} onNavigate={event => {
+                    if (!sessionCurrent() || isTaskOffline()) event.preventDefault();
+                    else guardTaskNavigation(event);
+                  }} />
+              ) : output ? (
+                <div tabIndex={0} role="region" aria-label={tr("Вивід термінала", "Terminal output")} className="min-w-0 max-w-full space-y-1.5 max-h-48 overflow-auto rounded-md bg-[#232822] p-3 font-mono text-[13px] leading-relaxed focus-visible:ring-2 focus-visible:ring-primary-focus">
+                  {output.stdout && (
+                    <pre className="text-emerald-300 whitespace-pre-wrap [overflow-wrap:anywhere]">{output.stdout}</pre>
+                  )}
+                  {output.stderr && (
+                    <pre className="text-rose-300 whitespace-pre-wrap [overflow-wrap:anywhere]">{output.stderr}</pre>
+                  )}
+                  {!output.stdout && !output.stderr && (
+                    <p className="text-[#D4DBD1]">{tr("Код завершився без виводу в stdout/stderr.", "Code ended without output in stdout/stderr.")}</p>
+                  )}
+                </div>
+              ) : (
+                <p className="rounded-md border border-dashed border-border-strong bg-surface-raised px-3 py-4 text-text-secondary">
+                  {isRunning ? tr("Очікуємо відповідь середовища виконання…", "Waiting for the runner…") : tr("Натисніть «Запустити код», щоб отримати вивід програми.", "Select Run code to see the program output.")}
+                </p>
+              )}
+
+              {/* Success feedback banner */}
+              {output && code === output.executedCode && !isCompleted && output.exit_code === 0 && output.status === "success" && !output.stderr?.trim() && (
+                <div className="rounded-md border-l-2 border-emerald-600 bg-emerald-50 px-3 py-3 text-sm text-emerald-950 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <span>
+                      <strong className="text-emerald-950">{tr("Код запущено без помилок.", "Code ran without errors.")}</strong>{" "}
+                      {tr("Звірте результат із критеріями завдання. Запуск не перевіряє їх автоматично.", "Compare the result against the criteria. Running code does not check them automatically.")}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={offline || isRunning || isSubmittingRating}
+                    onClick={() => { if (sessionCurrent() && !isTaskOffline() && !progressAction.current) { modalTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setIsModalOpen(true); } }}
+                    className="min-h-11 max-w-full px-3 py-2 bg-primary hover:bg-primary-hover text-white text-sm font-semibold rounded-md transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {tr("Завершити ✓", "Mark complete ✓")}
+                  </button>
+                </div>
+              )}
+              {/* Failed attempt feedback */}
+              {output && !isCompleted && (output.status === "error" || output.status === "timeout") && failedAttempts > 0 && (
+                <div className="rounded-md border-l-2 border-rose-600 bg-rose-50 px-3 py-3 text-sm text-rose-950 flex items-center gap-2">
+                  <span className="text-rose-900 font-mono text-[13px]">×{failedAttempts}</span>
+                  <span>
+                    {failedAttempts < 3
+                      ? tr(`Невдалий запуск (${failedAttempts}/3). Після 3 спроб відкриється еталонне рішення.`, `Failed run (${failedAttempts}/3). Reference solution unlocks after 3 attempts.`)
+                      : tr("Еталонний розв'язок тепер доступний у розділі підказок і матеріалів", "Reference solution is now available in Hints and resources")}
+                  </span>
+                </div>
+              )}
+              {output && <div className="border-t border-border pt-3">
+                {isRunnerInputReceipt(output) ? <div className="space-y-2">
+                  <RunnerInputReceiptCard receipt={output} code={code} stdin="" locale={locale} />
+                  {output.status !== "runner_unavailable" && <TaskRunReceiptExport
+                    run={output}
+                    currentCode={code}
+                    taskId={task.id}
+                    locale={locale}
+                    busy={isRunning}
+                    sessionCurrent={sessionCurrent}
+                    editorStillCurrent={() => latestEditorCode.current === code && !progressAction.current}
+                  />}
+                </div>
+                  : <p className="text-text-secondary text-[13px]" role="status">{tr("Точна ідентифікація вводу недоступна для цієї відповіді.", "Exact input identity is unavailable for this response.")}</p>}
+              </div>}
+
+            </div>
+          </Card>
+
+          {output && output.status !== "runner_unavailable" && (output.status !== "success" || (output.exit_code ?? 0) !== 0) && (
+            <TaskRunCoach
+              run={output}
+              editedSinceRun={code !== output.executedCode}
+              taskTitle={task.title}
+              criteria={task.acceptance_criteria ?? []}
+            />
+          )}
+
+        </div>
+
+        <section aria-labelledby="task-support-heading" className="min-w-0 space-y-5 rounded-lg border border-border bg-surface-raised p-4 sm:p-5">
+          <h2 id="task-support-heading" tabIndex={-1} className="scroll-mt-20 text-base font-semibold text-text-primary focus-visible:ring-2 focus-visible:ring-primary-focus">{tr("Підказки та матеріали", "Hints and resources")}</h2>
             {/* Progressive Hints Section */}
-            <div className="pt-4 border-t border-stone-100">
+            <div className="pt-4 border-t border-border">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
+                <h3 className="text-base font-semibold text-text-primary flex items-center gap-2">
                   <Lightbulb className="w-4 h-4 text-amber-500" />
                   {hintSnapshot ? tr(`Підказки (${hintsUsed}/${totalHints})`, `Hints (${hintsUsed}/${totalHints})`) : tr("Підказки (не підтверджено)", "Hints (unconfirmed)")}
                 </h3>
@@ -861,14 +1050,14 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                     size="sm"
                     onClick={handleGetHint}
                     disabled={hintBusy !== null || offline}
-                    className="text-xs text-amber-700 hover:bg-amber-50 h-auto min-h-11 max-w-full whitespace-normal py-2 px-2"
+                    className="text-sm text-amber-800 hover:bg-amber-50 h-auto min-h-11 max-w-full whitespace-normal py-2 px-2"
                   >
                     {hintBusy === "reveal" ? tr("Завантаження...", "Loading...") : tr(`Відкрити підказку #${hintsUsed + 1}`, `Reveal hint #${hintsUsed + 1}`)}
                   </Button>
                 )}
               </div>
 
-              {hintReadIssue && <div className="mb-3 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+              {hintReadIssue && <div className="mb-3 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
                 <p role="status">{hintReadIssue === "check_failed"
                   ? tr("Не вдалося підтвердити відкриті підказки. Повторіть перевірку, а не відкриття нової підказки.", "Could not confirm revealed hints. Retry the check, not a new reveal.")
                   : tr("Стан підказок не підтверджено: сервер міг уже відкрити підказку. Перевірте відкриті підказки, перш ніж запитувати наступну.", "Hint state is unconfirmed: the server may already have revealed a hint. Check revealed hints before requesting another.")}</p>
@@ -878,17 +1067,17 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                 {hintSnapshot && <p>{tr("Нижче показано останні підтверджені підказки.", "Last confirmed hints are shown below.")}</p>}
               </div>}
               {hintReadIssue && !hints.length
-                ? <p className="text-xs text-stone-500">{tr("Ще немає підтверджених відкритих підказок.", "No revealed hints have been confirmed yet.")}</p>
+                ? <p className="text-sm text-text-secondary">{tr("Ще немає підтверджених відкритих підказок.", "No revealed hints have been confirmed yet.")}</p>
                 : hintSnapshot && totalHints === 0 && !hintReadIssue
-                  ? <p className="text-xs text-stone-500">{tr("Для цього завдання немає підказок.", "No hints are available for this task.")}</p>
+                  ? <p className="text-sm text-text-secondary">{tr("Для цього завдання немає підказок.", "No hints are available for this task.")}</p>
                   : <TaskHintsList hints={hints} />}
             </div>
 
             {/* Gated Canonical Solution Section */}
             {task.solution_code && (
-              <div className="pt-4 border-t border-stone-100">
+              <div className="pt-4 border-t border-border">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
+                  <h3 className="text-base font-semibold text-text-primary flex items-center gap-2">
                     {isSolutionUnlocked ? (
                       <Unlock className="w-4 h-4 text-emerald-600" />
                     ) : (
@@ -901,19 +1090,19 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                       variant="ghost"
                       size="sm"
                       aria-expanded={showSolution} onClick={() => setShowSolution((prev) => !prev)}
-                      className="text-xs text-indigo-700 hover:bg-indigo-50 h-auto min-h-11 max-w-full whitespace-normal py-2 px-2"
+                      className="text-sm text-primary hover:bg-indigo-50 h-auto min-h-11 max-w-full whitespace-normal py-2 px-2"
                     >
                       {showSolution ? tr("Сховати", "Hide") : tr("Переглянути", "View")}
                     </Button>
                   ) : (
-                    <span className="text-[11px] text-stone-400 font-mono">
+                    <span className="text-[13px] text-text-muted tabular-nums">
                       {tr(`Спроби: ${failedAttempts}/3`, `Attempts: ${failedAttempts}/3`)}
                     </span>
                   )}
                 </div>
 
                 {!isSolutionUnlocked && (
-                  <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 text-xs text-stone-500 leading-relaxed">
+                  <div className="border-l-2 border-border-strong bg-surface px-3 py-3 text-sm text-text-secondary leading-relaxed">
                     <p className="flex items-center gap-1.5 text-stone-600 font-medium mb-1">
                       <Lock className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                       {tr("Розв'язок заблоковано", "Solution locked")}
@@ -961,130 +1150,18 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                 )}
               </div>
             )}
-          </Card>
-        </div>
-
-        {/* Right Column: Code Editor & Console */}
-        <div className="min-w-0 lg:col-span-7 space-y-4">
-          {/* Quick Theory & Syntax Guidelines Panel (Above Editor) */}
           {task.prerequisites && task.prerequisites.length > 0 && (
-            <div className="bg-gradient-to-r from-indigo-50/90 via-white to-sky-50/80 border border-indigo-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Lightbulb className="w-4 h-4 text-amber-500 shrink-0" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-950">
-                    {tr("💡 Що потрібно знати для вирішення цієї задачі:", "💡 What you need to know:")}
-                  </h3>
-                </div>
-                <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-100/70 px-2.5 py-0.5 rounded-full border border-indigo-200/70">
-                  {tr("Шпаргалка до коду", "Code reference")}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 gap-2.5">
-                {task.prerequisites.map((p, idx) => (
-                  <div
-                    key={idx}
-                    className="bg-white/95 p-3 rounded-xl border border-indigo-100/80 shadow-2xs flex flex-col sm:flex-row sm:items-start gap-2.5 text-xs"
-                  >
-                    <div className="flex items-center gap-1.5 font-bold text-indigo-950 shrink-0 sm:min-w-[150px] sm:max-w-[220px]">
-                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0" />
-                      <span className="break-words">{p.topic}:</span>
-                    </div>
-                    <div className="min-w-0 [overflow-wrap:anywhere] text-stone-700 leading-relaxed font-normal">
-                      {p.what_to_know || tr("Базові конструкції та правила, описані в теоретичному уроці.", "Basic concepts and rules from the lesson.")}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <TaskPrerequisitesCard prerequisites={task.prerequisites} offline={offline} sessionCurrent={sessionCurrent} onNavigate={guardTaskNavigation} />
           )}
+          <TaskAIBrief authored={{ task_id: task.id, title: task.title, brief: task.brief, task_kind: task.task_kind, acceptance_criteria: task.acceptance_criteria, starter_code: task.starter_code }} offline={offline} sessionCurrent={sessionCurrent} />
+        </section>
 
-          <Card className="min-w-0 bg-[#1e1e1e] border-stone-800 overflow-hidden shadow-lg">
-            {/* Editor Toolbar */}
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-2.5 bg-[#252526] border-b border-stone-800 text-xs">
-              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-stone-300">
-                {task.task_kind === "cognitive" || task.task_kind === "abstract_thinking" ? (
-                  <>
-                    <Brain className="w-4 h-4 text-purple-400" />
-                    <span className="font-mono font-medium text-purple-200">cognitive_canvas.py</span>
-                    <span className="text-[10px] font-semibold text-purple-300 bg-purple-950/80 border border-purple-800/60 px-2 py-0.5 rounded">
-                      {tr("Когнітивна лабораторія", "Reasoning lab")}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Code2 className="w-4 h-4 text-emerald-400" />
-                    <span className="font-mono font-medium">solution.py</span>
-                    <span className="text-stone-500">Python 3.14</span>
-                  </>
-                )}
-              </div>
-              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={offline}
-                  onClick={() => { if (sessionCurrent() && !isTaskOffline()) setIsAiDrawerOpen(true); }}
-                  className="text-amber-400 hover:text-amber-300 hover:bg-amber-950/40 border border-amber-500/30 h-auto min-h-11 max-w-full whitespace-normal py-2 px-2.5 text-xs font-medium"
-                >
-                  <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-400" /> {tr("Спитати ШІ", "Ask AI")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleResetCode}
-                  className="text-stone-400 hover:text-stone-200 hover:bg-stone-800 h-auto min-h-11 max-w-full whitespace-normal py-2 px-2.5 text-xs"
-                >
-                  <RotateCcw className="w-3.5 h-3.5 mr-1" /> {tr("Скинути", "Reset")}
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={handleRunCode}
-                  disabled={runDisabled}
-                  aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
-                  className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium h-auto min-h-11 max-w-full whitespace-normal py-2 px-3 text-xs"
-                >
-                  <Play className="w-3.5 h-3.5 mr-1 fill-current" />
-                  {isSavingRun ? tr("Збереження...", "Saving...") : isRunning ? tr("Виконання...", "Running...") : tr("Запустити код", "Run code")}
-                </Button>
-              </div>
-            </div>
-
-            {retainedLocal && <p role="status" className="border-b border-amber-700/40 bg-amber-950/40 px-3 py-2 text-sm text-amber-100">{tr("Локальну чернетку збережено: шаблон або рішення на сервері відрізняється. Перевірте свої зміни перед надсиланням; скидання поверне поточний стартовий шаблон.", "Your local draft was kept because the starter or server solution differs. Review your changes before submitting; Reset restores the current starter template.")}</p>}
-            {/* CodeMirror Workspace */}
-            <p id="task-editor-keyboard-help" className="px-3 pt-2 text-xs text-stone-300">
-              {tr("Tab додає відступ. Щоб вийти з редактора клавіатурою, натисніть Escape, потім Tab.", "Tab indents. To leave the editor by keyboard, press Escape, then Tab.")}{" "}
-              {tr("Запустити код із редактора:", "Run code from the editor:")}{" "}
-              <kbd className="font-semibold text-emerald-200">Ctrl+Shift+Enter</kbd>{" / "}
-              <kbd className="font-semibold text-emerald-200">Cmd+Shift+Enter</kbd>{" (Mac)."}
-            </p>
-            <div ref={editorHost} onKeyDownCapture={handleEditorRunShortcut} className="min-w-0 p-1">
-              <CodeEditor
-                value={code}
-                onChange={handleCodeChange}
-                className="h-[min(55vh,420px)] min-h-[240px] max-w-full border-none rounded-none sm:h-[420px] [&_.cm-editor]:h-full [&_.cm-scroller]:overflow-auto [&_.cm-focused]:ring-2 [&_.cm-focused]:ring-inset [&_.cm-focused]:ring-indigo-500"
-              />
-            </div>
-
-            <TaskDraftSaveStatus
-              code={code}
-              saved={draftStored}
-              ownerConfirmed={draftOwner !== null}
-              sessionCurrent={sessionCurrent}
-              editorStillCurrent={() => latestEditorCode.current === code}
-              onRetry={() => { if (sessionCurrent() && latestEditorCode.current === code) writeDraft("code", code); }}
-            />
-
-            {canRestoreCandidate(referenceRestore, code) && (
-              <section aria-label={tr("Відновлення чернетки після еталону", "Restore draft after reference")} className="space-y-2 border-t border-amber-500/50 bg-amber-950/30 px-3 py-3 text-sm text-amber-100">
-                <p role="status">{tr("Еталон вставлено локально. Ваш попередній код можна відновити лише до наступної зміни редактора або виходу з цієї сторінки.", "Reference inserted locally. You can restore your previous code until the next editor change or leaving this page.")}</p>
-                <Button type="button" variant="secondary" size="sm" disabled={isRunning || isSubmittingRating}
-                  className="h-auto min-h-11 max-w-full whitespace-normal py-2" onClick={restoreBeforeReference}>
-                  {tr("Відновити мій попередній код", "Restore my previous code")}
-                </Button>
-              </section>
-            )}
+        <div className="min-w-0 space-y-4">
+          <section aria-labelledby="task-tools-heading" className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface-raised">
+            <h2 id="task-tools-heading" className="px-4 py-3 text-base font-semibold text-text-primary">{tr("Самоперевірка та зміни коду", "Self-check and code changes")}</h2>
+            <TaskStdoutPractice code={code} locale={locale} recorded={recordedStdout}
+              captured={capturedStdout} output={output} running={isRunning}
+              sessionCurrent={sessionCurrent} onRecord={recordStdoutExpectation} onClear={clearStdoutExpectation} />
 
             <TaskCodeDiff
               starter={task.starter_code || "# Напишіть ваше рішення тут\n"}
@@ -1094,119 +1171,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
 
             <TaskCandidateReview taskId={task.id} code={code} sessionCurrent={sessionCurrent} busy={isRunning || isSubmittingRating} onApply={applyReviewedCandidate} />
 
-            <TaskStdoutPractice code={code} locale={locale} recorded={recordedStdout}
-              captured={capturedStdout} output={output} running={isRunning}
-              sessionCurrent={sessionCurrent} onRecord={recordStdoutExpectation} onClear={clearStdoutExpectation} />
-
-            {/* Console Output Terminal */}
-            <div ref={terminalHost} tabIndex={-1} className="bg-[#18181b] border-t border-stone-800 p-4 font-mono text-xs focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-300">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-stone-400 mb-2">
-                <div className="flex items-center gap-2">
-                  <Terminal className="w-4 h-4" />
-                  <span className="font-semibold uppercase tracking-wider text-[11px]">{tr("Термінал / Вивід", "Terminal / output")}</span>
-                </div>
-                {output && output.status !== "runner_unavailable" && (
-                  <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                      typeof output.exit_code !== "number" ? "bg-stone-800 text-stone-300"
-                        : output.exit_code === 0 ? "bg-emerald-900/60 text-emerald-400"
-                          : "bg-rose-900/60 text-rose-400"
-                    }`}
-                  >
-                    {typeof output.exit_code === "number" ? `${tr("Код виходу", "Exit code")}: ${output.exit_code}` : tr("Код виходу не отримано", "No exit code reported")}
-                  </span>
-                )}
-              </div>
-
-            <p role="status" aria-atomic="true" className="sr-only">{isSavingRun ? tr("Зберігаємо результат…", "Saving run result…") : isRunning ? tr("Виконуємо код…", "Running code…") : output?.status === "runner_unavailable" ? tr("Середовище не повернуло результат.", "Runner returned no result.") : output ? tr("Вивід запуску доступний.", "Run output available.") : ""}</p>
-            {output?.status === "runner_unavailable" ? (
-                <TaskRunnerRecovery run={output} earlierRevision={code !== output.executedCode}
-                  locale={locale} offline={offline} busy={isRunning || isSubmittingRating}
-                  lessonId={task.target_lesson_id} moduleId={task.node_id}
-                  onRetry={() => {
-                    if (!sessionCurrent() || isTaskOffline() || runDisabled || progressAction.current || latestEditorCode.current !== code) return;
-                    terminalHost.current?.focus();
-                    void handleRunCode();
-                  }} onNavigate={event => {
-                    if (!sessionCurrent() || isTaskOffline()) event.preventDefault();
-                    else guardTaskNavigation(event);
-                  }} />
-              ) : output ? (
-                <div tabIndex={0} role="region" aria-label={tr("Вивід термінала", "Terminal output")} className="min-w-0 max-w-full space-y-1.5 max-h-48 overflow-auto focus-visible:ring-2 focus-visible:ring-indigo-300">
-                  {output.stdout && (
-                    <pre className="text-emerald-300 whitespace-pre-wrap [overflow-wrap:anywhere]">{output.stdout}</pre>
-                  )}
-                  {output.stderr && (
-                    <pre className="text-rose-400 whitespace-pre-wrap [overflow-wrap:anywhere]">{output.stderr}</pre>
-                  )}
-                  {!output.stdout && !output.stderr && (
-                    <p className="text-stone-500 italic">{tr("Код завершився без виводу в stdout/stderr.", "Code ended without output in stdout/stderr.")}</p>
-                  )}
-                </div>
-              ) : (
-                <p className="text-stone-500 italic">
-                  {tr("Натисніть «Запустити код», щоб скомпілювати та перевірити роботу програми.", "Select Run code to execute the program.")}
-                </p>
-              )}
-
-              {output && <div className="mt-3">
-                {isRunnerInputReceipt(output) ? <div className="space-y-2">
-                  <RunnerInputReceiptCard receipt={output} code={code} stdin="" locale={locale} />
-                  {output.status !== "runner_unavailable" && <TaskRunReceiptExport
-                    run={output}
-                    currentCode={code}
-                    taskId={task.id}
-                    locale={locale}
-                    busy={isRunning}
-                    sessionCurrent={sessionCurrent}
-                    editorStillCurrent={() => latestEditorCode.current === code && !progressAction.current}
-                  />}
-                </div>
-                  : <p className="text-stone-400 text-xs" role="status">{tr("Точна ідентифікація вводу недоступна для цієї відповіді.", "Exact input identity is unavailable for this response.")}</p>}
-              </div>}
-
-              {/* Success feedback banner */}
-              {output && code === output.executedCode && !isCompleted && output.exit_code === 0 && output.status === "success" && !output.stderr?.trim() && (
-                <div className="mt-3 p-3 bg-emerald-900/50 border border-emerald-600/50 rounded-xl text-xs text-emerald-200 flex flex-wrap items-center justify-between gap-3 motion-safe:animate-in motion-safe:fade-in">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>
-                      <strong className="text-emerald-100">{tr("Код запущено без помилок.", "Code ran without errors.")}</strong>{" "}
-                      {tr("Звірте результат із критеріями зліва. Запуск не перевіряє їх автоматично.", "Compare the result against the criteria. Running code does not check them automatically.")}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={offline || isRunning || isSubmittingRating}
-                    onClick={() => { if (sessionCurrent() && !isTaskOffline() && !progressAction.current) { modalTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setIsModalOpen(true); } }}
-                    className="min-h-11 max-w-full px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-                  >
-                    {tr("Завершити ✓", "Mark complete ✓")}
-                  </button>
-                </div>
-              )}
-              {/* Failed attempt feedback */}
-              {output && !isCompleted && (output.status === "error" || output.status === "timeout") && failedAttempts > 0 && (
-                <div className="mt-3 p-2.5 bg-rose-900/40 border border-rose-600/40 rounded-xl text-xs text-rose-200 flex items-center gap-2">
-                  <span className="text-rose-400 font-mono text-[11px]">×{failedAttempts}</span>
-                  <span>
-                    {failedAttempts < 3
-                      ? tr(`Невдалий запуск (${failedAttempts}/3). Після 3 спроб відкриється еталонне рішення.`, `Failed run (${failedAttempts}/3). Reference solution unlocks after 3 attempts.`)
-                      : tr("Еталонний розв'язок тепер доступний у панелі зліва ↙", "Reference solution is now available in the left panel ↙")}
-                  </span>
-                </div>
-              )}
-            </div>
-          </Card>
-
-          {output && output.status !== "runner_unavailable" && (output.status !== "success" || (output.exit_code ?? 0) !== 0) && (
-            <TaskRunCoach
-              run={output}
-              editedSinceRun={code !== output.executedCode}
-              taskTitle={task.title}
-              criteria={task.acceptance_criteria ?? []}
-            />
-          )}
+          </section>
 
           <SubmissionReview key={`${task.id}:${reviewSourceVersion}`} taskId={task.id} offline={offline}
             sourceBusy={isRunning || isSubmittingRating} sourceChanged={reviewSourceVersion > 0}
@@ -1298,8 +1263,8 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
         className="min-w-0 max-w-[calc(100%_-_1rem)] p-3 sm:max-w-lg sm:p-6"
       >
         <div ref={celebrationHost} tabIndex={-1} className="min-w-0 [overflow-wrap:anywhere] p-2 sm:p-6 space-y-6 text-center focus-visible:ring-2 focus-visible:ring-indigo-500">
-          <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-400 to-emerald-400 flex items-center justify-center text-white shadow-md">
-            <Sparkles className="w-8 h-8 fill-current" />
+          <div className="mx-auto size-12 rounded-lg border border-primary-border bg-primary-soft flex items-center justify-center text-primary">
+            <CheckCircle className="size-7" />
           </div>
 
           <div className="space-y-2">
@@ -1311,10 +1276,10 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
             </p>
           </div>
 
-          <div className="p-3 bg-emerald-50 rounded-2xl border border-emerald-200/80 flex flex-wrap items-center justify-around gap-2">
+          <div className="p-3 bg-primary-soft rounded-lg border border-primary-border flex flex-wrap items-center justify-around gap-2">
             <div className="text-center">
-              <span className="text-[11px] text-emerald-700 font-semibold block uppercase tracking-wider">{tr("Нові XP за цей запит", "New XP from this request")}</span>
-              <span className="text-2xl font-black text-emerald-800">{completionAck?.xpAwarded == null
+              <span className="text-[13px] text-primary-ink font-semibold block">{tr("Нові XP за цей запит", "New XP from this request")}</span>
+              <span className="text-2xl font-bold tabular-nums text-primary-ink">{completionAck?.xpAwarded == null
                 ? tr("Не підтверджено", "Unconfirmed") : completionAck.xpAwarded === 0 ? "0 XP" : `+${completionAck.xpAwarded} XP`}</span>
               {completionAck?.xpAwarded === 0 && <p className="text-xs text-emerald-800">{tr("Нові XP не нараховано.", "No new XP awarded.")}</p>}
             </div>

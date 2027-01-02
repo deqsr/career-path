@@ -54,59 +54,59 @@ export function TaskCodeDiff({ starter, code, sessionCurrent }: {
   if (!sessionCurrent()) return null;
 
   return (
-    <section className="min-w-0 border-t border-stone-800 bg-[#252526] px-3 py-3 text-sm text-stone-200">
+    <section className="min-w-0 border-t border-border bg-surface-raised px-4 py-3 text-sm text-text-primary">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button
           type="button" size="sm" variant="ghost" aria-expanded={open} aria-controls={contentId}
           onClick={toggle}
-          className="min-h-11 h-auto max-w-full whitespace-normal px-2 text-stone-200 hover:bg-stone-800 hover:text-white"
+          className="min-h-11 h-auto max-w-full whitespace-normal px-2 text-primary hover:bg-surface-alt"
         >
           {open ? "▾" : "▸"}{" "}
           {tr("Порівняти зі стартовим кодом", "Compare with starter code")}
         </Button>
         {diff?.kind === "changed" && (
           <span className="flex flex-wrap gap-3 font-mono text-xs">
-            <span className="text-emerald-300">+{diff.added} {tr("додано", "added")}</span>
-            <span className="text-rose-300">−{diff.removed} {tr("видалено", "removed")}</span>
+            <span className="text-emerald-800">+{diff.added} {tr("додано", "added")}</span>
+            <span className="text-rose-800">−{diff.removed} {tr("видалено", "removed")}</span>
           </span>
         )}
       </div>
       <div id={contentId} hidden={!open} className="space-y-3 pt-2">
-        <p className="text-xs leading-relaxed text-stone-300">
+        <p className="text-xs leading-relaxed text-text-secondary">
           {tr(
             "Перевірте власні зміни або код, запропонований ШІ, перед запуском. Порівняння локальне: не запускає код, нічого не надсилає та не підтверджує правильність рішення.",
             "Review your edits or AI-suggested code before running it. This comparison is local: it does not execute code, send anything, or verify correctness.",
           )}
         </p>
-        {pending && <p role="status" className="text-xs text-stone-300">{tr("Оновлюємо порівняння…", "Updating comparison…")}</p>}
+        {pending && <p role="status" className="text-xs text-text-secondary">{tr("Оновлюємо порівняння…", "Updating comparison…")}</p>}
         {diff?.kind === "same" && (
-          <p role="status" className="text-xs text-stone-300">{tr("Змін відносно стартового коду немає.", "No changes from the starter code.")}</p>
+          <p role="status" className="text-xs text-text-secondary">{tr("Змін відносно стартового коду немає.", "No changes from the starter code.")}</p>
         )}
         {diff?.kind === "too-large" && (
-          <p role="status" className="text-xs text-amber-200">{tr("Код завеликий для швидкого порівняння в редакторі. Результат не обчислено.", "The code is too large for a quick in-editor comparison. No result was calculated.")}</p>
+          <p role="status" className="text-xs text-amber-900">{tr("Код завеликий для швидкого порівняння в редакторі. Результат не обчислено.", "The code is too large for a quick in-editor comparison. No result was calculated.")}</p>
         )}
         {diff?.kind === "changed" && (
           <div className="space-y-2">
-            <p className="text-xs text-stone-300">
+            <p className="text-xs text-text-secondary">
               {tr("«−» — рядок стартового коду, «+» — рядок поточного коду. LF/CRLF — перенесення рядка, EOF — без нього.", "− uses starter line numbers; + uses current line numbers. LF/CRLF mark a line break, EOF means no final line break.")}
             </p>
             {diff.added + diff.removed > diff.lines.length && (
-              <p role="status" className="text-xs text-amber-200">
+              <p role="status" className="text-xs text-amber-900">
                 {tr(`Показано перші ${diff.lines.length} з ${diff.added + diff.removed} змінених рядків.`, `Showing the first ${diff.lines.length} of ${diff.added + diff.removed} changed lines.`)}
               </p>
             )}
             <div tabIndex={0} role="region" aria-label={tr("Змінені рядки", "Changed lines")}
-              className="max-h-72 max-w-full overflow-auto rounded-lg border border-stone-700 focus-visible:ring-2 focus-visible:ring-indigo-300 text-xs font-mono">
+              className="max-h-72 max-w-full overflow-auto rounded-md border border-border-strong focus-visible:ring-2 focus-visible:ring-primary-focus text-xs font-mono">
               {diff.lines.map((line, index) => {
                 const { text, ending } = describeCodeLine(line.value);
                 const added = line.kind === "added";
                 return (
-                  <div key={index} className={`flex min-w-fit items-baseline gap-2 px-2 py-1 ${added ? "bg-emerald-950 text-emerald-200" : "bg-rose-950 text-rose-200"}`}>
+                  <div key={index} className={`flex min-w-fit items-baseline gap-2 px-2 py-1 ${added ? "bg-emerald-50 text-emerald-950" : "bg-rose-50 text-rose-950"}`}>
                     <span className="shrink-0 text-right tabular-nums" style={{ minWidth: "4ch" }}>
                       {added ? "+" : "−"}{line.line}
                     </span>
                     <code className="whitespace-pre">{text || "\u00a0"}</code>
-                    <span className="shrink-0 text-[10px] text-stone-400">[{ending}]</span>
+                    <span className="shrink-0 text-[10px] text-text-muted">[{ending}]</span>
                   </div>
                 );
               })}
@@ -119,7 +119,7 @@ export function TaskCodeDiff({ starter, code, sessionCurrent }: {
                 receipt.copied ? tr("Скопійовано.", "Copied.") : tr("Буфер недоступний. Виділіть рядки вручну.", "Clipboard unavailable. Select the lines manually.")
               ) : ""}</span>
             </div>
-            <p className="text-xs text-stone-400">
+            <p className="text-xs text-text-muted">
               {tr("Перед тим як ділитися змінами, перевірте їх на секрети та приватні дані.", "Before sharing any changes, check for secrets and private data.")}
             </p>
           </div>
