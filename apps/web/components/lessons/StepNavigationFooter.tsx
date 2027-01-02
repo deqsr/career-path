@@ -18,6 +18,7 @@ interface StepNavigationFooterProps {
   onNext: () => void;
   onCompleteLesson: () => void;
   isCompleting: boolean;
+  offline?: boolean;
 }
 
 function StepNavigationFooterComponent({
@@ -32,6 +33,7 @@ function StepNavigationFooterComponent({
   onNext,
   onCompleteLesson,
   isCompleting,
+  offline = false,
 }: StepNavigationFooterProps) {
   const { locale } = useTranslation();
   const tr = React.useCallback((uk: string, en: string) => locale === "en" ? en : uk, [locale]);
@@ -143,7 +145,7 @@ function StepNavigationFooterComponent({
           <Button
             variant="primary"
             onClick={onCompleteLesson}
-            disabled={!isCurrentStepCompleted || isCompleting}
+            disabled={!isCurrentStepCompleted || isCompleting || offline}
             className={`font-bold shadow-xs transition-all ${
               isCurrentStepCompleted
                 ? "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"

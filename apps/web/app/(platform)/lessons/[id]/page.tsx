@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ArrowLeft, CheckCircle2, Sparkles } from "lucide-react";
 
+import { isLessonOffline, useLessonOffline } from "@/components/lessons/connection";
 import { useLessonProgression } from "@/hooks/useLessonProgression";
 import { StepTabs } from "@/components/lessons/StepTabs";
 import { TheoryViewer } from "@/components/lessons/TheoryViewer";
@@ -27,6 +28,9 @@ export default function LessonPage() {
 
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
+  const offline = useLessonOffline();
+  const [lessonRetry, setLessonRetry] = React.useState(0);
+  const [translationRetry, setTranslationRetry] = React.useState(0);
   const [localized, setLocalized] = React.useState<LessonDetail | null>(null);
   const [localeStatus, setLocaleStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [lesson, setLesson] = React.useState<LessonDetail | null>(null);
@@ -34,13 +38,14 @@ export default function LessonPage() {
 
   React.useEffect(() => {
     let active = true;
+    if (isLessonOffline()) { setIsLoading(false); return; }
     setIsLoading(true);
     api.getLesson(id)
       .then(data => { if (active) setLesson(data); })
-      .catch((error: unknown) => { if (active) { setLesson(null); console.error(error); } })
+      .catch(() => { if (active) setLesson(null); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [id]);
+  }, [id, lessonRetry]);
 
   // Only fetch a separate read-only prose overlay. The source lesson instance
   // remains stable for the progression hook (including draft code, hints and gates).
@@ -48,12 +53,13 @@ export default function LessonPage() {
     let active = true;
     setLocalized(null);
     if (locale === "uk") { setLocaleStatus("ready"); return; }
+    if (isLessonOffline()) { setLocaleStatus("error"); return; }
     setLocaleStatus("loading");
     api.getLesson(id, locale).then(data => {
       if (active) { setLocalized(data); setLocaleStatus("ready"); }
     }).catch(() => { if (active) setLocaleStatus("error"); });
     return () => { active = false; };
-  }, [id, locale]);
+  }, [id, locale, translationRetry]);
 
 
   const progression = useLessonProgression(lesson);
@@ -98,7 +104,7 @@ export default function LessonPage() {
   }, [markTheoryRead, currentStep]);
 
   const handleCompleteLesson = React.useCallback(async () => {
-    await progression.completeLesson();
+    if (isLessonOffline() || !(await progression.completeLesson())) return;
     if (lesson?.recommended_tasks && lesson.recommended_tasks.length > 0) {
       router.push(`/tasks/${lesson.recommended_tasks[0].id}`);
     } else if (lesson?.node_id) {
@@ -120,7 +126,8 @@ export default function LessonPage() {
   if (!lesson || lesson.id !== id) {
     return (
       <div className="p-12 text-center max-w-xl mx-auto space-y-4">
-        <p className="text-stone-600">{tr("Урок не знайдено або він недоступний.", "Lesson not found or unavailable.")}</p>
+        <p role="alert" className="text-stone-600">{offline ? tr("Браузер повідомляє про відсутність з’єднання. Урок не завантажено.", "Your browser reports no connection. Lesson not loaded.") : tr("Не вдалося завантажити урок. Повторіть запит.", "Could not load lesson. Retry the request.")}</p>
+        <Button disabled={offline} onClick={() => { if (!isLessonOffline()) setLessonRetry(value => value + 1); }}>{tr("Повторити", "Retry")}</Button>
         <Link href="/roadmap">
           <Button variant="secondary">{tr("До карти знань", "View roadmap")}</Button>
         </Link>
@@ -130,6 +137,15 @@ export default function LessonPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
+      {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {tr("Браузер повідомляє про відсутність з’єднання. Можна читати завантажену теорію, редагувати код і переглядати наявні підказки. Нові запуски, перевірки, AI-запити та завершення уроку потребують зв’язку; повторіть їх вручну після відновлення. Автоматичного повторного надсилання немає; стан уже відправлених запитів може бути невідомим.", "Your browser reports no connection. You can read loaded theory, edit code and use available hints. New runs, checks, AI requests and lesson completion need connectivity; retry manually when connected. Nothing is resubmitted automatically; previously sent requests may have an unknown outcome.")}
+      </p>}
+      {progression.progressSaveFailed && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {tr("Збереження прогресу на сервері не підтверджено. Поточний результат і чернетка залишаються тут. Після відновлення зв’язку можна повторно перевірити вправу або завершити урок, якщо всі кроки виконано.", "Server progress save was not confirmed. Your current result and draft remain here. When connected, you may verify again or complete the lesson if all steps are finished.")}
+      </p>}
+      {progression.completionFailed && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {tr("Сервер не підтвердив завершення уроку. Ваш прогрес залишився тут; повторіть завершення вручну.", "The server did not confirm lesson completion. Your progress remains here; retry completion manually.")}
+      </p>}
       {/* Top Header & Navigation */}
       <div className="flex items-center justify-between">
         <Link
@@ -138,7 +154,7 @@ export default function LessonPage() {
         >
           <ArrowLeft className="w-4 h-4 mr-1.5" /> {tr("До списку уроків модуля", "Back to module lessons")}
         </Link>
-        <Link
+        {!offline && <Link
           href={`/mentor?prompt=${encodeURIComponent(
             tr(`Поясни детальніше тему уроку: ${translated?.title ?? lesson.title}`, `Explain the lesson topic: ${translated?.title ?? lesson.title}`)
           )}`}
@@ -151,7 +167,7 @@ export default function LessonPage() {
             <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
             {tr("Запитати наставника про урок", "Ask mentor about the lesson")}
           </Button>
-        </Link>
+        </Link>}
       </div>
 
       {/* Lesson Meta Banner */}
@@ -159,6 +175,7 @@ export default function LessonPage() {
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <Badge variant="info">{tr("Теоретичний модуль", "Theory module")}</Badge>
           <span className="rounded-lg bg-stone-100 px-3 py-1 text-xs font-medium text-stone-700" role="status">{localeLabel}</span>
+          {showEnglish && localeStatus === "error" && <Button variant="secondary" size="sm" disabled={offline} onClick={() => { if (!isLessonOffline()) setTranslationRetry(value => value + 1); }}>Retry English text</Button>}
           {progression.isCompleted && (
             <Badge variant="success">
               <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
@@ -224,6 +241,7 @@ export default function LessonPage() {
               onVerifySolution={progression.handleVerifySolution}
               onResetCode={progression.handleResetCode}
               isRunning={progression.isRunningCode}
+              offline={offline}
               codeOutput={progression.codeOutput}
               attemptsCount={progression.attemptsPerStep[currentStep] || 0}
               showSolution={Boolean(progression.showSolutionPerStep[currentStep])}
@@ -259,6 +277,7 @@ export default function LessonPage() {
             onNext={progression.goToNextStep}
             onCompleteLesson={handleCompleteLesson}
             isCompleting={progression.isCompleting}
+            offline={offline}
           />
         </div>
       )}

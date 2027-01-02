@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { isLessonOffline } from "@/components/lessons/connection";
 import { api } from "@/lib/api";
 import { LessonDetail, LessonStep, StepMicroTask } from "@/lib/types";
 
@@ -34,6 +35,8 @@ export function useLessonProgression(lesson: LessonDetail | null) {
 
   const [isCompleted, setIsCompleted] = React.useState(lesson?.is_completed ?? false);
   const [isCompleting, setIsCompleting] = React.useState(false);
+  const [completionFailed, setCompletionFailed] = React.useState(false);
+  const [progressSaveFailed, setProgressSaveFailed] = React.useState(false);
 
   // Sync isCompleted from server-side lesson data whenever it arrives
   React.useEffect(() => {
@@ -292,7 +295,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
 
   // Run playground code
   const handleRunPlayground = React.useCallback(async () => {
-    if (!currentStepCode.trim()) return;
+    if (isLessonOffline() || !currentStepCode.trim()) return;
     setIsRunningCode(true);
     setCodeOutput(null);
     try {
@@ -322,7 +325,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
 
   // Run verification tests
   const handleVerifySolution = React.useCallback(async () => {
-    if (!currentStepCode.trim()) return;
+    if (isLessonOffline() || !currentStepCode.trim()) return;
     setIsRunningCode(true);
     setCodeOutput(null);
 
@@ -352,7 +355,8 @@ export function useLessonProgression(lesson: LessonDetail | null) {
         const nextCode = { ...userCodePerStep, [currentStep]: currentStepCode };
         setMicroTaskPassedPerStep(nextPassed);
         setTheoryReadPerStep(nextRead);
-        if (lessonId) {
+        if (lessonId && isLessonOffline()) setProgressSaveFailed(true);
+        else if (lessonId) {
           api.saveLessonProgress(lessonId, {
             theoryRead: nextRead,
             microTaskPassed: nextPassed,
@@ -361,7 +365,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
               ...attemptsPerStep,
               [currentStep]: (attemptsPerStep[currentStep] || 0) + 1,
             },
-          }).catch(() => {});
+          }).then(() => setProgressSaveFailed(false)).catch(() => setProgressSaveFailed(true));
         }
       }
     } catch (err: unknown) {
@@ -414,7 +418,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
   }, [attemptsPerStep, currentStep]);
 
   const requestAiReview = React.useCallback(async () => {
-    if (!activeMicroTask) return;
+    if (!activeMicroTask || isLessonOffline()) return;
     setAiFeedbackPerStep((prev) => ({
       ...prev,
       [currentStep]: { loading: true, text: null },
@@ -458,7 +462,8 @@ ${currentStepCode}
   }, [activeMicroTask, activeStep?.title, currentStep, currentStepCode]);
 
   const completeLesson = React.useCallback(async () => {
-    if (!lessonId) return;
+    if (!lessonId || isLessonOffline()) return false;
+    setCompletionFailed(false);
     setIsCompleting(true);
     try {
       const stepData = {
@@ -469,8 +474,11 @@ ${currentStepCode}
       };
       await api.completeLesson(lessonId, stepData);
       setIsCompleted(true);
-    } catch (err) {
-      console.error("Failed to complete lesson", err);
+      setProgressSaveFailed(false);
+      return true;
+    } catch {
+      setCompletionFailed(true);
+      return false;
     } finally {
       setIsCompleting(false);
     }
@@ -493,6 +501,8 @@ ${currentStepCode}
     codeOutput,
     isCompleted,
     isCompleting,
+    completionFailed,
+    progressSaveFailed,
     completedSteps,
     partiallyCompletedSteps,
     isStepCompleted,

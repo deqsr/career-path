@@ -1,5 +1,6 @@
 "use client";
 
+import { isLessonOffline } from "./connection";
 import { useTranslation } from "@/lib/i18n";
 
 import * as React from "react";
@@ -33,6 +34,7 @@ interface MicroTaskEditorProps {
   onVerifySolution: () => void;
   onResetCode: () => void;
   isRunning: boolean;
+  offline?: boolean;
   codeOutput: {
     stdout: string;
     stderr: string;
@@ -64,6 +66,7 @@ export function MicroTaskEditor({
   onVerifySolution,
   onResetCode,
   isRunning,
+  offline = false,
   codeOutput,
   attemptsCount,
   showSolution,
@@ -215,7 +218,7 @@ export function MicroTaskEditor({
             variant="primary"
             size="sm"
             onClick={onVerifySolution}
-            disabled={isRunning || !userCode.trim()}
+            disabled={isRunning || offline || !userCode.trim()}
             className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs"
           >
             <CheckCircle2 className="w-4 h-4 mr-1.5" />
@@ -227,7 +230,7 @@ export function MicroTaskEditor({
             variant="secondary"
             size="sm"
             onClick={onRunPlayground}
-            disabled={isRunning || !userCode.trim()}
+            disabled={isRunning || offline || !userCode.trim()}
             className="text-stone-700"
           >
             <Play className="w-3.5 h-3.5 mr-1.5 text-stone-500" />
@@ -253,7 +256,8 @@ export function MicroTaskEditor({
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => setIsAskAiOpen(true)}
+            disabled={offline}
+            onClick={() => { if (!isLessonOffline()) setIsAskAiOpen(true); }}
             className="text-indigo-700 bg-indigo-50 border-indigo-200/90 hover:bg-indigo-100 font-semibold"
             title={tr("Поставити конкретне запитання ШІ-наставнику з повним контекстом задачі та вашого коду", "Ask the mentor a question with your exercise and code context")}
           >
@@ -266,7 +270,7 @@ export function MicroTaskEditor({
             variant="ghost"
             size="sm"
             onClick={onRequestAiReview}
-            disabled={aiReviewState.loading || !userCode.trim()}
+            disabled={aiReviewState.loading || offline || !userCode.trim()}
             className="text-stone-600 hover:bg-stone-100"
           >
             <Sparkles className="w-3.5 h-3.5 mr-1.5 text-stone-400" />
@@ -359,7 +363,7 @@ export function MicroTaskEditor({
             {codeOutput.status === "runner_unavailable" ? (
               <span className="font-bold flex items-center gap-1 text-amber-600">
                 <AlertCircle className="w-3.5 h-3.5" />
-                {tr("Середовище виконання недоступне. Спробуйте ще раз.", "Runner unavailable. Try again.")}
+                {tr("Середовище виконання недоступне, це не помилка розв’язку. Спробуйте ще раз.", "Runner unavailable, not a failed solution. Try again.")}
               </span>
             ) : codeOutput.isVerification && (
               <span
@@ -414,7 +418,7 @@ export function MicroTaskEditor({
 
       {/* Ask AI Contextual Slide-over Drawer */}
       <AskAiDrawer
-        isOpen={isAskAiOpen}
+        isOpen={isAskAiOpen && !offline}
         onClose={() => setIsAskAiOpen(false)}
         context={{
           taskTitle: tr("Мікрозадача до кроку", "Step exercise"),
