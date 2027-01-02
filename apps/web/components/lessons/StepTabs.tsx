@@ -8,6 +8,7 @@ import { LessonStep } from "@/lib/types";
 
 interface StepTabsProps {
   steps: LessonStep[];
+  contentLocale: "uk" | "en";
   currentStep: number;
   completedSteps: number[];
   partiallyCompletedSteps: number[];
@@ -17,6 +18,7 @@ interface StepTabsProps {
 
 function StepTabsComponent({
   steps,
+  contentLocale,
   currentStep,
   completedSteps,
   partiallyCompletedSteps,
@@ -72,7 +74,7 @@ function StepTabsComponent({
             className={buttonClasses}
           >
             <span className="font-semibold">{idx + 1}.</span>
-            <span className="min-w-0 [overflow-wrap:anywhere]">{step.title}</span>
+            <span lang={contentLocale} className="min-w-0 [overflow-wrap:anywhere]">{step.title}</span>
 
             {/* Status Icons */}
             {isCompleted && (
