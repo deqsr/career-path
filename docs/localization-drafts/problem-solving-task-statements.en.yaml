@@ -1,0 +1,129 @@
+# EDITORIAL REVIEW ONLY. This is not a runtime locale module.
+# Preserve all canonical task code, criteria and fields except independently reviewed
+# title and brief; this supplement does not approve or publish translations.
+# Never mark generated text reviewed without a separate human review.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: problem-solving
+source_locale: uk
+target_locale: en
+tasks:
+  - id: task-algo-1
+    source_task_position: 1
+    target_lesson_id: lesson-algo-1
+    source_title: "Оцінка Big O"
+    source_brief: "Визначте часову складність поданого коду. У коді є функція. Вам потрібно додати коментар у функцію (наприклад, `# O(n)`) з правильною оцінкою Big O."
+    title: "Assess Big O complexity"
+    brief: "Determine the time complexity of the supplied code. The code contains a function. Add a comment inside the function (for example, `# O(n)`) with the correct Big O estimate."
+    task_translation_status: draft
+  - id: task-algo-2
+    source_task_position: 2
+    target_lesson_id: lesson-algo-2
+    source_title: "Власна реалізація бінарного пошуку"
+    source_brief: "Реалізуйте бінарний пошук, який повертає індекс цільового елемента, якщо він є у відсортованому списку, інакше -1."
+    title: "Implement binary search"
+    brief: "Implement binary search that returns the index of the target element if it is present in the sorted list, or -1 otherwise."
+    task_translation_status: draft
+  - id: task-algo-3
+    source_task_position: 3
+    target_lesson_id: lesson-algo-3
+    source_title: "Сортування за декількома ключами"
+    source_brief: "Відсортуйте список продуктів: спочатку за ціною (за зростанням), а при рівній ціні - за рейтингом (за спаданням)."
+    title: "Sort by multiple keys"
+    brief: "Sort the list of products first by price (ascending), then by rating (descending) when prices are equal."
+    task_translation_status: draft
+  - id: task-algo-4
+    source_task_position: 4
+    target_lesson_id: lesson-algo-4
+    source_title: "Аналіз логів"
+    source_brief: "Дано список рядків логів з рівнями ERROR, INFO, WARNING. За допомогою collections.Counter знайдіть найбільш частий лог та поверніть його рівень."
+    title: "Analyze logs"
+    brief: "Given a list of log lines with the levels ERROR, INFO and WARNING, use collections.Counter to find the most frequent log level and return it."
+    task_translation_status: draft
+  - id: task-algo-5
+    source_task_position: 5
+    target_lesson_id: lesson-algo-5
+    source_title: "Валідатор дужок"
+    source_brief: "Використовуючи стек (list), перевірте, чи збалансовані дужки у рядку `()[]{}`. Поверніть True або False."
+    title: "Validate brackets"
+    brief: "Using a stack (list), check whether the brackets in the string are balanced (`()[]{}`). Return True or False."
+    task_translation_status: draft
+  - id: task-algo-6
+    source_task_position: 6
+    target_lesson_id: lesson-algo-5
+    source_title: "LRU Кеш"
+    source_brief: "Реалізуйте структуру LRU (Least Recently Used) Cache на базі OrderedDict."
+    title: "LRU cache"
+    brief: "Implement an LRU (Least Recently Used) cache data structure using OrderedDict."
+    task_translation_status: draft
+  - id: task-algo-7
+    source_task_position: 7
+    target_lesson_id: lesson-algo-6
+    source_title: "Рекурсивний підрахунок об'єктів"
+    source_brief: "Дано глибоко вкладений словник (симуляція файлової системи). Рекурсивно підрахуйте загальну кількість всіх значень-рядків ('файлів')."
+    title: "Count objects recursively"
+    brief: "Given a deeply nested dictionary that simulates a file system, recursively count the total number of string values (the 'files')."
+    task_translation_status: draft
+  - id: task-algo-8
+    source_task_position: 8
+    target_lesson_id: lesson-algo-7
+    source_title: "Пошук пари сум"
+    source_brief: "Дано ВІДСОРТОВАНИЙ масив цілих чисел та цільову суму (target). Знайдіть індекси двох чисел, сума яких дорівнює target, використовуючи два вказівники."
+    title: "Find a pair with the target sum"
+    brief: "Given a SORTED array of integers and a target sum (target), use two pointers to find the indices of two numbers whose sum equals target."
+    task_translation_status: draft
+  - id: task-algo-9
+    source_task_position: 9
+    target_lesson_id: lesson-algo-7
+    source_title: "Максимальний підмасив"
+    source_brief: "Знайдіть максимальну суму безперервного підмасиву довжиною k."
+    title: "Maximum-sum subarray"
+    brief: "Find the maximum sum of a contiguous subarray of length k."
+    task_translation_status: draft
+  - id: task-algo-10
+    source_task_position: 10
+    target_lesson_id: lesson-algo-5
+    source_title: "Простий Rate Limiter"
+    source_brief: "Реалізуйте Rate Limiter за допомогою collections.deque. Він має дозволяти максимум `limit` запитів за останню хвилину (60 сек)."
+    title: "Simple rate limiter"
+    brief: "Implement a rate limiter using collections.deque. It must allow at most `limit` requests during the previous minute (60 seconds)."
+    task_translation_status: draft
+  - id: task-algo-11
+    source_task_position: 11
+    target_lesson_id: lesson-algo-8
+    source_title: "Найкоротший шлях у графі (BFS)"
+    source_brief: "Реалізуйте пошук найкоротшого шляху у незваженому графі від start до end, використовуючи BFS."
+    title: "Shortest path in a graph (BFS)"
+    brief: "Implement a search for the shortest path in an unweighted graph from start to end using BFS."
+    task_translation_status: draft
+  - id: task-algo-12
+    source_task_position: 12
+    target_lesson_id: lesson-algo-8
+    source_title: "Виявлення циклів у графі (DFS)"
+    source_brief: "Перевірте, чи містить орієнтований граф цикли, використовуючи рекурсивний DFS."
+    title: "Cycle detection in a graph (DFS)"
+    brief: "Check whether a directed graph contains any cycles using recursive DFS."
+    task_translation_status: draft
+  - id: task-algo-13
+    source_task_position: 13
+    target_lesson_id: lesson-algo-4
+    source_title: "Групування анаграм"
+    source_brief: "Дано масив рядків. Згрупуйте анаграми разом. Анаграма - слово, утворене перестановкою букв іншого слова."
+    title: "Group anagrams"
+    brief: "Given an array of strings, group anagrams together. An anagram is a word formed by rearranging the letters of another word."
+    task_translation_status: draft
+  - id: task-algo-14
+    source_task_position: 14
+    target_lesson_id: lesson-algo-9
+    source_title: "Простий балансувальник навантаження (Round Robin)"
+    source_brief: "Реалізуйте клас-балансувальник, який розподіляє запити між серверами по колу. Підтримуйте можливість додавати і видаляти сервери."
+    title: "Simple load balancer (Round Robin)"
+    brief: "Implement a load balancer class that distributes requests among servers in round-robin order. Support adding and removing servers."
+    task_translation_status: draft
+  - id: task-algo-15
+    source_task_position: 15
+    target_lesson_id: lesson-algo-9
+    source_title: "Consistent Hashing Implementation"
+    source_brief: "Реалізуйте базовий механізм Consistent Hashing для маршрутизації ключів до відповідного сервера за допомогою модуля bisect."
+    title: "Consistent Hashing Implementation"
+    brief: "Implement a basic consistent hashing mechanism for routing keys to the appropriate server using the bisect module."
+    task_translation_status: draft
