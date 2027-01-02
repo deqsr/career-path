@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
 import { hasEphemeralHandoffData, useEphemeralHandoffGuard } from "@/hooks/useEphemeralHandoffGuard";
-import { analyzePackets, composeHandoff, type Packet } from "./plan";
+import { analyzePackets, composeHandoff, missingIntegrationFields, type IntegrationContract, type Packet } from "./plan";
 
 const blank = (id: number): Packet => ({ id, goal: "", scope: "", after: [], check: "" });
 
@@ -13,16 +13,34 @@ export default function AgentPlanPage() {
   const en = locale === "en";
   const t = (a: string, b: string) => en ? a : b;
   const [packets, setPackets] = useState<Packet[]>([blank(1), blank(2)]);
-  useEphemeralHandoffGuard(hasEphemeralHandoffData(packets.flatMap(packet => [packet.goal, packet.scope, packet.check, ...packet.after.map(String)])));
+  const [contract, setContract] = useState<IntegrationContract>({ outcome: "", invariant: "", acceptance: "", evidenceOwner: null });
+  useEphemeralHandoffGuard(hasEphemeralHandoffData([
+    contract.outcome, contract.invariant, contract.acceptance, contract.evidenceOwner === null ? "" : String(contract.evidenceOwner),
+    ...packets.flatMap(packet => [packet.goal, packet.scope, packet.check, ...packet.after.map(String)]),
+  ]));
   const nextId = useRef(3);
   const copyRevision = useRef(0);
   const [receipt, setReceipt] = useState("");
   const result = analyzePackets(packets);
-  const handoff = composeHandoff(packets, en);
+  const integrationMissing = missingIntegrationFields(packets, contract);
+  const handoff = composeHandoff(packets, en, contract);
+  const integrationLabels: Record<keyof IntegrationContract, string> = {
+    outcome: t("Combined outcome", "Спільний результат"),
+    invariant: t("What must remain unchanged?", "Що має залишитися незмінним?"),
+    acceptance: t("Integrated acceptance check and expected result", "Спільна приймальна перевірка та очікуваний результат"),
+    evidenceOwner: t("Final integration evidence owner", "Відповідальний за фінальні докази інтеграції"),
+  };
   function change(next: Packet[]) {
     copyRevision.current++;
     setReceipt("");
     setPackets(next);
+    setContract(previous => typeof previous.evidenceOwner === "number" && !next.some(packet => packet.id === previous.evidenceOwner)
+      ? { ...previous, evidenceOwner: null } : previous);
+  }
+  function updateContract(update: Partial<IntegrationContract>) {
+    copyRevision.current++;
+    setReceipt("");
+    setContract(previous => ({ ...previous, ...update }));
   }
   function update(id: number, update: Partial<Packet>) {
     change(packets.map(p => p.id === id ? { ...p, ...update } : p));
@@ -46,6 +64,32 @@ export default function AgentPlanPage() {
       <p className="mt-2 text-sm text-stone-600">{t("Local planning only: no agents are launched, nothing is sent or counted as verified. Entries exist only in this tab; copy your work before leaving. Do not enter secrets or private data.", "Лише локальне планування: агенти не запускаються, дані не надсилаються й не зараховуються як перевірені. Записи існують лише в цій вкладці; скопіюйте роботу перед виходом. Не вводьте секрети чи приватні дані.")}</p>
       <Link className="mt-3 inline-block underline text-indigo-700" href="/ai-workbench">{t("Back to AI workbench", "До майстерні AI")}</Link>
     </header>
+    <section aria-labelledby="shared-task-contract" className="min-w-0 space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
+      <h2 id="shared-task-contract" className="text-xl font-semibold">{t("Shared task contract", "Спільний контракт задачі")}</h2>
+      <p className="text-sm text-stone-700">{t("Define the combined result before splitting work. Individual agents may satisfy their own checks while the integrated result still fails. These are planned checks, not evidence.", "Визначте спільний результат перед розподілом роботи. Окремі агенти можуть виконати свої перевірки, а спільний результат — не працювати. Це заплановані перевірки, а не докази.")}</p>
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <label className="block min-w-0 text-sm font-medium">{integrationLabels.outcome}
+          <textarea value={contract.outcome} maxLength={1000} rows={2} className={field} onChange={event => updateContract({ outcome: event.target.value })} placeholder={t("e.g. User can filter tasks without changing saved records", "Напр., користувач може фільтрувати задачі без зміни збережених записів")} />
+        </label>
+        <label className="block min-w-0 text-sm font-medium">{integrationLabels.invariant}
+          <textarea value={contract.invariant} maxLength={1000} rows={2} className={field} onChange={event => updateContract({ invariant: event.target.value })} placeholder={t("e.g. Existing API response and records stay compatible", "Напр., чинна відповідь API і записи залишаються сумісними")} />
+        </label>
+      </div>
+      <label className="block text-sm font-medium">{integrationLabels.acceptance}
+        <textarea value={contract.acceptance} maxLength={1500} rows={3} className={field} onChange={event => updateContract({ acceptance: event.target.value })} placeholder={t("e.g. With both changes applied, filter active tasks; only active rows appear, stored data remains unchanged", "Напр., з обома змінами відфільтрувати активні задачі: видимі лише активні, збережені дані незмінні")} />
+      </label>
+      <label className="block text-sm font-medium">{integrationLabels.evidenceOwner}
+        <select value={contract.evidenceOwner === null ? "" : String(contract.evidenceOwner)} className={field} onChange={event => {
+          const value = event.target.value;
+          updateContract({ evidenceOwner: value === "self" ? "self" : packets.find(packet => String(packet.id) === value)?.id ?? null });
+        }}>
+          <option value="">{t("Choose who prepares evidence after all waves…", "Оберіть, хто підготує докази після всіх етапів…")}</option>
+          <option value="self">{t("Me (manual)", "Я (вручну)")}</option>
+          {packets.map(packet => <option key={packet.id} value={packet.id}>{t("Agent", "Агент")} {packet.id}</option>)}
+        </select>
+      </label>
+      <p className="text-xs text-stone-600">{t("The owner records the combined check for human review. Selecting an owner never launches a model, agent or test.", "Відповідальний записує спільну перевірку для ручного огляду. Вибір відповідального не запускає модель, агента чи тест.")}</p>
+    </section>
     <div className="grid gap-4 md:grid-cols-2">
       {packets.map(p => <section className="min-w-0 rounded-xl border border-stone-200 bg-white p-4 space-y-3" key={p.id}>
         <div className="flex items-center justify-between gap-2"><h2 className="text-lg font-bold">{t("Agent", "Агент")} {p.id}</h2><button type="button" disabled={packets.length <= 2} onClick={() => change(packets.filter(q => q.id !== p.id).map(q => ({ ...q, after: q.after.filter(id => id !== p.id) })))} className="text-sm text-rose-700 min-h-11 disabled:opacity-40">{t("Remove", "Видалити")}</button></div>
@@ -62,6 +106,7 @@ export default function AgentPlanPage() {
       <h2 className="text-xl font-bold">{t("Plan checks", "Перевірки плану")}</h2>
       <p className="text-sm text-stone-700">{t("Only identical trimmed scope lines are checked; related directories, aliases, shared contracts and indirect conflicts require human review.", "Перевіряються лише ідентичні рядки зон без крайніх пробілів; пов’язані каталоги, псевдоніми, спільні контракти та непрямі конфлікти потребують ручного огляду.")}</p>
       <div role="status" className="text-sm space-y-2">
+        {integrationMissing.length > 0 && <p className="text-amber-900">{t("Shared contract missing:", "Бракує у спільному контракті:")} {integrationMissing.map(field => integrationLabels[field]).join("; ")}</p>}
         {result.incomplete.length > 0 && <p className="text-amber-900">{t("Missing fields:", "Відсутні поля:")} {result.incomplete.join(", ")}</p>}
         {result.overlaps.map(([name, ids]) => <p key={name} className="text-rose-800 break-all">{t("Duplicate scope:", "Повторна зона:")} {name} ({ids.join(", ")})</p>)}
         {result.blocked.length > 0 && <p className="text-rose-800">{t("Dependency cycle or blocked by one:", "Цикл залежностей або блокування через нього:")} {result.blocked.join(", ")}</p>}

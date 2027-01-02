@@ -1,4 +1,21 @@
 export type Packet = { id: number; goal: string; scope: string; after: number[]; check: string };
+export type IntegrationContract = {
+  outcome: string;
+  invariant: string;
+  acceptance: string;
+  evidenceOwner: "self" | number | null;
+};
+
+export function missingIntegrationFields(packets: readonly Packet[], contract: IntegrationContract): (keyof IntegrationContract)[] {
+  const missing: (keyof IntegrationContract)[] = [];
+  for (const field of ["outcome", "invariant", "acceptance"] as const) {
+    if (!contract[field].trim()) missing.push(field);
+  }
+  if (contract.evidenceOwner !== "self" && !packets.some(packet => packet.id === contract.evidenceOwner)) {
+    missing.push("evidenceOwner");
+  }
+  return missing;
+}
 
 function scopes(packet: Packet) {
   return [...new Set(packet.scope.split(/\r?\n/).map(s => s.trim()).filter(Boolean))];
@@ -24,13 +41,18 @@ export function analyzePackets(packets: Packet[]) {
     incomplete: packets.filter(p => !p.goal.trim() || !scopes(p).length || !p.check.trim()).map(p => p.id) };
 }
 
-export function composeHandoff(packets: Packet[], en: boolean) {
+export function composeHandoff(packets: Packet[], en: boolean, contract: IntegrationContract) {
   const report = analyzePackets(packets);
-  if (report.overlaps.length || report.invalidDependencies.length || report.blocked.length || report.incomplete.length) return null;
+  if (report.overlaps.length || report.invalidDependencies.length || report.blocked.length || report.incomplete.length || missingIntegrationFields(packets, contract).length) return null;
   const t = (a: string, b: string) => en ? a : b;
   return [
     t("Parallel agent work plan — proposed, not verified", "План паралельної роботи агентів — пропозиція, не перевірка"),
     t("Each agent checks actual repository scope and current changes before editing. Literal scope checks cannot prove conflict-free work. Do not merge automatically.", "Перед змінами кожен агент перевіряє фактичні межі репозиторію та поточні зміни. Збіги рядків не доводять відсутність конфліктів. Не зливати автоматично."),
+    "",
+    t("Shared task contract (planned)", "Спільний контракт задачі (план)"),
+    `${t("Combined outcome", "Спільний результат")}: ${contract.outcome.trim()}`,
+    `${t("Must remain unchanged", "Має залишитися незмінним")}: ${contract.invariant.trim()}`,
+    `${t("Integrated acceptance check and expected result", "Спільна приймальна перевірка та очікуваний результат")}: ${contract.acceptance.trim()}`,
     ...report.waves.map((ids, index) => [
       `\n${t("Wave", "Етап")} ${index + 1}`,
       ...ids.map(id => {
@@ -39,5 +61,9 @@ export function composeHandoff(packets: Packet[], en: boolean) {
       }),
       t("Checkpoint: inspect changes, actual test results and conflicts before advancing.", "Контроль: перевірити зміни, фактичні результати тестів і конфлікти до наступного етапу."),
     ].join("\n")),
+    "",
+    t("Final integration checkpoint — after all waves, not performed", "Фінальна перевірка інтеграції — після всіх етапів, не виконано"),
+    `${t("Evidence owner", "Відповідальний за докази")}: ${contract.evidenceOwner === "self" ? t("Me (manual)", "Я (вручну)") : `${t("Agent", "Агент")} ${contract.evidenceOwner}`}`,
+    t("Review the combined change against the shared outcome and unchanged constraint, perform the planned integrated acceptance check, and record the actual observation for human review. Individual packet results alone do not establish the combined result. No automatic acceptance or merge.", "Зіставте спільну зміну з результатом і незмінною умовою, виконайте заплановану спільну приймальну перевірку та запишіть фактичне спостереження для ручного огляду. Окремі результати пакетів самі по собі не доводять спільний результат. Без автоматичного прийняття чи злиття."),
   ].join("\n");
 }
