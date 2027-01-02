@@ -1,5 +1,5 @@
-# English lesson prose draft: only lessons 10–12 translated; all lessons remain draft.
-# Lessons 1–9, code, exercises and other curriculum data retain canonical source content.
+# English lesson prose draft: lessons 1–3 and 10–12 translated; all lessons remain draft.
+# Lessons 4–9, code, exercises and other curriculum data retain canonical source content.
 id: ai-backend
 title: 'AI-інтеграція в бекенд: LLM, RAG та агенти'
 summary: Цей модуль навчить вас інтегрувати штучний інтелект у ваші бекенд-застосунки. Ви дізнаєтесь, як працювати з API великих
@@ -17,48 +17,33 @@ market_relevance: 'Зі стрімким розвитком штучного і�
 lessons:
 - id: lesson-ai-1
   translation_status: draft
-  title: 'Вступ до AI-інтеграції: як бекенд працює з LLM'
-  outcome: Розуміння принципів роботи з LLM через API, концепції токенів та управління параметрами генерації.
+  title: "Introduction to AI integration: how a backend works with LLMs"
+  outcome: "Understand how to work with large language models through APIs, what tokens are, and how generation parameters affect output."
   sequence: 1
   steps:
-  - title: Що таке LLM і як їх використовувати
-    content: 'Великі мовні моделі (LLM) — це нейронні мережі, натреновані на величезних обсягах текстових даних. Вони здатні
-      розуміти та генерувати текст, схожий на людський.
+  - title: "What are LLMs and how do we use them?"
+    content: |
+      Large language models (LLMs) are neural networks trained on large text datasets. They can process and generate human-like text, though their answers are not necessarily correct.
 
+      In backend development, there are two common ways to interact with LLMs:
 
-      У бекенд-розробці ми зазвичай взаємодіємо з LLM двома шляхами:
+      1. Provider APIs (for example, OpenAI, Anthropic, Google Gemini). Send HTTP requests to a hosted service.
+      2. Locally hosted models (for example, through Ollama, vLLM, or llama.cpp). Run the model on your own machines. This offers more control over data and may avoid per-request provider fees, but has compute and operational costs.
 
-      1. **Через API провайдерів** (OpenAI, Anthropic, Google Gemini). Це найпростіший і найпопулярніший спосіб. Ви просто
-      відправляєте HTTP-запити на їхні сервери.
-
-      2. **Локальні моделі** (через Ollama, vLLM, llama.cpp). Ви розгортаєте модель на власних серверах. Це дає повний контроль
-      над даними та відсутність плати за кожен запит, але вимагає потужного обладнання (GPU).
-
-
-      > Для більшості бізнес-задач на старті обирають API від провайдерів (наприклад, OpenAI), оскільки це дозволяє швидко
-      запустити продукт без інвестицій в інфраструктуру.
-
-      '
+      Hosted APIs can help launch a product quickly without investing in serving infrastructure upfront.
     code_example: "# Базовий приклад виклику OpenAI API (потребує pip install openai)\nfrom openai import OpenAI\nimport os\n\
       \n# Ініціалізація клієнта (ключ береться з середовища)\nclient = OpenAI(api_key=os.getenv(\"OPENAI_API_KEY\"))\n\ndef\
       \ simple_chat():\n    response = client.chat.completions.create(\n        model=\"gpt-4o-mini\",\n        messages=[\n\
       \            {\"role\": \"user\", \"content\": \"Привіт! Що таке Python?\"}\n        ]\n    )\n    return response.choices[0].message.content\n"
-  - title: 'Ролі повідомлень: System, User, Assistant'
-    content: 'Більшість сучасних API використовують формат Chat Completions, де контекст розмови передається як список повідомлень.
-      Кожне повідомлення має "роль":
+  - title: "Message roles: System, User, Assistant"
+    content: |
+      Chat-style APIs often receive conversation context as a list of messages, each with a role:
 
+      - System: instructions about the model's behavior and constraints, commonly provided by the application.
+      - User: a question or instruction from the end user.
+      - Assistant: previous model responses, which can be included in the conversation context.
 
-      - **System**: Встановлює загальну поведінку моделі, її роль, правила та обмеження. Зазвичай це перше повідомлення.
-
-      - **User**: Повідомлення від кінцевого користувача (запитання або інструкція).
-
-      - **Assistant**: Відповіді самої моделі. Вони передаються назад у контексті, щоб модель "пам''ятала" історію розмови.
-
-
-      > Моделі не мають вбудованої пам''яті. Щоб вести діалог, ваш бекенд має зберігати історію повідомлень (наприклад,
-      у базі даних) і щоразу відправляти її цілком при новому запиті.
-
-      '
+      A model call does not automatically know the application's entire conversation. Maintain or use provider-supported conversation state and send the relevant history within the context budget. Roles indicate the origin of a message, not whether its content is true.
     code_example: "def chat_with_context():\n    messages = [\n        # Системний промпт задає контекст\n        {\"role\"\
       : \"system\", \"content\": \"Ти корисний асистент-програміст. Відповідай коротко і тільки українською.\"},\n       \
       \ # Попередній діалог\n        {\"role\": \"user\", \"content\": \"Як створити список в Python?\"},\n        {\"role\"\
@@ -66,43 +51,27 @@ lessons:
       \        {\"role\": \"user\", \"content\": \"А як додати туди елемент?\"}\n    ]\n    \n    response = client.chat.completions.create(\n\
       \        model=\"gpt-4o-mini\",\n        messages=messages\n    )\n    print(response.choices[0].message.content)\n\
       \    # Виведе: Використовуйте метод append(): `my_list.append(4)`\n"
-  - title: Токени та ціноутворення
-    content: 'LLM не читають текст посимвольно. Вони розбивають його на шматочки — **токени**.
+  - title: "Tokens and pricing"
+    content: |
+      LLMs process text in units called tokens, rather than strictly one character at a time. Tokenization varies by model and language. A rough English estimate is about three quarters of a word per token; Ukrainian words can require multiple tokens. Measure the actual tokenizer rather than relying on a fixed conversion.
 
-      Один токен в англійській мові — це приблизно 3/4 слова. Для української мови токенізація часто менш ефективна, і одне
-      слово може розбиватись на 2-4 токени.
+      Providers often charge according to tokens processed, with separate rates per million for:
 
+      - Input tokens (prompt): what you send to the model.
+      - Output tokens (completion): what the model generates.
 
-      Провайдери API беруть плату за кількість оброблених токенів. Зазвичай ціна вказується за 1 мільйон токенів і розділена
-      на:
-
-      - **Input tokens (prompt)**: Те, що ви відправляєте моделі.
-
-      - **Output tokens (completion)**: Те, що генерує модель (зазвичай дорожче).
-
-
-      > Слідкувати за токенами вкрай важливо, адже відправка всієї бази знань при кожному запиті швидко збанкрутує проект.
-
-      '
+      Monitor token usage and send only relevant context; repeatedly sending an entire knowledge base increases costs. Verify current provider prices separately.
     code_example: "import tiktoken\n\ndef count_tokens(text: str, model: str = \"gpt-4o\") -> int:\n    \"\"\"Рахує кількість\
       \ токенів у тексті для конкретної моделі.\"\"\"\n    # Отримуємо кодувальник для конкретної моделі\n    encoding = tiktoken.encoding_for_model(model)\n\
       \    \n    # Кодуємо текст у токени\n    tokens = encoding.encode(text)\n    \n    return len(tokens)\n    \ntext =\
       \ \"Привіт, як справи? Це тестове повідомлення.\"\nprint(f\"Кількість токенів: {count_tokens(text)}\")\n"
-  - title: 'Параметри генерації: Temperature, Top_p, Max_tokens'
-    content: 'При виклику API ви можете керувати тим, як модель генерує відповідь, використовуючи різні параметри:
+  - title: "Generation parameters: temperature, top_p, max_tokens"
+    content: |
+      Where supported, these parameters help control generation:
 
-
-      - **Temperature** (від 0.0 до 2.0): Керує "креативністю". Значення `0.0` робить відповіді максимально детермінованими
-      (передбачуваними), що ідеально для коду або фактів. Значення ближче до `1.0` додають випадковості (добре для генерації
-      ідей чи маркетингових текстів).
-
-      - **Top_p**: Альтернатива temperature. Також керує випадковістю, обмежуючи вибір наступного токена лише тими, чия сумарна
-      ймовірність становить `p`. Зазвичай рекомендують змінювати або `temperature`, або `top_p`, але не обидва відразу.
-
-      - **Max_tokens**: Жорстке обмеження на максимальну кількість згенерованих токенів у відповіді. Допомагає уникнути нескінченних
-      генерацій і перевитрат.
-
-      '
+      - Temperature: affects sampling variability. A low value such as 0 tends toward more predictable output but does not guarantee determinism or factual accuracy. Higher values can help generate diverse ideas. Supported ranges vary by API and model.
+      - Top_p: limits sampling to tokens within a cumulative probability mass p. Often adjust either temperature or top_p first, not both at once.
+      - Max_tokens (or the provider's corresponding output limit): caps generated tokens, helping control long responses and costs. A capped response may be incomplete.
     code_example: "def generate_creative_idea(topic: str):\n    response = client.chat.completions.create(\n        model=\"\
       gpt-4o-mini\",\n        messages=[\n            {\"role\": \"user\", \"content\": f\"Придумай назву для стартапу у сфері:\
       \ {topic}\"}\n        ],\n        temperature=0.8, # Висока креативність\n        max_tokens=50    # Обмежуємо довжину\
@@ -110,50 +79,45 @@ lessons:
       \ = client.chat.completions.create(\n        model=\"gpt-4o-mini\",\n        messages=[\n            {\"role\": \"system\"\
       , \"content\": \"Витягни імена з тексту у форматі списку.\"},\n            {\"role\": \"user\", \"content\": text}\n\
       \        ],\n        temperature=0.0, # Максимальна точність, ніякої фантазії\n    )\n    return response.choices[0].message.content\n"
-  - title: Вибір між різними моделями
-    content: 'Сьогодні існує безліч моделей (GPT-4o, Claude 3.5 Sonnet, Gemini 1.5, Llama 3). Розуміння того, яку модель обрати
-      — ключова навичка для бекенд-інженера.
+  - title: "Choosing between models"
+    content: |
+      Choosing a model is a key backend engineering skill. The original examples use GPT-4o, Claude 3.5 Sonnet, Gemini 1.5 and Llama 3; treat these as examples of model families, not a current ranking.
 
+      1. Higher-capability model configurations may help with complex analysis, programming, and multistep tasks.
+      2. Smaller or faster configurations may suffice for routine classification, entity extraction, parsing, or simple retrieval-augmented workflows.
 
-      1. **Флагманські моделі (GPT-4o, Claude 3.5 Sonnet):** Найрозумніші, найдорожчі та найповільніші. Використовуйте їх
-      для складного аналізу, програмування, багатоетапних міркувань або створення складних агентів.
-
-      2. **Швидкі та дешеві моделі (GPT-4o-mini, Claude 3 Haiku):** Працюють у 5-10 разів дешевше та швидше за флагмани. Ідеальні
-      для рутинних задач, таких як класифікація, витягування сутностей (NER), парсинг або простий RAG.
-
-
-      > **Tip:** Завжди починайте з найдешевшої моделі (наприклад, GPT-4o-mini). Якщо її якості недостатньо навіть після
-      оптимізації промптів, переходьте на більшу. Це зекономить вашій компанії значні бюджети.
-
-      '
+      Compare models on the same representative tasks and required quality. Start with a budget-conscious option that meets the requirements, and escalate when necessary. Measure cost and latency for the actual workload rather than assuming a fixed speed or price ratio.
     code_example: "# Виклик Anthropic API (потребує pip install anthropic)\nimport anthropic\nimport os\n\nanthropic_client\
       \ = anthropic.Anthropic(api_key=os.getenv(\"ANTHROPIC_API_KEY\"))\n\ndef use_claude_for_code():\n    message = anthropic_client.messages.create(\n\
       \        model=\"claude-3-5-sonnet-20240620\",\n        max_tokens=1000,\n        system=\"Ти експерт з Python. Відповідай\
       \ коротко.\",\n        messages=[\n            {\"role\": \"user\", \"content\": \"Напиши функцію для розрахунку Фібоначчі.\"\
       }\n        ]\n    )\n    return message.content[0].text\n"
-  - title: Локальне розгортання моделей (Ollama)
-    content: "Локальні моделі мають свої переваги: нульова вартість за запит і повна приватність (дані не залишають ваш сервер).\
-      \ \nДля цього найпростіше використовувати **Ollama** — інструмент, що дозволяє запускати Llama 3, Mistral та інші моделі\
-      \ локально за допомогою одного рядка коду.\n\nВін надає API, який повністю сумісний із клієнтом OpenAI! Ви просто змінюєте\
-      \ `base_url`.\n\n> **Warning:** Локальні моделі потребують потужного обладнання, часто з відеокартами (GPU). Крім\
-      \ того, вони можуть бути повільнішими або мати гіршу якість (для невеликих моделей) порівняно з комерційними API.\n"
+  - title: "Running local models with Ollama"
+    content: |
+      Local models may avoid provider per-request fees and provide greater control over where data is processed, but they still require hardware, electricity, and maintenance. Privacy depends on the complete deployment, configuration, and network behavior.
+
+      Ollama is one tool that can run models locally. It offers OpenAI-compatible API functionality for supported operations, allowing a compatible client to target its local base_url. Verify API compatibility and model availability for your installation.
+
+      Local models can require substantial computing resources, sometimes GPUs; smaller models may be slower or less capable on particular tasks than hosted alternatives.
     code_example: "from openai import OpenAI\n\n# Підключаємось до локального Ollama сервера\n# Ollama має бути запущений:\
       \ `ollama run llama3.1`\nclient = OpenAI(\n    base_url='http://localhost:11434/v1',\n    api_key='ollama', # Ключ не\
       \ потрібен\n)\n\nresponse = client.chat.completions.create(\n    model=\"llama3.1\",\n    messages=[\n        {\"role\"\
       : \"user\", \"content\": \"Привіт, як працюють локальні моделі?\"}\n    ]\n)\nprint(response.choices[0].message.content)\n"
 - id: lesson-ai-2
   translation_status: draft
-  title: 'Практична робота з API: промпти та структурований вивід'
-  outcome: Навчитесь створювати ефективні промпти та примушувати модель повертати структуровані дані у форматі JSON за допомогою
-    Pydantic.
+  title: "Working with APIs: prompts and structured output"
+  outcome: "Design effective prompts and request structured JSON using supported APIs and Pydantic models."
   sequence: 2
   steps:
-  - title: Основи Prompt Engineering та Few-Shot
-    content: "Prompt Engineering — це мистецтво складання запитів до моделі для отримання найкращого результату. \n\nКлючові\
-      \ правила:\n1. **Будьте чіткими та специфічними**: замість \"напиши код\", пишіть \"напиши функцію на Python з використанням\
-      \ asyncio, яка робить HTTP-запит\".\n2. **Використовуйте Few-Shot Prompting**: замість того, щоб просто пояснювати правила\
-      \ (Zero-Shot), дайте моделі кілька прикладів бажаного результату. Це значно підвищує точність.\n3. **Вказуйте формат**:\
-      \ якщо потрібен маркдаун, прямо скажіть про це.\n"
+  - title: "Prompt engineering and few-shot examples"
+    content: |
+      Prompt engineering is the practice of composing requests so a model can produce useful results.
+
+      Key guidelines:
+
+      1. Be specific: instead of "write code," describe the expected Python function, its asynchronous behavior, and the HTTP request requirements.
+      2. Try few-shot prompting: provide representative input-output examples in addition to the instructions. This can improve consistency, but does not guarantee correctness.
+      3. Specify the output format explicitly, such as Markdown when needed.
     code_example: "def few_shot_sentiment_analysis(text: str):\n    messages = [\n        {\"role\": \"system\", \"content\"\
       : \"Ти аналізатор тональності. Відповідай ТІЛЬКИ одним словом: ПОЗИТИВ, НЕГАТИВ або НЕЙТРАЛ.\"},\n        # Надаємо\
       \ приклади (Few-Shot)\n        {\"role\": \"user\", \"content\": \"Я обожнюю цей продукт!\"},\n        {\"role\": \"\
@@ -162,18 +126,13 @@ lessons:
       \ синій.\"},\n        {\"role\": \"assistant\", \"content\": \"НЕЙТРАЛ\"},\n        # Запит користувача\n        {\"\
       role\": \"user\", \"content\": text}\n    ]\n    \n    response = client.chat.completions.create(\n        model=\"\
       gpt-4o-mini\",\n        messages=messages,\n        temperature=0.0\n    )\n    return response.choices[0].message.content\n"
-  - title: 'Структурований вивід: JSON Mode'
-    content: 'У бекенд-розробці текст часто не потрібен. Нам потрібні структуровані дані для збереження в БД або відправки
-      на фронтенд.
+  - title: "Structured output: JSON mode"
+    content: |
+      Backend development often needs structured data rather than free-form prose, so results can be saved or returned to a frontend.
 
+      Some model APIs support response_format={"type": "json_object"} to request syntactically valid JSON (JSON mode). JSON mode by itself does not validate your business schema or guarantee successful completion.
 
-      Сучасні моделі підтримують `response_format={"type": "json_object"}`, що гарантує валідний JSON на виході (JSON Mode).
-
-
-      > Важливо: при використанні JSON Mode ви **повинні** в системному промпті явно сказати моделі повернути JSON і бажано
-      вказати структуру. Інакше запит може зависнути або повернути помилку.
-
-      '
+      When using the feature, explicitly instruct the model to return JSON and describe the expected structure. Handle API errors, refusals, incomplete results, and validation failures before using the result.
     code_example: "import json\n\ndef extract_user_info(text: str) -> dict:\n    response = client.chat.completions.create(\n\
       \        model=\"gpt-4o-mini\",\n        response_format={\"type\": \"json_object\"},\n        messages=[\n        \
       \    {\"role\": \"system\", \"content\": \"\"\"\n                Витягни інформацію про користувача і поверни у форматі\
@@ -181,17 +140,11 @@ lessons:
       \ число або null)\n            \"\"\"},\n            {\"role\": \"user\", \"content\": text}\n        ]\n    )\n   \
       \ \n    json_string = response.choices[0].message.content\n    # Парсимо рядок у Python словник\n    return json.loads(json_string)\n\
       \    \nprint(extract_user_info(\"Мене звати Іван Франко, мені 40 років.\"))\n"
-  - title: Structured Outputs (з Pydantic)
-    content: 'OpenAI представили ще потужніший інструмент — **Structured Outputs**. Замість того, щоб словами описувати JSON-схему
-      в промпті і сподіватися, що модель не помилиться в типах, ми можемо передати JSON Schema.
+  - title: "Structured Outputs with Pydantic"
+    content: |
+      Some APIs, including OpenAI's Structured Outputs on supported models, accept a JSON Schema instead of relying only on a prose description of the desired fields.
 
-
-      Бібліотека `openai` для Python підтримує передачу Pydantic моделей. Це ідеально для FastAPI, оскільки ми вже використовуємо
-      Pydantic!
-
-      Це на 100% гарантує, що відповідь буде відповідати вашій Pydantic схемі.
-
-      '
+      Compatible versions of the Python openai library can accept Pydantic models, which fits naturally with FastAPI applications that already use Pydantic. This can enforce schema conformance for successful supported responses. Still handle refusals, truncation, errors, and application-specific constraints; a schema does not establish that every field is factually correct.
     code_example: "from pydantic import BaseModel\nfrom typing import List\n\n# Описуємо очікувану структуру\nclass Recipe(BaseModel):\n\
       \    title: str\n    ingredients: List[str]\n    prep_time_minutes: int\n\ndef generate_recipe(dish: str) -> Recipe:\n\
       \    # Використовуємо .parse() замість .create()\n    completion = client.beta.chat.completions.parse(\n        model=\"\
@@ -200,20 +153,15 @@ lessons:
       \ клас\n        response_format=Recipe,\n    )\n    \n    # Можемо отримати одразу Pydantic об'єкт!\n    recipe: Recipe\
       \ = completion.choices[0].message.parsed\n    return recipe\n    \nr = generate_recipe(\"Борщ\")\nprint(r.title)\nprint(f\"\
       Час: {r.prep_time_minutes} хв.\")\n"
-  - title: Обробка помилок та Rate Limits
-    content: 'Виклики зовнішніх API можуть падати через:
+  - title: "Error handling and rate limits"
+    content: |
+      External API calls can fail because of:
 
-      - Мережеві проблеми (таймаути)
+      - Network problems and timeouts.
+      - Rate limits (429 Too Many Requests).
+      - Provider overload or server errors (such as 500 or 503).
 
-      - Вичерпання лімітів (Rate Limit Error - 429 Too Many Requests)
-
-      - Перевантаження серверів провайдера (500, 503)
-
-
-      Ваш бекенд має бути готовим до цього. Найкращий підхід — використання автоматичних повторних спроб (retries) з експоненційним
-      збільшенням затримки (exponential backoff). Можна використовувати бібліотеку `tenacity`.
-
-      '
+      A backend must handle these failures. Bounded retries with exponential backoff can help with transient errors; a library such as tenacity is one option. Respect retry guidance and an overall deadline, and do not blindly retry permanent errors or side effects.
     code_example: "import openai\nfrom tenacity import retry, wait_exponential, stop_after_attempt, retry_if_exception_type\n\
       \n# Повторювати до 3 разів, чекаючи 2, 4, 8 секунд, тільки для певних помилок\n@retry(\n    wait=wait_exponential(multiplier=2,\
       \ min=2, max=10),\n    stop=stop_after_attempt(3),\n    retry=retry_if_exception_type((\n        openai.RateLimitError,\
@@ -222,13 +170,18 @@ lessons:
       role\": \"user\", \"content\": prompt}]\n        )\n        return response.choices[0].message.content\n    except openai.AuthenticationError:\n\
       \        # Ці помилки не варто повторювати, бо ключ не стане правильним\n        print(\"Помилка авторизації!\")\n \
       \       raise\n"
-  - title: Пайплайни даних з LLM (Data Pipelines)
-    content: "У багатьох випадках бекенд використовує LLM не для прямого спілкування з користувачем, а як частину асинхронного\
-      \ пайплайну обробки даних (наприклад, через Celery або RabbitMQ). \n\nКоли ви парсите великі обсяги даних, краще розбивати\
-      \ процес на етапи:\n1. **Завантаження** сирого тексту.\n2. **Очищення** за допомогою регулярних виразів.\n3. **LLM парсинг**\
-      \ за допомогою Structured Outputs.\n4. **Збереження** результату у базу.\n\n> \U0001F4A1 **Tip:** Не покладайтеся на\
-      \ LLM для задач, з якими легко справляється звичайний код (наприклад, форматування дат). Використовуйте LLM лише там,\
-      \ де потрібне розуміння контексту (семантика).\n"
+  - title: "LLM data pipelines"
+    content: |
+      A backend may use an LLM as part of an asynchronous data-processing pipeline rather than directly in a chat, for example using Celery or RabbitMQ.
+
+      For large data volumes, separate processing into stages:
+
+      1. Load raw text.
+      2. Clean it with deterministic processing, such as appropriate regular expressions.
+      3. Parse it using LLM structured output where semantics matter.
+      4. Validate and save the result in the database.
+
+      Do not rely on an LLM for tasks ordinary code can solve reliably, such as routine date formatting. Reserve it for problems that require interpreting language or context.
     code_example: "import asyncio\nfrom pydantic import BaseModel\n\nclass Feedback(BaseModel):\n    sentiment: str\n    key_issues:\
       \ list[str]\n\nasync def process_feedback_pipeline(raw_reviews: list[str]):\n    results = []\n    # Обробка батчем\
       \ для швидкості\n    tasks = []\n    for review in raw_reviews:\n        if len(review) < 10:\n            continue\
@@ -239,48 +192,37 @@ lessons:
       \ results.append(res.choices[0].message.parsed)\n    return results\n"
 - id: lesson-ai-3
   translation_status: draft
-  title: Streaming відповідей та Server-Sent Events
-  outcome: Навчитесь повертати згенерований текст потоком (streaming), як у ChatGPT, використовуючи SSE у FastAPI.
+  title: "Streaming responses and Server-Sent Events (SSE)"
+  outcome: "Stream generated text incrementally to a client using SSE in FastAPI."
   sequence: 3
   steps:
-  - title: Чому потрібен Streaming
-    content: 'Генерація великого тексту мовною моделлю може зайняти 10-30 секунд. Якщо ваш бекенд чекатиме повної відповіді,
-      щоб повернути її клієнту (фронтенду), користувач буде дивитися на індикатор завантаження весь цей час.
+  - title: "Why use streaming?"
+    content: |
+      Generating a long answer may take noticeable time. If a backend waits until the entire response is complete before returning anything to the frontend, the user sees a loading indicator throughout that period.
 
-
-      **Streaming** (потокова передача) вирішує це. Модель генерує текст по одному токену і одразу відправляє його. Фронтенд
-      отримує шматочки тексту в реальному часі та плавно відображає їх користувачу — саме так працює інтерфейс ChatGPT. Це
-      створює відчуття швидкості, навіть якщо повна генерація займає стільки ж часу.
-
-      '
+      Streaming lets the backend forward partial chunks as they become available. The frontend displays received text progressively. This improves the time to the first visible response even if total generation time does not change.
     code_example: "# Приклад streaming запиту до OpenAI API (у консолі)\ndef stream_console():\n    # Встановлюємо stream=True\n\
       \    stream = client.chat.completions.create(\n        model=\"gpt-4o-mini\",\n        messages=[{\"role\": \"user\"\
       , \"content\": \"Напиши вірш про програмування.\"}],\n        stream=True\n    )\n    \n    # Ітеруємо по потоку\n \
       \   for chunk in stream:\n        # Кожен chunk містить шматочок тексту (delta)\n        if chunk.choices[0].delta.content\
       \ is not None:\n            # Виводимо без переносу рядка, відразу змиваємо буфер (flush)\n            print(chunk.choices[0].delta.content,\
       \ end=\"\", flush=True)\n            \n# stream_console()\n"
-  - title: Що таке Server-Sent Events (SSE)
-    content: 'Як бекенду передати цей потік на фронтенд? Звичайний HTTP-відповідь повертається цілком.
+  - title: "What are Server-Sent Events (SSE)?"
+    content: |
+      How can a backend deliver that stream to a frontend? Instead of buffering a full response, it can use Server-Sent Events (SSE).
 
-      Тут на допомогу приходить протокол **Server-Sent Events (SSE)**.
+      SSE is a standard approach to server-to-client events over a long-lived HTTP connection. Unlike WebSockets, its event channel is one-way from server to client, which suits streaming generated responses.
 
+      A simple SSE data event is a data: line followed by a blank line:
 
-      SSE — це standard technology для відправки подій від сервера до клієнта через одне довготривале HTTP-з''єднання. На
-      відміну від WebSockets, SSE є однонаправленим (тільки сервер -> клієнт), що ідеально підходить для стрімінгу відповідей
-      LLM.
+      ~~~text
+      data: This is a piece of text
 
+      data: Here is the next piece
 
-      Формат повідомлень SSE дуже простий:
+      ~~~
 
-      ```text
-
-      data: Це шматочок тексту\n\n
-
-      data: А це наступний\n\n
-
-      ```
-
-      '
+      The blank line terminates an event.
     code_example: '# Псевдокод того, як виглядає сирий HTTP-респонс з SSE
 
       """
@@ -305,18 +247,13 @@ lessons:
       """
 
       '
-  - title: 'Стрімінг у FastAPI: StreamingResponse'
-    content: 'FastAPI має вбудований клас `StreamingResponse` для роботи з потоками. Він приймає асинхронний генератор (функцію,
-      що використовує `yield`).
+  - title: "Streaming in FastAPI: StreamingResponse"
+    content: |
+      FastAPI provides StreamingResponse for streaming responses, including from an asynchronous generator that yields data.
 
+      To connect an OpenAI streaming API to FastAPI, a compatible asynchronous client such as AsyncOpenAI can consume response chunks and a generator can frame them as SSE data events.
 
-      Щоб зв''язати стрімінг OpenAI з FastAPI, нам потрібно використовувати асинхронний клієнт OpenAI (`AsyncOpenAI`) та створити
-      генератор, який буде перетворювати чанки від OpenAI у формат SSE.
-
-
-      > Тип контенту обов''язково має бути `text/event-stream`.
-
-      '
+      For SSE, set the response media type to text/event-stream.
     code_example: "from fastapi import FastAPI\nfrom fastapi.responses import StreamingResponse\nfrom openai import AsyncOpenAI\n\
       import asyncio\nimport json\n\napp = FastAPI()\naclient = AsyncOpenAI() # Використовуємо асинхронний клієнт\n\nasync\
       \ def generate_response_stream(prompt: str):\n    stream = await aclient.chat.completions.create(\n        model=\"\
@@ -327,18 +264,13 @@ lessons:
       \ про завершення\n    yield \"data: [DONE]\\n\\n\"\n\n@app.get(\"/chat/stream\")\nasync def chat_stream(prompt: str):\n\
       \    # Передаємо генератор у StreamingResponse\n    return StreamingResponse(\n        generate_response_stream(prompt),\
       \ \n        media_type=\"text/event-stream\"\n    )\n"
-  - title: Збереження стрімінгової відповіді в БД
-    content: 'Одна з проблем стрімінгу полягає в тому, що після завершення потоку нам часто потрібно зберегти повну згенеровану
-      відповідь у базу даних (наприклад, для історії чату).
+  - title: "Saving a streamed response to the database"
+    content: |
+      A common streaming challenge is retaining the complete generated response for later use, such as chat history.
 
-      Оскільки ми передаємо шматочки тексту безпосередньо клієнту, ми повинні збирати їх у рядок паралельно.
+      While forwarding chunks to the client, collect the relevant text separately within appropriate memory and output limits, then save the completed result.
 
-
-      > **Важливо:** Не забувайте про обробку розриву з''єднання клієнтом. Якщо користувач закрив вкладку під час генерації,
-      генератор припинить роботу, і виклик `yield` викличе виключення. Ви маєте перехопити його, щоб коректно зберегти згенеровану
-      частину або скасувати запит.
-
-      '
+      Handle client disconnections and cancellation. The generator may be cancelled or closed while processing. Decide explicitly whether to record an incomplete result or discard it, and ensure upstream generation and resources are cleaned up.
     code_example: "async def stream_and_save(prompt: str, user_id: int):\n    stream = await aclient.chat.completions.create(\n\
       \        model=\"gpt-4o-mini\",\n        messages=[{\"role\": \"user\", \"content\": prompt}],\n        stream=True\n\
       \    )\n    \n    full_response = \"\"\n    try:\n        async for chunk in stream:\n            content = chunk.choices[0].delta.content\n\
