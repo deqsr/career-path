@@ -19,6 +19,7 @@ import {
   stripLeadingEmoji,
   formatFriendlyDate,
 } from "@/components/notes/NoteUtils";
+import { NoteMarkdownImport, isValidNoteImport, type NoteImportDraft, type NoteImportResult } from "@/components/notes/NoteMarkdownImport";
 import { NoteMarkdownExport } from "@/components/notes/NoteMarkdownExport";
 import { NoteVisualCanvas } from "@/components/notes/NoteVisualCanvas";
 import { NoteTemplatesGallery } from "@/components/notes/NoteTemplatesGallery";
@@ -343,6 +344,33 @@ export default function NotesPage() {
     } finally { createLock.current = false; setIsCreating(false); }
   };
 
+  // Preview is local; only the explicit confirmed create uses the Notes API.
+  const handleSaveImportedNote = async (draft: NoteImportDraft): Promise<NoteImportResult> => {
+    if (!isCurrentAuthSession(sessionEpoch) || isNotesOffline() || transitionBlocked() || !isValidNoteImport(draft)) return "blocked";
+    createLock.current = true;
+    setIsCreating(true);
+    try {
+      const created = await api.createNote({
+        title: draft.title,
+        content_markdown: draft.body,
+        node_id: selectedModuleFilter !== "all" ? selectedModuleFilter : "python-core",
+        tags: [],
+        is_pinned: false,
+      });
+      if (!isCurrentAuthSession(sessionEpoch) || !created?.id) return "unconfirmed";
+      setNotes(previous => [created, ...previous.filter(note => note.id !== created.id)]);
+      setSearch("");
+      setOnlyPinned(false);
+      // Do not activate the visual canvas or its autosave: keep current editor untouched.
+      return "saved";
+    } catch {
+      return "unconfirmed";
+    } finally {
+      createLock.current = false;
+      setIsCreating(false);
+    }
+  };
+
   const handleSelectTemplate = (tmpl: NoteTemplate) => {
     if (tmpl.id === "blank") {
       setTitle(t("📝 Нова нотатка", "📝 New note"));
@@ -504,6 +532,9 @@ export default function NotesPage() {
             </div>
 
             <button type="button" disabled={offline || isLoading || protectDraft || isCreating || isDeleting} onClick={() => void loadNotes()} className="min-h-11 text-xs font-semibold text-indigo-700 underline disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Оновити список", "Refresh list")}</button>
+            <NoteMarkdownImport key={sessionEpoch} sessionEpoch={sessionEpoch}
+              canSave={!offline && !protectDraft && !isCreating && !isDeleting && !isLoading}
+              onSave={handleSaveImportedNote} />
             {/* Search Input with Clear Button */}
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
