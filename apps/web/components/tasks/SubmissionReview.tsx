@@ -1,5 +1,6 @@
 "use client";
 
+import { isTaskOffline } from "./connection";
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
@@ -10,7 +11,7 @@ import { useMentorStore } from "@/lib/store";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 
-export function SubmissionReview({ taskId }: { taskId: string }) {
+export function SubmissionReview({ taskId, offline = false }: { taskId: string; offline?: boolean }) {
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   const mentor = useMentorStore();
@@ -21,12 +22,12 @@ export function SubmissionReview({ taskId }: { taskId: string }) {
   const configured = Boolean(mentor.apiBaseUrl.trim() && mentor.model.trim() && mentor.apiKey.trim());
 
   const loadPreview = async () => {
+    if (busy || isTaskOffline()) return;
     setBusy(true);
     setError("");
-    setPreview(null);
-    setResult(null);
     try {
       setPreview(await api.getSubmissionReviewPreview(taskId));
+      setResult(null);
     } catch (err) {
       setError(err instanceof ApiError && err.status === 404
         ? tr("Немає доступного збереженого коду. Запустіть або завершіть завдання; якщо код уже збережено, функція може бути недоступною в цій версії.", "No saved code available. Run or complete the task; if code is already saved, this feature may not be available in this version.")
@@ -37,7 +38,7 @@ export function SubmissionReview({ taskId }: { taskId: string }) {
   };
 
   const requestReview = async () => {
-    if (!preview || !configured || busy) return;
+    if (!preview || !configured || busy || isTaskOffline()) return;
     setBusy(true);
     setError("");
     setResult(null);
@@ -69,7 +70,7 @@ export function SubmissionReview({ taskId }: { taskId: string }) {
       <p className="text-sm text-stone-600">
         {tr("Перегляньте можливі логічні проблеми та питання для самоперевірки. Використовується останній код, збережений на сервері, а не незбережений текст редактора.", "Explore possible logic issues and self-check questions. Uses the most recent server-saved code, not your unsaved editor text.")}
       </p>
-      <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={loadPreview}>
+      <Button type="button" variant="secondary" size="sm" disabled={busy || offline} onClick={loadPreview}>
         {busy && !preview ? tr("Зачекайте…", "Please wait…") : tr("Підготувати фрагмент", "Prepare excerpt")}
       </Button>
       {error && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{error}</p>}
@@ -89,7 +90,7 @@ export function SubmissionReview({ taskId }: { taskId: string }) {
           </ul>
           {configured ? <>
             <p className="break-words text-xs text-stone-600">{tr("Обраний провайдер:", "Selected provider:")} {mentor.apiBaseUrl} · {mentor.model}</p>
-            <Button type="button" size="sm" disabled={busy || preview.lines.length === 0 || preview.criteria.length === 0} onClick={requestReview}>
+            <Button type="button" size="sm" disabled={busy || offline || preview.lines.length === 0 || preview.criteria.length === 0} onClick={requestReview}>
               {busy ? tr("AI переглядає…", "AI is reviewing…") : tr("Надіслати показаний фрагмент до мого AI", "Send the shown excerpt to my AI")}
             </Button>
           </> : <p className="text-sm text-stone-600">{tr("Спочатку налаштуйте модель у", "Configure your model in")} <Link href="/settings" className="underline text-indigo-700">{tr("налаштуваннях", "settings")}</Link>.</p>}

@@ -39,6 +39,7 @@ import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 import { TaskDecompositionCard } from "@/components/tasks/TaskDecompositionCard";
 import { StudentCriteriaManager } from "@/components/tasks/StudentCriteriaManager";
 import { Brain } from "lucide-react";
+import { isTaskOffline, useTaskOffline } from "@/components/tasks/connection";
 import { AskAiDrawer } from "@/components/ai/AskAiDrawer";
 
 function WorkspaceKindBadge({ kind, english }: { kind?: string; english: boolean }) {
@@ -100,6 +101,9 @@ function TaskWorkspace({ id }: { id: string }) {
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
 
+  const offline = useTaskOffline();
+  const [loadFailed, setLoadFailed] = React.useState(false);
+  const [actionFailure, setActionFailure] = React.useState<"hint" | "progress" | "completion" | null>(null);
   const [task, setTask] = React.useState<TaskDetail | null>(null);
   const [code, setCode] = React.useState("");
   const [checkedCriteria, setCheckedCriteria] = React.useState<Record<number, boolean>>({});
@@ -135,60 +139,68 @@ function TaskWorkspace({ id }: { id: string }) {
     }
   }, [id]);
 
-  const fetchTask = React.useCallback(() => {
-    setIsLoading(true);
+  const fetchTask = React.useCallback((preserveDraft = false) => {
+    if (isTaskOffline()) {
+      setLoadFailed(true);
+      setIsLoading(false);
+      return;
+    }
+    setLoadFailed(false);
+    if (!preserveDraft) setIsLoading(true);
     api.getTask(id)
       .then((data) => {
         setTask(data);
-        const officialStarter = data.starter_code || "# Напишіть ваше рішення тут\n";
-        const isTaskCompleted = data.status === "completed";
+        if (!preserveDraft) {
+          const officialStarter = data.starter_code || "# Напишіть ваше рішення тут\n";
+          const isTaskCompleted = data.status === "completed";
 
-        let resolvedCode = officialStarter;
-        try {
-          const savedCode = localStorage.getItem(`cp_task_code_${id}`);
-          const savedStarter = localStorage.getItem(`cp_task_starter_${id}`);
+          let resolvedCode = officialStarter;
+          try {
+            const savedCode = localStorage.getItem(`cp_task_code_${id}`);
+            const savedStarter = localStorage.getItem(`cp_task_starter_${id}`);
 
-          if (isTaskCompleted && data.submitted_code) {
-            // Prefer server-saved solution code for completed tasks
-            resolvedCode = data.submitted_code;
-            // Also sync to localStorage for offline editing
-            localStorage.setItem(`cp_task_code_${id}`, data.submitted_code);
-            localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
-          } else if (isTaskCompleted && savedCode && savedCode !== officialStarter) {
-            resolvedCode = savedCode;
-          } else if (isTaskCompleted && data.solution_code) {
-            // If completed but custom code not saved, show canonical solution rather than blank starter
-            resolvedCode = data.solution_code;
-            localStorage.setItem(`cp_task_code_${id}`, data.solution_code);
-            localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
-          } else if (savedCode) {
-            if (!savedStarter || savedStarter !== officialStarter) {
-              // Backend template updated: auto-sync to latest
-              resolvedCode = officialStarter;
-              localStorage.setItem(`cp_task_code_${id}`, officialStarter);
+            if (isTaskCompleted && data.submitted_code) {
+              // Prefer server-saved solution code for completed tasks
+              resolvedCode = data.submitted_code;
+              // Also sync to localStorage for offline editing
+              localStorage.setItem(`cp_task_code_${id}`, data.submitted_code);
               localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
-            } else if (savedStarter === savedCode) {
-              // User never edited the code, sync to latest
-              resolvedCode = officialStarter;
-              localStorage.setItem(`cp_task_code_${id}`, officialStarter);
-            } else {
-              // User has custom work and starter hasn't changed
+            } else if (isTaskCompleted && savedCode && savedCode !== officialStarter) {
               resolvedCode = savedCode;
+            } else if (isTaskCompleted && data.solution_code) {
+              // If completed but custom code not saved, show canonical solution rather than blank starter
+              resolvedCode = data.solution_code;
+              localStorage.setItem(`cp_task_code_${id}`, data.solution_code);
+              localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
+            } else if (savedCode) {
+              if (!savedStarter || savedStarter !== officialStarter) {
+                // Backend template updated: auto-sync to latest
+                resolvedCode = officialStarter;
+                localStorage.setItem(`cp_task_code_${id}`, officialStarter);
+                localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
+              } else if (savedStarter === savedCode) {
+                // User never edited the code, sync to latest
+                resolvedCode = officialStarter;
+                localStorage.setItem(`cp_task_code_${id}`, officialStarter);
+              } else {
+                // User has custom work and starter hasn't changed
+                resolvedCode = savedCode;
+              }
+            } else {
+              localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
             }
-          } else {
-            localStorage.setItem(`cp_task_starter_${id}`, officialStarter);
+          } catch {
+            // ignore localStorage errors
           }
-        } catch {
-          // ignore localStorage errors
-        }
 
-        setCode(resolvedCode);
+          setCode(resolvedCode);
+        }
         setHints(data.revealed_hints || []);
         setHintsUsed(data.hints_used || 0);
         setTotalHints(data.total_hints || 0);
-        if (data.self_rating) setRating(data.self_rating);
+        if (!preserveDraft && data.self_rating) setRating(data.self_rating);
       })
-      .catch(console.error)
+      .catch(() => setLoadFailed(true))
       .finally(() => setIsLoading(false));
   }, [id]);
 
@@ -197,15 +209,16 @@ function TaskWorkspace({ id }: { id: string }) {
   }, [fetchTask]);
 
   const handleRunCode = async () => {
+    if (isTaskOffline() || isRunning) return;
+    setActionFailure(null);
     setIsRunning(true);
     setOutput(null);
     try {
       const res = await api.runCode(code);
       setOutput({ ...res, executedCode: code });
-      const isCodeFailure =
-        res.status === "error" ||
-        res.status === "timeout" ||
-        (typeof res.exit_code === "number" && res.exit_code !== 0);
+      const isCodeFailure = res.status !== "runner_unavailable" && (
+        res.status === "error" || res.status === "timeout" ||
+        (typeof res.exit_code === "number" && res.exit_code !== 0));
       if (isCodeFailure) {
         setFailedAttempts((prev) => {
           const next = prev + 1;
@@ -218,13 +231,13 @@ function TaskWorkspace({ id }: { id: string }) {
 
       // A runner outage must not create an attempt or advance task progress.
       if (task && (res.status === "success" || isCodeFailure)) {
-        api.updateTask(task.id, "in_progress", undefined, code).catch(() => {});
+        if (isTaskOffline()) setActionFailure("progress");
+        else api.updateTask(task.id, "in_progress", undefined, code).catch(() => setActionFailure("progress"));
       }
-    } catch (err: unknown) {
-      const error = err as Error;
+    } catch {
       setOutput({
         stdout: "",
-        stderr: error.message || "Помилка виклику середовища виконання.",
+        stderr: tr("Не вдалося отримати результат середовища виконання. Це технічний збій, а не помилка вашого рішення.", "Could not obtain a runner result. This is a technical failure, not a failure of your solution."),
         status: "runner_unavailable",
         executedCode: code,
       });
@@ -234,7 +247,8 @@ function TaskWorkspace({ id }: { id: string }) {
   };
 
   const handleGetHint = async () => {
-    if (!task) return;
+    if (!task || isTaskOffline() || isLoadingHint) return;
+    setActionFailure(null);
     setIsLoadingHint(true);
     try {
       const res = await api.getTaskHint(task.id);
@@ -243,8 +257,8 @@ function TaskWorkspace({ id }: { id: string }) {
         setHintsUsed(res.hints_used);
         setTotalHints(res.total_hints);
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setActionFailure("hint");
     } finally {
       setIsLoadingHint(false);
     }
@@ -285,15 +299,16 @@ function TaskWorkspace({ id }: { id: string }) {
   };
 
   const handleCompleteTask = async () => {
-    if (!task) return;
+    if (!task || isTaskOffline() || isSubmittingRating) return;
+    setActionFailure(null);
     setIsSubmittingRating(true);
     try {
       await api.updateTask(task.id, "completed", rating, code);
       setIsModalOpen(false);
       setIsCelebrationOpen(true);
-      fetchTask();
-    } catch (err) {
-      console.error(err);
+      fetchTask(true);
+    } catch {
+      setActionFailure("completion");
     } finally {
       setIsSubmittingRating(false);
     }
@@ -314,7 +329,8 @@ function TaskWorkspace({ id }: { id: string }) {
   if (!task) {
     return (
       <div className="p-12 text-center">
-        <p className="text-stone-600 mb-4">{tr("Завдання не знайдено.", "Task not found.")}</p>
+        <p role="alert" className="text-stone-600 mb-4">{offline ? tr("Браузер повідомляє про відсутність з’єднання. Завдання не завантажено.", "Your browser reports no connection. Task not loaded.") : tr("Не вдалося завантажити завдання. Повторіть запит.", "Could not load task. Retry the request.")}</p>
+        <Button className="mb-3 mr-2" disabled={offline} onClick={() => fetchTask()}>{tr("Повторити", "Retry")}</Button>
         <Link href="/roadmap">
           <Button variant="secondary">{tr("До карти знань", "View roadmap")}</Button>
         </Link>
@@ -327,6 +343,18 @@ function TaskWorkspace({ id }: { id: string }) {
 
   return (
     <div className="space-y-6">
+      {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {tr("Браузер повідомляє про відсутність з’єднання. Редактор та локальні чернетки доступні у відкритій вкладці. Запуск коду, підказки, збереження результатів та AI-запити призупинено. Після відновлення зв’язку повторіть дію вручну; автоматичного надсилання немає. Стан уже відправлених запитів може бути невідомим.", "Your browser reports no connection. The editor and local drafts remain available in this open tab. Code runs, hints, result saves and AI requests are paused. Retry manually when connected; nothing is resubmitted automatically. Previously sent requests may have an unknown outcome.")}
+      </p>}
+      {loadFailed && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {tr("Не вдалося оновити стан завдання. Відображені дані можуть бути застарілими; текст редактора не замінено.", "Could not refresh task status. Visible data may be stale; editor text was not replaced.")}
+        <Button type="button" variant="secondary" size="sm" className="ml-2" disabled={offline} onClick={() => fetchTask(true)}>{tr("Оновити стан", "Refresh status")}</Button>
+      </p>}
+      {actionFailure && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {actionFailure === "hint" ? tr("Не вдалося отримати підказку. Повторіть запит вручну.", "Could not retrieve the hint. Retry manually.") :
+          actionFailure === "progress" ? tr("Збереження прогресу не підтверджено; результат запуску залишився в редакторі.", "Progress save was not confirmed; your run result remains in the editor.") :
+          tr("Завершення завдання не підтверджено сервером. Ваша робота та оцінка залишилися у відкритій вкладці.", "Task completion was not confirmed by the server. Your work and rating remain in this open tab.")}
+      </p>}
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2.5">
@@ -389,14 +417,16 @@ function TaskWorkspace({ id }: { id: string }) {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setIsAiDrawerOpen(true)}
+            disabled={offline}
+            onClick={() => { if (!isTaskOffline()) setIsAiDrawerOpen(true); }}
             className="text-indigo-600 hover:bg-indigo-50 border border-indigo-200/80 shadow-2xs h-8"
           >
             <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
             {tr("Спитати ШІ", "Ask AI")}
           </Button>
           <Button
-            onClick={() => setIsModalOpen(true)}
+            disabled={offline}
+            onClick={() => { if (!isTaskOffline()) setIsModalOpen(true); }}
             variant={isCompleted ? "secondary" : "primary"}
             className={isCompleted ? "border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 h-8" : "bg-emerald-600 hover:bg-emerald-500 text-white h-8"}
           >
@@ -512,7 +542,7 @@ function TaskWorkspace({ id }: { id: string }) {
                     variant="ghost"
                     size="sm"
                     onClick={handleGetHint}
-                    disabled={isLoadingHint}
+                    disabled={isLoadingHint || offline}
                     className="text-xs text-amber-700 hover:bg-amber-50 h-7 px-2"
                   >
                     {isLoadingHint ? tr("Завантаження...", "Loading...") : tr(`Відкрити підказку #${hintsUsed + 1}`, `Reveal hint #${hintsUsed + 1}`)}
@@ -676,7 +706,8 @@ function TaskWorkspace({ id }: { id: string }) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setIsAiDrawerOpen(true)}
+                  disabled={offline}
+                  onClick={() => { if (!isTaskOffline()) setIsAiDrawerOpen(true); }}
                   className="text-amber-400 hover:text-amber-300 hover:bg-amber-950/40 border border-amber-500/30 h-7 px-2.5 text-xs font-medium"
                 >
                   <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-400" /> {tr("Спитати ШІ", "Ask AI")}
@@ -692,7 +723,7 @@ function TaskWorkspace({ id }: { id: string }) {
                 <Button
                   size="sm"
                   onClick={handleRunCode}
-                  disabled={isRunning}
+                  disabled={isRunning || offline}
                   className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium h-7 px-3 text-xs"
                 >
                   <Play className="w-3.5 h-3.5 mr-1 fill-current" />
@@ -760,7 +791,8 @@ function TaskWorkspace({ id }: { id: string }) {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setIsModalOpen(true)}
+                    disabled={offline}
+                    onClick={() => { if (!isTaskOffline()) setIsModalOpen(true); }}
                     className="shrink-0 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                   >
                     {tr("Завершити ✓", "Mark complete ✓")}
@@ -790,7 +822,7 @@ function TaskWorkspace({ id }: { id: string }) {
             />
           )}
 
-          <SubmissionReview key={task.id} taskId={task.id} />
+          <SubmissionReview key={task.id} taskId={task.id} offline={offline} />
 
           {/* Below Terminal: Student Subtasks Checklist & Algorithmic Hints for Thinking Tasks */}
           {task.task_kind === "thinking" && (
@@ -815,6 +847,8 @@ function TaskWorkspace({ id }: { id: string }) {
         title={tr("Завершення завдання та оцінка засвоєння", "Task completion and self-rating")}
       >
         <div className="p-6 space-y-6">
+          {offline && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{tr("Немає з’єднання. Оцінка залишиться у відкритій формі; підтвердьте вручну після відновлення.", "No connection. Your rating stays in this open form; confirm manually when connected.")}</p>}
+          {actionFailure === "completion" && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{tr("Збереження не підтверджено. Перевірте зв’язок перед повторною спробою.", "Save not confirmed. Check connectivity before retrying.")}</p>}
           <p className="text-sm text-stone-600 leading-relaxed">
             {tr("Оцініть складність завдання. Самооцінка для планування повторення не підтверджує знання.", "Rate the task difficulty. This self-rating helps plan review; it does not verify knowledge.")}
           </p>
@@ -857,7 +891,7 @@ function TaskWorkspace({ id }: { id: string }) {
             </Button>
             <Button
               onClick={handleCompleteTask}
-              disabled={isSubmittingRating}
+              disabled={isSubmittingRating || offline}
               className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
             >
               {isSubmittingRating ? tr("Збереження...", "Saving...") : tr("Підтвердити та запланувати", "Confirm and schedule")}
@@ -969,9 +1003,9 @@ function TaskWorkspace({ id }: { id: string }) {
         iconType="reset"
       />
 
-      {/* Inline AI Mentor Drawer */}
+      {/* Keep the drawer mounted so its unsent text survives an offline interval. */}
       <AskAiDrawer
-        isOpen={isAiDrawerOpen}
+        isOpen={isAiDrawerOpen && !offline}
         onClose={() => setIsAiDrawerOpen(false)}
         context={{
           taskTitle: task.title,
