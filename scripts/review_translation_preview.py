@@ -14,6 +14,8 @@ Run with the API environment's PyYAML installed:
     python scripts/review_translation_preview.py --interviews --module ai-backend
     python scripts/review_translation_preview.py --interview iq-ai-1
 
+    python scripts/review_translation_preview.py --metadata --module python-core --show-prose
+
 Reports markers, not editorial approval. With --show-prose, the current canonical
 source_record_sha256 is displayed for the human reviewer to record after review.
 A reviewed lesson without that exact fingerprint is not runtime-eligible.
@@ -980,6 +982,142 @@ def report_interview_supplements(
     return 1 if issues else 0
 
 
+_METADATA_TOP = {"source_commit", "source_locale", "target_locale", "modules"}
+_METADATA_ROW = {
+    "id", "sequence", "prerequisites", "source_title", "source_summary", "title",
+    "summary", "module_translation_status",
+}
+
+
+def inspect_module_metadata(
+    sources: dict[str, dict], supplement: dict, locale: str,
+) -> tuple[list[tuple[dict, dict | None, str, list[str]]], list[str]]:
+    """Check the complete non-runtime metadata draft against current canonical modules."""
+    warnings = []
+    if set(supplement) != _METADATA_TOP:
+        warnings.append("supplement has missing or unexpected top-level fields")
+    if supplement.get("source_locale") != "uk" or supplement.get("target_locale") != locale:
+        warnings.append("supplement locale identity differs")
+    revision = supplement.get("source_commit")
+    if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        warnings.append("source_commit must be a recorded 40-character Git SHA")
+    valid_sources = []
+    for slug, source in sources.items():
+        if not _SLUG.fullmatch(slug) or source.get("id") != slug:
+            warnings.append(f"{slug}: source module ID differs from filename")
+            continue
+        sequence = source.get("sequence")
+        if type(sequence) is not int or sequence < 1:
+            warnings.append(f"{slug}: source sequence must be a positive integer")
+            continue
+        valid_sources.append(source)
+    source_rows = sorted(valid_sources, key=lambda row: row["sequence"])
+    if not source_rows:
+        warnings.append("no canonical source modules")
+    if len({row["sequence"] for row in source_rows}) != len(source_rows):
+        warnings.append("source: duplicate module sequence")
+    source_ids = [row["id"] for row in source_rows]
+
+    target_rows = supplement.get("modules")
+    if not isinstance(target_rows, list) or any(
+        not isinstance(row, dict) or not isinstance(row.get("id"), str)
+        or not _SLUG.fullmatch(row["id"]) for row in target_rows
+    ):
+        warnings.append("supplement modules must be mappings with valid IDs")
+        target_rows = []
+    target_ids = [row["id"] for row in target_rows]
+    counts = Counter(target_ids)
+    if any(count > 1 for count in counts.values()):
+        warnings.append("supplement: duplicate module IDs")
+    if set(target_ids) - set(source_ids):
+        warnings.append("supplement includes unknown module IDs")
+    if set(source_ids) - set(target_ids):
+        warnings.append("supplement is missing current source modules")
+    if target_ids != source_ids:
+        warnings.append("supplement module IDs or source order differ")
+    by_id = {row["id"]: row for row in target_rows if counts[row["id"]] == 1}
+
+    result = []
+    for source in source_rows:
+        target = by_id.get(source["id"])
+        problems = []
+        prerequisite_ids = source.get("prerequisites")
+        if not isinstance(prerequisite_ids, list) or any(
+            not isinstance(value, str) or value not in sources or value == source["id"]
+            for value in prerequisite_ids
+        ) or len(set(prerequisite_ids or [])) != len(prerequisite_ids or []):
+            problems.append("source prerequisites must be distinct canonical module IDs")
+        if target is None:
+            result.append((source, None, "missing-translation", problems))
+            continue
+        if set(target) != _METADATA_ROW:
+            problems.append("module row has missing or unexpected fields; only metadata-review fields are allowed")
+        if type(target.get("sequence")) is not int or target["sequence"] != source["sequence"]:
+            problems.append("recorded source sequence differs")
+        if not _same_record(target.get("prerequisites"), prerequisite_ids):
+            problems.append("recorded source prerequisites differ")
+        for field in ("title", "summary"):
+            value = source.get(field)
+            if not _valid_text(value) or target.get(f"source_{field}") != value:
+                problems.append(f"recorded source {field} differs")
+            proposed = target.get(field)
+            if not _valid_text(proposed):
+                problems.append(f"missing or invalid translated {field}")
+            elif locale == "en" and not re.search(r"[A-Za-z]", proposed):
+                problems.append(f"translated {field} has no English-letter signal")
+        marker = target.get("module_translation_status")
+        status = "draft" if marker == "draft" else "invalid-status"
+        if status != "draft":
+            problems.append("non-runtime module_metadata supplement must remain draft")
+        result.append((source, target, status, problems))
+    return result, warnings
+
+
+def report_module_metadata(
+    root: Path, drafts: Path, locale: str, module: str | None, prose: bool,
+) -> int:
+    sources = {}
+    issues = 0
+    for source_path in sorted(root.glob("*.yaml")):
+        source, error = read_module(source_path)
+        if error or source is None:
+            print(f"{source_path.stem}: WARNING: source {error}")
+            issues += 1
+        else:
+            sources[source_path.stem] = source
+    supplement, error = read_module(drafts / f"module-metadata.{locale}.yaml")
+    if error or supplement is None:
+        print(f"Module metadata: WARNING: supplement {error}")
+        return 1
+    rows, warnings = inspect_module_metadata(sources, supplement, locale)
+    print(f"Module metadata editorial preview: source → {locale}; drafts only, not runtime translation.")
+    for warning in warnings:
+        print(f"WARNING: {warning}")
+    issues += len(warnings)
+    counts: Counter[str] = Counter()
+    found = False
+    for source, target, status, problems in rows:
+        slug = source["id"]
+        counts[status] += 1
+        issues += len(problems)
+        # Always validate the complete supplement; the filter limits displayed prose only.
+        if module is None or slug == module:
+            found = True
+            print(f"  {slug}: {status}; sequence {source['sequence']}")
+            if prose:
+                for field in ("title", "summary"):
+                    show_field(f"source {field}", source.get(field))
+                    show_field(f"translation {field}", (target or {}).get(field))
+        for problem in problems:
+            print(f"    WARNING {slug}: {problem}")
+    if not found:
+        print("No matching source module.")
+        issues += 1
+    print("Recorded module status counts:", ", ".join(f"{key}={count}" for key, count in sorted(counts.items())))
+    print(f"Pending human review: {len(rows)}. Structural warnings: {issues}. No files changed; no translation promoted.")
+    return 1 if issues else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--locale", default="en", help="bundled translation locale (default en)")
@@ -992,15 +1130,18 @@ def main() -> int:
     parser.add_argument("--quiz", help="exact authored quiz ID; also shows question and options")
     parser.add_argument("--interviews", action="store_true", help="inspect draft-only interview supplements")
     parser.add_argument("--interview", help="exact authored interview ID; also shows coaching prose")
+    parser.add_argument("--metadata", action="store_true", help="inspect draft-only module title/summary metadata")
     args = parser.parse_args()
     if not _LOCALE.fullmatch(args.locale) or args.locale == "uk":
         parser.error("choose a non-source locale tag")
     if args.module and not _SLUG.fullmatch(args.module):
         parser.error("module must be a canonical slug")
     modes = sum((bool(args.tasks or args.task), bool(args.quizzes or args.quiz),
-                 bool(args.interviews or args.interview), bool(args.lesson)))
+                 bool(args.interviews or args.interview), bool(args.lesson), args.metadata))
     if modes > 1:
-        parser.error("choose one of lesson, task, quiz or interview preview")
+        parser.error("choose one of lesson, task, quiz, interview or metadata preview")
+    if args.metadata:
+        return report_module_metadata(MODULES, _TASK_SUPPLEMENTS, args.locale, args.module, args.show_prose)
     if args.interviews or args.interview:
         return report_interview_supplements(
             MODULES, _TASK_SUPPLEMENTS, args.locale, args.module, args.interview,
