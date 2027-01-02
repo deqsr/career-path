@@ -20,6 +20,24 @@ code samples, exercises, assessment rules and user progress stay canonical.
    python scripts/review_translation_preview.py --locale en --module ai-backend --lesson lesson-ai-1
    ```
 
+   Keep the exact `Review receipt` SHA-256 with the human's review comment in
+   the pull request (and identify locale/module/lesson). It binds both the
+   canonical source and the candidate translation, including the lesson and
+   ordered step records. Before applying the human's approval, recheck:
+
+   ```sh
+   python scripts/review_translation_preview.py --locale en --module ai-backend --lesson lesson-ai-1 --expect-review-receipt "$REVIEW_RECEIPT"
+   ```
+
+   Use the actual receipt recorded during human review, not a freshly generated
+   one. A nonzero exit means the exact candidate or source no longer matches,
+   is missing, or has structural issues: resolve them and request re-review.
+   Approval marker and recorded source fingerprint changes alone do not change
+   the receipt, so the same command also works after recording the approval.
+   YAML formatting and mapping-key order do not affect it; content, type and list
+   order changes do. The receipt is read-only editorial comparison, not proof
+   of human approval, and must **not** be added as a YAML or runtime field.
+
    Record the `Current source_record_sha256` displayed for the source the human
    actually reviewed in the translated lesson's `source_record_sha256`, then set
    only that lesson to `translation_status: reviewed`. A fingerprint alone is not

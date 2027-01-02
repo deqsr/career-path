@@ -14,6 +14,7 @@ from review_translation_preview import (
     canonical_field_differences,
     inspect_module,
     inspect_module_metadata,
+    lesson_review_receipt,
     lesson_source_sha256,
     main,
     read_module,
@@ -128,6 +129,28 @@ class TranslationPreviewTests(unittest.TestCase):
         self.assertEqual(inspect_module(self.source, self.target, "example")[0][0][3], [])
         self.source["lessons"][0]["steps"][0]["content"] = "New canonical prose"
         self.assertTrue(inspect_module(self.source, self.target, "example")[0][0][3])
+
+    def test_receipt_binds_exact_candidate_and_source_not_approval_marker(self):
+        source, candidate = self.source["lessons"][0], self.target["lessons"][0]
+        receipt = lesson_review_receipt("en", "example", source, candidate)
+        self.assertRegex(receipt, r"^[0-9a-f]{64}$")
+        reviewed = copy.deepcopy(candidate)
+        reviewed.update(translation_status="reviewed", source_record_sha256=lesson_source_sha256(source))
+        self.assertEqual(receipt, lesson_review_receipt("en", "example", source, reviewed))
+        self.assertEqual(receipt, lesson_review_receipt("en", "example", source, dict(reversed(list(reviewed.items())))))
+        self.assertNotEqual(receipt, lesson_review_receipt("pt-br", "example", source, candidate))
+        self.assertNotEqual(receipt, lesson_review_receipt("en", "other", source, candidate))
+        for field in ("title", "outcome", "steps"):
+            changed = copy.deepcopy(candidate)
+            if field == "steps":
+                changed["steps"][0]["content"] += " Changed candidate text."
+            else:
+                changed[field] += " Changed candidate text."
+            self.assertNotEqual(receipt, lesson_review_receipt("en", "example", source, changed))
+        revised_source = copy.deepcopy(source)
+        revised_source["title"] += " Changed source text."
+        self.assertNotEqual(receipt, lesson_review_receipt("en", "example", revised_source, candidate))
+        self.assertIsNone(lesson_review_receipt("en", "example", source, None))
 
     def test_preview_rejects_duplicate_review_status(self):
         raw = "id: example\\nlessons:\\n- id: lesson-a\\n  translation_status: draft\\n  translation_status: reviewed\\n"
@@ -269,10 +292,59 @@ class TranslationReviewBatchTests(unittest.TestCase):
         self.assertEqual(result, 1)
         self.assertIn("Structural warnings: 0", text)
 
+    def test_receipt_check_is_read_only_and_rejects_target_drift(self):
+        source, target = self.source["lessons"][1], self.target["lessons"][1]
+        expected = lesson_review_receipt("en", "example", source, target)
+        source_hash = lesson_source_sha256(source)
+
+        def check(digest=expected):
+            before = {path: path.read_bytes() for path in self.root.rglob("*.yaml")}
+            output = io.StringIO()
+            with redirect_stdout(output):
+                result = report(self.root, "en", "example", "lesson-b", False,
+                                expect_review_receipt=digest)
+            self.assertEqual(before, {path: path.read_bytes() for path in self.root.rglob("*.yaml")})
+            return result, output.getvalue()
+
+        result, output = check()
+        self.assertEqual(result, 0)
+        self.assertIn(f"Review receipt: {expected}", output)
+        self.assertIn("Review receipt matched", output)
+        self.mark_reviewed("lesson-b")
+        self.write()
+        self.assertEqual(check()[0], 0)  # approval markers alone do not change reviewed content
+
+        target["title"] += " altered after review"
+        self.write()
+        self.assertEqual(lesson_source_sha256(source), source_hash)
+        result, output = check()
+        self.assertEqual(result, 1)
+        self.assertIn("Review receipt did not match", output)
+        self.assertIn("Structural warnings: 0", output)  # source-only validation still passes
+
+        target["title"] = ""
+        self.write()
+        fresh = lesson_review_receipt("en", "example", source, target)
+        result, output = check(fresh)
+        self.assertEqual(result, 1)  # a digest cannot grant approval or waive structural errors
+        self.assertIn("Review receipt: <unavailable>", output)
+        self.assertIn("Review receipt did not match", output)
+
+    def test_receipt_batch_is_bounded_and_uses_same_exact_record(self):
+        source, candidate = self.source["lessons"][1], self.target["lessons"][1]
+        expected = lesson_review_receipt("en", "example", source, candidate)
+        _, text = self.batch()
+        self.assertIn(f"Review receipt: {expected}", text)
+        self.assertEqual(text.count("Review receipt:"), 1)
+
     def test_cli_bounds_and_mode_conflicts(self):
         for args in (["--review-batch", "0"], ["--review-batch", "21"],
                      ["--after", "example/lesson-b"], ["--review-batch", "1", "--metadata"],
-                     ["--review-batch", "1", "--lesson", "lesson-b"]):
+                     ["--review-batch", "1", "--lesson", "lesson-b"],
+                     ["--expect-review-receipt", "a" * 64],
+                     ["--module", "example", "--expect-review-receipt", "a" * 64],
+                     ["--module", "example", "--task", "task-a", "--expect-review-receipt", "a" * 64],
+                     ["--module", "example", "--lesson", "lesson-b", "--expect-review-receipt", "wrong"]):
             with (self.subTest(args=args), patch("sys.argv", ["preview", *args]),
                   patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit) as stopped):
                 main()
