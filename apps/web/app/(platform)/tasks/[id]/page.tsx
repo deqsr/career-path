@@ -47,6 +47,8 @@ import { isTaskOffline, useTaskOffline } from "@/components/tasks/connection";
 import { AskAiDrawer } from "@/components/ai/AskAiDrawer";
 import { useTaskStatement } from "./statementLocale";
 import { resolveTaskDraft } from "./resolveTaskDraft";
+import { RunnerInputReceiptCard } from "./RunnerInputReceipt";
+import { isRunnerInputReceipt, verifyRunnerInput, type RunnerInputReceipt } from "./runnerInputReceipt";
 
 function WorkspaceKindBadge({ kind, english }: { kind?: string; english: boolean }) {
   if (!english) return <TaskKindBadge kind={kind} />;
@@ -145,7 +147,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   const [isRunning, setIsRunning] = React.useState(false);
   const progressAction = React.useRef(false);
   const [isSavingRun, setIsSavingRun] = React.useState(false);
-  const [output, setOutput] = React.useState<TaskRunSnapshot | null>(null);
+  const [output, setOutput] = React.useState<(TaskRunSnapshot & Partial<RunnerInputReceipt>) | null>(null);
 
   // Hints state
   const [isLoadingHint, setIsLoadingHint] = React.useState(false);
@@ -268,13 +270,33 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   const handleRunCode = async () => {
     if (runDisabled || !sessionCurrent() || isTaskOffline() || progressAction.current) return;
     progressAction.current = true;
+    const submittedCode = code;
+    const submittedStdin = "";
     setActionFailure(null);
     setIsRunning(true);
     setOutput(null);
     try {
-      const res = await api.runCode(code);
+      const res = await api.runCode(submittedCode, { receipt: true, stdin: submittedStdin });
       if (!sessionCurrent()) return;
-      setOutput({ ...res, executedCode: code });
+      if (isRunnerInputReceipt(res)) {
+        const identity = await verifyRunnerInput(res, submittedCode, submittedStdin);
+        if (!sessionCurrent()) return;
+        if (identity === "mismatch") {
+          setOutput({
+            status: "runner_unavailable", stdout: "", exit_code: null, executedCode: submittedCode,
+            stderr: tr("Квитанція runner не відповідає надісланому коду та вводу. Результат не підтверджено; повторіть запуск вручну.", "The runner receipt does not match the submitted code and input. Result not confirmed; retry manually."),
+          });
+          return;
+        }
+        if (!res.runner_response_received && res.status !== "runner_unavailable") {
+          setOutput({
+            status: "runner_unavailable", stdout: "", exit_code: null, executedCode: submittedCode,
+            stderr: tr("Прийняту квитанцію runner не отримано. Результат не підтверджено; повторіть запуск вручну.", "No accepted runner receipt was returned. Result not confirmed; retry manually."),
+          });
+          return;
+        }
+      }
+      setOutput({ ...res, executedCode: submittedCode });
       const isCodeFailure = res.status !== "runner_unavailable" && (
         res.status === "error" || res.status === "timeout" ||
         (typeof res.exit_code === "number" && res.exit_code !== 0));
@@ -295,7 +317,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
         else {
           setIsSavingRun(true);
           try {
-            const saved = await api.updateTask(task.id, "in_progress", undefined, code);
+            const saved = await api.updateTask(task.id, "in_progress", undefined, submittedCode);
             if (sessionCurrent() && (saved.task_id !== task.id || !["in_progress", "completed"].includes(saved.status))) {
               setActionFailure("progress");
             }
@@ -310,7 +332,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
         stdout: "",
         stderr: tr("Не вдалося отримати результат середовища виконання. Це технічний збій, а не помилка вашого рішення.", "Could not obtain a runner result. This is a technical failure, not a failure of your solution."),
         status: "runner_unavailable",
-        executedCode: code,
+        executedCode: submittedCode,
       });
     } finally {
       progressAction.current = false;
@@ -890,6 +912,11 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                   {tr("Натисніть «Запустити код», щоб скомпілювати та перевірити роботу програми.", "Select Run code to execute the program.")}
                 </p>
               )}
+
+              {output && <div className="mt-3">
+                {isRunnerInputReceipt(output) ? <RunnerInputReceiptCard receipt={output} code={code} stdin="" locale={locale} />
+                  : <p className="text-stone-400 text-xs" role="status">{tr("Точна ідентифікація вводу недоступна для цієї відповіді.", "Exact input identity is unavailable for this response.")}</p>}
+              </div>}
 
               {/* Success feedback banner */}
               {output && code === output.executedCode && !isCompleted && output.exit_code === 0 && output.status === "success" && !output.stderr?.trim() && (
