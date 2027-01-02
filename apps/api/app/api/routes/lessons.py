@@ -56,8 +56,10 @@ async def get_lesson(
     # Find tasks recommended after this lesson
     tasks = list(
         (
-            await session.scalars(
-                select(LearningTask)
+            await session.execute(
+                select(LearningTask.id, LearningTask.title, LearningTask.brief,
+                       LearningTask.estimated_minutes, LearningTask.task_kind,
+                       LearningTask.prerequisites, LearningTask.target_lesson_id)
                 .where(LearningTask.node_id == lesson.node_id)
                 .order_by(LearningTask.sequence)
             )
@@ -66,8 +68,8 @@ async def get_lesson(
 
     task_progresses = list(
         (
-            await session.scalars(
-                select(UserTaskProgress).where(
+            await session.execute(
+                select(UserTaskProgress.task_id, UserTaskProgress.status).where(
                     UserTaskProgress.user_id == user_id,
                     UserTaskProgress.task_id.in_([t.id for t in tasks]),
                 )
