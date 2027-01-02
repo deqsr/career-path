@@ -30,17 +30,23 @@ function getAccessToken() {
   return token;
 }
 
-async function request<T>(path: string, init?: RequestInit, isRetry = false): Promise<T> {
-  const token = isRetry ? null : getAccessToken();
+const publicAuthPaths = new Set(["/auth/login", "/auth/register", "/auth/restore-dev-session", "/auth/demo"]);
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const publicAuth = publicAuthPaths.has(path);
+  const token = publicAuth ? null : getAccessToken();
+  if (!publicAuth && !token) {
+    throw new ApiError("Потрібно увійти в акаунт.", 401, "auth_required");
+  }
+  const headers = new Headers(init?.headers);
+  headers.set("Content-Type", "application/json");
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  else headers.delete("Authorization");
   let response: Response;
   try {
     response = await fetch(`${apiUrl}/api/v1${path}`, {
       ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...init?.headers,
-      },
+      headers,
       cache: "no-store",
     });
   } catch (err: unknown) {
@@ -48,25 +54,18 @@ async function request<T>(path: string, init?: RequestInit, isRetry = false): Pr
     throw new Error(error.message || "Сервер тимчасово недоступний.");
   }
   if (!response.ok) {
-    if (response.status === 401) {
-      if (typeof window !== "undefined") {
-        window.localStorage.removeItem(authTokenKey);
-        window.localStorage.removeItem("career-path-auth-email");
+    if (response.status === 401 && !publicAuth) {
+      // A failed authenticated request must never be replayed anonymously (or
+      // under a newly selected account). A late failure for an older token
+      // must not sign out a newly authenticated account either.
+      if (token && getAccessToken() === token && typeof window !== "undefined") {
         try {
           useAuthStore.getState().clearAuth();
         } catch {
-          // ignore
+          // Storage can be unavailable; still fail the original request.
         }
       }
-
-      // If token expired and this is first attempt, retry once without the dead token
-      if (token && !isRetry && !path.startsWith("/auth/")) {
-        try {
-          return await request<T>(path, init, true);
-        } catch {
-          // Fall through to throw standard error
-        }
-      }
+      throw new ApiError("Сесію не підтверджено. Увійдіть знову.", 401, "session_expired");
     }
 
     const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
@@ -334,11 +333,9 @@ export const api = {
   // Student Profile & Diagnostic Evaluations
   getProfile: () => request<ProfileResponse>("/profile"),
   getEvaluation: (id: string) => request<EvaluationDetail>(`/profile/evaluations/${id}`),
-  generateEvaluation: (payload?: { focus_notes?: string; evaluator_name?: string }) =>
+  generateEvaluation: (payload?: { focus_notes?: string; evaluator_name?: string; ai_connection?: RetentionAIConnection }) =>
     request<EvaluationDetail>("/profile/evaluations/generate", {
       method: "POST",
       body: JSON.stringify(payload || {}),
     }),
 };
-
-

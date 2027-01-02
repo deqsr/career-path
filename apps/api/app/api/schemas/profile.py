@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.api.schemas.retention import AIConnection
+
 
 class CompetencyItem(BaseModel):
     skill: str
@@ -47,7 +49,7 @@ class EvaluationSummary(BaseModel):
     version_title: str
     evaluator_name: str
     evaluator_type: str
-    overall_score: float
+    overall_score: float | None
     current_level_label: str
     created_at: datetime
 
@@ -58,7 +60,7 @@ class EvaluationDetail(BaseModel):
     evaluator_type: str
     evaluator_name: str
     version_title: str
-    overall_score: float
+    overall_score: float | None
     current_level_label: str
     summary: str
     radar_competencies: list[CompetencyItem] = Field(default_factory=list)
@@ -91,5 +93,6 @@ class ProfileResponse(BaseModel):
 
 
 class GenerateEvaluationInput(BaseModel):
-    focus_notes: str | None = None
-    evaluator_name: str | None = "AI Mentor & Senior Tech Lead"
+    ai_connection: AIConnection | None = Field(default=None, exclude=True)
+    focus_notes: str | None = Field(default=None, max_length=2000)
+    evaluator_name: str | None = None

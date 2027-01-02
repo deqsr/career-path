@@ -1,11 +1,13 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 import app.db.models  # noqa: F401
 from app.api.routes import (
+    ai_connection,
     analytics,
     assessment,
     auth,
@@ -23,6 +25,7 @@ from app.api.routes import (
 )
 from app.content.seed import seed_if_empty
 from app.core.config import get_settings
+from app.core.validation_errors import request_validation_error
 from app.db.base import Base
 from app.db.ensure_schema import ensure_schema
 from app.db.session import SessionLocal, engine
@@ -48,6 +51,7 @@ async def lifespan(_: FastAPI):
 
 settings = get_settings()
 app = FastAPI(title="Career Path API", version="0.1.0", lifespan=lifespan)
+app.add_exception_handler(RequestValidationError, request_validation_error)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(
@@ -89,3 +93,5 @@ app.include_router(mentor.router, prefix="/api/v1")
 app.include_router(xp.router, prefix="/api/v1")
 app.include_router(reinforcement.router, prefix="/api/v1")
 app.include_router(profile.router, prefix="/api/v1")
+
+app.include_router(ai_connection.router, prefix="/api/v1")

@@ -8,19 +8,20 @@ import { useAuthStore } from "@/lib/store";
 import { cn } from "@/components/ui/Button";
 import { api } from "@/lib/api";
 import { XPProfile } from "@/lib/types";
+import { useTranslation } from "@/lib/i18n";
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Дашборд", icon: LayoutDashboard },
-  { href: "/profile", label: "Профіль учня", icon: GraduationCap },
-  { href: "/current", label: "Поточний модуль", icon: Compass },
-  { href: "/roadmap", label: "Дорожня карта", icon: MapIcon },
-  { href: "/reviews", label: "Повторення", icon: RotateCcw },
-  { href: "/reinforcement", label: "Закріплення", icon: Sparkles },
-  { href: "/notes", label: "Нотатки", icon: StickyNote },
-  { href: "/mentor", label: "Наставник", icon: Bot },
-  { href: "/interviews", label: "Співбесіди", icon: Briefcase },
-  { href: "/settings", label: "Налаштування", icon: Settings },
-];
+  { href: "/dashboard", label: "nav.dashboard", icon: LayoutDashboard },
+  { href: "/profile", label: "nav.profile", icon: GraduationCap },
+  { href: "/current", label: "nav.current", icon: Compass },
+  { href: "/roadmap", label: "nav.roadmap", icon: MapIcon },
+  { href: "/reviews", label: "nav.reviews", icon: RotateCcw },
+  { href: "/reinforcement", label: "nav.reinforcement", icon: Sparkles },
+  { href: "/notes", label: "nav.notes", icon: StickyNote },
+  { href: "/mentor", label: "nav.mentor", icon: Bot },
+  { href: "/interviews", label: "nav.interviews", icon: Briefcase },
+  { href: "/settings", label: "nav.settings", icon: Settings },
+] as const;
 
 
 export interface SidebarProps {
@@ -30,6 +31,7 @@ export interface SidebarProps {
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
+  const { t } = useTranslation();
   const router = useRouter();
   const { email, clearAuth } = useAuthStore();
   const [xp, setXp] = React.useState<XPProfile | null>(null);
@@ -68,7 +70,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             </div>
             <span className="font-semibold text-lg tracking-tight">career/path</span>
           </Link>
-          <button className="lg:hidden" onClick={onClose}>
+          <button className="lg:hidden" onClick={onClose} aria-label={t("nav.closeMenu")}>
             <X className="w-5 h-5 text-stone-500" />
           </button>
         </div>
@@ -92,7 +94,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                   <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-emerald-500 rounded-r-full" />
                 )}
                 <item.icon className={cn("w-5 h-5", isActive ? "text-emerald-600" : "text-stone-400")} />
-                {item.label}
+                {t(item.label)}
               </Link>
             );
           })}
@@ -106,7 +108,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                   <span className="w-4 h-4 rounded bg-amber-500 text-white flex items-center justify-center text-[10px]">
                     {xp.level}
                   </span>
-                  <span>Рівень {xp.level}</span>
+                  <span>{t("nav.level")} {xp.level}</span>
                 </div>
                 <span className="text-[11px] font-extrabold text-amber-700 flex items-center gap-0.5">
                   <Zap className="w-3 h-3 fill-amber-500 text-amber-500" />
@@ -115,14 +117,14 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               </div>
             )}
             <div className="text-sm font-medium text-stone-900 truncate px-2">
-              {email || "User"}
+              {email || t("nav.user")}
             </div>
             <button
               onClick={handleLogout}
               className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-stone-600 hover:bg-rose-50 hover:text-rose-600 transition-colors w-full"
             >
               <LogOut className="w-4 h-4" />
-              Вийти
+              {t("nav.logout")}
             </button>
           </div>
         </div>
