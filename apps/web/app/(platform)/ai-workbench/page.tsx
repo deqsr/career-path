@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { checklist as checklistUk, checklistEn, examples as examplesUk, examplesEn, makePrompts, type Brief, type TaskKind } from "./workflow";
+import { checklist as checklistUk, checklistEn, examples as examplesUk, examplesEn, makePrompts, reviewDiscardDecision, type Brief, type TaskKind } from "./workflow";
 import { useTranslation } from "@/lib/i18n";
 import { hasEphemeralHandoffData, useEphemeralHandoffGuard } from "@/hooks/useEphemeralHandoffGuard";
 
@@ -29,8 +29,6 @@ const fieldsEn = [
   ["acceptance", "How will you verify the result?", "Specific action and expected result"],
 ] as const;
 const initial: Brief = { kind: "feature", goal: "", context: "", boundaries: "", acceptance: "" };
-const sameBrief = (a: Brief, b: Brief) => a.kind === b.kind && a.goal === b.goal && a.context === b.context &&
-  a.boundaries === b.boundaries && a.acceptance === b.acceptance;
 const briefValues = (brief: Brief) => [brief.goal, brief.context, brief.boundaries, brief.acceptance, ...(brief.goal.trim() || brief.context.trim() || brief.boundaries.trim() || brief.acceptance.trim() ? [brief.kind] : [])];
 
 export default function AiWorkbenchPage() {
@@ -56,11 +54,10 @@ export default function AiWorkbenchPage() {
 
   const resetCopyState = () => { copyRevision.current += 1; setCopyState(null); };
 
-  const hasReviewWork = checks.length > 0 || Boolean(evidence.trim());
-
   function update(next: Brief, discardConfirmed = false) {
-    if (sameBrief(brief, next)) return;
-    if (hasReviewWork && !discardConfirmed && !window.confirm(t(
+    const decision = reviewDiscardDecision(brief, next, checks, evidence);
+    if (decision === "unchanged") return;
+    if (decision === "confirm" && !discardConfirmed && !window.confirm(t(
       "Changing this task clears your manual checks and observations for the previous revision. Discard them?",
       "Зміна задачі очистить ручні перевірки та спостереження попередньої версії. Відкинути їх?",
     ))) return;
@@ -104,7 +101,9 @@ export default function AiWorkbenchPage() {
           </label>
           <button type="button" className="min-h-11 rounded-lg border border-indigo-200 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50" onClick={() => {
             const next = { kind: brief.kind, ...examples[brief.kind] };
-            if (sameBrief(brief, next)) return;
+            const decision = reviewDiscardDecision(brief, next, checks, evidence);
+            if (decision === "unchanged") return;
+            const hasReviewWork = decision === "confirm";
             if ((fields.some(([key]) => brief[key].trim()) || hasReviewWork) && !window.confirm(hasReviewWork
               ? t("Replace your task with a learning example and discard the previous checks and observations?", "Замінити задачу навчальним прикладом і відкинути попередні перевірки та спостереження?")
               : t("Replace your current task with a learning example?", "Замінити поточну задачу навчальним прикладом?"))) return;
