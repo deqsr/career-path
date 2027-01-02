@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { useTranslation } from "@/lib/i18n";
 import { Diagnostic } from "@/components/Diagnostic";
 import { AdaptiveNextStep } from "./AdaptiveNextStep";
+import { CurriculumNextAction, PracticeTaskPreview } from "./RoadmapPracticeAccess";
 import { RoadmapNode, XPProfile } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -150,6 +151,7 @@ export default function RoadmapPage() {
         <button type="button" disabled={offline || isLoading || diagnosticOpen} onClick={refresh} className="ml-2 font-semibold underline disabled:opacity-50">{english ? "Retry loading" : "Повторити завантаження"}</button>
       </div>}
       <AdaptiveNextStep offline={offline} modules={nodes.filter(node => node.unlocked)} modulesFresh={nodesLoaded && !nodesFailed && !isLoading} />
+      <CurriculumNextAction nodes={nodes} fresh={nodesLoaded && !nodesFailed && !isLoading && !offline} />
 
       {nodes.some(n => n.unlocked) && (
         <section className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-5">
@@ -388,34 +390,10 @@ export default function RoadmapPage() {
                         </h4>
                         <div className="space-y-1.5">
                           {node.tasks && node.tasks.length > 0 ? (
-                            node.tasks.slice(0, 5).map((task, tIdx) => {
-                              const isTaskDone = task.status === "completed";
-                              return (
-                                <Link
-                                  key={task.id}
-                                  href={`/tasks/${task.id}`}
-                                  className="flex min-w-0 min-h-11 items-center justify-between gap-2 p-2.5 rounded-xl focus-visible:ring-2 focus-visible:ring-indigo-500 bg-white border border-stone-200/80 hover:border-emerald-300 hover:shadow-2xs transition-all text-xs group"
-                                >
-                                  <div className="flex min-w-0 items-start gap-2 pr-1">
-                                    <span
-                                      className={`w-5 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 ${
-                                        isTaskDone
-                                          ? "bg-emerald-100 text-emerald-700"
-                                          : "bg-stone-100 text-stone-600"
-                                      }`}
-                                    >
-                                      {isTaskDone ? "✓" : tIdx + 1}
-                                    </span>
-                                    <span className="font-medium min-w-0 text-stone-800 [overflow-wrap:anywhere] group-hover:text-emerald-700 transition-colors">
-                                      {task.title}
-                                    </span>
-                                  </div>
-                                  <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded shrink-0">
-                                    +50 XP
-                                  </span>
-                                </Link>
-                              );
-                            })
+                            node.tasks.slice(0, 5).map((task, tIdx) => (
+                              <PracticeTaskPreview key={task.id} task={task} node={node} position={tIdx + 1}
+                                fresh={nodesLoaded && !nodesFailed && !isLoading && !offline} />
+                            ))
                           ) : (
                             <p className="text-xs text-stone-400 italic">{english ? "Tasks are syncing…" : "Завдання синхронізуються..."}</p>
                           )}
