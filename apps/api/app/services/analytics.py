@@ -41,7 +41,9 @@ async def calculate_readiness(user_id: str, session: AsyncSession) -> dict:
     total_tasks = await session.scalar(select(func.count(LearningTask.id))) or 1
     completed_tasks = (
         await session.scalar(
-            select(func.count(UserTaskProgress.id)).where(
+            select(func.count(LearningTask.id.distinct()))
+            .join(UserTaskProgress, UserTaskProgress.task_id == LearningTask.id)
+            .where(
                 UserTaskProgress.user_id == user_id,
                 UserTaskProgress.status == "completed",
             )
