@@ -2,11 +2,12 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import LearningObjective, ReviewItemVersion, ReviewState
 from app.services.learner_model import objective_mastery
+from app.services.review_catalog import is_current_published_item
 from app.services.review_session import _eligible_items
 
 
@@ -15,22 +16,26 @@ async def practice_formats(db: AsyncSession, user_id: str) -> dict:
     candidates = await _eligible_items(db, user_id, datetime.now(UTC),
                                        require_fresh_variant=True, include_practice_only=True)
     objectives = {
-        goal.id: goal for goal in await db.scalars(
-            select(LearningObjective).join(ReviewState, ReviewState.objective_id == LearningObjective.id)
+        goal.id: goal for goal in (await db.execute(
+            select(LearningObjective.id, LearningObjective.title).join(ReviewState, ReviewState.objective_id == LearningObjective.id)
             .where(LearningObjective.id.in_({c.objective_id for c in candidates}),
                    LearningObjective.owner_user_id.is_(None), ReviewState.user_id == user_id,
                    ReviewState.active_content_revision == LearningObjective.content_revision)
-        )
+        )).all()
     }
+    selected_keys = [(candidate.item_id, candidate.item_version) for candidate in candidates
+                     if candidate.objective_id in objectives]
     authored = {
-        (item.item_id, item.version): item for item in await db.scalars(
-            select(ReviewItemVersion).where(
+        (item.item_id, item.version): item for item in (await db.execute(
+            select(ReviewItemVersion.item_id, ReviewItemVersion.version,
+                   ReviewItemVersion.kind, ReviewItemVersion.practice_only, ReviewItemVersion.estimated_seconds).where(
+                tuple_(ReviewItemVersion.item_id, ReviewItemVersion.version).in_(selected_keys),
                 ReviewItemVersion.objective_id.in_(objectives),
                 ReviewItemVersion.owner_user_id.is_(None), ReviewItemVersion.source_type == "lesson",
-                ReviewItemVersion.publication_status == "published",
+                is_current_published_item(),
             )
-        )
-    }
+        )).all()
+    } if selected_keys else {}
     samples = {row["objective_id"]: row for row in await objective_mastery(db, user_id)}
     groups: dict[str, list[dict]] = {}
     for candidate in candidates:
