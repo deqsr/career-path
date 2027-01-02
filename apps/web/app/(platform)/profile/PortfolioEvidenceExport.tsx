@@ -1,13 +1,15 @@
 "use client";
 
 import { useTranslation } from "@/lib/i18n";
+import Link from "next/link";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import type { EvaluationDetail } from "@/lib/types";
 
 type Receipt = { topic: string; result: string; id: string; criteria: string };
+const resultEn: Record<string, string> = { "правильно": "correct", "частково правильно": "partially correct", "неправильно": "incorrect" };
 
 export function portfolioEvidence(report: EvaluationDetail): Receipt[] {
   // Parse only the known server-authored citation format. Never use the full
@@ -35,7 +37,6 @@ const md = (text: string) => text.replace(/[\\*_[\]#|]/g, char => "\\" + char);
 
 export function makePortfolioMarkdown(report: EvaluationDetail, includeRefs: boolean, locale: "uk" | "en" = "uk"): string {
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
-  const resultEn: Record<string, string> = { "правильно": "correct", "частково правильно": "partially correct", "неправильно": "incorrect" };
   const receipts = portfolioEvidence(report);
   const date = new Date(report.created_at);
   const dated = Number.isNaN(date.getTime()) ? "" : ` · ${date.toISOString().slice(0, 10)}`;
@@ -55,6 +56,74 @@ export function makePortfolioMarkdown(report: EvaluationDetail, includeRefs: boo
       : t("- Даних недостатньо; спочатку виконати перевірене повторення без підказки.", "- Insufficient evidence; complete a verified review without hints first.")),
     t("Цей файл створено учнем для перегляду та обміну. Він не підтверджує авторство, досвід роботи чи особу.", "This file is learner-created for review and sharing. It does not verify authorship, work experience or identity."),
   ].join("\n\n") + "\n";
+}
+
+type Claim = "overreach" | "bounded" | "dismiss";
+
+function PortfolioInterviewRehearsal({ receipts, english }: { receipts: Receipt[]; english: boolean }) {
+  const t = (uk: string, en: string) => english ? en : uk;
+  const [index, setIndex] = useState(0);
+  const [choice, setChoice] = useState<Claim | null>(null);
+  const [compared, setCompared] = useState(false);
+  const group = useId();
+  const receipt = receipts[index] ?? receipts[0];
+  if (!receipt) return null;
+  // The only claim-specific input is a structured citation already present in
+  // this saved report, never the learner's editable export or AI narrative.
+  const boundedClaim = receipt.result === "правильно"
+    ? t("Ця самостійна перевірена відповідь правильна. Для твердження про перенесення навички потрібен інший приклад.", "My independently verified course answer was correct. I need a different example before claiming transfer.")
+    : receipt.result === "частково правильно"
+      ? t("Ця самостійна перевірена відповідь частково правильна. Мені потрібно з'ясувати, що ще не підтверджено, і перевірити інший приклад.", "My independently verified course answer was partly correct. I need to explain what remains unconfirmed and test a different example.")
+      : t("Ця самостійна перевірена відповідь неправильна. Це конкретна прогалина для повторної перевірки, а не оцінка моїх загальних здібностей.", "My independently verified course answer was incorrect. This identifies a gap to revisit, not my overall ability.");
+  const choices: { id: Claim; text: string }[] = [
+    { id: "overreach", text: t("Цей звіт доводить, що я готовий застосовувати навичку у виробничому середовищі.", "This report proves I am production-ready for this skill.") },
+    { id: "bounded", text: boundedClaim },
+    { id: "dismiss", text: t("Оскільки це навчальна вправа, вона нічого не говорить про мою відповідь.", "A course exercise tells us nothing about my answer.") },
+  ];
+  return (
+    <details className="min-w-0 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3">
+      <summary className="min-h-11 cursor-pointer py-2 font-semibold text-indigo-900 focus-visible:ring-2 focus-visible:ring-indigo-500">
+        {t("Потренуй пояснення доказів для співбесіди", "Rehearse an evidence-based interview explanation")}
+      </summary>
+      <div className="mt-2 min-w-0 space-y-3 text-sm text-stone-800">
+        <p>{t("На співбесіді можуть попросити обґрунтувати твердження про навичку. Обери одну реальну спробу з цього збереженого звіту й поясни, що саме вона підтверджує.", "An interviewer may ask you to justify a skill claim. Choose one cited attempt from this saved report and explain exactly what it supports.")}</p>
+        <label className="block font-medium">
+          {t("Обери цитовану спробу", "Choose a cited attempt")}
+          <select value={index} onChange={event => { setIndex(Number(event.target.value)); setChoice(null); setCompared(false); }}
+            className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-lg border border-stone-300 bg-white px-2 text-sm focus-visible:ring-2 focus-visible:ring-indigo-500">
+            {receipts.map((item, position) => <option key={item.id} value={position}>{position + 1} · {item.topic}</option>)}
+          </select>
+        </label>
+        <dl className="min-w-0 space-y-2 rounded-lg border border-indigo-100 bg-white p-3 [overflow-wrap:anywhere]">
+          <div><dt className="text-xs text-stone-600">{t("Спостережуваний вердикт однієї спроби", "Observed verdict for one attempt")}</dt>
+            <dd className="font-semibold">{english ? resultEn[receipt.result] : receipt.result}</dd></div>
+          <div><dt className="text-xs text-stone-600">{t("Коди критеріїв у цитаті", "Cited criterion codes")}</dt>
+            <dd className="font-mono text-xs">{receipt.criteria || t("У цьому зрізі не цитуються коди критеріїв.", "No criterion codes cited in this snapshot.")}</dd></div>
+        </dl>
+        <fieldset className="min-w-0 space-y-2">
+          <legend className="mb-1 font-semibold">{t("Яке твердження ти можеш обґрунтувати лише цією цитатою?", "Which statement can you defend from this citation alone?")}</legend>
+          {choices.map(item => <label key={item.id} className="flex min-h-11 items-start gap-2 rounded-lg border border-stone-200 bg-white p-2.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500">
+            <input type="radio" name={group} checked={choice === item.id} onChange={() => { setChoice(item.id); setCompared(false); }}
+              className="mt-1 size-5 shrink-0 accent-indigo-600" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{item.text}</span>
+          </label>)}
+        </fieldset>
+        <Button type="button" variant="secondary" className="min-h-11 h-auto max-w-full whitespace-normal py-2" disabled={choice === null} onClick={() => setCompared(true)}>
+          {t("Зіставити з цитатою", "Compare with receipt")}
+        </Button>
+        {compared && choice && <div role="status" aria-atomic="true" className="space-y-2 rounded-lg border border-indigo-200 bg-white p-3">
+          <p className="font-semibold">{choice === "bounded"
+            ? t("Це формулювання не виходить за межі спостереження.", "This wording stays within the observation.")
+            : choice === "overreach" ? t("Це виходить за межі спостереження. Одна відповідь не підтверджує готовність до виробничих задач.", "This goes beyond the observation. One answer does not establish production readiness.")
+              : t("Навчальна спроба все ж фіксує результат конкретної відповіді, але не загальний рівень навички.", "A course attempt still documents the result of one answer, not your overall skill.")}</p>
+          <p>{t("Обґрунтоване формулювання:", "Defensible wording:")} {boundedClaim}</p>
+          <p className="font-semibold">{t("Наступне запитання співбесіди — поясни вголос", "Interviewer follow-up — explain aloud")}</p>
+          <p>{t("Що перевірялося, який результат зафіксовано і чого цитата не підтверджує? Назви інший вхід або ситуацію, передбач результат і поясни, яка перевірка змусить тебе переглянути прогноз. Не вигадуй відсутні критерії або робочий досвід.", "What was checked, what was observed, and what does this citation not establish? Name a different input or situation, predict the result, and explain which check would make you revise that prediction. Don't invent missing criteria or work experience.")}</p>
+        </div>}
+        <p className="text-xs text-stone-600">{t("Це локальна репетиція формулювання, не оцінка твоєї відповіді, не новий доказ і не сертифікація. Нічого не надсилається й не додається до показників.", "This is a local wording rehearsal, not an assessment of your answer, new evidence or certification. Nothing is sent or added to your metrics.")}</p>
+      </div>
+    </details>
+  );
 }
 
 type DraftState = { includeRefs: boolean; editedDraft: string | null };
@@ -93,12 +162,20 @@ export function PortfolioEvidenceExport({ report, draftState, onDraftStateChange
       setStatus({ kind: "failed", draft });
     }
   };
-  if (portfolioEvidence(report).length === 0) return null;
+  const receipts = portfolioEvidence(report);
+  if (receipts.length === 0) return (
+    <Card className="min-w-0 space-y-3 p-3 sm:p-5">
+      <h2 className="text-xl font-semibold">{t("Портфоліо: докази навичок", "Portfolio: evidence of skills")}</h2>
+      <p className="text-sm text-stone-600">{t("У цьому зрізі немає придатних цитат спроб для портфоліо. Пройди перевірене повторення й сформуй новий звіт перед репетицією твердження про навичку. Рівень знань із цього не визначаємо.", "This snapshot has no usable cited attempts for a portfolio. Complete a verified review and generate a new snapshot before rehearsing a skill claim. No skill level is inferred.")}</p>
+      <Link href="/reviews" className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Зібрати докази в повторенні", "Collect evidence in Reviews")}</Link>
+    </Card>
+  );
   return (
     <Card className="min-w-0 space-y-4 p-3 sm:p-5">
       <h2 className="text-xl font-semibold">{t("Портфоліо: докази навичок", "Portfolio: evidence of skills")}</h2>
       <p className="text-sm text-stone-600">{t("Підготуй короткий Markdown-звіт для співбесіди або власного портфоліо. За замовчуванням він не містить ідентифікаторів, приватних нотаток, відповідей або коду. Переглянь і зміни текст перед публікацією.", "Prepare a short Markdown report for an interview or personal portfolio. By default it contains no identifiers, private notes, answers or code. Review and edit before sharing.")}</p>
       <p className="text-xs text-stone-500">{t("Назви тем залишаються мовою оригіналу. Онови чернетку для нової мови; відредагований текст не змінюється автоматично.", "Topic names remain in the original language. Regenerate for a new language; edited text never changes automatically.")}</p>
+      <PortfolioInterviewRehearsal receipts={receipts} english={locale === "en"} />
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1 size-5 shrink-0 accent-indigo-600" checked={includeRefs} onChange={event => setIncludeRefs(event.target.checked)} />
         <span>{t("Додати внутрішні посилання-ідентифікатори спроб (не публічні URL). Застосуй через «Оновити чернетку».", "Include internal attempt IDs (not public URLs). Apply using Regenerate draft.")}</span>
