@@ -9,9 +9,60 @@ import { Save, User, Bot, Server } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
 
+type ModelDraft = { apiBaseUrl: string; model: string; apiKey: string; fallbacks: string };
+
+function inspectModelDraft(draft: ModelDraft) {
+  let endpointValid = false;
+  let insecureTransport = false;
+  try {
+    const url = new URL(draft.apiBaseUrl.trim());
+    endpointValid = ["https:", "http:"].includes(url.protocol)
+      && !url.username && !url.password && !url.search && !url.hash;
+    insecureTransport = url.protocol === "http:";
+  } catch { /* Invalid URL is reported without echoing credentials. */ }
+  const primary = draft.model.trim();
+  const fallback = draft.fallbacks.split(",").map(model => model.trim()).filter(Boolean);
+  const modelValid = Boolean(primary && primary.length <= 160);
+  const keyValid = Boolean(draft.apiKey.trim()) && draft.apiKey.length <= 512;
+  const fallbackValid = fallback.length <= 5 && fallback.every(model => model.length <= 160);
+  const chain = primary ? [primary, ...fallback.filter(model => model !== primary)] : [];
+  const duplicate = new Set([primary, ...fallback]).size !== [primary, ...fallback].length;
+  return { endpointValid, insecureTransport, keyValid, modelValid, fallbackValid, chain, duplicate, fallback };
+}
+
+function ModelReadiness({ draft, english }: { draft: ModelDraft; english: boolean }) {
+  const check = inspectModelDraft(draft);
+  const label = (en: string, uk: string) => english ? en : uk;
+  const warnings = [
+    !check.endpointValid && label("Enter an HTTP(S) base URL without credentials, query or fragment.", "Вкажи базову HTTP(S)-адресу без облікових даних, параметрів чи фрагмента."),
+    !check.modelValid && label("Enter the provider's exact model ID (1–160 characters).", "Вкажи точний ID моделі провайдера (1–160 символів)."),
+    !check.keyValid && label("An API key is needed for evidence-based AI features (up to 512 characters).", "Для доказових AI-функцій потрібен ключ API (до 512 символів)."),
+    !check.fallbackValid && label("Use at most five fallback IDs of up to 160 characters each.", "Вкажи не більше п’яти резервних ID до 160 символів кожен."),
+    check.insecureTransport && label("HTTP is not encrypted. For remote providers use HTTPS; private endpoints may be disabled by the server.", "HTTP не шифрується. Для віддаленого провайдера використовуй HTTPS; сервер може блокувати приватні адреси."),
+    check.duplicate && label("Repeated model IDs may retry the same provider model instead of giving a useful alternative.", "Повторені ID можуть повторно викликати ту саму модель замість корисної альтернативи."),
+  ].filter(Boolean);
+  const valid = check.endpointValid && check.modelValid && check.keyValid && check.fallbackValid;
+
+  return (
+    <section className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-4" aria-labelledby="model-readiness">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="model-readiness" className="font-semibold text-stone-900">{label("Model setup checklist", "Готовність налаштування моделей")}</h3>
+        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${valid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{valid ? label("Fields valid · not tested", "Поля коректні · без перевірки зв’язку") : label("Review fields", "Перевір поля")}</span>
+      </div>
+      <p className="text-xs leading-relaxed text-stone-500">{label("Local format checks only. No requests are sent to the provider, and reachability, access, cost and response quality are not verified.", "Лише локальна перевірка формату. Запити провайдеру не надсилаються; доступність, права, вартість та якість відповідей не перевірено.")}</p>
+      {warnings.length > 0 && <ul className="space-y-1 text-sm text-amber-900">{warnings.map((warning, index) => <li key={index}>• {warning}</li>)}</ul>}
+      <div className="rounded-lg bg-white p-3 text-sm">
+        <h4 className="font-semibold">{label("Mentor retry order", "Порядок моделей наставника")}</h4>
+        {check.chain.length > 0 ? <ol className="mt-2 list-decimal space-y-1 pl-5">{check.chain.map((model, index) => <li key={index} className="break-all"><span className="font-mono text-xs">{model}</span> <span className="text-stone-500">· {index === 0 ? label("Primary", "Основна") : label("Fallback", "Резервна")}</span></li>)}</ol> : <p className="mt-2 text-stone-500">{label("Choose a primary model.", "Обери основну модель.")}</p>}
+        <p className="mt-3 text-xs leading-relaxed text-stone-500">{label("Evidence grading uses the primary and at most the first fallback. Prefer an alternative model you can actually access. Availability here is not a quality ranking.", "Доказові перевірки використовують основну модель і щонайбільше першу резервну. Обирай альтернативу, до якої маєш доступ. Це не рейтинг якості моделей.")}</p>
+      </div>
+    </section>
+  );
+}
+
 export default function SettingsPage() {
   const { email } = useAuthStore();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const mentorStore = useMentorStore();
   
   const [mentorSettings, setMentorSettings] = React.useState({
@@ -100,6 +151,8 @@ export default function SettingsPage() {
               onChange={(e) => setMentorSettings({ ...mentorSettings, fallbacks: e.target.value })}
               placeholder="auto/claude-sonnet,auto/gpt-4o"
             />
+
+            <ModelReadiness draft={mentorSettings} english={locale === "en"} />
 
             <div className="pt-4 flex items-center gap-4 border-t border-stone-100">
               <Button type="submit">
