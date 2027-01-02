@@ -11,6 +11,7 @@ import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { interviewDraftKey, useInterviewDraftIdentity } from "./draftIdentity";
 import { PracticeHandoff } from "./PracticeHandoff";
 import { AnswerReflection } from "./AnswerReflection";
+import { DraftRecovery } from "./DraftRecovery";
 import { chooseBlindQuestion, unseenQuestionIds } from "./blindDrill";
 import type { InterviewQuestion } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
@@ -284,6 +285,33 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
     return matchesSearch;
   });
 
+  const draftCount = Object.values(drafts).filter(Boolean).length;
+  const visibleDrafts = filteredQuestions.filter(q => Object.hasOwn(drafts, q.id) && !!drafts[q.id]);
+
+  const openDraft = (id: string) => {
+    if (!isCurrentAuthSession(epoch) || pending.current.has(id) || !drafts[id] ||
+        !visibleDrafts.some(q => q.id === id)) return;
+    // A recovery shortcut is navigation, not a new attempt. Leave an already
+    // open timer, feedback and reflection intact.
+    if (simulators[id]?.isActive) {
+      document.getElementById(`answer-${id}`)?.focus();
+      return;
+    }
+    focusIntent.current = { id, target: "answer" };
+    setSimulators(prev => ({ ...prev, [id]: {
+      isActive: true, timeLeft: ROUND_SECONDS, deadline: null, isFinished: false,
+    } }));
+    setRevealedIds(prev => ({ ...prev, [id]: false }));
+  };
+
+  const findAllDrafts = () => {
+    if (!isCurrentAuthSession(epoch) || isInterviewOffline()) return;
+    // Use the existing user-selected filter flow; no requests by draft ID.
+    setSearch("");
+    setSelectedCategory("all");
+    setSelectedGrade("all");
+  };
+
   const unseenIds = unseenQuestionIds(filteredQuestions, { simulators, revealed: revealedIds, drafts });
   const loadedSelection = !!loadedFilter && loadedFilter.category === selectedCategory && loadedFilter.grade === selectedGrade;
   const blindSimulator = blindId ? simulators[blindId] : undefined;
@@ -395,6 +423,12 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
         </div>
       </div>}
 
+      {!blindId && <DraftRecovery locale={locale} count={draftCount} questions={visibleDrafts.map(({ id, question }) => ({ id, question }))}
+        loading={isLoading} offline={offline}
+        filtered={selectedCategory !== "all" || selectedGrade !== "all" || !!search} hasSearch={!!search}
+        onOpen={openDraft} onFindAll={findAllDrafts}
+        onClearSearch={() => { if (isCurrentAuthSession(epoch)) setSearch(""); }} />}
+
       <Card className="p-4 sm:p-5 space-y-3 border-indigo-200 bg-indigo-50">
         <h2 ref={bankHeadingRef} tabIndex={-1} className="font-bold text-stone-900">{tr("Співбесіда наосліп", "Blind interview round")}</h2>
         <p className="text-sm text-stone-700">
@@ -502,11 +536,11 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
                       <Button
                         variant="secondary"
                         size="sm"
-                        onClick={() => startSimulator(q.id)}
+                        onClick={() => drafts[q.id] ? openDraft(q.id) : startSimulator(q.id)}
                         className="h-auto min-h-11 max-w-full whitespace-normal px-3 py-2 text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
                       >
                         <Zap className="w-3.5 h-3.5 mr-1.5 text-indigo-600" />
-                        {drafts[q.id] ? tr("Відкрити чернетку · 2 хв", "Open draft · 2 min") : tr("Симулятор (2 хв)", "Simulator (2 min)")}
+                        {drafts[q.id] ? tr("Відкрити чернетку", "Open draft") : tr("Симулятор (2 хв)", "Simulator (2 min)")}
                       </Button>
                     )}
                   </div>
