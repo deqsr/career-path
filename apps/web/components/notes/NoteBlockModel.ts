@@ -171,29 +171,18 @@ export function parseMarkdownToBlocks(md: string): NoteBlock[] {
         tableLines.push(lines[i]);
         i++;
       }
-      if (tableLines.length >= 2 && /^\|\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|$/.test(tableLines[1].trim())) {
-        const headers = tableLines[0].trim()
-          .split("|")
-          .slice(1, -1)
-          .map((c) => c.trim());
-        const rows: string[][] = [];
-        // Skip separator line at index 1
-        for (let r = 2; r < tableLines.length; r++) {
-          const cells = tableLines[r].trim()
-            .split("|")
-            .slice(1, -1)
-            .map((c) => c.trim());
-          rows.push(cells);
-        }
-        blocks.push({
-          id: generateBlockId(),
-          type: "table",
-          headers: headers.length > 0 ? headers : ["", "", ""],
-          rows: rows.length > 0 ? rows : [["", "", ""]],
-        });
+      const cells = tableLines.map(line => line.trim().split("|").slice(1, -1).map(cell => cell.trim()));
+      const headers = cells[0];
+      // The visual model can only roundtrip plain, rectangular tables with
+      // named columns and at least one row. Keep other Markdown verbatim.
+      if (cells.length >= 3 && headers.length > 0 && headers.every(Boolean) &&
+          cells[1].every(cell => /^-{3,}$/.test(cell)) &&
+          cells.every(row => row.length === headers.length) &&
+          !tableLines.some(line => line.includes("\\|"))) {
+        blocks.push({ id: generateBlockId(), type: "table", headers, rows: cells.slice(2) });
         continue;
       }
-      // Pipe-delimited prose without a separator is not a table.
+      // Preserve ragged tables, escaped pipes, alignment, and ordinary pipe prose.
       blocks.push({ id: generateBlockId(), type: "paragraph", text: tableLines.join("\n") });
       continue;
     }
