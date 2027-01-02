@@ -14,6 +14,7 @@ interface StepNavigationFooterProps {
   isMicroTaskPassed: boolean;
   isCurrentStepCompleted: boolean;
   isLessonCompleted: boolean;
+  hasRecommendedTasks: boolean;
   onPrev: () => void;
   onNext: () => void;
   onCompleteLesson: () => void;
@@ -30,6 +31,7 @@ function StepNavigationFooterComponent({
   isMicroTaskPassed,
   isCurrentStepCompleted,
   isLessonCompleted,
+  hasRecommendedTasks,
   onPrev,
   onNext,
   onCompleteLesson,
@@ -161,12 +163,16 @@ function StepNavigationFooterComponent({
             ) : isLessonCompleted ? (
               <>
                 <CheckCircle2 className="w-4 h-4 mr-1.5" />
-                {tr("Урок завершено!", "Lesson completed!")}
+                {hasRecommendedTasks
+                  ? tr("Переглянути варіанти практики", "View practice options")
+                  : tr("Повернутися до модуля", "Back to module")}
               </>
             ) : (
               <>
                 <Sparkles className="w-4 h-4 mr-1.5 text-amber-300" />
-                {tr("Завершити урок та перейти до практики", "Complete lesson and continue to practice")}
+                {hasRecommendedTasks
+                  ? tr("Завершити урок і переглянути варіанти практики", "Complete lesson and view practice options")
+                  : tr("Завершити урок і повернутися до модуля", "Complete lesson and return to module")}
               </>
             )}
           </Button>

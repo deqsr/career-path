@@ -156,14 +156,26 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
     markTheoryRead(currentStep);
   }, [markTheoryRead, currentStep]);
 
+  const practiceOptions = React.useRef<HTMLElement>(null);
+  const workspaceActive = React.useRef(true);
+  React.useEffect(() => {
+    workspaceActive.current = true;
+    return () => { workspaceActive.current = false; };
+  }, []);
+  const hasRecommendedTasks = Boolean(lesson?.recommended_tasks?.length);
   const handleCompleteLesson = React.useCallback(async () => {
-    if (!sessionCurrent() || isLessonOffline() || !(await progression.completeLesson()) || !sessionCurrent()) return;
-    if (lesson?.recommended_tasks && lesson.recommended_tasks.length > 0) {
-      router.push(`/tasks/${lesson.recommended_tasks[0].id}`);
+    if (!sessionCurrent() || isLessonOffline() || !(await progression.completeLesson()) ||
+        !workspaceActive.current || !sessionCurrent()) return;
+    if (hasRecommendedTasks) {
+      // A recommendation is not an access receipt. The existing bridge refreshes
+      // the module's authoritative access/status when completion changes. Keep
+      // the learner here and offer that choice rather than opening task[0].
+      practiceOptions.current?.focus({ preventScroll: true });
+      practiceOptions.current?.scrollIntoView({ block: "start", behavior: "instant" });
     } else if (lesson?.node_id) {
       router.push(`/modules/${lesson.node_id}`);
     }
-  }, [progression, lesson, router, sessionCurrent]);
+  }, [progression, lesson, router, sessionCurrent, hasRecommendedTasks]);
 
   // --- Early returns AFTER all hooks ---
   if (isLoading || (lesson && !progression.hydrated)) {
@@ -343,6 +355,7 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
             isMicroTaskPassed={isMicroTaskPassed}
             isCurrentStepCompleted={isCurrentStepCompleted}
             isLessonCompleted={progression.isCompleted}
+            hasRecommendedTasks={hasRecommendedTasks}
             onPrev={() => { if (currentStep > 0) stepFocus.current = "lesson-active-step"; progression.goToPrevStep(); }}
             onNext={() => { if (isCurrentStepCompleted && currentStep + 1 < totalSteps) stepFocus.current = "lesson-active-step"; progression.goToNextStep(); }}
             onCompleteLesson={handleCompleteLesson}
@@ -355,13 +368,16 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
 
       {/* Practice Recommendation Bridge Card (unlocked upon completion or when available) */}
       {lesson.recommended_tasks && lesson.recommended_tasks.length > 0 && (
-        <PracticeBridgeCard
-          tasks={lesson.recommended_tasks}
-          isLessonCompleted={progression.isCompleted}
-          moduleId={lesson.node_id}
-          offline={offline}
-          sessionCurrent={sessionCurrent}
-        />
+        <section ref={practiceOptions} tabIndex={-1} aria-label={tr("Варіанти практики після уроку", "Practice options after the lesson")}
+          className="min-w-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+          <PracticeBridgeCard
+            tasks={lesson.recommended_tasks}
+            isLessonCompleted={progression.isCompleted}
+            moduleId={lesson.node_id}
+            offline={offline}
+            sessionCurrent={sessionCurrent}
+          />
+        </section>
       )}
 
       {/* Reset Micro-Task Code Confirmation Dialog */}
