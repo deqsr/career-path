@@ -60,11 +60,18 @@ socket.socket.connect = blocked_connect
 socket.socket.connect_ex = blocked_connect
 raise SystemExit(pytest.main(sys.argv[1:]))
 """
+CONTRIBUTOR_TEST_MODULES = (
+    "test_translation_review_preview", "test_task_supplement_preview",
+    "test_quiz_supplement_preview", "test_interview_supplement_preview",
+    "test_course_author_preview", "test_prepare_assessment_locale",
+    "test_inspect_review_drafts", "test_plan_pr_waves",
+)
 OFFLINE_BUILD = "frontend offline Webpack build"
 OFFLINE_BUILD_ARGS = ("run", "build", "--", "--webpack")
 STEPS = ("backend Ruff", "backend pytest", OFFLINE_BUILD, "frontend lint",
          "frontend typecheck", "frontend pure specs", "sandbox checker",
-         "local preview static", "production config static", "release gate static")
+         "local preview static", "production config static",
+         "contributor/editorial static", "release gate static")
 SECRET_SUFFIXES = {".db", ".sqlite", ".sqlite3", ".pem", ".key", ".p12", ".pfx"}
 EXAMPLE_ENV_FILES = {".env.example", "apps/api/.env.example"}
 
@@ -194,6 +201,9 @@ def run_steps(source: Path, work: Path, args, prefix: list[str], specs: list[str
                                                     "-p", "no:cacheprovider", "tests/test_checker.py"]),
         "local preview static": (source, [str(python), "-B", "scripts/test_local_preview_config.py"]),
         "production config static": (source, [str(python), "-B", "scripts/test_check_production_config.py"]),
+        # Use unittest module loading: prepare_assessment_locale has no script entry point.
+        "contributor/editorial static": (source / "scripts", [str(python), "-B", "-m", "unittest",
+                                                            *CONTRIBUTOR_TEST_MODULES]),
         "release gate static": (source, [str(python), "-B", "scripts/test_release_gate.py"]),
     }
     all_passed = True
