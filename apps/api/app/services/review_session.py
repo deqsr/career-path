@@ -350,6 +350,37 @@ async def start_daily(db: AsyncSession, user_id: str, budget_seconds: int,
     return await snapshot(db, user_id, session.id), True
 
 
+async def _selected_practice_candidates(
+    db: AsyncSession, user_id: str, objective_ids: list[str], now: datetime,
+) -> list[Candidate]:
+    candidates = await _eligible_items(db, user_id, now, require_fresh_variant=True,
+                                       include_practice_only=True)
+    by_objective = {candidate.objective_id: candidate for candidate in candidates
+                    if candidate.objective_id in objective_ids}
+    authored = set((await db.execute(
+        select(LearningObjective.id, ReviewState.id, ReviewItemVersion.item_id, ReviewItemVersion.version)
+        .join(ReviewState, ReviewState.objective_id == LearningObjective.id)
+        .join(ReviewItemVersion, ReviewItemVersion.objective_id == LearningObjective.id)
+        .join(UserLessonProgress, (UserLessonProgress.lesson_id == LearningObjective.lesson_id)
+              & (UserLessonProgress.user_id == user_id))
+        .where(
+            LearningObjective.id.in_(objective_ids), LearningObjective.owner_user_id.is_(None),
+            ReviewState.user_id == user_id, ReviewState.active_content_revision == LearningObjective.content_revision,
+            UserLessonProgress.is_completed.is_(True), ReviewItemVersion.owner_user_id.is_(None),
+            ReviewItemVersion.source_type == "lesson", ReviewItemVersion.source_id == LearningObjective.lesson_id,
+            is_current_published_item(),
+        )
+    )).all())
+    chosen = []
+    for objective_id in objective_ids:
+        candidate = by_objective.get(objective_id)
+        if candidate is None or (objective_id, candidate.state_id, candidate.item_id, candidate.item_version) not in authored:
+            # Return the same generic conflict for any unavailable candidate.
+            raise HTTPException(status_code=409, detail={"code": "selected_practice_unavailable"})
+        chosen.append(candidate)
+    return chosen
+
+
 async def start_practice(db: AsyncSession, user_id: str,
                          payload: PracticeSessionCreate, now: datetime | None = None) -> tuple[dict, bool]:
     now = now or datetime.now(UTC)
@@ -359,26 +390,34 @@ async def start_practice(db: AsyncSession, user_id: str,
     ).order_by(ReviewSession.started_at.desc()))
     if active is not None and now - _utc(active.updated_at) < timedelta(days=7):
         return await snapshot(db, user_id, active.id), False
-    if active is not None:
-        active.status = "abandoned"
-        active.finished_at = now
-    await enrol_user(db, user_id, now)
-    candidates = await _eligible_items(db, user_id, now, require_fresh_variant=True,
-                                       include_practice_only=True)
-    if payload.objective_id:
-        candidates = [candidate for candidate in candidates if candidate.objective_id == payload.objective_id]
-    if payload.module_id and payload.module_id != "all":
-        lesson_ids = set((await db.scalars(select(Lesson.id).where(
-            Lesson.node_id == payload.module_id
-        ))).all())
-        objective_ids = set((await db.scalars(select(LearningObjective.id).where(
-            LearningObjective.lesson_id.in_(lesson_ids)
-        ))).all())
-        candidates = [candidate for candidate in candidates if candidate.objective_id in objective_ids]
-    candidates.sort(key=lambda candidate: (-priority(candidate, now), candidate.objective_id, candidate.item_id))
-    chosen = candidates[:payload.limit]
-    if not chosen:
-        raise HTTPException(status_code=409, detail={"code": "no_alternate_practice_items"})
+    if payload.objective_ids is not None:
+        # Validate all candidates before changing any state, including an
+        # expired active session. No enrolment or partial launch.
+        chosen = await _selected_practice_candidates(db, user_id, payload.objective_ids, now)
+        if active is not None:
+            active.status = "abandoned"
+            active.finished_at = now
+    else:
+        if active is not None:
+            active.status = "abandoned"
+            active.finished_at = now
+        await enrol_user(db, user_id, now)
+        candidates = await _eligible_items(db, user_id, now, require_fresh_variant=True,
+                                           include_practice_only=True)
+        if payload.objective_id:
+            candidates = [candidate for candidate in candidates if candidate.objective_id == payload.objective_id]
+        if payload.module_id and payload.module_id != "all":
+            lesson_ids = set((await db.scalars(select(Lesson.id).where(
+                Lesson.node_id == payload.module_id
+            ))).all())
+            objective_ids = set((await db.scalars(select(LearningObjective.id).where(
+                LearningObjective.lesson_id.in_(lesson_ids)
+            ))).all())
+            candidates = [candidate for candidate in candidates if candidate.objective_id in objective_ids]
+        candidates.sort(key=lambda candidate: (-priority(candidate, now), candidate.objective_id, candidate.item_id))
+        chosen = candidates[:payload.limit]
+        if not chosen:
+            raise HTTPException(status_code=409, detail={"code": "no_alternate_practice_items"})
     session = ReviewSession(user_id=user_id, mode="practice", budget_seconds=0,
                             timezone="Europe/Moscow", status="active", version=1,
                             started_at=now, updated_at=now)
