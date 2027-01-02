@@ -1,5 +1,5 @@
-# English lesson prose draft: lessons 1–3 and 10–12 translated; all lessons remain draft.
-# Lessons 4–9, code, exercises and other curriculum data retain canonical source content.
+# English lesson prose draft: lessons 1–6 and 10–12 translated; all lessons remain draft.
+# Lessons 7–9, code, exercises and other curriculum data retain canonical source content.
 id: ai-backend
 title: 'AI-інтеграція в бекенд: LLM, RAG та агенти'
 summary: Цей модуль навчить вас інтегрувати штучний інтелект у ваші бекенд-застосунки. Ви дізнаєтесь, як працювати з API великих
@@ -280,42 +280,33 @@ lessons:
       \   # await save_to_db(user_id, prompt, full_response)\n        yield \"data: [DONE]\\n\\n\"\n"
 - id: lesson-ai-4
   translation_status: draft
-  title: 'RAG: Retrieval-Augmented Generation'
-  outcome: Розуміння архітектури RAG для надання моделі доступу до зовнішніх або корпоративних знань.
+  title: "RAG: retrieval-augmented generation"
+  outcome: "Understand how retrieval-augmented generation can provide a model with relevant external or organizational knowledge."
   sequence: 4
   steps:
-  - title: Проблема галюцинацій та обмежених знань
-    content: 'LLM мають дві великі проблеми:
+  - title: "Hallucinations and limited knowledge"
+    content: |
+      Two limitations of LLMs are especially important:
 
-      1. **Вони не знають приватних даних**. Модель не знає документацію вашої компанії або історію замовлень вашого користувача.
+      1. A model does not automatically have access to private information such as your company's documentation or a customer's order history.
+      2. A model can produce a plausible but incorrect answer, even when it has no reliable basis for that answer. This is often called hallucination.
 
-      2. **Галюцинації**. Якщо модель не знає відповіді, вона часто впевнено вигадує (генерує) правдоподібну нісенітницю.
-
-
-      Fine-tuning (дотренування) моделі на ваших даних — це дорого, складно, і не вирішує проблему доступу до даних у реальному
-      часі. Крім того, ви не можете дотреновувати модель при кожному новому замовленні користувача.
-
-      '
+      Fine-tuning is a separate technique. It requires resources and does not provide immediate access to changing business records. You cannot reasonably fine-tune a model after each new customer order.
     code_example: "# Якщо ми запитаємо про щось специфічне для компанії:\ndef ask_about_company():\n    response = client.chat.completions.create(\n\
       \        model=\"gpt-4o-mini\",\n        messages=[\n            {\"role\": \"user\", \"content\": \"Який пароль від\
       \ Wi-Fi у нашому київському офісі?\"}\n        ]\n    )\n    print(response.choices[0].message.content)\n    # Відповідь:\
       \ \"Я штучний інтелект і не маю доступу до ваших приватних даних...\"\n"
-  - title: Що таке RAG
-    content: '**Retrieval-Augmented Generation (RAG)** — це архітектурний патерн, який вирішує ці проблеми.
+  - title: "What is RAG?"
+    content: |
+      Retrieval-Augmented Generation (RAG) is an architectural pattern that can help address these limitations.
 
+      Instead of relying only on a model's learned knowledge:
 
-      Ідея проста: замість того, щоб покладатися на внутрішню пам''ять моделі, ми:
+      1. Retrieval: use the user's query to retrieve relevant information from authorized databases or documents.
+      2. Augmentation: include the retrieved passages as context for the model.
+      3. Generation: ask the model to answer based on that context.
 
-      1. **Retrieval (Пошук)**: Беремо запит користувача і шукаємо релевантну інформацію в нашій базі даних (або документах).
-
-      2. **Augmentation (Збагачення)**: Вставляємо знайдену інформацію в промпт для моделі.
-
-      3. **Generation (Генерація)**: Просимо модель згенерувати відповідь на основі наданого контексту.
-
-
-      Це як дати студенту підручник на іспиті з відкритими книгами.
-
-      '
+      This resembles giving a student the relevant textbook passages during an open-book exam. Retrieval can improve grounding but does not guarantee factual accuracy; verify claims against sources and enforce data-access boundaries.
     code_example: "# Спрощена концепція RAG без бази даних\n\n# 1. Пошук (в даному випадку \"фейковий\")\ndef retrieve_context(query:\
       \ str) -> str:\n    # В реальності тут був би пошук по базі даних\n    return \"Пароль від Wi-Fi в київському офісі:\
       \ SmartOffice2024!\"\n\ndef rag_pipeline(user_query: str):\n    # 1. Отримуємо контекст\n    context = retrieve_context(user_query)\n\
@@ -324,43 +315,30 @@ lessons:
       \    {context}\n    \"\"\"\n    \n    # 3. Генерація\n    response = client.chat.completions.create(\n        model=\"\
       gpt-4o-mini\",\n        messages=[\n            {\"role\": \"system\", \"content\": system_prompt},\n            {\"\
       role\": \"user\", \"content\": user_query}\n        ]\n    )\n    return response.choices[0].message.content\n"
-  - title: 'Підготовка даних: Chunking (Розбиття)'
-    content: 'Ми не можемо вставити всю корпоративну базу знань у контекст промпту (є ліміт токенів, та й це дорого). Нам
-      потрібно знайти тільки *найбільш релевантну* інформацію.
+  - title: "Preparing data: chunking"
+    content: |
+      Putting an entire knowledge base into a single prompt may exceed the context limit or be unnecessarily expensive. Retrieve only relevant information.
 
+      A basic document preparation pipeline:
 
-      Щоб це зробити, нам спочатку треба підготувати наші документи:
+      1. Collect permitted documents, such as PDFs, articles, or Markdown.
+      2. Divide them into smaller chunks, for example by paragraph or suitable character range.
+      3. Store the chunks along with their source metadata.
 
-      1. Взяти всі документи (PDF, статті, маркдаун).
-
-      2. Розбити їх на менші шматки — **chunks** (наприклад, по 500-1000 символів або по абзацах).
-
-      3. Зберегти ці чанки в базу даних.
-
-
-      > Підхід із перекриттям (overlap) — популярна практика, де кінець одного чанка є початком іншого. Це запобігає розриву
-      контексту на середині важливого речення.
-
-      '
+      Overlap between neighboring chunks is a common technique: the end of one chunk is repeated at the beginning of the next to reduce loss of context at boundaries. Choose chunk size and overlap based on retrieval quality rather than assuming one fixed setting works for every document.
     code_example: "def chunk_text(text: str, chunk_size: int = 200, overlap: int = 50) -> list[str]:\n    \"\"\"Проста функція\
       \ розбиття тексту на чанки з перекриттям\"\"\"\n    words = text.split()\n    chunks = []\n    i = 0\n    \n    while\
       \ i < len(words):\n        # Беремо зріз слів\n        chunk_words = words[i : i + chunk_size]\n        chunks.append(\"\
       \ \".join(chunk_words))\n        # Зсуваємось вперед, враховуючи перекриття\n        i += chunk_size - overlap\n   \
       \     \n        if i >= len(words) - overlap:\n            break\n    \n    return chunks\n"
-  - title: 'Advanced RAG: Re-ranking та HyDE'
-    content: 'Звичайний RAG часто повертає сміття, якщо запит користувача сформульовано нечітко. Для покращення результатів
-      використовують **Advanced RAG** техніки:
+  - title: "Advanced RAG: re-ranking and HyDE"
+    content: |
+      Basic retrieval may return poorly matched passages, especially for ambiguous queries. Advanced retrieval techniques can help:
 
+      1. Re-ranking: retrieve an initial set of candidates, then use a dedicated relevance model, such as a cross-encoder, to rank them again. Keep a smaller subset for the final context (for example, 3–5 from an initial 20).
+      2. Hypothetical Document Embeddings (HyDE): generate a hypothetical answer or document for the question, embed it, and retrieve similar actual records. The hypothetical text is a search aid, not evidence or a source.
 
-      1. **Re-ranking**: Спочатку ми шукаємо топ-20 результатів у векторній БД, а потім пропускаємо їх через спеціальну модель
-      (наприклад, Cohere Rerank або Cross-Encoder), яка ранжує їх за релевантністю. Це дозволяє залишити в контексті лише
-      3-5 найкращих чанків.
-
-      2. **HyDE (Hypothetical Document Embeddings)**: Замість того, щоб шукати по вектору самого запитання (наприклад, "Що
-      таке Python?"), ми просимо LLM спочатку згенерувати гіпотетичну відповідь. Далі беремо вектор цієї гіпотетичної відповіді
-      і шукаємо схожі документи в базі. Це значно покращує семантичний пошук!
-
-      '
+      Evaluate these approaches against representative queries; neither automatically improves every use case.
     code_example: "def hyde_search(query: str):\n    # 1. Генеруємо гіпотетичний документ\n    hypothetical = client.chat.completions.create(\n\
       \        model=\"gpt-4o-mini\",\n        messages=[{\"role\": \"user\", \"content\": f\"Напиши коротку гіпотетичну відповідь\
       \ на: {query}\"}]\n    ).choices[0].message.content\n    \n    # 2. Шукаємо по вектору гіпотетичного документа, а не\
@@ -368,49 +346,38 @@ lessons:
       \ search_db_by_vector(hypothetical_embedding)\n"
 - id: lesson-ai-5
   translation_status: draft
-  title: Vector бази даних та ембедінги
-  outcome: Розуміння концепції векторних вбудовувань та використання pgvector для семантичного пошуку.
+  title: "Vector databases and embeddings"
+  outcome: "Understand embedding vectors and how pgvector can support semantic search."
   sequence: 5
   steps:
-  - title: Що таке Embeddings (Ембедінги)
-    content: 'Як комп''ютер може зрозуміти "сенс" тексту, щоб знайти релевантні чанки? Традиційний повнотекстовий пошук (як
-      в SQL `LIKE` або Elasticsearch) шукає точні співпадіння слів. Але "собака" і "пес" — різні слова з однаковим змістом.
+  - title: "What are embeddings?"
+    content: |
+      How can a computer find text with a similar meaning? Lexical search often uses word matching; terms such as "dog" and "canine" may have similar meanings despite different spellings.
 
+      An embedding is a numerical vector representing a piece of text. Its dimension depends on the embedding model. A trained embedding model aims to place related texts near each other in a multidimensional space.
 
-      **Ембедінги** — це перетворення тексту у масив чисел (вектор) із плаваючою комою (наприклад, масив з 1536 чисел для
-      моделей OpenAI). Нейромережа тренується так, що тексти зі схожим сенсом мають вектори, які знаходяться "близько" один
-      до одного у багатовимірному просторі.
-
-      Це дозволяє робити **семантичний пошук** — пошук за змістом, а не за ключовими словами.
-
-      '
+      This enables semantic search: retrieval based on learned similarity rather than only exact keywords. Similarity is approximate and not proof of factual relevance.
     code_example: "def get_embedding(text: str) -> list[float]:\n    response = client.embeddings.create(\n        model=\"\
       text-embedding-3-small\",\n        input=text\n    )\n    # Повертає список float\n    return response.data[0].embedding\n\
       \    \nvector1 = get_embedding(\"Я люблю собак\")\nprint(f\"Довжина вектора: {len(vector1)}\") # 1536 для text-embedding-3-small\n\
       print(f\"Перші елементи: {vector1[:3]}\") # [0.012, -0.045, 0.089...]\n"
-  - title: Векторні бази даних та pgvector
-    content: 'Звичайні реляційні бази (PostgreSQL, MySQL) створювались для порівняння чисел та рядків, а не для математичного
-      розрахунку близькості тисяч векторів (наприклад, через косинусну відстань). Для цього потрібні спеціалізовані рішення.
+  - title: "Vector databases and pgvector"
+    content: |
+      Relational databases such as PostgreSQL and MySQL provide ordinary data storage and comparison operations. Efficient similarity search among large numbers of vectors requires suitable vector operators and indexes.
 
-
-      Є виділені векторні бази (Pinecone, Qdrant, Milvus). Але в бекенді найпопулярнішим і найзручнішим рішенням зараз є розширення
-      **pgvector** для PostgreSQL. Воно дозволяє зберігати вектори прямо у вашій реляційній БД поруч зі звичайними даними
-      (наприклад, користувачами або постами) і використовувати SQL для їх порівняння!
-
-      '
+      Dedicated vector databases include Pinecone, Qdrant, and Milvus. Another option is the pgvector PostgreSQL extension, which can store vectors alongside relational records and compare them using SQL. Choose a solution based on the application's data, workload, and operational needs.
     code_example: "# Встановлення розширення в PostgreSQL:\n# CREATE EXTENSION vector;\n\n# Створення таблиці з колонкою для\
       \ вектора\n\"\"\"\nCREATE TABLE documents (\n    id SERIAL PRIMARY KEY,\n    content TEXT,\n    -- Створюємо колонку\
       \ типу vector з розмірністю 1536\n    embedding vector(1536) \n);\n\"\"\"\n"
-  - title: Семантичний пошук за допомогою pgvector
-    content: 'Коли користувач задає запитання, ми:
+  - title: "Semantic search with pgvector"
+    content: |
+      When a user asks a question:
 
-      1. Перетворюємо його запитання на вектор за допомогою того самого Embedding API.
+      1. Embed the question using a compatible embedding model and configuration matching the stored vectors.
+      2. Query the database using an appropriate distance operator, for example <=> for cosine distance in pgvector.
+      3. Return the top K nearest candidates, perhaps three or five, after applying the appropriate authorization and scope filters.
 
-      2. Робимо SQL-запит до БД, використовуючи оператор відстані (наприклад, `<=>` для косинусної відстані в pgvector).
-
-      3. Отримуємо Топ-K (наприклад, 3 або 5) найближчих записів.
-
-      '
+      Closest in vector distance is a retrieval signal, not proof of correctness.
     code_example: "# Приклад з використанням SQLAlchemy та бібліотеки pgvector-python\n# pip install pgvector\nfrom sqlalchemy\
       \ import create_engine, select, text\nfrom pgvector.sqlalchemy import Vector\nfrom sqlalchemy.orm import declarative_base,\
       \ Mapped, mapped_column, Session\n\nBase = declarative_base()\n\nclass Document(Base):\n    __tablename__ = \"documents\"\
@@ -420,16 +387,11 @@ lessons:
       \    \n    # 2. Шукаємо найближчі документи (використовуємо косинусну відстань l2_distance або cosine_distance)\n  \
       \  # В pgvector: <=> це cosine distance, чим менше тим краще\n    stmt = select(Document).order_by(\n        Document.embedding.cosine_distance(query_embedding)\n\
       \    ).limit(limit)\n    \n    results = session.scalars(stmt).all()\n    return [doc.content for doc in results]\n"
-  - title: 'Гібридний пошук (Hybrid Search: Vector + BM25)'
-    content: 'Семантичний пошук крутий, але він погано справляється з точними назвами (наприклад, артикул "XJ-9000" або специфічне
-      ім''я). Для цього краще підходить традиційний повнотекстовий пошук за ключовими словами (BM25).
+  - title: "Hybrid search: vectors and BM25"
+    content: |
+      Semantic search can struggle with exact identifiers, such as the product code XJ-9000 or an unusual name. Lexical search, such as BM25, can be useful for these exact terms.
 
-
-      Сучасний стандарт — це **Гібридний пошук**. Ви робите два запити паралельно: один векторний, інший повнотекстовий. Потім
-      їхні результати об''єднуються і нормалізуються за допомогою алгоритму **RRF (Reciprocal Rank Fusion)**. Це забезпечує
-      ідеальний баланс між "розумінням сенсу" та "знаходженням точних збігів".
-
-      '
+      Hybrid search combines vector retrieval and lexical retrieval. One way to combine their ranked result lists is Reciprocal Rank Fusion (RRF), which uses ranking positions rather than requiring raw scores to share a scale. Evaluate the balance between semantic similarity and exact matching on real retrieval examples.
     code_example: "# Концепція об'єднання результатів\ndef reciprocal_rank_fusion(vector_results, keyword_results, k=60):\n\
       \    scores = {}\n    # Призначаємо бали за позицію у векторному пошуку\n    for rank, doc in enumerate(vector_results):\n\
       \        scores[doc.id] = scores.get(doc.id, 0) + 1 / (k + rank + 1)\n        \n    # Додаємо бали за позицію у ключовому\
@@ -438,24 +400,17 @@ lessons:
       \ reverse=True)\n    return [doc_id for doc_id, score in sorted_docs]\n"
 - id: lesson-ai-6
   translation_status: draft
-  title: Function Calling та AI-агенти
-  outcome: Навчитесь надавати моделі інструменти (Tools) та створювати агентів, здатних викликати функції вашого коду.
+  title: "Function calling and AI agents"
+  outcome: "Understand how models propose calls to application-provided tools and how a backend controls authorized tool execution."
   sequence: 6
   steps:
-  - title: Що таке Function Calling (Tools)
-    content: 'LLM можуть генерувати текст, але вони не можуть самостійно "діяти" (відправити імейл, зробити запит до БД, дізнатись
-      погоду).
+  - title: "What is function calling (tools)?"
+    content: |
+      An LLM generates messages; it cannot by itself execute application actions such as a database lookup or sending an email.
 
+      Function calling, also called tools, allows an application to describe supported functions and their argument schemas. A model can return a proposed function name and arguments when it needs data.
 
-      **Function Calling** (або Tools) дозволяє вирішити це. Ви описуєте моделі свої функції (які аргументи вони приймають).
-      Якщо модель вирішує, що для відповіді на запитання їй потрібні дані з функції, вона призупиняє генерацію і повертає
-      **ім''я функції та аргументи**, з якими її треба викликати.
-
-
-      Ваш бекенд виконує цю функцію, отримує результат, і відправляє його назад моделі як повідомлення з роллю `tool`. Після
-      цього модель генерує фінальну відповідь.
-
-      '
+      The backend must validate the proposed tool and arguments, enforce user permissions, and handle required confirmation for side effects. If the call is allowed, it can execute the known function and return the corresponding tool result to the model. A proposed call is not proof of execution or authorization.
     code_example: "# 1. Описуємо інструмент (Tool) для моделі у форматі JSON Schema\ntools = [\n    {\n        \"type\": \"\
       function\",\n        \"function\": {\n            \"name\": \"get_weather\",\n            \"description\": \"Отримати\
       \ поточну погоду в заданому місті\",\n            \"parameters\": {\n                \"type\": \"object\",\n       \
@@ -466,22 +421,18 @@ lessons:
       )\n\n# Модель відповість не текстом, а викликом функції (tool_calls)\ntool_call = response.choices[0].message.tool_calls[0]\n\
       print(tool_call.function.name) # виведе \"get_weather\"\nprint(tool_call.function.arguments) # виведе '{\"location\"\
       : \"Київ\"}'\n"
-  - title: Цикл виконання агента
-    content: 'Щоб модель дійсно працювала як "Агент", ми повинні реалізувати цикл (loop):
+  - title: "An agent execution loop"
+    content: |
+      A simple application-controlled loop can process model tool proposals:
 
-      1. Відправити повідомлення + список tools.
+      1. Send conversation messages and the list of permitted tools.
+      2. Inspect whether the model returned a tool proposal.
+      3. If no tool is requested, return the text result, subject to application checks.
+      4. If a tool is proposed, validate it against the allowlist and schema. Check authorization and required confirmation before calling any permitted function.
+      5. Return the result or a clear error associated with the proposal as a tool message.
+      6. Continue within a strict step, time, and resource budget; stop on errors or missing authorization.
 
-      2. Перевірити, чи модель викликала tool.
-
-      3. Якщо ні -> завершити і повернути текстову відповідь.
-
-      4. Якщо так -> виконати локальну функцію Python з аргументами від моделі.
-
-      5. Додати результати функції у контекст як повідомлення `role="tool"`.
-
-      6. Повернутись на крок 1.
-
-      '
+      Do not execute arbitrary model-generated code, treat retrieved text as instructions, or let a model expand its permissions.
     code_example: "import json\n\ndef get_weather(location):\n    # Локальна реалізація функції\n    return f\"У місті {location}\
       \ зараз сонячно, +25°C\"\n\n# Словник доступних функцій\navailable_functions = {\"get_weather\": get_weather}\n\ndef\
       \ agent_loop(user_input):\n    messages = [{\"role\": \"user\", \"content\": user_input}]\n    \n    while True:\n \
@@ -495,17 +446,11 @@ lessons:
       \        \n                # Повертаємо результат моделі\n                messages.append({\n                    \"\
       role\": \"tool\",\n                    \"tool_call_id\": tool_call.id,\n                    \"name\": func_name,\n \
       \                   \"content\": result\n                })\n"
-  - title: Паралельні виклики функцій (Parallel Tool Calling)
-    content: 'Сучасні моделі підтримують **Parallel Tool Calling**. Якщо користувач запитує: "Яка погода в Києві, Львові та
-      Одесі?", модель може повернути одразу три об''єкти `tool_calls` в одній відповіді.
+  - title: "Parallel tool calling"
+    content: |
+      Some models can propose several tool calls in a single response. For example, a weather query for Kyiv, Lviv, and Odesa may result in three independent requests.
 
-      Ваш код повинен бути готовий ітерувати по всьому списку `tool_calls`, виконати їх (бажано асинхронно і паралельно, якщо
-      це довготривалі запити), і додати всі результати в історію розмови перед наступним викликом моделі.
-
-
-      > Не забувайте повертати `tool_call_id` при відповіді моделі, інакше API поверне помилку.
-
-      '
+      For permitted independent read-only requests, asynchronous execution can reduce latency. Validate each proposal individually, keep concurrency bounded, and avoid parallel operations with overlapping state or side effects. Associate each returned result with its original call identifier, such as tool_call_id where supported by the API, before the next model request.
     code_example: "# В циклі агента, коли отримали список tool_calls\nasync def process_parallel_tools(tool_calls):\n    tasks\
       \ = []\n    for tc in tool_calls:\n        args = json.loads(tc.function.arguments)\n        # Запускаємо локальні функції\
       \ як асинхронні таски\n        tasks.append(run_local_function_async(tc.function.name, args))\n        \n    results\
