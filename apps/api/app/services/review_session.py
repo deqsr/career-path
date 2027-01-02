@@ -651,11 +651,17 @@ async def save_draft(db: AsyncSession, user_id: str, session_id: str,
 
 async def submit_attempt(db: AsyncSession, user_id: str, session_id: str,
                          step_id: str, key: str, payload: AttemptCreate) -> dict:
+    # Reject missing/incorrect consent before storing an answer or contacting a provider.
+    if payload.ai_connection is not None and not payload.ai_consent:
+        raise HTTPException(status_code=422, detail={"code": "ai_consent_required"})
+    if payload.ai_consent and (payload.ai_connection is None or payload.attempt_kind != "answer"
+                               or payload.answer_payload is None or payload.answer_payload.kind != "short_answer"):
+        raise HTTPException(status_code=422, detail={"code": "ai_consent_scope_invalid"})
     try:
         UUID(key)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail={"code": "invalid_idempotency_key"}) from exc
-    business = payload.model_dump(mode="json", exclude={"ai_connection"}, exclude_none=True)
+    business = payload.model_dump(mode="json", exclude={"ai_connection", "ai_consent"}, exclude_none=True)
     request_hash = hashlib.sha256(json.dumps(business, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     existing = await db.scalar(select(RetentionAttempt).where(
         RetentionAttempt.user_id == user_id, RetentionAttempt.idempotency_key == key
@@ -728,7 +734,7 @@ async def submit_attempt(db: AsyncSession, user_id: str, session_id: str,
         raise HTTPException(status_code=503, detail={"code": "attempt_not_saved", "retryable": True}) from exc
     criteria_results: list[dict] = []
     model_id = None
-    if (item.kind == "short_answer" and payload.ai_connection is not None and answer is not None
+    if (item.kind == "short_answer" and payload.ai_consent and payload.ai_connection is not None and answer is not None
             and get_settings().retention_ai_grading_enabled):
         from app.services.recall_grader import GradingUnavailable, grade_short_answer
 
@@ -959,6 +965,8 @@ async def dispute_attempt(db: AsyncSession, user_id: str, attempt_id: str,
 
 async def reevaluate_attempt(db: AsyncSession, user_id: str, attempt_id: str,
                              payload: ReevaluateInput) -> dict:
+    if not payload.ai_consent:
+        raise HTTPException(status_code=422, detail={"code": "ai_consent_required"})
     attempt = await db.get(RetentionAttempt, attempt_id)
     if attempt is None or attempt.user_id != user_id:
         raise HTTPException(status_code=404, detail={"code": "attempt_not_found"})

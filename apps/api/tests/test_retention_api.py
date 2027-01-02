@@ -116,6 +116,7 @@ async def test_attempt_save_failure_is_distinct_from_ai_outage_and_can_retry(mon
             "expected_version": snap["version"], "attempt_kind": "answer",
             "answer_payload": {"kind": "short_answer", "text": "append змінює той самий список"},
             "active_duration_seconds": 23,
+            "ai_consent": True,
             "ai_connection": {"api_base_url": "https://example.com/v1", "model": "stub-model",
                               "api_key": "secret-key"},
         }
@@ -367,6 +368,7 @@ async def test_uncalibrated_ai_keeps_saved_short_answer_unverified(monkeypatch) 
             json={"expected_version": snap["version"], "attempt_kind": "answer",
                   "answer_payload": {"kind": "short_answer", "text": "0 is falsy but not None"},
                   "active_duration_seconds": 12,
+                  "ai_consent": True,
                   "ai_connection": {"api_base_url": "http://localhost:20128/v1",
                                     "model": "not-called", "api_key": "transient-secret"}},
         )
@@ -468,3 +470,57 @@ async def test_feedback_previews_schedule_and_effort_changes_only_after_feedback
         locked = await client.post(f"/api/v1/retention/attempts/{attempt_id}/effort", headers=headers,
                                    json={"expected_version": finished.json()["version"], "effort": "hard"})
         assert locked.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_short_answer_provider_requires_explicit_consent_for_attempt_and_reevaluation(monkeypatch) -> None:
+    from app.services.recall_grader import GradeResult
+
+    monkeypatch.setattr(get_settings(), "retention_enabled", True)
+    monkeypatch.setattr(get_settings(), "retention_ai_grading_enabled", True)
+    user_id = f"fixture-ai-consent-{uuid.uuid4()}"
+    async with SessionLocal() as db:
+        await publish_module(db, "python-core", lesson_numbers={3})
+        db.add(UserLessonProgress(user_id=user_id, lesson_id="lesson-python-core-3",
+                                  is_completed=True, completed_at=datetime.now(UTC)))
+        await db.commit()
+    provider_calls = 0
+
+    async def fake_grade(*args, **kwargs):
+        nonlocal provider_calls
+        provider_calls += 1
+        return GradeResult("correct", [], "fixture", "fixture-model")
+
+    monkeypatch.setattr("app.services.recall_grader.grade_short_answer", fake_grade)
+    headers = {"Authorization": f"Bearer {create_access_token(user_id)}"}
+    connection = {"api_base_url": "https://fixture.invalid/v1", "model": "fixture", "api_key": "fake"}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        started = await client.post("/api/v1/retention/sessions", headers=headers,
+                                   json={"mode": "practice", "objective_id": "pc-3-none", "limit": 1})
+        assert started.status_code == 201
+        snap = started.json()
+        step = snap["next_step"]
+        path = f"/api/v1/retention/sessions/{snap['id']}/steps/{step['id']}/attempts"
+        attempt_headers = {**headers, "Idempotency-Key": str(uuid.uuid4())}
+        normal = {"expected_version": snap["version"], "attempt_kind": "answer",
+                  "answer_payload": {"kind": "short_answer", "text": "fixture answer"},
+                  "active_duration_seconds": 12}
+        missing = await client.post(path, headers=attempt_headers, json={**normal, "ai_connection": connection})
+        assert missing.status_code == 422 and missing.json()["detail"]["code"] == "ai_consent_required"
+        invalid = await client.post(path, headers=attempt_headers, json={**normal, "ai_consent": True})
+        assert invalid.status_code == 422 and invalid.json()["detail"]["code"] == "ai_consent_scope_invalid"
+        assert provider_calls == 0
+        async with SessionLocal() as db:
+            assert not list(await db.scalars(select(RetentionAttempt).where(RetentionAttempt.user_id == user_id)))
+        submitted = await client.post(path, headers=attempt_headers, json=normal)
+        assert submitted.status_code == 200 and submitted.json()["evaluation_status"] == "unavailable"
+        assert provider_calls == 0
+        attempt = submitted.json()
+        reevaluate = f"/api/v1/retention/attempts/{attempt['attempt_id']}/reevaluate"
+        body = {"expected_version": attempt["snapshot"]["version"], "ai_connection": connection}
+        denied = await client.post(reevaluate, headers=headers, json=body)
+        assert denied.status_code == 422 and denied.json()["detail"]["code"] == "ai_consent_required"
+        assert provider_calls == 0
+        accepted = await client.post(reevaluate, headers=headers, json={**body, "ai_consent": True})
+        assert accepted.status_code == 200 and accepted.json()["evaluation_status"] == "correct"
+        assert provider_calls == 1

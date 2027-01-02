@@ -206,7 +206,7 @@ async def test_dispute_compensates_xp_and_reevaluation_reawards_once(monkeypatch
             return GradeResult("correct", [], "Підтверджено", "test-model")
 
         monkeypatch.setattr(recall_grader, "grade_short_answer", grade)
-        payload = ReevaluateInput(expected_version=2, ai_connection=AIConnection(
+        payload = ReevaluateInput(expected_version=2, ai_consent=True, ai_connection=AIConnection(
             api_base_url="http://localhost:20128/v1", model="test", api_key="secret"))
         monkeypatch.setattr(get_settings(), "retention_ai_grading_enabled", False)
         gated = await reevaluate_attempt(db, user_id, attempt_id, payload)
@@ -275,7 +275,7 @@ async def test_disputed_early_attempt_recomputes_entire_retry_cycle(monkeypatch)
 
         monkeypatch.setattr(recall_grader, "grade_short_answer", grade)
         await reevaluate_attempt(db, user_id, attempt_ids[0], ReevaluateInput(
-            expected_version=2, ai_connection=AIConnection(
+            expected_version=2, ai_consent=True, ai_connection=AIConnection(
                 api_base_url="http://localhost:20128/v1", model="test", api_key="secret")))
         corrected_summary = (await snapshot(db, user_id, session_id))["summary"]
         assert corrected_summary["independent"] == 0
