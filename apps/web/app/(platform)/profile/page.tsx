@@ -112,7 +112,12 @@ export default function ProfilePage() {
     finally { generateLock.current = false; setBusy(false); }
   };
   const localError: Record<string, string> = { "Не вдалося завантажити профіль.": "Could not load the profile.", "Формування звіту не підтверджено. Сервер міг отримати запит; перевірте історію перед повтором.": "Report generation was not confirmed. The server may have received the request; check history before retrying.", "Цей звіт не вдалося відкрити.": "Could not open this report." };
-  const isCurrentFormat = report?.version_title === "Звіт за перевіреними спробами";
+  const isEvidenceReport = (entry: { version_title: string; evaluator_type: string; evaluator_name: string }) =>
+    entry.version_title === "Звіт за перевіреними спробами" && (
+      (entry.evaluator_type === "rules" && entry.evaluator_name === "За перевіреними даними") ||
+      (entry.evaluator_type === "hybrid" && ["Докази + AI-питання", "Докази + AI-план"].includes(entry.evaluator_name))
+    );
+  const isCurrentFormat = Boolean(report && isEvidenceReport(report));
   const nextStep = isCurrentFormat ? report?.action_plan[0]?.desc : null;
   return (
     <main className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-12">
@@ -158,10 +163,10 @@ export default function ProfilePage() {
         </Card>
         <p role="status" aria-atomic="true" className="text-sm text-stone-600">{busy ? t("Завантажуємо звіт…", "Loading report…") : reportStatus === "generated" ? t("Звіт сформовано.", "Report generated.") : reportStatus === "opened" ? t("Звіт відкрито.", "Report opened.") : ""}</p>
         {report && <Card className="min-w-0 space-y-3 [overflow-wrap:anywhere] p-3 sm:p-5">
-          <p className="text-xs text-stone-500">{t("Звіт показано мовою оригіналу.", "Generated reports and authored topic names are shown in their source language.")}</p>
-          <div className="text-sm text-stone-500">{new Date(report.created_at).toLocaleDateString(locale === "en" ? "en-US" : "uk-UA")} · {report.evaluator_name}</div>
-          <h2 ref={reportHeading} tabIndex={-1} className="text-xl font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{report.version_title}</h2>
-          <p>{report.summary}</p>
+          {isCurrentFormat && <p className="text-xs text-stone-500">{t("Звіт показано мовою оригіналу.", "Generated reports and authored topic names are shown in their source language.")}</p>}
+          <div className="text-sm text-stone-500">{new Date(report.created_at).toLocaleDateString(locale === "en" ? "en-US" : "uk-UA")} · {isCurrentFormat ? report.evaluator_name : t("Архівний прогрес", "Archived progress")}</div>
+          <h2 ref={reportHeading} tabIndex={-1} className="text-xl font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{isCurrentFormat ? report.version_title : t("Архівний звіт про прогрес", "Archived progress report")}</h2>
+          <p>{isCurrentFormat ? report.summary : t("Цей звіт збережено в історії, але створено до доказових оцінок. Старі бали й висновки не є перевіреними доказами знань.", "This report remains in history but predates evidence-based reporting. Old scores and conclusions are not verified evidence of knowledge.")}</p>
           {isCurrentFormat && report.action_plan.length > 0 && <section className="space-y-2 rounded-xl bg-stone-50 p-3">
             <h3 className="font-semibold">{report.evaluator_type === "hybrid" ? t("AI-підказка для наступної перевірки", "AI coaching for the next check") : t("Наступна перевірка за правилами", "Rule-based next check")}</h3>
             <p className="text-xs text-stone-600">{t("Це пропозиція майбутніх дій. Вона не змінює факти перевірених спроб чи показники нижче.", "These are prospective actions; they do not change the verified attempts or metrics below.")}</p>
@@ -171,16 +176,16 @@ export default function ProfilePage() {
               {report.action_plan.map((step, index) => <li key={index}>{step.desc}</li>)}
             </ol>
           </section>}
-          {report.overall_score != null && <p className="text-sm">{report.current_level_label}: {report.overall_score}/10</p>}
-          <details><summary className="cursor-pointer py-2 font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Підстави та повний звіт", "Evidence and full report")}</summary><div className="mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]">{report.full_report_markdown}</div></details>
+          {isCurrentFormat && report.overall_score != null && <p className="text-sm">{report.current_level_label}: {report.overall_score}/10</p>}
+          {isCurrentFormat && <details><summary className="cursor-pointer py-2 font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Підстави та повний звіт", "Evidence and full report")}</summary><div className="mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]">{report.full_report_markdown}</div></details>}
         </Card>}
         {report && isCurrentFormat && <PortfolioEvidenceExport key={report.id} report={report}
           draftState={portfolioDrafts[report.id] ?? { includeRefs: false, editedDraft: null }}
           onDraftStateChange={draftState => setPortfolioDrafts(previous => ({ ...previous, [report.id]: draftState }))} />}
-        {profile.evaluations_history.length > 1 && <section>
+        {(profile.evaluations_history.length > 1 || (!profile.latest_evaluation && profile.evaluations_history.length > 0)) && <section>
           <h2 className="mb-2 text-lg font-semibold">{t("Попередні звіти", "Previous reports")}</h2>
           <ul className="space-y-2">{profile.evaluations_history.map((entry) => <li key={entry.id}>
-            <button type="button" disabled={busy || offline} onClick={() => openReport(entry.id)} className="min-h-11 max-w-full [overflow-wrap:anywhere] text-left text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">{new Date(entry.created_at).toLocaleString(locale === "en" ? "en-US" : "uk-UA")} · {entry.version_title}</button>
+            <button type="button" disabled={busy || offline} onClick={() => openReport(entry.id)} className="min-h-11 max-w-full [overflow-wrap:anywhere] text-left text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">{new Date(entry.created_at).toLocaleString(locale === "en" ? "en-US" : "uk-UA")} · {isEvidenceReport(entry) ? entry.version_title : t("Архівний прогрес (не доказ знань)", "Archived progress (not evidence)")}</button>
           </li>)}</ul>
         </section>}
       </>}
