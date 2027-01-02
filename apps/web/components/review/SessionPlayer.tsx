@@ -4,6 +4,7 @@ import { useTranslation } from "@/lib/i18n";
 
 import type { RetentionAnswer, RetentionStep, RetentionSnapshot } from "@/lib/types";
 import { RecallInput } from "@/components/review/RecallInput";
+import type { ReviewAiConsent } from "@/components/review/aiConsent";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 
 function displayPrompt(markdown: string): string {
@@ -20,9 +21,10 @@ function displayPrompt(markdown: string): string {
 }
 
 export function SessionPlayer({ snapshot, step, answer, busy, offline = false, onChange, onSubmit,
-                                onDontRemember, onSkip, onPause }: {
+                                onDontRemember, onSkip, onPause, aiModel, aiEndpoint, aiFallback, onSubmitAI }: {
   snapshot: RetentionSnapshot; step: RetentionStep; answer: RetentionAnswer | null;
   busy: boolean; offline?: boolean; onChange: (value: RetentionAnswer | null) => void;
+  aiModel?: string | null; aiEndpoint?: string | null; aiFallback?: string | null; onSubmitAI?: (preview: ReviewAiConsent) => void;
   onSubmit: () => void; onDontRemember: () => void; onSkip: () => void; onPause: () => void;
 }) {
   const { locale } = useTranslation();
@@ -63,7 +65,8 @@ export function SessionPlayer({ snapshot, step, answer, busy, offline = false, o
           {t("Самоперевірка та правильна відповідь після допомоги не є самостійним підтвердженням знань.", "Self-checks and correct answers after help do not establish independent knowledge.")}
         </aside>
         <RecallInput sessionId={snapshot.id} step={step} answer={answer} onChange={onChange} onSubmit={onSubmit}
-          onDontRemember={onDontRemember} onSkip={onSkip} busy={busy} offline={offline} />
+          onDontRemember={onDontRemember} onSkip={onSkip} busy={busy} offline={offline}
+          aiModel={aiModel} aiEndpoint={aiEndpoint} aiFallback={aiFallback} onSubmitAI={onSubmitAI} />
       </div>
     </section>
   );

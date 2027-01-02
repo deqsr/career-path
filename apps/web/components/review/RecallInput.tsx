@@ -1,18 +1,28 @@
 "use client";
 
 import { useTranslation } from "@/lib/i18n";
+import { useState } from "react";
 
 import { PracticePanel } from "@/components/review/PracticePanel";
+import type { ReviewAiConsent } from "@/components/review/aiConsent";
 import type { RetentionAnswer, RetentionStep } from "@/lib/types";
 
-export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDontRemember, onSkip, busy, offline = false }: {
+export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDontRemember, onSkip, busy, offline = false, aiModel, aiEndpoint, aiFallback, onSubmitAI }: {
   sessionId: string; step: RetentionStep; answer: RetentionAnswer | null;
   onChange: (value: RetentionAnswer | null) => void;
+  aiModel?: string | null; aiEndpoint?: string | null; aiFallback?: string | null; onSubmitAI?: (preview: ReviewAiConsent) => void;
   onSubmit: () => void; onDontRemember: () => void; onSkip: () => void; busy: boolean; offline?: boolean;
 }) {
   const { locale } = useTranslation();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const text = (answer && "text" in answer ? answer.text : answer && "stdout" in answer ? answer.stdout : answer && "code" in answer ? answer.code : "") ?? "";
+  const [aiPreview, setAiPreview] = useState<ReviewAiConsent | null>(null);
+  const preview = aiPreview?.stepId === step.id ? aiPreview : null;
+  const previewMatches = preview !== null && preview.text === text && preview.model === aiModel &&
+    preview.endpoint === aiEndpoint && preview.fallback === (aiFallback ?? null);
+  const endpointLabel = (endpoint: string) => {
+    try { return new URL(endpoint).origin; } catch { return t("Налаштована адреса", "Configured endpoint"); }
+  };
   const valid = answer?.kind === "choice" ? !!answer.option_id :
     answer?.kind === "predict_output" && "no_output" in answer ? answer.no_output === true :
       text.trim().length > 0;
@@ -60,13 +70,44 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
       )}
       <div className="flex flex-wrap gap-2 border-t border-stone-100 pt-5">
         <button type="button" disabled={!valid || busy || offline} onClick={onSubmit}
-          className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-300">{t("Перевірити відповідь", "Check answer")}</button>
+          className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-300">{step.kind === "short_answer" ? t("Перевірити без AI", "Check without AI") : t("Перевірити відповідь", "Check answer")}</button>
         <button type="button" disabled={busy || offline} onClick={onDontRemember}
           className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-semibold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50">{t("Поки не згадав", "Cannot recall yet")}</button>
         <button type="button" disabled={busy || offline} onClick={onSkip}
           className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl border border-stone-200 bg-white px-4 py-3 font-semibold text-stone-600 transition hover:bg-stone-50 disabled:opacity-50">{t("Пропустити", "Skip")}</button>
       </div>
-      <p className="text-xs text-stone-500">{t("Ctrl+Enter — перевірити відповідь. Еталон з’явиться після спроби.", "Ctrl+Enter checks your answer. The reference appears after the attempt.")}</p>
+      {step.kind === "short_answer" && <section className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 sm:p-4">
+        <h3 className="font-semibold text-stone-900">{t("Необов’язкова AI-перевірка", "Optional AI check")}</h3>
+        <p className="mt-1 text-sm text-stone-700">{t("Звичайна перевірка не надсилає відповідь моделі. Без AI може бути доступна самоперевірка замість оцінки.", "Regular checking does not send your answer to a model. Without AI, self-check may be available instead of a grade.")}</p>
+        {!aiModel || !aiEndpoint || !onSubmitAI ? <p className="mt-2 text-xs text-stone-600">{t("Щоб обрати AI-перевірку, спершу налаштуйте з’єднання в меню ментора.", "Configure a model in mentor settings to choose AI checking.")}</p> : <>
+          <button type="button" disabled={!valid || busy || offline} onClick={() => setAiPreview({
+            stepId: step.id, text, model: aiModel, endpoint: aiEndpoint, fallback: aiFallback ?? null,
+          })} className="mt-3 min-h-11 rounded-lg border border-indigo-300 px-3 py-2 text-sm font-semibold text-indigo-800 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-indigo-500">
+            {preview ? t("Оновити перегляд AI-запиту", "Refresh AI request preview") : t("Переглянути AI-запит", "Preview AI request")}
+          </button>
+          {preview && <div className="mt-3 space-y-2 rounded-lg border border-stone-200 bg-white p-3">
+            <p className="text-sm font-semibold">{t("Буде надіслано лише після окремого підтвердження", "Sent only after separate confirmation")}</p>
+            <p className="text-xs text-stone-600">{t("Налаштована модель: ", "Configured model: ")}{preview.model}
+              {preview.fallback && <> · {t("можлива резервна: ", "possible fallback: ")}{preview.fallback}</>}</p>
+            <p className="text-xs text-stone-600">{t("Адреса провайдера (домен): ", "Provider origin: ")}{endpointLabel(preview.endpoint)}</p>
+            <p className="text-xs font-semibold">{t("Точний текст вашої відповіді", "Your exact answer text")}</p>
+            <pre className="max-h-52 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-stone-50 p-2 text-sm">{preview.text}</pre>
+            <p className="text-xs text-stone-600">{t("Сервер також передасть авторську умову, еталон і критерії оцінювання цього завдання. Еталон не показується до спроби. Інші відповіді, нотатки й історія не надсилаються.", "The server also sends this item's authored prompt, reference answer and grading criteria. The reference stays hidden until the attempt. Other answers, notes and history are not sent.")}</p>
+            {!previewMatches && <p role="status" className="text-sm text-amber-800">{t("Відповідь або з’єднання змінилися. Оновіть перегляд перед надсиланням.", "Your answer or connection changed. Refresh the preview before sending.")}</p>}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={!previewMatches || !valid || busy || offline} onClick={() => {
+                if (!previewMatches) return;
+                setAiPreview(null);
+                onSubmitAI(preview);
+              }} className="min-h-11 rounded-lg bg-indigo-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-indigo-500">
+                {t("Дозволити AI-перевірку цієї відповіді", "Consent and check this answer with AI")}
+              </button>
+              <button type="button" onClick={() => setAiPreview(null)} className="min-h-11 px-2 text-sm text-stone-700 underline">{t("Скасувати", "Cancel")}</button>
+            </div>
+          </div>}
+        </>}
+      </section>}
+      <p className="text-xs text-stone-500">{step.kind === "short_answer" ? t("Ctrl+Enter — перевірити без AI. Еталон з’явиться після спроби.", "Ctrl+Enter checks without AI. The reference appears after the attempt.") : t("Ctrl+Enter — перевірити відповідь. Еталон з’явиться після спроби.", "Ctrl+Enter checks your answer. The reference appears after the attempt.")}</p>
     </div>
   );
 }

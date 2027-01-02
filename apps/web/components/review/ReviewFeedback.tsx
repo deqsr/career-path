@@ -101,10 +101,13 @@ export function ReviewFeedback({ result, busy, onNext, onSelfCheck, onRecheck, o
         </div>
       )}
       {result.item_kind === "short_answer" && ["disputed", "unavailable"].includes(result.evaluation_status) && (
+        <div className="space-y-2">
+          <p className="text-xs text-stone-600">{t("Повторна AI-перевірка надішле збережений текст відповіді, авторську умову, еталон і критерії цього завдання налаштованій моделі. Лише після натискання кнопки.", "Repeating the AI check sends the saved answer text, authored prompt, reference and criteria for this item to your configured model, only when you click the button.")}</p>
         <button type="button" disabled={busy} onClick={onReevaluate}
           className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 disabled:opacity-50">
           {t("Повторити AI-перевірку збереженої відповіді", "Repeat AI check of saved answer")}
         </button>
+        </div>
       )}
       {result.item_kind === "short_answer" && result.evaluation_status === "unavailable" && result.rubric.length > 0 && (
         <fieldset className="min-w-0 space-y-3 border-t border-stone-200 pt-4">
