@@ -2,7 +2,10 @@ from functools import lru_cache
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 
+LOCAL_DATABASE_URL = "postgresql+asyncpg://career:career@127.0.0.1:5432/career"
 LOCAL_JWT_SECRET = "career-path-local-jwt-secret-key-32chars-minimum!"
 LOCAL_SANDBOX_TOKEN = "local-development-sandbox-token"
 # Keep this known-default list aligned with scripts/check_production_config.py.
@@ -23,7 +26,7 @@ def nondefault_production_secret(value: str) -> bool:
 class Settings(BaseSettings):
     app_name: str = "Career Path API"
     environment: str = "development"
-    database_url: str = "sqlite+aiosqlite:///career.db"
+    database_url: str = LOCAL_DATABASE_URL
     jwt_secret: str = LOCAL_JWT_SECRET
     jwt_algorithm: str = "HS256"
     allow_demo_user: bool = True
@@ -57,6 +60,20 @@ class Settings(BaseSettings):
                 raise ValueError("SANDBOX_SHARED_TOKEN потребує не менше 32 символів, без крайніх пробілів і відомих шаблонів")
             if self.ai_allow_private_endpoints:
                 raise ValueError("AI_ALLOW_PRIVATE_ENDPOINTS має бути false у production")
+        try:
+            url = make_url(self.database_url)
+            driver = url.drivername
+        except (ArgumentError, ValueError):
+            raise ValueError("DATABASE_URL must be a valid database URL") from None
+        if driver not in {"postgresql+asyncpg", "postgresql+psycopg"} and not (
+            self.environment == "test" and driver == "sqlite+aiosqlite"
+        ):
+            raise ValueError(
+                "DATABASE_URL requires PostgreSQL with an async driver. "
+                "SQLite is supported only in isolated test mode; preserve the legacy database for migration."
+            )
+        if self.environment == "production" and url == make_url(LOCAL_DATABASE_URL):
+            raise ValueError("DATABASE_URL must not use the default development database in production")
         return self
 
 

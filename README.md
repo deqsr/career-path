@@ -198,7 +198,7 @@ failure, not as a wrong answer.
 flowchart LR
     U[Learner] --> W[Next.js 16 web app]
     W --> A[FastAPI API]
-    A --> DB[(PostgreSQL + pgvector<br/>or SQLite for local use)]
+    A --> DB[(PostgreSQL + pgvector)]
     A --> S[Isolated Python sandbox<br/>no network, no secrets]
     A --> L[Any OpenAI-compatible LLM<br/>hosted or local]
     C[YAML curriculum] -->|validated & synced| A
@@ -270,8 +270,14 @@ starts development servers and publishes host ports; it is **not** a public depl
 
 **Manual local development** (not isolated runner verification):
 
+Provision a private PostgreSQL database with pgvector first; see the
+[database setup and legacy-data handoff](docs/SELF_HOSTING.md#postgresql-database).
+Review `apps/api/.env.example` and configure `apps/api/.env` or `DATABASE_URL`
+for that intended database before running migrations. Never overwrite an existing
+SQLite file or point this development procedure at production.
+
 ```bash
-# API, in one terminal
+# API, in one terminal, after configuring the intended PostgreSQL database
 cd apps/api && uv sync --all-extras && uv run alembic upgrade head
 uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
@@ -280,8 +286,10 @@ cd apps/web && npm install
 npm exec --offline -- next dev --webpack --hostname 127.0.0.1 --port 3000
 ```
 
-The API creates/seeds local SQLite (`apps/api/career.db` by default). These
-manual commands bind both services to loopback and do not start an isolated
+The API uses PostgreSQL + pgvector and seeds the curriculum after checking
+that Alembic is at the current revision. SQLite is only supported by isolated
+explicit test fixtures; old `career.db` files are not converted on startup.
+These manual commands bind both services to loopback and do not start an isolated
 runner. Do not replace the web command with bare `npm run dev`: that script binds
 to all host interfaces for container development. The legacy `start.sh` (macOS/Linux)
 and `start.bat` (Windows) may fetch and pull Git updates and only announce startup,

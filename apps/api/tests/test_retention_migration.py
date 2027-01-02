@@ -42,7 +42,9 @@ def test_clean_upgrade_and_repeat(tmp_path: Path) -> None:
         assert {"xp", "level"} <= {column["name"] for column in inspect(connection).get_columns("users")}
         assert {"lesson_id", "task_id", "tags", "is_pinned"} <= {
             column["name"] for column in inspect(connection).get_columns("notes")}
-        assert connection.exec_driver_sql("select version_num from alembic_version").scalar() == "0004_legacy_schema_gap"
+        assert connection.exec_driver_sql("select version_num from alembic_version").scalar() == "0005_review_card_indexes"
+        indexes = {index["name"] for index in inspect(connection).get_indexes("review_cards")}
+        assert {"ix_review_cards_card_kind", "ix_review_cards_due_at", "ix_review_cards_node_id"} <= indexes
     command.upgrade(config, "head")
 
 
@@ -162,3 +164,32 @@ def test_legacy_import_preserves_all_history_and_quarantines_orphan_logs(tmp_pat
 def test_importer_rejects_working_database_path() -> None:
     with pytest.raises(ValueError, match="working career.db"):
         _inspect_legacy(str(Path(__file__).parents[1] / "career.db"))
+
+
+def test_explicit_migration_url_and_schema_revision_gate(tmp_path: Path) -> None:
+    from sqlalchemy.engine import URL
+
+    from app.db.schema_revision import require_current_migration
+
+    # ConfigParser must never interpret percent escapes in a caller-provided URL.
+    database = tmp_path / "migration%review.db"
+    config = Config()
+    config.set_main_option("script_location", str(Path(__file__).parents[1] / "app/db/migrations"))
+    config.attributes["database_url"] = URL.create("sqlite+pysqlite", database=str(database))
+    engine = create_engine(config.attributes["database_url"])
+    with engine.connect() as connection:
+        with pytest.raises(RuntimeError, match="Database migration required"):
+            require_current_migration(connection)
+        assert inspect(connection).get_table_names() == []
+    command.upgrade(config, "0004_legacy_schema_gap")
+    with engine.begin() as connection:
+        with pytest.raises(RuntimeError, match="Database migration required"):
+            require_current_migration(connection)
+        # Simulate an old create_all deployment where one index already exists.
+        connection.exec_driver_sql("CREATE INDEX ix_review_cards_due_at ON review_cards (due_at)")
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        require_current_migration(connection)
+        assert {index["name"] for index in inspect(connection).get_indexes("review_cards")} >= {
+            "ix_review_cards_card_kind", "ix_review_cards_due_at", "ix_review_cards_node_id"}
+    engine.dispose()
