@@ -4,7 +4,7 @@ import * as React from "react";
 import { api, ApiError } from "@/lib/api";
 import { useTranslation } from "@/lib/i18n";
 import type { RetentionAnswer, RetentionFeedback, RetentionSnapshot, RetentionStep, RetentionQuiz } from "@/lib/types";
-import { useMentorStore } from "@/lib/store";
+import { isCurrentAuthSession, useAuthStore, useMentorStore } from "@/lib/store";
 import LegacyReviewsPage from "@/components/review/LegacyReviewsPage";
 import { SessionStart } from "@/components/review/SessionStart";
 import { SessionPlayer } from "@/components/review/SessionPlayer";
@@ -19,6 +19,8 @@ import { PracticeFormatChooser } from "./PracticeFormatChooser";
 import { isBrowserOffline, useReviewOffline } from "@/components/review/connection";
 
 type Home = Awaited<ReturnType<typeof api.retentionHome>>;
+type CoverageSuggestion = Awaited<ReturnType<typeof api.getObjectiveCoverage>>["suggestions"][number];
+type CoverageHandoff = "unchecked" | "checking" | "ready" | "unavailable" | "active" | "error";
 const englishErrors: Record<string, string> = {
   "Не вдалося завантажити повторення.": "Could not load reviews.",
   "Не вдалося почати практику.": "Could not start practice.",
@@ -37,6 +39,13 @@ export default function ReviewsPage() {
   const { locale } = useTranslation();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const offline = useReviewOffline();
+  const sessionEpoch = useAuthStore(state => state.sessionEpoch);
+  const [coverageObjective, setCoverageObjective] = React.useState<string | null>(null);
+  const [coverageChoice, setCoverageChoice] = React.useState<CoverageSuggestion | null>(null);
+  const [coverageStatus, setCoverageStatus] = React.useState<CoverageHandoff>("unchecked");
+  const coverageSequence = React.useRef(0);
+  const [coverageEpoch, setCoverageEpoch] = React.useState(sessionEpoch);
+  const coveragePending = React.useRef(false);
   const [homeRetry, setHomeRetry] = React.useState(0);
   const [home, setHome] = React.useState<Home | null>(null);
   const [snapshot, setSnapshot] = React.useState<RetentionSnapshot | null>(null);
@@ -70,6 +79,26 @@ export default function ReviewsPage() {
 
   React.useEffect(() => { hydrateMentor(); }, [hydrateMentor]);
   React.useEffect(() => {
+    setCoverageEpoch(sessionEpoch);
+    setCoverageChoice(null);
+    setCoverageStatus("unchecked");
+    const values = new URLSearchParams(window.location.search).getAll("objective");
+    setCoverageObjective(values.length === 1 && values[0].length > 0 && values[0].length <= 128 ? values[0] : null);
+    const invalidate = () => {
+      coverageSequence.current += 1;
+      if (coveragePending.current) setBusy(false);
+      coveragePending.current = false;
+      setCoverageChoice(null);
+      setCoverageStatus("unchecked");
+    };
+    window.addEventListener("offline", invalidate);
+    return () => {
+      coverageSequence.current += 1;
+      coveragePending.current = false;
+      window.removeEventListener("offline", invalidate);
+    };
+  }, [sessionEpoch]);
+  React.useEffect(() => {
     let cancelled = false;
     if (isBrowserOffline()) {
       setLoading(false);
@@ -88,7 +117,8 @@ export default function ReviewsPage() {
   }, [homeRetry]);
   React.useEffect(() => {
     if (isBrowserOffline()) return;
-    if (new URLSearchParams(window.location.search).get("practice") !== "1") return;
+    const query = new URLSearchParams(window.location.search);
+    if (query.has("objective") || query.get("practice") !== "1") return;
     let cancelled = false;
     api.startRetentionPractice().then((result) => { if (!cancelled) setSnapshot(result); })
       .catch((failure: unknown) => { if (!cancelled) setError(failure instanceof Error ? failure.message : "Не вдалося почати практику."); });
@@ -148,6 +178,45 @@ export default function ReviewsPage() {
       setSnapshot(current);
     } catch (failure) { await handleError(failure); }
     finally { setBusy(false); }
+  };
+  const checkCoverageChoice = async (startSelected: boolean) => {
+    if (!coverageObjective || !home || snapshot || quiz || busy || coveragePending.current ||
+        isBrowserOffline() || !isCurrentAuthSession(sessionEpoch)) return;
+    if (startSelected && (coverageStatus !== "ready" || coverageChoice?.objective_id !== coverageObjective)) return;
+    coveragePending.current = true;
+    const ticket = ++coverageSequence.current;
+    const objective = coverageObjective;
+    const valid = () => coverageSequence.current === ticket && isCurrentAuthSession(sessionEpoch) && !isBrowserOffline();
+    setBusy(true); setCoverageChoice(null); setCoverageStatus("checking");
+    try {
+      const freshHome = await api.retentionHome();
+      if (!valid()) return;
+      setHome(freshHome);
+      if (freshHome.active_session_id || freshHome.active_practice_session_id) {
+        setCoverageStatus("active"); return;
+      }
+      const report = await api.getObjectiveCoverage();
+      if (!valid()) return;
+      const choice = report.suggestions.find(item => item.objective_id === objective);
+      if (!choice) { setCoverageStatus("unavailable"); return; }
+      if (!startSelected) {
+        setCoverageChoice(choice); setCoverageStatus("ready"); return;
+      }
+      // Explicit click only. Backend rechecks eligibility and may return an
+      // existing practice session; show that actual receipt, never infer it.
+      const actual = await api.startObjectivePractice(choice.objective_id);
+      if (!valid()) return;
+      setSnapshot(actual);
+      setCoverageObjective(null);
+      setCoverageStatus("unchecked");
+    } catch {
+      if (valid()) setCoverageStatus("error");
+    } finally {
+      if (coverageSequence.current === ticket) {
+        coveragePending.current = false;
+        if (isCurrentAuthSession(sessionEpoch)) setBusy(false);
+      }
+    }
   };
   const resume = async (practice = false) => {
     if (isBrowserOffline()) return;
@@ -358,6 +427,14 @@ export default function ReviewsPage() {
       </div>}
       {((!snapshot && home && !quiz) || (snapshot?.status === "active" && snapshot.next_step?.kind === "code") || feedback?.item_kind === "code") &&
         <CodeCheckStatus english={locale === "en"} offline={offline} />}
+      {!snapshot && home && !quiz && coverageObjective && coverageEpoch === sessionEpoch && isCurrentAuthSession(sessionEpoch) && <section className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
+        <h2 className="font-semibold">{t("Перевірка, обрана в охопленні", "Check selected from coverage")}</h2>
+        <p className="text-sm">{t("Перевіримо, чи ціль ще доступна. Нова сесія не запускається без вашого натискання.", "Check whether the objective is still available. No new session starts without your click.")}</p>
+        {coverageStatus === "ready" && coverageChoice && <p className="break-words font-medium">{coverageChoice.title}</p>}
+        <p role="status" className="text-sm text-stone-600">{coverageStatus === "checking" ? t("Перевіряємо актуальну доступність…", "Checking current eligibility…") : coverageStatus === "unavailable" ? t("Ціль більше не входить до доступного перегляду. Оберіть іншу в охопленні.", "The objective is no longer in the available preview. Choose another in coverage.") : coverageStatus === "active" ? t("Є активна сесія. Продовжіть її перед початком нової.", "An active session exists. Resume it before starting a new one.") : coverageStatus === "error" ? t("Не вдалося підтвердити доступність. Повторіть вручну.", "Could not confirm eligibility. Retry manually.") : ""}</p>
+        {coverageStatus === "ready" ? <button type="button" disabled={busy || offline || Boolean(home.active_session_id || home.active_practice_session_id)} onClick={() => checkCoverageChoice(true)} className="min-h-11 rounded-lg bg-indigo-700 px-3 font-semibold text-white disabled:opacity-50">{t("Почати обрану практику", "Start selected practice")}</button> : <button type="button" disabled={busy || offline} onClick={() => checkCoverageChoice(false)} className="min-h-11 rounded-lg border border-indigo-300 px-3 font-semibold text-indigo-800 disabled:opacity-50">{t("Перевірити доступність", "Check eligibility")}</button>}
+        <button type="button" disabled={busy} onClick={() => { setCoverageObjective(null); setCoverageChoice(null); setCoverageStatus("unchecked"); }} className="ml-2 min-h-11 text-sm text-stone-600 underline disabled:opacity-50">{t("Приховати вибір", "Dismiss selection")}</button>
+      </section>}
       {!snapshot && home && !quiz && <GapPracticePanel offline={offline} busy={busy || offline}
         hasActivePractice={Boolean(home.active_practice_session_id)} hasActiveReview={Boolean(home.active_session_id)}
         onStart={startGapPractice} onResume={() => resume(true)} />}
