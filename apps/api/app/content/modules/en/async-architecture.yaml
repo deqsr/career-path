@@ -1,4 +1,4 @@
-# English lesson prose draft: only lessons 1–3 translated; all lessons remain draft.
+# English lesson prose draft: only lessons 1–6 translated; all lessons remain draft.
 # Later lessons, code, exercises and other curriculum data retain canonical source content.
 id: async-architecture
 title: Асинхронне програмування та архітектура
@@ -238,22 +238,25 @@ lessons:
       )\n\n# Примітка: для запуску потрібен встановлений aiofiles\n"
 - id: lesson-async-4
   translation_status: draft
-  title: 'Черги повідомлень: Redis та патерни обміну'
-  outcome: Розуміння архітектури на базі повідомлень, використання Redis як брокера та реалізація патернів Publisher/Subscriber.
+  title: "Message queues: Redis and messaging patterns"
+  outcome: "Understand message-based architecture, use Redis as a broker, and implement Publisher/Subscriber patterns."
   sequence: 4
   steps:
-  - title: Що таке черги повідомлень (Message Queues)?
-    content: "Коли система росте, прямі синхронні запити між сервісами (API 1 викликає API 2) стають проблемою: що якщо API\
-      \ 2 впав? Або працює надто повільно?\n\n**Черги повідомлень** вирішують це. Сервіс A (Продюсер) відправляє повідомлення\
-      \ (\"Треба відправити імейл\") у чергу (Брокер). Сервіс B (Консюмер) читає з черги в своєму темпі і виконує задачу.\n\
-      \nПереваги:\n1. **Асинхронність на рівні архітектури**: Користувачу не треба чекати, поки відправиться імейл.\n2. **Масштабованість**:\
-      \ Якщо задач багато, можна запустити 10 Консюмерів.\n3. **Надійність**: Якщо Консюмер впав, повідомлення залишиться\
-      \ в черзі.\n\n\n> \U0001F3ED **З досвіду Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як ці\
-      \ концепції масштабуються. На реальних проектах вам завжди доведеться думати про моніторинг (Sentry, Prometheus) та\
-      \ обробку збоїв мережі. Ніколи не довіряйте мережі на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`)\
-      \ і логуйте ключові кроки асинхронних операцій.\n> \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся,\
-      \ що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()`\
-      \ глибоко в коді може заблокувати весь Event Loop і звести нанівець усі переваги архітектури."
+  - title: "What are message queues?"
+    content: |
+      As a system grows, direct synchronous calls between services (API 1 calling API 2) become a problem: what if API 2 is down or too slow?
+
+      **Message queues** decouple these services. Service A (the producer) sends a message such as "send an email" to a queue managed by a broker. Service B (the consumer) reads from the queue at its own pace and performs the work.
+
+      Benefits:
+      1. **Architecture-level asynchrony:** The user does not have to wait for the email to be sent.
+      2. **Scalability:** If tasks accumulate, you can run more consumers, for example ten.
+      3. **Reliability:** With a persistent queue and acknowledgement policy, tasks can remain available or be retried when a consumer fails.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
     code_example: '# Концепція Продюсер -> Брокер -> Консюмер
 
       #
@@ -281,18 +284,18 @@ lessons:
       #                          [ SMTP Server ]
 
       '
-  - title: 'Redis як Message Broker: Pub/Sub'
-    content: "Redis — це in-memory база даних, але він також підтримує патерн Publish/Subscribe (Публікація/Підписка).\n\n\
-      У Pub/Sub немає \"черги\", яка зберігає дані довго. Є **Канали (Channels)**. \nВидавець (Publisher) публікує повідомлення\
-      \ в канал, і всі Поточні Підписники (Subscribers) цього каналу миттєво його отримують. Якщо підписників немає в момент\
-      \ публікації, повідомлення втрачається!\n\nЦе ідеально для систем реального часу (чати, стрімінг котирувань акцій).\
-      \ Для Python використовується асинхронна бібліотека `redis.asyncio` (входить в пакет `redis`).\n\n\n> \U0001F3ED **З\
-      \ досвіду Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних\
-      \ проектах вам завжди доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте\
-      \ мережі на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних\
-      \ операцій.\n> \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor)\
-      \ та HTTP-клієнти (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати\
-      \ весь Event Loop і звести нанівець усі переваги архітектури."
+  - title: "Redis as a message broker: Pub/Sub"
+    content: |
+      Redis is an in-memory data store that also supports the Publish/Subscribe pattern.
+
+      Pub/Sub has **channels**, rather than a queue that retains messages. A publisher sends a message to a channel and all currently connected subscribers receive it. If no subscriber is listening at publication time, the message is lost.
+
+      This fits real-time updates such as chats or streaming price quotes when missed messages are acceptable or recovered separately. In Python, the asynchronous interface `redis.asyncio` is part of the `redis` package.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
     code_example: "import asyncio\nfrom redis.asyncio import Redis\n\nasync def subscriber():\n    redis = Redis(host='localhost',\
       \ port=6379)\n    pubsub = redis.pubsub()\n    # Підписуємось на канал 'news'\n    await pubsub.subscribe('news')\n\
       \    \n    print(\"Слухаємо канал 'news'...\")\n    # Асинхронно чекаємо на нові повідомлення\n    async for message\
@@ -301,17 +304,18 @@ lessons:
       \ port=6379)\n    \n    # Публікуємо повідомлення\n    await redis.publish('news', 'Вийшов Python 3.14!')\n    await\
       \ redis.publish('news', 'FastAPI оновився.')\n\nasync def main():\n    # Запускаємо обох одночасно\n    async with asyncio.TaskGroup()\
       \ as tg:\n        tg.create_task(subscriber())\n        tg.create_task(publisher())\n"
-  - title: Патерн Task Queue (Черга завдань)
-    content: "На відміну від Pub/Sub, Черга Завдань (Task Queue) **зберігає** задачі, доки робітник (worker) їх не забере.\
-      \ Задачу має обробити тільки один робітник, а не всі.\n\nУ Redis це часто реалізується за допомогою списків (Lists)\
-      \ та команд `LPUSH` (додати зліва) і `BRPOP` (забрати справа, заблокувавши з'єднання, поки не з'явиться елемент).\n\n\
-      Це базовий механізм, на якому побудовані потужні фреймворки на кшталт Celery або RQ.\n\n\n> \U0001F3ED **З досвіду Production:**\n\
-      > Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах вам завжди\
-      \ доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%.\
-      \ Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n\
-      > \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти\
-      \ (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop\
-      \ і звести нанівець усі переваги архітектури."
+  - title: "The task queue pattern"
+    content: |
+      Unlike Pub/Sub, a task queue **retains** work until a worker takes it. One worker normally handles a task rather than broadcasting it to all workers.
+
+      A basic Redis implementation uses lists and the commands `LPUSH` (insert at the left) and `BRPOP` (remove from the right, blocking the connection until an item is available).
+
+      This illustrates the task-queue mechanism behind systems such as Celery or RQ. A simple destructive pop alone is not reliable delivery: if a worker crashes after taking a job, additional acknowledgement and retry mechanisms are needed.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
     code_example: "import asyncio\nimport json\nfrom redis.asyncio import Redis\n\nQUEUE_NAME = \"email_queue\"\n\nasync def\
       \ worker():\n    redis = Redis(host='localhost', port=6379)\n    print(\"Робітник запущений. Очікування задач...\")\n\
       \    \n    while True:\n        # BRPOP блокується, поки в черзі не з'явиться елемент\n        # Повертає кортеж (ім'я_черги,\
@@ -323,21 +327,22 @@ lessons:
       \ json.dumps(t))\n        print(f\"Задача для {t['email']} додана в чергу\")\n        await asyncio.sleep(0.5)\n"
 - id: lesson-async-5
   translation_status: draft
-  title: 'WebSocket: двосторонній зв''язок у реальному часі'
-  outcome: Розуміння протоколу WebSocket, інтеграція WebSockets у FastAPI, створення системи чату.
+  title: "WebSocket: real-time bidirectional communication"
+  outcome: "Understand WebSocket, integrate WebSockets into FastAPI, and build a chat system."
   sequence: 5
   steps:
-  - title: HTTP проти WebSocket
-    content: "Класичний HTTP працює за принципом \"Клієнт запитав - Сервер відповів\". Сервер не може сам ініціювати відправку\
-      \ даних клієнту.\n\n**WebSocket** — це протокол поверх TCP, який створює **постійне двостороннє** з'єднання. Клієнт\
-      \ і Сервер можуть надсилати дані одне одному в будь-який момент часу без накладних витрат на HTTP-заголовки.\n\nЦе ідеально\
-      \ для: чатів, онлайн-ігор, графіків у реальному часі (біржі), спільних редакторів (як Google Docs).\n\n\n> \U0001F3ED\
-      \ **З досвіду Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На\
-      \ реальних проектах вам завжди доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи\
-      \ не довіряйте мережі на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові\
-      \ кроки асинхронних операцій.\n> \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери\
-      \ БД (asyncpg, motor) та HTTP-клієнти (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в\
-      \ коді може заблокувати весь Event Loop і звести нанівець усі переваги архітектури."
+  - title: "HTTP versus WebSocket"
+    content: |
+      Traditional HTTP follows a request–response pattern: a client requests data and a server responds. Without an ongoing exchange, the server cannot independently initiate an ordinary response to that client.
+
+      **WebSocket** is a protocol that establishes a persistent **bidirectional** connection over TCP. The client and server can send messages at any time without sending an entire HTTP request header for each message.
+
+      Typical applications include chat, online games, real-time charts (such as market data) and collaborative editors such as Google Docs.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
     code_example: '# HTTP (One-way request-response):
 
       # Клієнт: "Дай нові повідомлення" -> Сервер
@@ -362,32 +367,32 @@ lessons:
       # Сервер: "Ось нове повідомлення!" -> Клієнт (сам ініціює!)
 
       '
-  - title: WebSockets у FastAPI
-    content: "FastAPI має чудову вбудовану підтримку WebSockets завдяки бібліотеці Starlette.\n\nЩоб створити ендпоінт WebSocket,\
-      \ використовується декоратор `@app.websocket()`. Замість повернення відповіді `return`, ви працюєте з об'єктом `WebSocket`:\
-      \ приймаєте з'єднання (`accept`), читаєте повідомлення (`receive_text`) та відправляєте (`send_text`).\n\n\n> \U0001F3ED\
-      \ **З досвіду Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На\
-      \ реальних проектах вам завжди доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи\
-      \ не довіряйте мережі на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові\
-      \ кроки асинхронних операцій.\n> \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери\
-      \ БД (asyncpg, motor) та HTTP-клієнти (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в\
-      \ коді може заблокувати весь Event Loop і звести нанівець усі переваги архітектури."
+  - title: "WebSockets in FastAPI"
+    content: |
+      FastAPI supports WebSockets through Starlette.
+
+      To create a WebSocket endpoint, use the `@app.websocket()` decorator. Rather than returning a normal HTTP response, you work with a `WebSocket` object: accept the connection (`accept`), read messages (`receive_text`) and send messages (`send_text`).
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
     code_example: "from fastapi import FastAPI, WebSocket, WebSocketDisconnect\n\napp = FastAPI()\n\n@app.websocket(\"/ws/echo\"\
       )\nasync def websocket_endpoint(websocket: WebSocket):\n    # 1. Приймаємо з'єднання\n    await websocket.accept()\n\
       \    try:\n        while True:\n            # 2. Чекаємо на повідомлення від клієнта\n            data = await websocket.receive_text()\n\
       \            # 3. Відправляємо відповідь\n            await websocket.send_text(f\"Сервер отримав: {data}\")\n    except\
       \ WebSocketDisconnect:\n        # Цей виняток виникає, коли клієнт закриває з'єднання\n        print(\"Клієнт відключився\"\
       )\n"
-  - title: Управління з'єднаннями (Connection Manager)
-    content: "У реальному додатку (наприклад, чаті) у вас буде багато підключених клієнтів. Коли один користувач пише повідомлення,\
-      \ сервер повинен розіслати (broadcast) його всім іншим.\n\nДля цього створюють клас `ConnectionManager`, який зберігає\
-      \ активні з'єднання у списку або словнику. Він відповідає за додавання, видалення та розсилку повідомлень.\n\n\n> \U0001F3ED\
-      \ **З досвіду Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На\
-      \ реальних проектах вам завжди доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи\
-      \ не довіряйте мережі на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові\
-      \ кроки асинхронних операцій.\n> \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери\
-      \ БД (asyncpg, motor) та HTTP-клієнти (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в\
-      \ коді може заблокувати весь Event Loop і звести нанівець усі переваги архітектури."
+  - title: "Managing connections (Connection Manager)"
+    content: |
+      A real application such as a chat may have many connected clients. When one user sends a message, the server needs to broadcast it to the intended other clients.
+
+      A `ConnectionManager` class can keep active connections in a list or dictionary, and handle adding connections, removing disconnected clients and broadcasting messages. A process-local manager only knows about clients connected to that process.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
     code_example: "from typing import List\nfrom fastapi import WebSocket\n\nclass ConnectionManager:\n    def __init__(self):\n\
       \        # Зберігаємо всі активні вебсокети\n        self.active_connections: List[WebSocket] = []\n\n    async def\
       \ connect(self, websocket: WebSocket):\n        await websocket.accept()\n        self.active_connections.append(websocket)\n\
@@ -397,22 +402,22 @@ lessons:
       # await manager.broadcast(f\"Юзер пише: {data}\")\n"
 - id: lesson-async-6
   translation_status: draft
-  title: Кешування з Redis
-  outcome: Розуміння стратегій кешування, типів даних Redis та реалізація кешування відповідей API.
+  title: "Caching with Redis"
+  outcome: "Understand caching strategies and Redis data types, and implement caching of API responses."
   sequence: 6
   steps:
-  - title: Навіщо потрібне кешування?
-    content: "Звернення до бази даних (особливо складні SQL-запити з JOIN-ами) — це повільно. Якщо сотні користувачів щосекунди\
-      \ запитують одні й ті самі дані (наприклад, список топових статей), ваша БД може \"впасти\" від навантаження.\n\n**Кешування**\
-      \ — це збереження результату важкої операції у швидкій пам'яті (RAM), щоб наступні запити отримували дані миттєво.\n\
-      \nRedis (Remote Dictionary Server) — це найпопулярніша in-memory база даних для кешування. Вона зберігає дані у вигляді\
-      \ ключ-значення, працює неймовірно швидко (мікросекунди) і підтримує різні типи даних.\n\n\n> \U0001F3ED **З досвіду\
-      \ Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах\
-      \ вам завжди доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі\
-      \ на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n\
-      > \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти\
-      \ (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop\
-      \ і звести нанівець усі переваги архітектури."
+  - title: "Why cache data?"
+    content: |
+      Database queries, especially complex SQL joins, can be expensive. If hundreds of users repeatedly request the same data every second (for example, a list of top articles), the database may become overloaded.
+
+      **Caching** stores the result of an expensive operation in a fast store such as RAM, letting subsequent requests retrieve it more quickly.
+
+      Redis (Remote Dictionary Server) is a widely used in-memory data store for caching. It stores key-value data, supports several data types and can provide low latency; actual performance depends on deployment and workload.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
     code_example: '# Без кешу:
 
       # User -> API -> Повільний запит до БД (500ms) -> Відповідь
@@ -427,17 +432,20 @@ lessons:
       # User2 -> API -> Взяти з кешу (2ms!) -> Відповідь
 
       '
-  - title: Патерн Cache-Aside (Ліниве кешування)
-    content: "Найпоширеніша стратегія кешування в бекенді — Cache-Aside. \nЛогіка роботи:\n1. Додаток запитує дані з кешу\
-      \ (Redis) за ключем.\n2. Якщо дані є (Cache Hit) — повертаємо їх.\n3. Якщо даних немає (Cache Miss) — йдемо в основну\
-      \ БД (PostgreSQL), отримуємо дані, **записуємо їх в кеш** і повертаємо.\n\nДля ключів обов'язково встановлюють **TTL\
-      \ (Time To Live)** — час життя запису, після якого він автоматично видалиться (наприклад, кешувати на 1 годину). Це\
-      \ запобігає зберіганню застарілих даних.\n\n\n> \U0001F3ED **З досвіду Production:**\n> Найчастіша помилка новачків\
-      \ тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах вам завжди доведеться думати про моніторинг\
-      \ (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%. Використовуйте таймаути, ретраї\
-      \ (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n> \n> **Порада:** Якщо ви пишете\
-      \ асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти (httpx, aiohttp) також асинхронні.\
-      \ Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop і звести нанівець усі переваги архітектури."
+  - title: "The cache-aside pattern (lazy caching)"
+    content: |
+      Cache-aside is a common backend caching strategy.
+
+      1. The application looks up data by key in the cache (Redis).
+      2. On a cache hit, return the cached data.
+      3. On a cache miss, query the primary database (PostgreSQL), **store the result in the cache**, and return it.
+
+      Set an appropriate **TTL (time to live)** for cached keys, such as one hour. The entry expires automatically, limiting how long stale data remains; updates may also require explicit invalidation.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
     code_example: "import json\nimport asyncio\nfrom redis.asyncio import Redis\n\nredis = Redis(host='localhost', port=6379,\
       \ decode_responses=True)\n\n# Імітація бази даних\nasync def get_user_from_db(user_id):\n    await asyncio.sleep(1)\
       \ # Повільний запит\n    return {\"id\": user_id, \"name\": \"John Doe\", \"role\": \"admin\"}\n\nasync def get_user(user_id:\
@@ -446,18 +454,20 @@ lessons:
       \      \n    # 2. Якщо немає - йдемо в БД\n    print(\"CACHE MISS. Йдемо в БД...\")\n    user_data = await get_user_from_db(user_id)\n\
       \    \n    # 3. Зберігаємо в кеш (серіалізуємо в JSON) на 60 секунд\n    await redis.set(cache_key, json.dumps(user_data),\
       \ ex=60)\n    \n    return user_data\n"
-  - title: Типи даних у Redis
-    content: "Redis — це не просто сховище рядків. Він підтримує потужні структури даних, які виконуються на стороні сервера\
-      \ атомарно:\n\n- **Strings**: звичайні рядки або числа. (команди `SET`, `GET`, `INCR`).\n- **Hashes**: словники, ідеально\
-      \ для зберігання об'єктів (наприклад, даних профілю). (`HSET`, `HGETALL`).\n- **Lists**: двосторонні черги. (`LPUSH`,\
-      \ `RPOP`).\n- **Sets**: множини унікальних значень. (`SADD`, `SISMEMBER`).\n- **Sorted Sets (ZSET)**: множини, де кожен\
-      \ елемент має score (рейтинг). Ідеально для лідербордів. (`ZADD`, `ZREVRANGE`).\n\n\n> \U0001F3ED **З досвіду Production:**\n\
-      > Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах вам завжди\
-      \ доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%.\
-      \ Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n\
-      > \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти\
-      \ (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop\
-      \ і звести нанівець усі переваги архітектури."
+  - title: "Redis data types"
+    content: |
+      Redis is more than a string store. It supports data structures with atomic individual commands on the server:
+
+      - **Strings:** strings or numbers (`SET`, `GET`, `INCR`).
+      - **Hashes:** mappings, useful for objects such as profile metadata (`HSET`, `HGETALL`).
+      - **Lists:** double-ended queues (`LPUSH`, `RPOP`).
+      - **Sets:** collections of unique elements (`SADD`, `SISMEMBER`).
+      - **Sorted sets (ZSET):** sets whose members have scores, useful for leaderboards (`ZADD`, `ZREVRANGE`).
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
     code_example: "async def redis_types_demo():\n    # Strings (інкремент для лімітування запитів / лічильників)\n    await\
       \ redis.incr(\"page:views\")\n    \n    # Hashes (зберігаємо об'єкт без JSON)\n    await redis.hset(\"session:123\"\
       , mapping={\"user_id\": 1, \"status\": \"active\"})\n    session = await redis.hgetall(\"session:123\")\n    \n    #\
