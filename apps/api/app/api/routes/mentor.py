@@ -1,3 +1,4 @@
+import hashlib
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -127,15 +128,28 @@ async def reindex_course(
 
 
 @router.post("/run-code")
-async def run_code(payload: RunCodeInput, user_id: str = Depends(current_user_id)) -> dict:
+async def run_code(
+    payload: RunCodeInput, user_id: str = Depends(current_user_id), receipt: bool = False,
+) -> dict:
     enforce_rate_limit(f"sandbox:{user_id}", maximum=20, window_seconds=60)
+    body = payload.model_dump()
+    metadata = {}
+    if receipt:
+        # Bind the returned receipt to the exact input, not to a claim of correctness.
+        try:
+            metadata = {
+                "submitted_code_sha256": hashlib.sha256(body["code"].encode("utf-8")).hexdigest(),
+                "submitted_stdin_sha256": hashlib.sha256(body["stdin"].encode("utf-8")).hexdigest(),
+            }
+        except UnicodeEncodeError:
+            raise HTTPException(status_code=422, detail={"code": "invalid_utf8_runner_input"}) from None
     try:
         from app.services.sandbox_transport import sandbox_client
 
         async with sandbox_client(get_settings(), timeout_seconds=4.0) as client:
             response = await client.post(
                 "/run",
-                json=payload.model_dump(),
+                json=body,
                 headers={"X-Sandbox-Token": get_settings().sandbox_shared_token},
             )
             response.raise_for_status()
@@ -144,13 +158,20 @@ async def run_code(payload: RunCodeInput, user_id: str = Depends(current_user_id
             # same successful outcome "ok".
             if result.get("status") == "ok":
                 result["status"] = "success"
+            if receipt:
+                return {**result, **metadata, "runner_response_received": result.get("status") in (
+                    "success", "error", "timeout",
+                )}
             return result
     except Exception:
         # The API host must never execute learner code, including development
         # and tests. Keep a failed isolated runner distinct from code failure.
-        return {
+        unavailable = {
             "status": "runner_unavailable",
             "stdout": "",
             "stderr": "Sandbox тимчасово недоступний.",
             "exit_code": None,
         }
+        if receipt:
+            return {**unavailable, **metadata, "runner_response_received": False}
+        return unavailable
