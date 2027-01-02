@@ -422,9 +422,9 @@ export const api = {
     }),
   noteRecallDrafts: (noteId: string) => request<{ drafts: NoteRecallDraft[] }>(`/notes/${noteId}/recall-drafts`),
   createNoteRecallDraft: (noteId: string, prompt: string, reference: string,
-                          rubric: { criterion_id: string; description: string }[]) =>
+                          rubric: { criterion_id: string; description: string }[], sourceRevision: string) =>
     request<NoteRecallDraft>(`/notes/${noteId}/recall-drafts/manual`, {
-      method: "POST", body: JSON.stringify({ prompt, reference, rubric }),
+      method: "POST", body: JSON.stringify({ prompt, reference, rubric, source_revision: sourceRevision }),
     }),
   previewNoteRecallDrafts: (noteId: string) =>
     request<{ preview_digest: string; scope: "single_note"; count: number; content_limit_chars: number;
@@ -436,12 +436,14 @@ export const api = {
       method: "POST", body: JSON.stringify({ count: 3, ...approval }),
     }),
   editNoteRecallDraft: (draftId: string, prompt: string, reference: string,
-                        rubric: { criterion_id: string; description: string }[]) =>
+                        rubric: { criterion_id: string; description: string }[], sourceRevision: string) =>
     request<NoteRecallDraft>(`/notes/recall-drafts/${draftId}`, {
-      method: "PUT", body: JSON.stringify({ prompt, reference, rubric }),
+      method: "PUT", body: JSON.stringify({ prompt, reference, rubric, source_revision: sourceRevision }),
     }),
-  publishNoteRecallDraft: (draftId: string) =>
-    request<{ objective_id: string; status: string }>(`/notes/recall-drafts/${draftId}/publish`, { method: "POST" }),
+  publishNoteRecallDraft: (draftId: string, sourceRevision: string) =>
+    request<{ objective_id: string; status: string }>(`/notes/recall-drafts/${draftId}/publish`, {
+      method: "POST", body: JSON.stringify({ source_revision: sourceRevision }),
+    }),
     
   // Detailed learning endpoints
   getLesson: (id: string, locale?: string) => request<LessonDetail>(`/lessons/${id}${locale ? `?locale=${encodeURIComponent(locale)}` : ""}`),

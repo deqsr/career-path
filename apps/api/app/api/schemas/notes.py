@@ -85,5 +85,15 @@ class NoteRecallDraftInput(BaseModel):
         return self
 
 
+class NoteRecallManualInput(NoteRecallDraftInput):
+    # Older clients may still save unreviewed drafts without a source receipt.
+    # Revision-aware clients must send the exact source they displayed.
+    source_revision: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+
+class NoteRecallPublishInput(BaseModel):
+    source_revision: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class NoteRecallReconcileInput(NoteRecallDraftInput):
     source_revision: str = Field(pattern=r"^[0-9a-f]{64}$")

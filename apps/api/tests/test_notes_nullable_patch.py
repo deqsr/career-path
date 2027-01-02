@@ -14,8 +14,8 @@ def run_patch(data, owner="owner"):
                           node_id="n", lesson_id="l", task_id="t", tags=[], is_pinned=False,
                           updated_at=None)
     session = AsyncMock()
-    session.get.return_value = row
-    with patch.object(notes, "note_revision", return_value="same"):
+    with (patch.object(notes, "lock_owned_note", new=AsyncMock(return_value=row)),
+          patch.object(notes, "note_revision", return_value="same")):
         return asyncio.run(notes.update_note("id", NoteUpdateInput(**data), owner, session))
 
 
