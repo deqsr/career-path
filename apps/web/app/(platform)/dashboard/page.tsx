@@ -11,7 +11,6 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ReviewSpotlight } from "./ReviewSpotlight";
 import { AiToolkit } from "./AiToolkit";
 import { XPBar } from "@/components/ui/XPBar";
-import { Button } from "@/components/ui/Button";
 import { ArrowRight, CheckCircle2, RotateCcw, BrainCircuit, Activity, Calendar, Sparkles } from "lucide-react";
 
 
@@ -58,7 +57,7 @@ export default function DashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-8">
+      <div className="min-w-0 space-y-8">
         <ReviewSpotlight plan={dailyPlan} metrics={retentionMetrics} due={dueCount} />
         <AiToolkit />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -75,7 +74,7 @@ export default function DashboardPage() {
     : retentionStatus === "legacy" ? dashboard?.quiz_average_percent : null;
 
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-8">
       <ReviewSpotlight plan={dailyPlan} metrics={retentionMetrics} due={dueCount} />
       <AiToolkit />
       {/* Gamification Level Banner */}
@@ -83,10 +82,10 @@ export default function DashboardPage() {
 
       {locale === "en" && <p className="text-xs text-stone-500">Authored task titles and server recommendations are shown in their original language. Activity and XP are not mastery evidence.</p>}
       {/* Top Hero Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid min-w-0 grid-cols-1 lg:grid-cols-3 gap-6">
 
         {/* Readiness Score */}
-        {retentionStatus === "ready" && retentionMetrics ? <Card className="flex flex-col justify-center p-8 bg-gradient-to-b from-white to-stone-50/50">
+        {retentionStatus === "ready" && retentionMetrics ? <Card className="min-w-0 flex flex-col justify-center p-4 sm:p-8 bg-gradient-to-b from-white to-stone-50/50">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500">{t("Підтверджені відповіді", "Verified answers")}</h3>
           {retentionMetrics.sample_count === 0 ? <p className="mt-6 text-2xl font-bold text-stone-800">{t("Немає даних", "No data")}</p> :
             <p className="mt-6 text-4xl font-bold text-indigo-800">{retentionMetrics.verified_independent}
@@ -110,7 +109,7 @@ export default function DashboardPage() {
         </Card> : retentionStatus === "error" ? <Card className="p-8 text-rose-800" role="alert">
           {t("Не вдалося завантажити підтверджені результати. Спробуйте оновити сторінку.", "Could not load verified results. Refresh and try again.")}
         </Card> : retentionStatus === "loading" ? <Card className="p-8 text-stone-500">{t("Завантажуємо результати…", "Loading results…")}</Card> :
-        <Card className="flex flex-col items-center justify-center text-center p-8 bg-gradient-to-b from-white to-stone-50/50">
+        <Card className="min-w-0 flex flex-col items-center justify-center text-center p-4 sm:p-8 bg-gradient-to-b from-white to-stone-50/50">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500 mb-6">{t("Навчальний прогрес", "Learning progress")}</h3>
           {overallScore === null ? <p className="text-sm text-stone-600">{t("Немає даних", "No data")}</p> : <ProgressRing progress={overallScore} size={150} strokeWidth={12} />}
           {readiness && <div className="w-full mt-6 pt-6 border-t border-stone-100 space-y-2.5 text-left text-xs">
@@ -141,33 +140,29 @@ export default function DashboardPage() {
         </Card>}
 
         {/* Next Action */}
-        <Card className="lg:col-span-2 flex flex-col justify-between bg-gradient-to-br from-white via-stone-50/70 to-emerald-50/30 border border-stone-200 p-8 shadow-xs hover:shadow-sm transition-all rounded-2xl relative overflow-hidden">
+        <Card className="min-w-0 lg:col-span-2 flex flex-col justify-between bg-gradient-to-br from-white via-stone-50/70 to-emerald-50/30 border border-stone-200 p-4 sm:p-8 shadow-xs hover:shadow-sm transition-all rounded-2xl relative overflow-hidden">
           <div className="absolute right-0 top-0 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 text-xs font-semibold mb-4">
               <Activity className="w-3.5 h-3.5" />
               <span>{t("Рекомендований крок", "Recommended next step")}</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold mt-1 text-stone-900 tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold mt-1 text-stone-900 tracking-tight [overflow-wrap:anywhere]">
               {dashboard?.next_action || t("Продовжте навчання з наступного модуля", "Continue with the next module")}
             </h2>
             {dailyPlan?.why && (
-              <p className="text-stone-600 mt-4 leading-relaxed text-sm sm:text-base max-w-2xl">
+              <p className="text-stone-600 mt-4 leading-relaxed text-sm sm:text-base max-w-2xl [overflow-wrap:anywhere]">
                 {dailyPlan.why}
               </p>
             )}
           </div>
           <div className="mt-8 flex flex-wrap gap-4 relative z-10">
-            <Link href="/roadmap">
-              <Button className="bg-indigo-600 text-white hover:bg-indigo-700 font-semibold shadow-xs">
-                {t("До карти знань", "Open knowledge roadmap")} <ArrowRight className="ml-2 w-4 h-4" />
-              </Button>
+            <Link href="/roadmap" className="inline-flex min-h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-center font-semibold text-white shadow-xs hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+              {t("До карти знань", "Open knowledge roadmap")} <ArrowRight aria-hidden="true" className="w-4 h-4 shrink-0" />
             </Link>
-            <Link href="/mentor">
-              <Button variant="secondary" className="bg-white text-stone-700 hover:bg-stone-50 border border-stone-300 font-medium shadow-xs">
-                <Sparkles className="mr-2 w-4 h-4 text-amber-500" />
-                {t("Запитати ментора", "Ask mentor")}
-              </Button>
+            <Link href="/mentor" className="inline-flex min-h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 text-center font-medium text-stone-700 shadow-xs hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+              <Sparkles aria-hidden="true" className="w-4 h-4 shrink-0 text-amber-500" />
+              {t("Запитати ментора", "Ask mentor")}
             </Link>
           </div>
         </Card>
@@ -219,7 +214,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Weekly Activity & Daily Plan */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid min-w-0 grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Daily Tasks */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
@@ -233,14 +228,12 @@ export default function DashboardPage() {
           {dailyPlan && dailyPlan.next_tasks.length > 0 ? (
             <div className="space-y-3">
               {dailyPlan.next_tasks.map((task) => (
-                <Card key={task.id} className="p-4 flex justify-between items-center hover:border-emerald-200 transition-colors">
+                <Card key={task.id} className="min-w-0 p-4 flex flex-col gap-3 sm:flex-row justify-between sm:items-center hover:border-emerald-200 transition-colors">
                   <div>
-                    <h4 className="font-semibold text-stone-900">{task.title}</h4>
-                    <p className="text-xs text-stone-500 mt-1">{t("Орієнтовно:", "Estimated:")} ~{task.minutes} хв</p>
+                    <h4 className="min-w-0 font-semibold text-stone-900 [overflow-wrap:anywhere]">{task.title}</h4>
+                    <p className="text-xs text-stone-500 mt-1">{t("Орієнтовно:", "Estimated:")} ~{task.minutes} {t("хв", "min")}</p>
                   </div>
-                  <Link href={`/tasks/${task.id}`}>
-                    <Button variant="secondary" size="sm">{t("Почати", "Start")}</Button>
-                  </Link>
+                  <Link href={`/tasks/${task.id}`} aria-label={t("Почати", "Start") + ": " + task.title} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-stone-300 px-3 text-sm font-semibold text-indigo-700 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-indigo-600">{t("Почати", "Start")}</Link>
                 </Card>
               ))}
             </div>
@@ -283,7 +276,7 @@ export default function DashboardPage() {
                     );
                   })}
                 </div>
-                <div className="flex justify-between items-center text-xs text-stone-500 pt-3 border-t border-stone-100">
+                <div className="flex flex-wrap gap-2 justify-between items-center text-xs text-stone-500 pt-3 border-t border-stone-100">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded bg-emerald-500 inline-block" />
                     <span>{t("Практика", "Practice")}</span>

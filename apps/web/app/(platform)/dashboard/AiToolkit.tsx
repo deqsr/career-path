@@ -44,18 +44,18 @@ export function AiToolkit() {
   ] as const;
 
   return (
-    <section aria-labelledby="ai-toolkit-title" className="rounded-2xl border border-stone-200 bg-stone-50/50 p-5 sm:p-6">
+    <section aria-labelledby="ai-toolkit-title" className="min-w-0 rounded-2xl border border-stone-200 bg-stone-50/50 p-4 sm:p-6">
       <h2 id="ai-toolkit-title" className="text-xl font-bold text-stone-900">{t.title}</h2>
       <p className="mt-1 text-sm text-stone-600">{t.intro}</p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
         {tools.map((tool) => (
           <Link key={tool.href} href={tool.href} className="group flex min-h-28 min-w-0 flex-col justify-between gap-2 rounded-xl border border-stone-200 bg-white p-4 transition-colors hover:border-indigo-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
-            <div>
+            <div className="min-w-0 [overflow-wrap:anywhere]">
               <tool.icon aria-hidden="true" className="mb-2 size-5 text-indigo-700" />
               <h3 className="text-sm font-bold leading-tight text-stone-900">{tool.name}</h3>
               <p className="mt-1 text-sm text-stone-600">{tool.description}</p>
             </div>
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-700">{t.action}<ArrowRight aria-hidden="true" className="h-4 w-4" /></span>
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-700">{t.action}<ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" /></span>
           </Link>
         ))}
       </div>
