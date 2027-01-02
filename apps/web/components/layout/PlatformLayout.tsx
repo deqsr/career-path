@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
-import { useAuthStore, useMentorStore } from "@/lib/store";
+import { subscribeAuthStorageChanges, useAuthStore, useMentorStore } from "@/lib/store";
 import { useRouter, usePathname } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
@@ -23,7 +23,7 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
   const closeMenu = React.useCallback(() => setSidebarOpen(false), []);
   React.useEffect(() => { if (desktop) setSidebarOpen(false); }, [desktop]);
   const [hydrated, setHydrated] = React.useState(false);
-  const { isAuthenticated, hydrate: hydrateAuth } = useAuthStore();
+  const { isAuthenticated, sessionEpoch, hydrate: hydrateAuth } = useAuthStore();
   const { hydrate: hydrateMentor } = useMentorStore();
   const router = useRouter();
   const pathname = usePathname();
@@ -32,7 +32,12 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
     hydrateAuth();
     hydrateMentor();
     setHydrated(true);
+    return subscribeAuthStorageChanges();
   }, [hydrateAuth, hydrateMentor]);
+
+  // Close any open mobile control on a real session change. Offline changes
+  // alone do not affect the epoch or remount private workspaces.
+  React.useEffect(() => setSidebarOpen(false), [sessionEpoch]);
 
   React.useEffect(() => {
     if (hydrated && !isAuthenticated) {
@@ -53,7 +58,7 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50" suppressHydrationWarning>
+    <div key={sessionEpoch} className="min-h-screen bg-stone-50" suppressHydrationWarning>
       <Sidebar isOpen={mobileMenuOpen} isDesktop={desktop} onClose={closeMenu} />
       
       <div className="lg:pl-64 flex min-w-0 flex-col min-h-screen">
