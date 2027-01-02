@@ -44,7 +44,7 @@ interface Message {
   model?: string;
   fallbackReason?: MentorFallbackReason;
   requestedModel?: string;
-  appDefaultRequested?: boolean;
+  ruleOnlyRequested?: boolean;
   timestamp: string;
   localNotice?: "welcome" | "error";
   localeNotice?: { requested: "en" | "uk"; acknowledged: boolean };
@@ -52,6 +52,18 @@ interface Message {
 }
 
 type ResponseLanguage = "" | "app" | "en" | "uk";
+
+function connectionFieldsReady(settings: { apiBaseUrl: string; model: string; apiKey: string; fallbacks: string }): boolean {
+  try {
+    const url = new URL(settings.apiBaseUrl);
+    const fallbacks = settings.fallbacks.split(",").map(value => value.trim()).filter(Boolean);
+    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash
+      && settings.apiBaseUrl === settings.apiBaseUrl.trim() && Boolean(settings.model.trim())
+      && settings.model === settings.model.trim() && settings.model.length <= 160
+      && Boolean(settings.apiKey.trim()) && settings.apiKey.length <= 512 && /^[\x20-\x7e]+$/.test(settings.apiKey)
+      && fallbacks.length <= 5 && fallbacks.every(model => model.length <= 160);
+  } catch { return false; }
+}
 type ContextGroup = "task" | "theory" | "code" | "output";
 const contextGroups: ContextGroup[] = ["task", "theory", "code", "output"];
 
@@ -72,7 +84,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
   const [settingsReady, setSettingsReady] = React.useState(false);
   const mentorStore = useMentorStore();
   const hydrateMentor = useMentorStore(state => state.hydrate);
-  const configured = Boolean(mentorStore.apiBaseUrl.trim() && mentorStore.model.trim() && mentorStore.apiKey.trim());
+  const configured = connectionFieldsReady(mentorStore);
   const fallbacks = mentorStore.fallbacks.split(",").map(value => value.trim()).filter(Boolean);
   const configuredModels = Array.from(new Set([mentorStore.model, ...fallbacks])).filter(Boolean);
   const selectionValid = !nextModel || (configured && configuredModels.includes(nextModel));
@@ -155,9 +167,9 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
     sendLock.current = true;
     setSendFailed(false);
     setFailedQuickPrompt(null);
-    const requestedModel = nextModel || undefined;
-    const appDefaultRequested = !configured;
-    const requestedLocale = responseLanguage === "app" ? locale : responseLanguage;
+    const requestedModel = configured ? nextModel || undefined : undefined;
+    const ruleOnlyRequested = !configured;
+    const requestedLocale = responseLanguage === "app" || (!configured && !responseLanguage) ? locale : responseLanguage;
 
     isInitialScrollDoneRef.current = true;
     scrollFollowing.current = true;
@@ -167,7 +179,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
       role: "user",
       content: query,
       requestedModel,
-      appDefaultRequested,
+      ruleOnlyRequested,
       contextReceipt: { included, omitted },
       timestamp: new Date().toISOString(),
     };
@@ -201,7 +213,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
         model: res.model,
         fallbackReason: getMentorFallbackReason(res) ?? undefined,
         requestedModel,
-        appDefaultRequested,
+        ruleOnlyRequested,
         localeNotice: requestedLocale ? {
           requested: requestedLocale,
           acknowledged: "response_locale_requested" in res && res.response_locale_requested === requestedLocale,
@@ -276,7 +288,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                   {english ? "AI mentor" : "ШІ-Наставник"}
                 </h3>
                 <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
-                  <Sparkles className="w-3 h-3 text-amber-500" /> Senior Backend
+                  <Sparkles className="w-3 h-3 text-amber-500" /> {configured ? "Senior Backend" : (english ? "Rule-based only" : "Лише за правилами")}
                 </span>
               </div>
               <p className="text-xs text-stone-500 [overflow-wrap:anywhere] line-clamp-2 mt-0.5">
@@ -338,9 +350,11 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
             ))}
           </fieldset>
           <p className="mt-2 text-[10px] text-stone-600">
-            {english
+            {configured ? (english
               ? "Included fields and your message may be sent to the configured model. The server can retrieve related course material from the module hint. Choices stay until changed."
-              : "Додані поля й повідомлення можуть бути передані налаштованій моделі. Сервер може отримати пов’язаний матеріал курсу за кодом модуля. Вибір зберігається до зміни."}
+              : "Додані поля й повідомлення можуть бути передані налаштованій моделі. Сервер може отримати пов’язаний матеріал курсу за кодом модуля. Вибір зберігається до зміни.")
+              : (english ? "No usable model connection: your request goes to Career Path for generic rule-based help, not to an AI model. The template does not analyze optional code or context; omit private material. Choices stay until changed."
+                : "Немає придатного підключення до моделі: запит надходить у Career Path для загальної підказки за правилами, не до моделі ШІ. Шаблон не аналізує додатковий код чи контекст; вилучи приватні матеріали. Вибір зберігається до зміни.")}
           </p>
           {showContextPreview && (
             <div id="drawer-context-preview" tabIndex={0} role="region" aria-label={english ? "Context preview" : "Перегляд контексту"} className="mt-2.5 min-w-0 max-w-full [overflow-wrap:anywhere] pt-2 border-t border-indigo-100 text-xs space-y-2 max-h-48 overflow-auto pr-1 focus-visible:ring-2 focus-visible:ring-indigo-500">
@@ -426,8 +440,10 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                     ? (english ? "Language request acknowledged; actual reply language is not verified." : "Запит мови підтверджено; фактичну мову відповіді не перевірено.")
                     : (english ? "The server did not acknowledge the selected language." : "Сервер не підтвердив обрану мову.")}
                 </p>}
-                {m.appDefaultRequested && <p className={`text-xs ${m.role === "user" ? "text-stone-300" : "text-stone-600"}`} role="status">
-                  {english ? "App default requested; no configured model or AI response is guaranteed." : "Запитано стандартний режим застосунку; налаштована модель чи відповідь ШІ не гарантовані."}
+                {m.ruleOnlyRequested && <p className={`text-xs ${m.role === "user" ? "text-stone-300" : "text-stone-600"}`} role="status">
+                  {m.role === "user" || m.fallbackReason
+                    ? (english ? "Rule-based help requested; no model connection was sent." : "Запитано підказку за правилами; підключення до моделі не передано.")
+                    : (english ? "Unexpected reply: the server did not confirm rule-based guidance. Do not treat this as verified AI output." : "Неочікувана відповідь: сервер не підтвердив підказку за правилами. Не вважай її підтвердженою відповіддю ШІ.")}
                 </p>}
                 {m.requestedModel && <p role="status" className={`text-xs ${m.role === "user" ? "text-stone-300" : "text-stone-600"}`}>
                   {english ? "Requested model: " : "Запитана модель: "}{m.requestedModel}.{" "}
@@ -491,7 +507,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
           <select id="drawer-response-language" value={responseLanguage} disabled={isLoading}
             onChange={event => setResponseLanguage(event.target.value as ResponseLanguage)}
             className="min-h-11 min-w-0 max-w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">
-            <option value="">{english ? "Model default" : "За замовчуванням моделі"}</option>
+            <option value="">{configured ? (english ? "Model default" : "За замовчуванням моделі") : (english ? "Interface language (rule-based)" : "Мова інтерфейсу (за правилами)")}</option>
             <option value="app">{english ? "Interface language" : "Мова інтерфейсу"}</option>
             <option value="en">English</option>
             <option value="uk">Українська</option>
@@ -504,13 +520,13 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
           <select id="drawer-next-model" value={nextModel} disabled={isLoading || !settingsReady}
             onChange={event => setNextModel(event.target.value)}
             className="min-h-11 min-w-0 max-w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">
-            <option value="">{configured ? (english ? "Configured model chain" : "Налаштований ланцюжок") : (english ? "App default (model not configured)" : "Стандартний режим (модель не налаштовано)")}</option>
+            <option value="">{configured ? (english ? "Configured model chain" : "Налаштований ланцюжок") : (english ? "Rule-based help only" : "Лише підказки за правилами")}</option>
             {!selectionValid && <option value={nextModel} disabled>{english ? "Selection is no longer configured" : "Обраної моделі більше немає в налаштуваннях"}</option>}
             {configured && configuredModels.map(modelId => <option key={modelId} value={modelId}>{modelId}</option>)}
           </select>
           {nextModel && selectionValid && <p className="w-full break-all text-xs">{english ? "Selected model:" : "Обрана модель:"} {nextModel}</p>}
-          {!selectionValid ? <p role="status" className="text-amber-900">{english ? "Choose an available model or the default before sending." : "Перед надсиланням обери доступну модель або стандартний режим."}</p>
-            : !configured ? <p>{english ? "Send uses the app default and may return rule-based guidance. Configure a model in " : "Запит використовує стандартний режим і може повернути підказку за правилами. Налаштуй модель у "}<Link href="/settings" onClick={onClose} className="underline text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">{english ? "Settings" : "Налаштуваннях"}</Link>.</p>
+          {!selectionValid ? <p role="status" className="text-amber-900">{english ? "Choose an available model or rule-based help before sending." : "Перед надсиланням обери доступну модель або підказку за правилами."}</p>
+            : !configured ? <p>{english ? "Sending requests generic rule-based help only, not AI or code analysis. Configure a model and re-enter your key in " : "Надсилання запитує лише загальну підказку за правилами, не ШІ чи аналіз коду. Налаштуй модель і введи ключ у "}<Link href="/settings" onClick={onClose} className="underline text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">{english ? "Settings" : "Налаштуваннях"}</Link>.</p>
             : <span>{english ? "Single model selection has no alternate model; rule-based guidance may still be returned." : "Для одного обраного ID немає іншої моделі; можлива підказка за правилами."}</span>}
         </div>
 
