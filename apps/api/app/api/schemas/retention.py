@@ -94,12 +94,20 @@ class PracticeSessionCreate(StrictModel):
     mode: Literal["practice"]
     objective_id: NonBlankId | None = None
     module_id: NonBlankId | None = None
+    objective_ids: list[NonBlankId] | None = Field(default=None, min_length=2, max_length=5)
     limit: int = Field(default=5, ge=1, le=12)
 
     @model_validator(mode="after")
     def scope_required(self) -> "PracticeSessionCreate":
-        if self.objective_id is None and self.module_id is None:
-            raise ValueError("Practice requires objective_id or module_id")
+        if self.objective_ids is not None:
+            if self.objective_id is not None or self.module_id is not None:
+                raise ValueError("Selected objectives cannot be combined with another practice scope")
+            if len(set(self.objective_ids)) != len(self.objective_ids):
+                raise ValueError("Selected objectives must be distinct")
+            if self.limit < len(self.objective_ids):
+                raise ValueError("Practice limit must include every selected objective")
+        elif self.objective_id is None and self.module_id is None:
+            raise ValueError("Practice requires objective_id, objective_ids or module_id")
         return self
 
 
