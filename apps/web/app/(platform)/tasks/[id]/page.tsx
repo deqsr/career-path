@@ -43,6 +43,7 @@ import { matchesSession, taskDraftKey, useTaskDraftIdentity, type DraftOwner, ty
 import { isTaskOffline, useTaskOffline } from "@/components/tasks/connection";
 import { AskAiDrawer } from "@/components/ai/AskAiDrawer";
 import { useTaskStatement } from "./statementLocale";
+import { resolveTaskDraft } from "./resolveTaskDraft";
 
 function WorkspaceKindBadge({ kind, english }: { kind?: string; english: boolean }) {
   if (!english) return <TaskKindBadge kind={kind} />;
@@ -128,6 +129,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   const [task, setTask] = React.useState<TaskDetail | null>(null);
   const statement = useTaskStatement(task, locale, sessionCurrent);
   const [code, setCode] = React.useState("");
+  const [retainedLocal, setRetainedLocal] = React.useState(false);
   const [checkedCriteria, setCheckedCriteria] = React.useState<Record<number, boolean>>({});
   const [hints, setHints] = React.useState<{ hint_level: number; content: string }[]>([]);
   const [hintsUsed, setHintsUsed] = React.useState(0);
@@ -220,46 +222,19 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
           const officialStarter = data.starter_code || "# Напишіть ваше рішення тут\n";
           const isTaskCompleted = data.status === "completed";
 
-          let resolvedCode = officialStarter;
-          try {
-            const savedCode = readDraft("code");
-            const savedStarter = readDraft("starter");
-
-            if (isTaskCompleted && data.submitted_code) {
-              // Prefer server-saved solution code for completed tasks
-              resolvedCode = data.submitted_code;
-              // Also sync to localStorage for offline editing
-              writeDraft("code", data.submitted_code);
-              writeDraft("starter", officialStarter);
-            } else if (isTaskCompleted && savedCode && savedCode !== officialStarter) {
-              resolvedCode = savedCode;
-            } else if (isTaskCompleted && data.solution_code) {
-              // If completed but custom code not saved, show canonical solution rather than blank starter
-              resolvedCode = data.solution_code;
-              writeDraft("code", data.solution_code);
-              writeDraft("starter", officialStarter);
-            } else if (savedCode !== null) {
-              if (!savedStarter || savedStarter !== officialStarter) {
-                // Backend template updated: auto-sync to latest
-                resolvedCode = officialStarter;
-                writeDraft("code", officialStarter);
-                writeDraft("starter", officialStarter);
-              } else if (savedStarter === savedCode) {
-                // User never edited the code, sync to latest
-                resolvedCode = officialStarter;
-                writeDraft("code", officialStarter);
-              } else {
-                // User has custom work and starter hasn't changed
-                resolvedCode = savedCode;
-              }
-            } else {
-              writeDraft("starter", officialStarter);
-            }
-          } catch {
-            // ignore localStorage errors
-          }
-
-          setCode(resolvedCode);
+          const savedCode = readDraft("code");
+          const savedStarter = readDraft("starter");
+          const resolved = resolveTaskDraft({
+            starter: officialStarter, completed: isTaskCompleted,
+            submitted: data.submitted_code, solution: data.solution_code,
+            savedCode, savedStarter,
+          });
+          // Establish the current starter once. Do not rewrite this identical
+          // string on every editor keystroke; keep current code saved immediately.
+          if (savedCode !== resolved.code) writeDraft("code", resolved.code);
+          if (savedStarter !== officialStarter) writeDraft("starter", officialStarter);
+          setCode(resolved.code);
+          setRetainedLocal(resolved.retainedLocal);
         }
         setHints(data.revealed_hints || []);
         setHintsUsed(data.hints_used || 0);
@@ -337,9 +312,6 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     setCode(newCode);
     try {
       writeDraft("code", newCode);
-      if (task?.starter_code) {
-        writeDraft("starter", task.starter_code);
-      }
     } catch {
       // ignore localStorage errors
     }
@@ -353,6 +325,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     if (!task) return;
     const starter = task.starter_code || "# Напишіть ваше рішення тут\n";
     setCode(starter);
+    setRetainedLocal(false);
     try {
       writeDraft("code", starter);
       writeDraft("starter", starter);
@@ -374,6 +347,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     try {
       await api.updateTask(task.id, "completed", rating, code);
       if (!sessionCurrent()) return;
+      setRetainedLocal(false);
       setIsModalOpen(false);
       setIsCelebrationOpen(true);
       fetchTask(true);
@@ -791,6 +765,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               </div>
             </div>
 
+            {retainedLocal && <p role="status" className="border-b border-amber-700/40 bg-amber-950/40 px-3 py-2 text-sm text-amber-100">{tr("Локальну чернетку збережено: шаблон або рішення на сервері відрізняється. Перевірте свої зміни перед надсиланням; скидання поверне поточний стартовий шаблон.", "Your local draft was kept because the starter or server solution differs. Review your changes before submitting; Reset restores the current starter template.")}</p>}
             {/* CodeMirror Workspace */}
             <p id="task-editor-keyboard-help" className="px-3 pt-2 text-xs text-stone-300">{tr("Tab додає відступ. Щоб вийти з редактора клавіатурою, натисніть Escape, потім Tab.", "Tab indents. To leave the editor by keyboard, press Escape, then Tab.")}</p>
             <div ref={editorHost} className="min-w-0 p-1">
