@@ -13,15 +13,16 @@ import { isCurrentAuthSession, useAuthStore, useMentorStore } from "@/lib/store"
 import { confirmsRecallSave, confirmsRecallPublish, recallEditorFingerprint } from "./recallReceipts";
 import { NoteAIConsent } from "./NoteAIConsent";
 import { NoteSourceFinder } from "./NoteSourceFinder";
-import { NoteRecallStudySheet } from "./NoteRecallStudySheet";
+import { NoteRecallStudySheet, studySourceRevision } from "./NoteRecallStudySheet";
 import { installNoteBeforeUnloadGuard } from "./noteNavigationGuard";
 import { useNoteAIPreview } from "./noteAIPreview";
 
 const emptyRubric = (): RecallCriterion[] => [{ criterion_id: "core", description: "" }];
 
-export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteContent, noteNodeId, noteLessonId }: {
+export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteContent, noteNodeId, noteLessonId, onRefreshSource }: {
   isOpen: boolean; onClose: () => void; noteId: string | null; noteTitle?: string;
   noteContent?: string; noteNodeId?: string | null; noteLessonId?: string | null;
+  onRefreshSource: () => Promise<boolean>;
 }) {
   const { locale } = useTranslation();
   const offline = useNotesOffline();
@@ -34,6 +35,10 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
   const [loadRetry, setLoadRetry] = React.useState(0);
   const [loadedNoteId, setLoadedNoteId] = React.useState<string | null>(null);
   const [loadedSourceRevision, setLoadedSourceRevision] = React.useState<string | null>(null);
+  const source = React.useMemo(() => typeof noteTitle === "string" && typeof noteContent === "string"
+    ? { title: noteTitle, content: noteContent, nodeId: noteNodeId ?? null, lessonId: noteLessonId ?? null }
+    : null, [noteTitle, noteContent, noteNodeId, noteLessonId]);
+  const [sourceCheck, setSourceCheck] = React.useState<{ source: typeof source; revision: string; matched: boolean } | null>(null);
   const [prompt, setPrompt] = React.useState("");
   const [reference, setReference] = React.useState("");
   const [rubric, setRubric] = React.useState<RecallCriterion[]>(emptyRubric);
@@ -47,7 +52,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
 
   React.useEffect(() => { if (isOpen) hydrateMentor(); }, [isOpen, hydrateMentor]);
   const scopeRef = React.useRef<object | null>(null);
-  const requestRef = React.useRef<{ scope: object; kind: "save" | "generate" | "publish" } | null>(null);
+  const requestRef = React.useRef<{ scope: object; kind: "save" | "generate" | "publish" | "refresh" } | null>(null);
   const latestEditor = React.useRef("");
   const fingerprint = recallEditorFingerprint(editing, prompt, reference, rubric);
   const emptyFingerprint = recallEditorFingerprint(null, "", "", emptyRubric());
@@ -65,6 +70,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     setDrafts([]);
     setLoadedNoteId(null);
     setLoadedSourceRevision(null);
+    setSourceCheck(null);
     setError(null);
     setEditing(null);
     setPrompt(""); setReference(""); setRubric(emptyRubric());
@@ -82,7 +88,8 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     setLoadFailed(false);
     api.noteRecallDrafts(noteId).then((result) => {
       if (!current()) return;
-      setDrafts(result.drafts); setLoadedNoteId(noteId);
+      if (!Array.isArray(result.drafts)) throw new Error("Recall list not confirmed");
+      setDrafts(result.drafts.filter(draft => draft.note_id === noteId)); setLoadedNoteId(noteId);
       // The existing list response carries a source revision, even on older
       // clients that only consumed its drafts. Do not accept a missing receipt.
       const revision = "source_revision" in result ? result.source_revision : null;
@@ -93,9 +100,22 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     return () => { active = false; };
   }, [isOpen, noteId, loadRetry, sessionEpoch]);
 
+  React.useEffect(() => {
+    if (!isOpen || !source || !loadedSourceRevision || loadedNoteId !== noteId || !isCurrentAuthSession(sessionEpoch)) return;
+    let active = true;
+    const confirm = async () => {
+      let matched = false;
+      try { matched = await studySourceRevision(source) === loadedSourceRevision; } catch { /* fail closed */ }
+      if (active && isCurrentAuthSession(sessionEpoch)) setSourceCheck({ source, revision: loadedSourceRevision, matched });
+    };
+    void confirm();
+    return () => { active = false; };
+  }, [isOpen, source, loadedSourceRevision, loadedNoteId, noteId, sessionEpoch]);
+  const checkedSource = sourceCheck !== null && sourceCheck.source === source && sourceCheck.revision === loadedSourceRevision;
+  const sourceReady = loadedNoteId === noteId && !loadingDrafts && !loadFailed && checkedSource && sourceCheck.matched;
   const visibleDrafts = loadedNoteId === noteId ? drafts : [];
 
-  const beginOperation = (kind: "save" | "generate" | "publish") => {
+  const beginOperation = (kind: "save" | "generate" | "publish" | "refresh") => {
     if (!scopeRef.current || requestRef.current || !isCurrentAuthSession(sessionEpoch)) return null;
     const request = { scope: scopeRef.current, kind };
     requestRef.current = request;
@@ -108,20 +128,46 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     if (isCurrentOperation(request)) { requestRef.current = null; setBusy(false); }
   };
 
+  const refreshSource = async () => {
+    if (isNotesOffline() || busy || loadingDrafts) return;
+    const request = beginOperation("refresh");
+    if (!request) return;
+    setLoadedSourceRevision(null);
+    try {
+      if (!await onRefreshSource()) throw new Error("Source refresh not confirmed");
+      if (!isCurrentOperation(request)) return;
+      setLoadingDrafts(true);
+      setLoadRetry(value => value + 1);
+    } catch { if (isCurrentOperation(request)) setError(t("Не вдалося оновити саме цю нотатку. Чернетка питання залишилася у формі; спробуйте ще раз.", "Could not refresh this note. Your question remains in the form; try again.")); }
+    finally { endOperation(request); }
+  };
+
   const save = async () => {
-    if (isNotesOffline() || !noteId || !prompt.trim() || !reference.trim() ||
+    if (isNotesOffline() || !noteId || !sourceReady || !loadedSourceRevision || !prompt.trim() || !reference.trim() ||
         !rubric.length || rubric.some((entry) => !entry.description.trim()) || busy || loadingDrafts) return;
     const request = beginOperation("save");
     if (!request) return;
     const submittedFingerprint = fingerprint;
-    const snapshot = { noteId, editing, prompt: prompt.trim(), reference: reference.trim(),
+    const snapshot = { noteId, sourceRevision: loadedSourceRevision, editing, prompt: prompt.trim(), reference: reference.trim(),
       rubric: rubric.map(entry => ({ criterion_id: entry.criterion_id, description: entry.description.trim() })) };
     try {
       const draft = editing
         ? await api.editNoteRecallDraft(editing, snapshot.prompt, snapshot.reference, snapshot.rubric)
         : await api.createNoteRecallDraft(noteId, snapshot.prompt, snapshot.reference, snapshot.rubric);
       if (!isCurrentOperation(request)) return;
-      if (!confirmsRecallSave(draft, snapshot)) throw new Error("Recall save not confirmed");
+      if (!confirmsRecallSave(draft, snapshot)) {
+        // Manual save may have raced a note edit in another tab. Keep the form,
+        // and if the exact submitted question exists under a different source,
+        // remember its ID to update it instead of creating a duplicate.
+        if (typeof draft?.source_revision === "string" && confirmsRecallSave(draft, { ...snapshot, sourceRevision: draft.source_revision })) {
+          setDrafts(current => [draft, ...current.filter(item => item.id !== draft.id)]);
+          setEditing(draft.id);
+          setLoadedSourceRevision(null);
+          setError(t("Сервер повернув чернетку для іншої версії джерела.", "The server returned a draft for a different source revision."));
+          return;
+        }
+        throw new Error("Recall save not confirmed");
+      }
       setDrafts((current) => [draft, ...(loadedNoteId === noteId ? current.filter((item) => item.id !== draft.id) : [])]);
       setLoadedNoteId(noteId);
       if (latestEditor.current === submittedFingerprint) {
@@ -154,7 +200,8 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
   };
 
   const publish = async (draftId: string) => {
-    if (isNotesOffline() || busy) return;
+    if (isNotesOffline() || busy || !sourceReady || !loadedSourceRevision || !visibleDrafts.some(draft =>
+      draft.id === draftId && draft.note_id === noteId && draft.status === "draft" && draft.source_revision === loadedSourceRevision)) return;
     const request = beginOperation("publish");
     if (!request) return;
     try {
@@ -209,7 +256,18 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
       <p className="text-stone-600"><strong className="text-stone-900">{noteTitle || t("Нотатка", "Note")}</strong>: {t("перевірте джерело, питання, еталон і критерії перед додаванням у повторення.", "check the source, question, reference and criteria before adding to reviews.")}</p>
       {offline && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{t("Немає з’єднання. Чернетку можна редагувати; збереження, AI та додавання в повторення потребують зв’язку.", "No connection. You can edit your draft; saving, AI and adding to reviews need connectivity.")}</p>}
       {loadFailed && <p role="alert" className="text-amber-900">{t("Список питань не завантажено.", "Question list not loaded.")}</p>}
-      <button type="button" disabled={offline || busy || loadingDrafts} onClick={() => { if (!isNotesOffline()) setLoadRetry(value => value + 1); }} className="text-indigo-700 underline disabled:opacity-50">{t("Оновити список", "Reload list")}</button>
+      <div className="space-y-2 rounded-xl border border-stone-200 p-3">
+        <p role="status" className={sourceReady ? "text-emerald-800" : "text-amber-900"}>{sourceReady
+          ? t("Підтверджено поточну збережену версію нотатки.", "Current saved note revision confirmed.")
+          : loadingDrafts || (source && loadedSourceRevision && !checkedSource && !loadFailed)
+            ? t("Перевіряємо версію джерела…", "Checking the source revision…")
+            : t("Показана збережена нотатка не відповідає підтвердженому джерелу питань.", "The displayed saved note does not match the confirmed question source.")}</p>
+        {!sourceReady && !loadingDrafts && <p className="text-xs text-stone-600">{t("Оновіть нотатку й питання, звірте нове джерело та перевірте чернетку перед збереженням. Написаний текст залишиться у формі.", "Refresh the note and questions, then check the new source and your draft before saving. Your written question stays in the form.")}</p>}
+        <div className="flex flex-wrap gap-3">
+          <button type="button" disabled={offline || busy || loadingDrafts} onClick={() => { if (!isNotesOffline()) setLoadRetry(value => value + 1); }} className="text-indigo-700 underline disabled:opacity-50">{t("Оновити список", "Reload list")}</button>
+          <button type="button" disabled={offline || busy || loadingDrafts} onClick={() => void refreshSource()} className="text-indigo-700 underline disabled:opacity-50">{t("Оновити нотатку й питання", "Refresh note and questions")}</button>
+        </div>
+      </div>
       {isOpen && noteId && <NoteRecallStudySheet
         key={`${sessionEpoch}:${noteId}:${loadedSourceRevision ?? "unconfirmed"}`}
         noteId={noteId} noteTitle={noteTitle} noteContent={noteContent} nodeId={noteNodeId} lessonId={noteLessonId}
@@ -230,10 +288,11 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
       />
       {isOpen && <NoteSourceFinder source={noteContent} scope={noteId ?? ""} sessionEpoch={sessionEpoch} />}
       <NoteRecallEditor sourceExcerpt={(noteContent || "").slice(0, 500)} prompt={prompt}
-        reference={reference} rubric={rubric} editing={Boolean(editing)} busy={busy || loadingDrafts} offline={offline}
+        reference={reference} rubric={rubric} editing={Boolean(editing)} busy={busy || loadingDrafts} offline={offline} sourceConfirmed={sourceReady}
         onPromptChange={setPrompt} onReferenceChange={setReference} onRubricChange={setRubric}
         onSave={save} onCancel={cancelEdit} />
-      {loadedNoteId === noteId && <NoteRecallDrafts drafts={visibleDrafts} busy={busy || loadingDrafts} offline={offline} onEdit={edit} onPublish={publish} />}
+      {loadedNoteId === noteId && <NoteRecallDrafts key={`${noteId}:${sourceReady ? loadedSourceRevision : "unconfirmed"}`} drafts={visibleDrafts}
+        busy={busy || loadingDrafts} offline={offline} sourceRevision={sourceReady ? loadedSourceRevision : null} onEdit={edit} onPublish={publish} />}
     </div>
   </Modal>;
 }
