@@ -101,120 +101,184 @@ export default function AiWorkbenchPage() {
     }
   }
 
+  const completedFields = fields.filter(([key]) => brief[key].trim()).length;
+  const primaryButton = "inline-flex min-h-11 max-w-full items-center justify-center rounded-md bg-primary px-4 py-2 text-center text-sm font-semibold text-white hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-focus disabled:opacity-50";
+  const secondaryButton = "inline-flex min-h-11 max-w-full items-center justify-center rounded-md border border-control-border bg-surface-raised px-4 py-2 text-center text-sm font-semibold text-primary-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-focus disabled:opacity-50";
+  const fieldControl = "mt-1 block min-h-11 min-w-0 w-full max-w-full rounded-md border border-control-border bg-surface-raised px-3 py-2.5 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-focus disabled:bg-surface-alt disabled:text-text-secondary";
+  const quietLink = "inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-primary-ink underline decoration-primary-border underline-offset-4 hover:decoration-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-focus";
+
   return (
-    <section aria-labelledby="ai-workbench-title" className="min-w-0 max-w-5xl mx-auto space-y-6">
-      <header className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 sm:p-6">
-        <span className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{t("AI development · Practice", "Розробка з AI · Практика")}</span>
-        <h1 id="ai-workbench-title" className="text-3xl font-bold text-stone-900 mt-2">{t("AI developer workbench", "Майстерня AI-розробника")}</h1>
-        <p className="text-stone-700 mt-2 max-w-2xl">{t("Turn an unclear idea into a task, prepare AI prompts and verify the changes yourself. Do not accept code you do not understand.", "Перетвори нечітку ідею на задачу, сформуй запити для AI та самостійно перевір зміни. Не приймай код, якого не розумієш.")}</p>
-        <p className="text-sm text-stone-600 mt-3">{t("This is a local template, not AI output. Nothing is sent automatically or counted as mastery. Entries exist only in this tab; copy your work before leaving. Do not enter passwords, keys or private data.", "Це локальний шаблон, а не відповідь AI. Дані не надсилаються автоматично й не впливають на оцінку знань. Записи існують лише в цій вкладці; скопіюйте роботу перед виходом. Не вводь паролі, ключі або приватні дані.")}</p>
-        <Link href="/ai-verification-path" className="mt-4 mr-3 inline-block rounded-lg border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-700">{t("Choose an AI-assisted learning path →", "Обрати маршрут навчання з AI →")}</Link>
-        <Link href="/review-readiness" className="mt-4 inline-block rounded-lg border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-700">{t("Review a PR claim by claim →", "Перевірити PR твердження за твердженням →")}</Link>
-        <Link href="/agent-plan" className="mt-4 ml-0 sm:ml-3 inline-block rounded-lg border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-700">{t("Coordinate multiple AI agents →", "Координувати кількох AI-агентів →")}</Link>
-        <Link href="/change-impact" className="mt-4 ml-0 sm:ml-3 inline-block rounded-lg border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-700">{t("Trace the impact of an AI change →", "Простежити вплив змін AI →")}</Link>
+    <section aria-labelledby="ai-workbench-title" className="mx-auto min-w-0 max-w-6xl space-y-6 sm:space-y-8">
+      <header className="border-b border-border pb-5">
+        <p className="text-sm font-semibold text-primary-ink">{t("AI practice / Local templates", "Практика з AI / Локальні шаблони")}</p>
+        <h1 id="ai-workbench-title" className="mt-2 text-3xl font-bold leading-tight tracking-tight text-text-primary sm:text-4xl">{t("AI developer workbench", "Майстерня AI-розробника")}</h1>
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-text-secondary">{t("Define the change, prepare the prompt, and verify the code yourself.", "Сформулюй зміну, підготуй запит і самостійно перевір код.")}</p>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-text-secondary">
+          <strong className="font-semibold text-text-primary">{t("Local only. ", "Лише локально. ")}</strong>
+          {t("Templates, not AI output or mastery evidence. Nothing is sent automatically. Copy before leaving this tab; never enter keys, passwords or private data.", "Шаблони, а не відповідь AI чи докази знань. Нічого не надсилається автоматично. Скопіюй роботу перед виходом із вкладки; не вводь ключі, паролі чи приватні дані.")}
+        </p>
       </header>
-      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
-        <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4">
-          <h2 className="text-xl font-bold">{t("Define the task", "Сформулюй задачу")}</h2>
-          <label className="block text-sm font-medium text-stone-700">
-            {t("Task type", "Тип задачі")}
-            <select className="mt-1 block w-full rounded-lg border border-stone-300 bg-white p-2.5" value={brief.kind} onChange={(event) => update({ ...brief, kind: event.target.value as TaskKind })}>
-              {kinds.map((kind) => <option key={kind.value} value={kind.value}>{kind.label}</option>)}
-            </select>
-          </label>
-          <button type="button" className="min-h-11 rounded-lg border border-indigo-200 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50" onClick={() => {
-            const next = { kind: brief.kind, ...examples[brief.kind] };
-            const decision = reviewDiscardDecision(brief, next, checks, evidence, candidateLabel);
-            if (decision === "unchanged") return;
-            const hasReviewWork = decision === "confirm";
-            if ((fields.some(([key]) => brief[key].trim()) || hasReviewWork) && !window.confirm(hasReviewWork
-              ? t("Replace your task with a learning example and discard the previous candidate label, checks and observations?", "Замінити задачу навчальним прикладом і відкинути позначення попередньої версії, перевірки та спостереження?")
-              : t("Replace your current task with a learning example?", "Замінити поточну задачу навчальним прикладом?"))) return;
-            setExampleBaseline([...briefValues(next), "", ""]);
-            update(next, true);
-          }}>{t("Fill with an example", "Заповнити навчальним прикладом")}</button>
+
+      <div className="grid min-w-0 overflow-hidden rounded-lg border border-border bg-surface-raised lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+        <section aria-labelledby="workbench-task-title" className="min-w-0 space-y-4 p-4 sm:p-6">
+          <div>
+            <p className="text-xs font-semibold tabular-nums text-text-muted">01 / {t("Task brief", "Опис задачі")}</p>
+            <h2 id="workbench-task-title" className="mt-1 text-xl font-semibold tracking-tight text-text-primary">{t("Define the task", "Сформулюй задачу")}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-text-secondary">{t("Start with your own task or use a learning example.", "Почни зі своєї задачі або навчального прикладу.")}</p>
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="min-w-36 flex-1 text-sm font-medium text-text-primary">
+              {t("Task type", "Тип задачі")}
+              <select className={fieldControl} value={brief.kind} onChange={(event) => update({ ...brief, kind: event.target.value as TaskKind })}>
+                {kinds.map((kind) => <option key={kind.value} value={kind.value}>{kind.label}</option>)}
+              </select>
+            </label>
+            <button type="button" className={completedFields === 0 ? primaryButton : secondaryButton} onClick={() => {
+              const next = { kind: brief.kind, ...examples[brief.kind] };
+              const decision = reviewDiscardDecision(brief, next, checks, evidence, candidateLabel);
+              if (decision === "unchanged") return;
+              const hasReviewWork = decision === "confirm";
+              if ((fields.some(([key]) => brief[key].trim()) || hasReviewWork) && !window.confirm(hasReviewWork
+                ? t("Replace your task with a learning example and discard the previous candidate label, checks and observations?", "Замінити задачу навчальним прикладом і відкинути позначення попередньої версії, перевірки та спостереження?")
+                : t("Replace your current task with a learning example?", "Замінити поточну задачу навчальним прикладом?"))) return;
+              setExampleBaseline([...briefValues(next), "", ""]);
+              update(next, true);
+            }}>{t("Fill with an example", "Заповнити навчальним прикладом")}</button>
+          </div>
+          {prompts && <a href="#workbench-prompts-title" className={quietLink + " lg:hidden"}>{t("Review prepared prompts ↓", "Переглянути підготовлені запити ↓")}</a>}
           {fields.map(([key, label, placeholder]) => (
-            <label key={key} className="block text-sm font-medium text-stone-700">
+            <label key={key} className="block text-sm font-medium text-text-primary">
               {label}
-              <textarea value={brief[key]} onChange={(event) => update({ ...brief, [key]: event.target.value })} placeholder={placeholder} rows={3} maxLength={2000} className="mt-1 block min-w-0 max-w-full w-full resize-y rounded-lg border border-stone-300 p-2.5 text-sm" />
+              <textarea value={brief[key]} onChange={(event) => update({ ...brief, [key]: event.target.value })} placeholder={placeholder} rows={3} maxLength={2000} className={fieldControl + " resize-y leading-relaxed placeholder:text-text-muted"} />
             </label>
           ))}
-          <p className="text-sm text-stone-500">{fields.filter(([key]) => brief[key].trim()).length} {t("of 4 fields complete. Changing the task resets the candidate review.", "з 4 полів заповнено. Зміна задачі скидає огляд версії.")}</p>
+          <p className="border-t border-border pt-3 text-sm leading-relaxed text-text-secondary"><strong className="font-semibold tabular-nums text-text-primary">{completedFields} / 4</strong> {t("fields complete. Changing the task resets the candidate review.", "полів заповнено. Зміна задачі скидає огляд версії.")}</p>
         </section>
-        <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4">
-          <h2 className="text-xl font-bold">{t("Prompts for AI", "Запити для AI")}</h2>
-          {!prompts ? <p className="rounded-lg border border-dashed border-stone-300 p-4 text-stone-600">{t("Complete all four fields to generate planning, implementation and review prompts.", "Заповни всі чотири поля; тут зʼявляться запити для планування, реалізації та огляду.")}</p> : selectedPrompt && (
-            <div className="min-w-0 rounded-xl border border-stone-200 p-3">
-              <label htmlFor="workbench-phase" className="block text-sm font-semibold">{t("Prompt phase", "Етап запиту")}</label>
-              <select id="workbench-phase" value={selectedPhase} onChange={event => { setSelectedPhase(Number(event.target.value)); resetCopyState(); }} className="mt-1 min-h-11 w-full rounded-lg border border-stone-300 p-2 text-sm">
+
+        <section aria-labelledby="workbench-prompts-title" className="min-w-0 space-y-4 border-t border-border bg-surface p-4 sm:p-6 lg:border-t-0 lg:border-l">
+          <div>
+            <p className="text-xs font-semibold tabular-nums text-text-muted">02 / {t("Prompt preparation", "Підготовка запитів")}</p>
+            <h2 id="workbench-prompts-title" tabIndex={-1} className="mt-1 scroll-mt-20 rounded-sm text-xl font-semibold tracking-tight text-text-primary">{t("Prompts for AI", "Запити для AI")}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-text-secondary">{t("Choose a phase, review the text, then copy it to the tool you use.", "Обери етап, переглянь текст і скопіюй його в потрібний інструмент.")}</p>
+          </div>
+          {!prompts ? <div className="space-y-4 border-y border-border py-5">
+            <p className="text-sm font-semibold tabular-nums text-text-primary">{completedFields} / 4 {t("fields ready", "полів заповнено")}</p>
+            <p className="text-sm leading-relaxed text-text-secondary">{t("Complete all four fields to prepare the prompts below.", "Заповни всі чотири поля, щоб підготувати ці запити.")}</p>
+            <ol className="space-y-3 text-sm text-text-secondary">
+              <li><strong className="font-semibold text-text-primary">1. {t("Plan", "Спланувати")}</strong><p className="mt-1">{t("Agree on scope and checks before changing code.", "Узгодь обсяг роботи та перевірки до змін коду.")}</p></li>
+              <li><strong className="font-semibold text-text-primary">2. {t("Implement", "Реалізувати")}</strong><p className="mt-1">{t("Request the smallest sufficient change.", "Запроси найменшу достатню зміну.")}</p></li>
+              <li><strong className="font-semibold text-text-primary">3. {t("Review", "Перевірити")}</strong><p className="mt-1">{t("Compare the actual change with your acceptance criteria. Never accept code you do not understand.", "Зістав фактичну зміну з критеріями приймання. Не приймай код, якого не розумієш.")}</p></li>
+            </ol>
+          </div> : selectedPrompt && (
+            <div className="min-w-0 space-y-3">
+              <label htmlFor="workbench-phase" className="block text-sm font-semibold text-text-primary">{t("Prompt phase", "Етап запиту")}</label>
+              <select id="workbench-phase" value={selectedPhase} onChange={event => { setSelectedPhase(Number(event.target.value)); resetCopyState(); }} className={fieldControl}>
                 {prompts.map((prompt, index) => <option key={index} value={index}>{prompt.title}</option>)}
               </select>
-              <textarea aria-label={selectedPrompt.title} readOnly value={selectedPrompt.text} rows={9} wrap="soft"
-                className="mt-3 block min-w-0 max-w-full w-full resize-y rounded-lg bg-stone-50 border border-stone-200 p-2.5 text-sm [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-indigo-600" />
+              <textarea aria-label={selectedPrompt.title} readOnly value={selectedPrompt.text} rows={12} wrap="soft"
+                className={fieldControl + " resize-y font-mono leading-relaxed [overflow-wrap:anywhere]"} />
               <button type="button" aria-label={t("Copy prompt: ", "Копіювати запит: ") + selectedPrompt.title}
-                className="mt-3 min-h-11 w-full rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" onClick={() => void copy(selectedPrompt.text, "prompt")}>{t("Copy selected prompt", "Копіювати обраний запит")}</button>
+                className={primaryButton + " w-full"} onClick={() => void copy(selectedPrompt.text, "prompt")}>{t("Copy selected prompt", "Копіювати обраний запит")}</button>
             </div>
           )}
-          <p role="status" className="text-sm text-indigo-700">{copyMessage("prompt")}</p>
-          <Link href="/mentor" className="inline-block text-sm font-semibold text-indigo-700 underline">{t("Open AI mentor", "Відкрити AI-наставника")}</Link>
+          <p role="status" className="text-sm text-primary-ink">{copyMessage("prompt")}</p>
+          <Link href="/mentor" className={quietLink}>{t("Open AI mentor", "Відкрити AI-наставника")}</Link>
         </section>
       </div>
-      <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-bold">{t("After receiving code: verify it yourself", "Після отримання коду: перевір сам")}</h2>
-          <span className="rounded-full bg-stone-100 px-3 py-1 text-sm font-semibold">{checks.length} / {checklist.length} {t("checked manually", "відмічено вручну")}</span>
+
+      <section aria-labelledby="workbench-review-title" className="min-w-0 space-y-5 rounded-lg border border-border bg-surface-raised p-4 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tabular-nums text-text-muted">03 / {t("Candidate review", "Огляд версії")}</p>
+            <h2 id="workbench-review-title" className="mt-1 text-xl font-semibold tracking-tight text-text-primary">{t("After receiving code: verify it yourself", "Після отримання коду: перевір сам")}</h2>
+          </div>
+          <div className="text-sm leading-relaxed text-text-secondary">
+            <p className="font-semibold tabular-nums text-text-primary">{checks.length} / {checklist.length} {t("checked manually", "відмічено вручну")}</p>
+            <p>{t("Self-reported, not verified", "Самооцінка, не верифіковано")}</p>
+          </div>
         </div>
-        <p className="text-sm text-stone-600">{t("Mark only what you actually checked on this candidate. A new implementation of the same task needs fresh checks. This is self-assessment, not automatic verification.", "Позначай лише те, що справді перевірив у цій версії. Нова реалізація тієї самої задачі потребує нових перевірок. Це самооцінка, не автоматична верифікація.")}</p>
-        <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3">
-          <label className="block text-sm font-medium text-stone-700">{t("Candidate revision label", "Позначення версії для огляду")}
-            <input value={candidateLabel} onChange={event => updateCandidate(event.target.value)} maxLength={120} disabled={!prompts}
-              placeholder={t("e.g. Patch 1 or a short commit label", "Напр., патч 1 або коротке позначення коміту")}
-              className="mt-1 block min-w-0 w-full rounded-lg border border-stone-300 bg-white p-2.5 text-sm disabled:bg-stone-50" />
-          </label>
-          <p className="text-xs text-stone-600">{t("Use a non-confidential label you can recognize. The app does not check a commit or inspect code.", "Використай впізнаване неконфіденційне позначення. Застосунок не перевіряє коміт і не аналізує код.")}</p>
-          <button type="button" disabled={!candidateLabel.trim()} onClick={() => updateCandidate("")} className="min-h-11 rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-semibold text-indigo-700 disabled:opacity-50">{t("Start a new candidate review", "Почати огляд нової версії")}</button>
-          {!reviewReady && <p role="status" className="text-sm text-stone-600">{prompts ? t("Name the candidate before recording checks.", "Познач версію перед записом перевірок.") : t("Complete the task brief first.", "Спочатку заповни опис задачі.")}</p>}
-        </div>
-        <div className="grid gap-2">
-          {checklist.map(([id, label]) => (
-            <label key={id} className="flex items-start gap-3 rounded-lg bg-stone-50 p-3 text-sm">
-              <input type="checkbox" className="mt-0.5 size-4 accent-indigo-600" disabled={!reviewReady} checked={checks.includes(id)} onChange={(event) => { setChecks((previous) => event.target.checked ? [...previous, id] : previous.filter((value) => value !== id)); resetCopyState(); }} />
-              {label}
+        <p className="text-sm leading-relaxed text-text-secondary">{t("Mark only what you actually checked on this candidate. A new implementation of the same task needs fresh checks. This is self-assessment, not automatic verification.", "Позначай лише те, що справді перевірив у цій версії. Нова реалізація тієї самої задачі потребує нових перевірок. Це самооцінка, не автоматична верифікація.")}</p>
+        <div className="min-w-0 space-y-3 border-y border-border bg-surface px-3 py-4 sm:px-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="min-w-52 flex-1 text-sm font-medium text-text-primary">{t("Candidate revision label", "Позначення версії для огляду")}
+              <input value={candidateLabel} onChange={event => updateCandidate(event.target.value)} maxLength={120} disabled={!prompts}
+                placeholder={t("e.g. Patch 1 or a short commit label", "Напр., патч 1 або коротке позначення коміту")}
+                className={fieldControl + " placeholder:text-text-muted"} />
             </label>
-          ))}
+            <button type="button" disabled={!candidateLabel.trim()} onClick={() => updateCandidate("")} className={secondaryButton}>{t("Start a new candidate review", "Почати огляд нової версії")}</button>
+          </div>
+          <p className="text-sm leading-relaxed text-text-secondary">{t("Use a non-confidential label you can recognize. The app does not check a commit or inspect code.", "Використай впізнаване неконфіденційне позначення. Застосунок не перевіряє коміт і не аналізує код.")}</p>
+          {!reviewReady && <p role="status" className="text-sm font-semibold text-text-primary">{prompts ? t("Name the candidate before recording checks.", "Познач версію перед записом перевірок.") : t("Complete the task brief first.", "Спочатку заповни опис задачі.")}</p>}
         </div>
-        <label className="block text-sm font-medium text-stone-700">{t("Record actual observations", "Запиши фактичні спостереження")}
-          <textarea value={evidence} onChange={(event) => { setEvidence(event.target.value); resetCopyState(); }} disabled={!reviewReady} placeholder={t("What did you do, what did you observe, and what remains unchecked?", "Який крок виконав, що побачив, що ще не перевірив?")} maxLength={4000} rows={4} className="mt-1 block min-w-0 max-w-full w-full rounded-lg border border-stone-300 p-3 disabled:bg-stone-50 [overflow-wrap:anywhere]" />
-        </label>
-        {reviewReady && <div className="space-y-4">
-          <section className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3" aria-labelledby="compact-review-title">
-            <h3 id="compact-review-title" className="font-semibold text-stone-900">{t("Share a compact review handoff", "Поділися коротким підсумком перевірки")}</h3>
-            <p className="text-sm text-stone-600">{t("Copy only the manual checklist and one suggested next action when you do not need to share the candidate label, task brief, prompts or private observations. Make sure the recipient knows the intended candidate. Your marks are self-reported, not verified by the app.", "Копіюй лише ручний список і одну пропоновану наступну дію, коли не потрібно поширювати позначення версії, опис задачі, запити чи приватні спостереження. Переконайся, що отримувач знає відповідну версію. Твої позначки — самооцінка, не перевірені застосунком докази.")}</p>
-            {!compactPrepared ? <button type="button" onClick={() => { setCompactPrepared(true); resetCopyState(); }} className="min-h-11 w-full sm:w-auto rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">{t("Prepare compact checklist", "Підготувати короткий список")}</button> : <>
-              <label className="block text-sm font-medium text-stone-700">
-                {t("Compact checklist preview", "Перегляд короткого списку")}
-                <textarea readOnly value={compactReview} rows={9} wrap="soft" className="mt-1 block min-w-0 max-w-full w-full resize-y rounded-lg border border-stone-300 bg-white p-3 font-mono text-xs [overflow-wrap:anywhere]" />
-              </label>
-              <p className="text-xs text-stone-600">{t("This preview updates with your manual marks. Review it before copying.", "Цей перегляд оновлюється за твоїми ручними позначками. Перевір його перед копіюванням.")}</p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => void copy(compactReview, "compact")} className="min-h-11 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">{t("Copy compact checklist", "Копіювати короткий список")}</button>
-                <button type="button" onClick={() => { setCompactPrepared(false); resetCopyState(); }} className="min-h-11 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700">{t("Close preview", "Закрити перегляд")}</button>
-              </div>
-              <p role="status" className="text-sm text-indigo-700">{copyMessage("compact")}</p>
-            </>}
-          </section>
-          <div className="space-y-2">
-          <p className="text-xs text-stone-600">{t("The full review includes your candidate label, task brief, constraints, acceptance criteria and observations. Review private material before sharing.", "Повний огляд включає позначення версії, опис задачі, обмеження, критерії приймання та спостереження. Перевір приватні матеріали перед поширенням.")}</p>
-          <button type="button" onClick={() => void copy(finalReview, "review")} className="min-h-11 w-full sm:w-auto rounded-lg border border-indigo-300 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">{t("Copy full review with observations", "Копіювати повний огляд зі спостереженнями")}</button>
-          <p role="status" className="text-sm text-indigo-700">{copyMessage("review")}</p>
-          {copyState?.target === "review" && copyState.status === "error" && <label className="block text-sm font-medium text-stone-700">
-            {t("Review and observations — manual copy", "Огляд і спостереження — ручне копіювання")}
-            <textarea readOnly value={finalReview} rows={8} wrap="soft" onFocus={event => event.currentTarget.select()} className="mt-1 block min-w-0 max-w-full w-full resize-y rounded-lg border border-stone-300 bg-stone-50 p-3 text-sm [overflow-wrap:anywhere]" />
-          </label>}
+        <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2 lg:gap-8">
+          <fieldset className="min-w-0">
+            <legend className="mb-2 text-base font-semibold text-text-primary">{t("Manual checks", "Ручні перевірки")}</legend>
+            <div className="divide-y divide-border border-y border-border">
+              {checklist.map(([id, label]) => (
+                <label key={id} className="flex min-h-11 items-start gap-3 px-1 py-3 text-sm leading-relaxed text-text-secondary has-[:focus-visible]:bg-primary-soft">
+                  <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-focus" disabled={!reviewReady} checked={checks.includes(id)} onChange={(event) => { setChecks((previous) => event.target.checked ? [...previous, id] : previous.filter((value) => value !== id)); resetCopyState(); }} />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label className="block min-w-0 text-sm font-medium text-text-primary">{t("Record actual observations", "Запиши фактичні спостереження")}
+            <textarea value={evidence} onChange={(event) => { setEvidence(event.target.value); resetCopyState(); }} disabled={!reviewReady} placeholder={t("What did you do, what did you observe, and what remains unchecked?", "Який крок виконав, що побачив, що ще не перевірив?")} maxLength={4000} rows={6} className={fieldControl + " resize-y leading-relaxed placeholder:text-text-muted [overflow-wrap:anywhere]"} />
+          </label>
+        </div>
+        {reviewReady && <div className="space-y-5 border-t border-border pt-5">
+          <h3 className="text-lg font-semibold tracking-tight text-text-primary">{t("Take your review with you", "Збережи підсумок перевірки")}</h3>
+          <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-8">
+            <section className="min-w-0 space-y-3 border-l-2 border-primary-border pl-3 sm:pl-4" aria-labelledby="compact-review-title">
+              <h4 id="compact-review-title" className="font-semibold text-text-primary">{t("Share a compact review handoff", "Поділися коротким підсумком перевірки")}</h4>
+              <p className="text-sm leading-relaxed text-text-secondary">{t("Copy only the manual checklist and one suggested next action when you do not need to share the candidate label, task brief, prompts or private observations. Make sure the recipient knows the intended candidate. Your marks are self-reported, not verified by the app.", "Копіюй лише ручний список і одну пропоновану наступну дію, коли не потрібно поширювати позначення версії, опис задачі, запити чи приватні спостереження. Переконайся, що отримувач знає відповідну версію. Твої позначки — самооцінка, не перевірені застосунком докази.")}</p>
+              {!compactPrepared ? <button type="button" onClick={() => { setCompactPrepared(true); resetCopyState(); }} className={primaryButton + " w-full sm:w-auto"}>{t("Prepare compact checklist", "Підготувати короткий список")}</button> : <>
+                <label className="block text-sm font-medium text-text-primary">
+                  {t("Compact checklist preview", "Перегляд короткого списку")}
+                  <textarea readOnly value={compactReview} rows={9} wrap="soft" className={fieldControl + " resize-y font-mono leading-relaxed [overflow-wrap:anywhere]"} />
+                </label>
+                <p className="text-sm leading-relaxed text-text-secondary">{t("This preview updates with your manual marks. Review it before copying.", "Цей перегляд оновлюється за твоїми ручними позначками. Перевір його перед копіюванням.")}</p>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => void copy(compactReview, "compact")} className={primaryButton}>{t("Copy compact checklist", "Копіювати короткий список")}</button>
+                  <button type="button" onClick={() => { setCompactPrepared(false); resetCopyState(); }} className={secondaryButton}>{t("Close preview", "Закрити перегляд")}</button>
+                </div>
+                <p role="status" className="text-sm text-primary-ink">{copyMessage("compact")}</p>
+              </>}
+            </section>
+            <section className="min-w-0 space-y-3" aria-labelledby="full-review-title">
+              <h4 id="full-review-title" className="font-semibold text-text-primary">{t("Full review with context", "Повний огляд із контекстом")}</h4>
+              <p className="text-sm leading-relaxed text-text-secondary">{t("The full review includes your candidate label, task brief, constraints, acceptance criteria and observations. Review private material before sharing.", "Повний огляд включає позначення версії, опис задачі, обмеження, критерії приймання та спостереження. Перевір приватні матеріали перед поширенням.")}</p>
+              <button type="button" onClick={() => void copy(finalReview, "review")} className={secondaryButton + " w-full sm:w-auto"}>{t("Copy full review with observations", "Копіювати повний огляд зі спостереженнями")}</button>
+              <p role="status" className="text-sm text-primary-ink">{copyMessage("review")}</p>
+              {copyState?.target === "review" && copyState.status === "error" && <label className="block text-sm font-medium text-text-primary">
+                {t("Review and observations — manual copy", "Огляд і спостереження — ручне копіювання")}
+                <textarea readOnly value={finalReview} rows={8} wrap="soft" onFocus={event => event.currentTarget.select()} className={fieldControl + " resize-y leading-relaxed [overflow-wrap:anywhere]"} />
+              </label>}
+            </section>
           </div>
         </div>}
-        <p className="text-xs text-stone-500">{t("Data stays on this page until it is closed. Copy the material if you want to save it.", "Дані залишаються на цій сторінці до її закриття. Скопіюй матеріали, якщо хочеш їх зберегти.")}</p>
+        <p className="text-sm leading-relaxed text-text-secondary">{t("Data stays on this page until it is closed. Copy the material if you want to save it.", "Дані залишаються на цій сторінці до її закриття. Скопіюй матеріали, якщо хочеш їх зберегти.")}</p>
       </section>
+
+      <nav aria-labelledby="workbench-related-title" className="min-w-0 space-y-4 border-t border-border pt-5">
+        <h2 id="workbench-related-title" className="text-lg font-semibold tracking-tight text-text-primary">{t("Related tools", "Пов’язані інструменти")}</h2>
+        <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          <section aria-labelledby="workbench-related-plan" className="min-w-0">
+            <h3 id="workbench-related-plan" className="text-sm font-semibold text-text-secondary">{t("Before you implement", "Перед реалізацією")}</h3>
+            <ul className="mt-1 divide-y divide-border">
+              <li><Link href="/ai-verification-path" className={quietLink}>{t("Choose an AI-assisted learning path →", "Обрати маршрут навчання з AI →")}</Link></li>
+              <li><Link href="/agent-plan" className={quietLink}>{t("Coordinate multiple AI agents →", "Координувати кількох AI-агентів →")}</Link></li>
+            </ul>
+          </section>
+          <section aria-labelledby="workbench-related-review" className="min-w-0">
+            <h3 id="workbench-related-review" className="text-sm font-semibold text-text-secondary">{t("When reviewing a change", "Під час огляду змін")}</h3>
+            <ul className="mt-1 divide-y divide-border">
+              <li><Link href="/review-readiness" className={quietLink}>{t("Review a PR claim by claim →", "Перевірити PR твердження за твердженням →")}</Link></li>
+              <li><Link href="/change-impact" className={quietLink}>{t("Trace the impact of an AI change →", "Простежити вплив змін AI →")}</Link></li>
+            </ul>
+          </section>
+        </div>
+      </nav>
     </section>
   );
 }
