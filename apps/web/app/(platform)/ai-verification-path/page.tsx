@@ -94,6 +94,45 @@ export default function AiVerificationPath() {
   const [offline, setOffline] = React.useState(false);
   const pending = React.useRef(false);
   const sequence = React.useRef(0);
+  const stageHeading = React.useRef<HTMLHeadingElement>(null);
+  const focusSelectedStage = React.useRef(false);
+
+  // Remember only a public, allowlisted stage in the current history entry.
+  // Access, progress, provider settings and learner work are never restored from the URL.
+  React.useEffect(() => {
+    const restoreStage = () => {
+      const candidate = new URLSearchParams(window.location.search).get("stage");
+      focusSelectedStage.current = false;
+      setStageId(stages.find(stage => stage.id === candidate)?.id ?? "");
+    };
+    restoreStage();
+    window.addEventListener("popstate", restoreStage);
+    return () => window.removeEventListener("popstate", restoreStage);
+  }, []);
+
+  const revealStageHeading = React.useCallback(() => {
+    stageHeading.current?.focus({ preventScroll: true });
+    stageHeading.current?.scrollIntoView({ block: "start" });
+  }, []);
+
+  React.useEffect(() => {
+    if (!focusSelectedStage.current) return;
+    focusSelectedStage.current = false;
+    revealStageHeading();
+  }, [stageId, revealStageHeading]);
+
+  function selectStage(id: string) {
+    if (!stages.some(stage => stage.id === id)) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("stage", id);
+    // One browser entry per page, not per stage; Back from a tool returns here.
+    window.history.replaceState(null, "", url);
+    if (stageId === id) revealStageHeading();
+    else {
+      focusSelectedStage.current = true;
+      setStageId(id);
+    }
+  }
 
   React.useEffect(() => {
     setAccessEpoch(sessionEpoch);
@@ -186,7 +225,7 @@ export default function AiVerificationPath() {
               <Link href={next.href} className="inline-flex min-h-11 items-center rounded-lg bg-indigo-700 px-3 font-semibold text-white text-sm">
                 {next.kind === "prerequisite" ? t("Open prerequisite lesson", "Відкрити потрібний урок") : t("Open suggested task", "Відкрити запропоновану задачу")} →
               </Link>
-              {nextStage && <button type="button" onClick={() => setStageId(nextStage.id)} className="min-h-11 rounded-lg border border-indigo-200 px-3 text-sm font-semibold text-indigo-700">
+              {nextStage && <button type="button" onClick={() => selectStage(nextStage.id)} className="min-h-11 rounded-lg border border-indigo-200 px-3 text-sm font-semibold text-indigo-700">
                 {t("View this stage", "Переглянути цей етап")}
               </button>}
             </div>
@@ -199,15 +238,16 @@ export default function AiVerificationPath() {
     </section>
     <section className="rounded-xl border border-stone-200 p-4">
       <h2 className="font-semibold">{t("Choose a stage", "Оберіть етап")}</h2>
+      <p className="mt-1 text-xs text-stone-600">{t("Your selected stage stays in the page address, so Back from a local tool returns to it. Course access and progress are not saved in the address.", "Обраний етап залишається в адресі сторінки, тож повернення з локального інструмента відкриє його знову. Доступ до курсу та прогрес в адресі не зберігаються.")}</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        {stages.map(stage => <button type="button" key={stage.id} aria-pressed={stageId === stage.id} onClick={() => setStageId(stage.id)}
+        {stages.map(stage => <button type="button" key={stage.id} aria-pressed={stageId === stage.id} onClick={() => selectStage(stage.id)}
           className={`min-h-11 rounded-lg border p-3 text-left text-sm font-medium ${stageId === stage.id ? "border-indigo-700 bg-indigo-50" : "border-stone-200"}`}>
           {text(stage.title)}
         </button>)}
       </div>
     </section>
     {selected ? <section className="space-y-4 rounded-xl border border-stone-200 p-4">
-      <h2 className="text-xl font-semibold">{text(selected.title)}</h2>
+      <h2 ref={stageHeading} tabIndex={-1} className="scroll-mt-24 text-xl font-semibold focus-visible:outline-2 focus-visible:outline-indigo-600">{text(selected.title)}</h2>
       <p className="text-sm text-stone-700">{text(selected.outcome)}</p>
       {selected.tools.length > 0 && <div className="space-y-2">
         <h3 className="font-semibold">{t("Start now: local tools", "Почніть зараз: локальні інструменти")}</h3>
