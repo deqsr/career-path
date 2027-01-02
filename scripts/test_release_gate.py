@@ -84,6 +84,15 @@ class ReleaseGateTests(unittest.TestCase):
         self.assertIn(gate.OFFLINE_BUILD, gate.STEPS)
         self.assertNotIn("frontend build", gate.STEPS)
 
+    def test_contributor_gate_includes_explicit_nonpublishing_modules(self):
+        self.assertIn("contributor/editorial static", gate.STEPS)
+        self.assertEqual(set(gate.CONTRIBUTOR_TEST_MODULES), {
+            "test_translation_review_preview", "test_task_supplement_preview",
+            "test_quiz_supplement_preview", "test_interview_supplement_preview",
+            "test_course_author_preview", "test_prepare_assessment_locale",
+            "test_inspect_review_drafts", "test_plan_pr_waves",
+        })
+
     def test_nonlinux_execution_never_falls_back(self):
         with patch.object(gate.sys, "platform", "darwin"), self.assertRaisesRegex(
             RuntimeError, "namespace unavailable"
