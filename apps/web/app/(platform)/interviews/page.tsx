@@ -132,7 +132,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
   const [needsRefresh, setNeedsRefresh] = React.useState(false);
   React.useEffect(() => { if (offline) setNeedsRefresh(true); }, [offline]);
   const [reload, setReload] = React.useState(0);
-  const [questions, setQuestions] = React.useState<InterviewQuestion[]>([]);
+  const [questions, setQuestions] = React.useState<(InterviewQuestion & { interview_text_locale?: string })[]>([]);
   const [selectedCategory, setSelectedCategory] = React.useState("all");
   const [selectedGrade, setSelectedGrade] = React.useState("all");
   const [search, setSearch] = React.useState("");
@@ -158,7 +158,8 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
     setLoadFailed(false);
     api.getInterviewQuestions(
       selectedCategory === "all" ? undefined : selectedCategory,
-      selectedGrade === "all" ? undefined : selectedGrade
+      selectedGrade === "all" ? undefined : selectedGrade,
+      locale
     )
       .then((data) => {
         if (!active || !isCurrentAuthSession(epoch)) return;
@@ -170,7 +171,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
       .catch(() => { if (active) setLoadFailed(true); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [selectedCategory, selectedGrade, reload, epoch]);
+  }, [selectedCategory, selectedGrade, reload, epoch, locale]);
 
   const updateDraft = (id: string, value: string) => {
     if (!isCurrentAuthSession(epoch)) return;
@@ -438,7 +439,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
 
                 {/* Question Title */}
                 <h3 className="break-words text-base sm:text-lg font-bold text-stone-900 mb-3 leading-snug">
-                  {q.question}
+                  {q.question} <small>{q.interview_text_locale === "en" ? "English" : "Українська"}</small>
                 </h3>
 
                 {/* Interactive Simulator Section */}
