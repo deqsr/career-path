@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { resolveTaskDraft } from "../app/(platform)/tasks/[id]/resolveTaskDraft";
+import { inspectRunSaveSnapshot } from "../app/(platform)/tasks/[id]/runSaveSnapshotUtils";
 import { taskDraftKey } from "../app/(platform)/tasks/[id]/draftIdentity";
 import { useAuthStore } from "../lib/store";
 
@@ -65,4 +66,36 @@ test("draft storage key is unavailable without current verified owner and readab
       else Reflect.deleteProperty(globalThis, name);
     }
   }
+});
+
+test("run-save readback projects only the same task status and exact submitted code relationship", () => {
+  const taskId = "fixture-task";
+  const code = "print('Привіт 🌱')\n";
+  const row = { id: taskId, status: "in_progress", submitted_code: code, solution_code: "REFERENCE_CODE", unrelated: "PRIVATE_SENTINEL" };
+  for (const status of ["not_started", "in_progress", "completed"]) {
+    expect(inspectRunSaveSnapshot({ ...row, status }, taskId, code)).toEqual({ kind: "snapshot", status, code: "matches" });
+    expect(inspectRunSaveSnapshot({ ...row, status, submitted_code: code.trimEnd() }, taskId, code)).toEqual({ kind: "snapshot", status, code: "different" });
+    expect(inspectRunSaveSnapshot({ ...row, status, submitted_code: null }, taskId, code)).toEqual({ kind: "snapshot", status, code: "missing" });
+  }
+  expect(inspectRunSaveSnapshot({ ...row, submitted_code: "" }, taskId, "")).toEqual({ kind: "snapshot", status: "in_progress", code: "matches" });
+  expect(inspectRunSaveSnapshot({ ...row, submitted_code: null }, taskId, "")).toEqual({ kind: "snapshot", status: "in_progress", code: "missing" });
+  for (const invalid of [null, undefined, false, "", [], {}, { ...row, id: "another-task" }, { ...row, status: "unknown" }, { ...row, status: null }, { ...row, submitted_code: undefined }, { ...row, submitted_code: 42 }]) {
+    expect(inspectRunSaveSnapshot(invalid, taskId, code)).toEqual({ kind: "unconfirmed" });
+  }
+});
+
+test("completed readback cannot distinguish a matching canonical reference from saved learner code", () => {
+  const taskId = "fixture-task";
+  const code = "print('fixture')";
+  const row = { id: taskId, status: "completed", submitted_code: code };
+  for (const solution_code of [code, undefined, 42, {}]) {
+    expect(inspectRunSaveSnapshot({ ...row, solution_code }, taskId, code)).toEqual({ kind: "snapshot", status: "completed", code: "reference_ambiguous" });
+  }
+  for (const solution_code of ["different reference", null]) {
+    expect(inspectRunSaveSnapshot({ ...row, solution_code }, taskId, code)).toEqual({ kind: "snapshot", status: "completed", code: "matches" });
+  }
+  expect(inspectRunSaveSnapshot({ ...row, submitted_code: "", solution_code: "" }, taskId, "")).toEqual({ kind: "snapshot", status: "completed", code: "reference_ambiguous" });
+  expect(inspectRunSaveSnapshot({ ...row, submitted_code: null, solution_code: code }, taskId, code)).toEqual({ kind: "snapshot", status: "completed", code: "missing" });
+  expect(inspectRunSaveSnapshot({ ...row, submitted_code: "other code", solution_code: "other code" }, taskId, code)).toEqual({ kind: "snapshot", status: "completed", code: "different" });
+  expect(inspectRunSaveSnapshot({ ...row, status: "in_progress", solution_code: code }, taskId, code)).toEqual({ kind: "snapshot", status: "in_progress", code: "matches" });
 });
