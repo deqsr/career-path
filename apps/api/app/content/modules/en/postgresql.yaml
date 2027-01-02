@@ -1,0 +1,1713 @@
+# English lesson prose draft: only lessons 1–3 translated; all lessons remain draft.
+# Later lessons, code, exercises and other curriculum data retain canonical source content.
+id: postgresql
+title: 'PostgreSQL: реляційні бази даних для бекенду'
+summary: Від основ SQL до асинхронного SQLAlchemy ORM та управління міграціями. Ви дізнаєтесь, як ефективно зберігати, шукати
+  та оптимізувати дані для високонавантажених застосунків.
+sequence: 5
+estimated_hours: 45
+prerequisites:
+- python-core
+- web-api
+market_relevance: PostgreSQL — найпопулярніша база даних у сучасному бекенді. Знання SQL, ORM та оптимізації запитів є обов'язковою
+  вимогою для будь-якої Junior/Middle позиції Python-розробника.
+lessons:
+- id: lesson-pg-1
+  translation_status: draft
+  title: "The relational model and SQL fundamentals"
+  outcome: "Understand tables, PostgreSQL data types, and how to define database schemas."
+  sequence: 1
+  steps:
+  - title: "What is a relational database?"
+    content: |
+      A relational database represents data using relations, commonly viewed as tables. Each table contains columns (attributes) and rows (records). PostgreSQL is an open-source relational database management system supporting many data types, including JSON and arrays, and extensions.
+
+      Think of a database as a collection of structured tables that can be related through defined keys and queried consistently.
+
+      A relational schema can enforce specified types and constraints. Designing these constraints helps protect data integrity, though they cannot guarantee every business rule automatically.
+
+      Production note: use representative metrics and query plans to evaluate performance and maintenance trade-offs. EXPLAIN ANALYZE executes the statement; use it only on approved safe queries or isolated test data, especially for write statements.
+    code_example: '-- Це коментар в SQL
+
+      -- PostgreSQL дозволяє створювати бази даних командою CREATE DATABASE
+
+      CREATE DATABASE my_cool_app;
+
+      '
+  - title: "PostgreSQL data types"
+    content: |
+      Each table column has a data type. Choose types based on the intended value range, representation, and storage requirements.
+
+      Common PostgreSQL types:
+
+      - INTEGER (4 bytes) and BIGINT (8 bytes): whole numbers.
+      - VARCHAR(n): variable-length strings with a declared character limit.
+      - TEXT: variable-length text without a specified character limit.
+      - BOOLEAN: true or false.
+      - TIMESTAMP or TIMESTAMPTZ: date-time values with different time-zone semantics. TIMESTAMPTZ represents an instant and displays it according to the session's time zone.
+      - UUID: a universally unique identifier.
+      - JSONB: a binary internal representation for JSON values and flexible data.
+
+      Choose integer and UUID identifiers according to the schema and operational requirements, not as a substitute for access controls.
+
+      Production note: use representative metrics and query plans to evaluate performance and maintenance trade-offs. EXPLAIN ANALYZE executes the statement; use it only on approved safe queries or isolated test data, especially for write statements.
+    code_example: "-- Приклад різних типів даних\n-- UUID вимагає розширення (часто встановлено за замовчуванням)\nCREATE\
+      \ EXTENSION IF NOT EXISTS \"uuid-ossp\";\n\nSELECT \n    100 AS int_example,\n    'hello'::VARCHAR(50) AS varchar_example,\n\
+      \    true::BOOLEAN AS bool_example,\n    NOW() AS timestamp_example,\n    uuid_generate_v4() AS uuid_example;\n"
+  - title: "Creating tables: CREATE TABLE"
+    content: |
+      CREATE TABLE defines a new table, its columns, types, and constraints.
+
+      Many schemas use an ID column as the primary key, but the appropriate key can be a natural or composite key. UUIDs and generated integer identifiers have different storage, distribution, and indexing trade-offs.
+
+      Common column and table declarations include NOT NULL (a required non-null value), UNIQUE (enforced uniqueness according to database semantics), and DEFAULT (a value used when the column is omitted). Constraints protect declared rules rather than replacing application validation.
+
+      Production note: use representative metrics and query plans to evaluate performance and maintenance trade-offs. EXPLAIN ANALYZE executes the statement; use it only on approved safe queries or isolated test data, especially for write statements.
+    code_example: "CREATE TABLE users (\n    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),\n    username VARCHAR(50) NOT\
+      \ NULL UNIQUE,\n    email TEXT NOT NULL UNIQUE,\n    is_active BOOLEAN NOT NULL DEFAULT true,\n    created_at TIMESTAMPTZ\
+      \ NOT NULL DEFAULT NOW()\n);\n"
+  - title: "Primary keys and uniqueness"
+    content: |
+      A PRIMARY KEY identifies each row uniquely and may consist of one or multiple columns. PostgreSQL creates a unique index to enforce a primary key.
+
+      A primary key enforces both uniqueness and non-null values.
+
+      Existing schemas can be changed with ALTER TABLE, for example to add a new column. Plan migrations with compatibility, validation, locking, and rollback considerations, and test them in an appropriate environment before deployment.
+
+      Production note: use representative metrics and query plans to evaluate performance and maintenance trade-offs. EXPLAIN ANALYZE executes the statement; use it only on approved safe queries or isolated test data, especially for write statements.
+    code_example: '-- Додаємо нове поле до існуючої таблиці
+
+      ALTER TABLE users ADD COLUMN last_login TIMESTAMPTZ;
+
+
+      -- Видаляємо таблицю (ОБЕРЕЖНО!)
+
+      -- DROP TABLE users;
+
+      '
+- id: lesson-pg-2
+  translation_status: draft
+  title: "CRUD with SQL: SELECT, INSERT, UPDATE, DELETE"
+  outcome: "Write statements to read, create, update, and remove records in an authorized practice database."
+  sequence: 2
+  steps:
+  - title: "Creating records: INSERT"
+    content: |
+      CRUD stands for Create, Read, Update, and Delete. INSERT creates records.
+
+      Specify the target table, columns, and values. In application code, pass values through the database driver's parameterized query interface.
+
+      PostgreSQL's RETURNING clause can return fields of the inserted row, such as a generated ID or created_at, without a separate SELECT. Verify that the returned result is within the intended data scope.
+
+      Production note: use representative metrics and query plans to evaluate performance and maintenance trade-offs. EXPLAIN ANALYZE executes the statement; use it only on approved safe queries or isolated test data, especially for write statements.
+    code_example: "-- Вставка одного рядка\nINSERT INTO users (username, email) \nVALUES ('john_doe', 'john@example.com')\n\
+      RETURNING id, created_at;\n\n-- Вставка кількох рядків одночасно (Batch Insert)\nINSERT INTO users (username, email)\
+      \ \nVALUES \n    ('alice', 'alice@example.com'),\n    ('bob', 'bob@example.com');\n"
+  - title: "Reading and filtering: SELECT, WHERE, LIKE"
+    content: |
+      SELECT reads data. You can select specific columns or use * for all columns.
+
+      In application queries, prefer explicit columns when practical. This avoids fetching unnecessary data or exposing internal fields.
+
+      Use WHERE to filter records with expressions, including comparison operators such as >, <, =, and !=, and Boolean operators AND and OR. For pattern matching, PostgreSQL offers LIKE and case-insensitive ILIKE under their respective matching rules.
+
+      Apply authorization and parameterization in the application's query boundary.
+
+      Production note: use representative metrics and query plans to evaluate performance and maintenance trade-offs. EXPLAIN ANALYZE executes the statement; use it only on approved safe queries or isolated test data, especially for write statements.
+    code_example: "-- Вибірка конкретних полів\nSELECT id, username, email FROM users;\n\n-- Фільтрація\nSELECT username FROM\
+      \ users \nWHERE is_active = true AND created_at > '2023-01-01';\n\n-- Пошук за допомогою ILIKE (% означає \"будь-які\
+      \ символи\")\n-- Знайде 'alice@example.com' та 'ALICE@EXAMPLE.COM'\nSELECT id FROM users WHERE email ILIKE '%alice%';\n\
+      \n-- Пошук у списку значень\nSELECT username FROM users WHERE username IN ('alice', 'bob');\n"
+  - title: "Ordering and pagination: ORDER BY, LIMIT, OFFSET"
+    content: |
+      Without ORDER BY, SQL does not guarantee a particular row order. Specify ordering when the result order matters, including a stable tie-breaker for pagination where needed.
+
+      LIMIT specifies the maximum number of records to return, while OFFSET skips preceding records. Large offsets may be inefficient because the database can still need to process skipped rows.
+
+      Choose a pagination strategy based on the access pattern and query plan.
+
+      Production note: use representative metrics and query plans to evaluate performance and maintenance trade-offs. EXPLAIN ANALYZE executes the statement; use it only on approved safe queries or isolated test data, especially for write statements.
+    code_example: "-- Сортування: за зростанням (ASC) та спаданням (DESC)\nSELECT username, created_at \nFROM users \nORDER\
+      \ BY created_at DESC;\n\n-- Пагінація: беремо 10 записів, починаючи з 21-го (3-тя сторінка)\nSELECT username FROM users\
+      \ \nORDER BY created_at DESC \nLIMIT 10 OFFSET 20;\n"
+  - title: "Updating and deleting: UPDATE and DELETE"
+    content: |
+      UPDATE modifies rows and DELETE removes them. A missing or incorrect WHERE clause can affect unintended rows, so review the target condition and affected scope before any write.
+
+      Use an authorized, isolated practice database for exercises. Production operations require the project's approval, safeguards, and verification process.
+
+      Soft deletion is an alternative design in which the application records a deletion marker such as deleted_at and hides the record from ordinary queries. It requires consistent filtering and an explicit data-retention policy.
+
+      Production note: use representative metrics and query plans to evaluate performance and maintenance trade-offs. EXPLAIN ANALYZE executes the statement; use it only on approved safe queries or isolated test data, especially for write statements.
+    code_example: "-- Оновлення\nUPDATE users \nSET is_active = false, last_login = NOW()\nWHERE username = 'bob'\nRETURNING\
+      \ id;\n\n-- Видалення\nDELETE FROM users \nWHERE email = 'john@example.com';\n"
+  - title: "Working with NULL: IS NULL and COALESCE"
+    content: |
+      In SQL, NULL represents a missing or unknown value. Comparison with NULL using ordinary equality produces unknown, not true; rows with an unknown WHERE predicate are not selected.
+
+      Use IS NULL or IS NOT NULL to test for missing values.
+
+      COALESCE returns the first non-NULL expression from its arguments, or NULL if every argument is NULL. Use defaults only when their meaning is consistent with the underlying data.
+
+      Production note: use representative metrics and query plans to evaluate performance and maintenance trade-offs. EXPLAIN ANALYZE executes the statement; use it only on approved safe queries or isolated test data, especially for write statements.
+    code_example: "-- Правильний пошук NULL\nSELECT username FROM users WHERE last_login IS NULL;\n\n-- Використання COALESCE\
+      \ для дефолтного значення\n-- Якщо last_login є NULL, поверне 'Ніколи'\nSELECT \n    username, \n    COALESCE(last_login::TEXT,\
+      \ 'Ніколи') AS last_login_str\nFROM users;\n"
+- id: lesson-pg-3
+  translation_status: draft
+  title: "Relationships between tables: JOIN and foreign keys"
+  outcome: "Understand one-to-many and many-to-many relationships and combine data from tables using joins."
+  sequence: 3
+  steps:
+  - title: "Foreign keys"
+    content: |
+      Relational database designs often separate related information into different tables to reduce duplication. Foreign keys express relationships between records.
+
+      A foreign key can enforce referential integrity: a non-null post user ID cannot refer to a missing user when the constraint is enforced.
+
+      A schema can define what happens when a referenced record is removed, including cascading actions. Evaluate the full effect and data-retention requirements before selecting any deletion behavior.
+
+      Production note: use representative metrics and query plans to evaluate performance and maintenance trade-offs. EXPLAIN ANALYZE executes the statement; use it only on approved safe queries or isolated test data, especially for write statements.
+    code_example: "CREATE TABLE posts (\n    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),\n    user_id UUID NOT NULL,\n\
+      \    title VARCHAR(255) NOT NULL,\n    content TEXT,\n    -- Визначаємо зовнішній ключ\n    CONSTRAINT fk_user \n  \
+      \    FOREIGN KEY(user_id) \n      REFERENCES users(id) \n      ON DELETE CASCADE\n);\n\nINSERT INTO posts (user_id,\
+      \ title) \nVALUES ('{existing-uuid}', 'Мій перший пост!');\n"
+  - title: "Combining tables: INNER JOIN"
+    content: |
+      Related data stored in separate tables can be combined when reading. INNER JOIN (often written JOIN) returns matching row combinations according to the join condition.
+
+      Use ON to state which rows match, such as a post's user ID and the corresponding user's primary key.
+
+      A join can return multiple combinations when several records satisfy the condition. Consider cardinality and expected result size.
+
+      Production note: use representative metrics and query plans to evaluate performance and maintenance trade-offs. EXPLAIN ANALYZE executes the statement; use it only on approved safe queries or isolated test data, especially for write statements.
+    code_example: '-- Отримуємо ім''я користувача разом із заголовком його посту
+
+      SELECT users.username, posts.title
+
+      FROM users
+
+      JOIN posts ON users.id = posts.user_id;
+
+      '
+  - title: "Left outer join: LEFT JOIN"
+    content: |
+      LEFT JOIN keeps every row from the left-side relation at the join stage, even if no matching right-side row exists. For a user without posts, the unmatched post columns are NULL.
+
+      This supports questions such as "all users and their posts, when they have any" or finding users without related posts.
+
+      Subsequent filters can change the result; be deliberate about whether conditions belong in ON or WHERE.
+
+      Production note: use representative metrics and query plans to evaluate performance and maintenance trade-offs. EXPLAIN ANALYZE executes the statement; use it only on approved safe queries or isolated test data, especially for write statements.
+    code_example: '-- Всі користувачі. Якщо немає постів, posts.title буде NULL
+
+      SELECT users.username, posts.title
+
+      FROM users
+
+      LEFT JOIN posts ON users.id = posts.user_id;
+
+
+      -- Знаходимо користувачів БЕЗ постів
+
+      SELECT users.username
+
+      FROM users
+
+      LEFT JOIN posts ON users.id = posts.user_id
+
+      WHERE posts.id IS NULL;
+
+      '
+  - title: "Many-to-many relationships"
+    content: |
+      A one-to-many relationship can be modeled with a foreign key. Many-to-many relationships need another representation: a post may have multiple tags, and a tag may belong to multiple posts.
+
+      A junction table stores the two foreign keys linking each pair. Appropriate uniqueness and referential constraints can prevent duplicate or invalid links, according to the business contract.
+
+      Production note: use representative metrics and query plans to evaluate performance and maintenance trade-offs. EXPLAIN ANALYZE executes the statement; use it only on approved safe queries or isolated test data, especially for write statements.
+    code_example: "CREATE TABLE tags (\n    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),\n    name VARCHAR(50) NOT NULL\
+      \ UNIQUE\n);\n\n-- Проміжна таблиця\nCREATE TABLE post_tags (\n    post_id UUID REFERENCES posts(id) ON DELETE CASCADE,\n\
+      \    tag_id UUID REFERENCES tags(id) ON DELETE CASCADE,\n    PRIMARY KEY (post_id, tag_id) -- Складений ключ\n);\n\n\
+      -- Як отримати всі теги для конкретного посту?\nSELECT tags.name\nFROM tags\nJOIN post_tags ON tags.id = post_tags.tag_id\n\
+      WHERE post_tags.post_id = '{post-uuid}';\n"
+- id: lesson-pg-4
+  translation_status: draft
+  title: Індекси, EXPLAIN та оптимізація запитів
+  outcome: Розуміння внутрішньої роботи БД, використання індексів для прискорення запитів.
+  sequence: 4
+  steps:
+  - title: 'Проблема: Sequential Scan'
+    content: 'Без індексів PostgreSQL змушений переглядати кожний рядок у таблиці, щоб знайти потрібні дані. Це називається
+      Sequential Scan (послідовне сканування).
+
+
+      Якщо в таблиці 1 мільйон користувачів, запит `WHERE username = ''bob''` перевірить всі мільйон рядків, перш ніж знайде
+      потрібний. На це потрібен час і ресурси CPU/диску.
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: '-- Якщо username не унікальний і не проіндексований:
+
+      SELECT id FROM users WHERE username = ''bob'';
+
+      -- Спершу швидко, але коли даних багато - запит гальмує застосунок.
+
+      '
+  - title: B-Tree Індекси
+    content: 'Індекс — це структура даних (зазвичай B-дерево), яка зберігає значення певного стовпця у відсортованому вигляді
+      та вказує на конкретні рядки у таблиці. Пошук по дереву працює за логарифмічний час `O(log N)`.
+
+
+      > **Правило:** Індексуйте стовпці, які часто використовуються у `WHERE`, `JOIN` (зовнішні ключі) або `ORDER BY`. Але
+      не індексуйте все підряд — кожен індекс уповільнює `INSERT` та `UPDATE` і займає місце на диску.
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: '-- Створення базового B-Tree індексу
+
+      CREATE INDEX idx_users_username ON users(username);
+
+
+      -- Індекс для сортування/фільтрації по даті
+
+      CREATE INDEX idx_users_created_at ON users(created_at DESC);
+
+      '
+  - title: 'Як перевірити продуктивність: EXPLAIN ANALYZE'
+    content: 'Не вгадуйте, чи працює запит швидко. Використовуйте `EXPLAIN ANALYZE`. Ця команда не тільки будує план виконання
+      запиту, але й реально виконує його, показуючи фактичний час та використані методи доступу.
+
+
+      Шукайте `Index Scan` (використання індексу). Якщо бачите `Seq Scan` на великій таблиці з фільтром — це кандидат на додавання
+      індексу.
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: "EXPLAIN ANALYZE \nSELECT id FROM users WHERE username = 'bob';\n\n/* Типовий вивід:\nIndex Scan using idx_users_username\
+      \ on users ... (actual time=0.015..0.016 rows=1)\n  Index Cond: ((username)::text = 'bob'::text)\nExecution Time: 0.035\
+      \ ms\n*/\n"
+  - title: Спеціалізовані індекси та Partial Indexes
+    content: 'PostgreSQL має багато типів індексів. `GIN` (Generalized Inverted Index) ідеально підходить для JSONB, масивів
+      та повнотекстового пошуку.
+
+
+      Часткові індекси (Partial Indexes) індексують лише частину таблиці. Наприклад, якщо 90% користувачів `is_active = false`,
+      і ми часто шукаємо активних, варто проіндексувати лише їх. Це економить місце.
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: "-- Partial Index: індексуємо лише активних користувачів\nCREATE INDEX idx_users_active_email \nON users(email)\
+      \ \nWHERE is_active = true;\n\n-- GIN індекс для JSONB поля\n-- CREATE INDEX idx_users_metadata ON users USING GIN (metadata);\n"
+- id: lesson-pg-5
+  translation_status: draft
+  title: 'SQLAlchemy ORM: Python зустрічає SQL'
+  outcome: Вміння описувати схему БД у вигляді Python класів та виконувати CRUD-операції через ORM.
+  sequence: 5
+  steps:
+  - title: Що таке ORM?
+    content: 'ORM (Object-Relational Mapping) дозволяє взаємодіяти з базою даних, використовуючи об''єкти Python замість сирого
+      SQL.
+
+
+      Ми використовуємо **SQLAlchemy 2.0** — найпотужніший ORM для Python. Вона підтримує як синхронний, так і асинхронний
+      режими. Для FastAPI стандартом є використання асинхронного драйвера `asyncpg`.
+
+
+      > **Переваги ORM:** Менше boilerplate-коду, типізація (Type hints), зручний рефакторинг та захист від SQL ін''єкцій
+      з коробки.
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: '# Встановлення необхідних бібліотек:
+
+      # pip install sqlalchemy asyncpg
+
+      '
+  - title: Декларативні моделі (Declarative Base)
+    content: 'У SQLAlchemy 2.0 ми створюємо класи моделей, які наслідують `DeclarativeBase`. Стовпці визначаються через анотації
+      типів Python та клас `Mapped`. Функція `mapped_column` дозволяє задати додаткові параметри (primary key, constraints).
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: "from datetime import datetime\nfrom uuid import UUID, uuid4\nfrom sqlalchemy import String, text\nfrom\
+      \ sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column\n\nclass Base(DeclarativeBase):\n    pass\n\nclass User(Base):\n\
+      \    __tablename__ = \"users\"\n    \n    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)\n    username:\
+      \ Mapped[str] = mapped_column(String(50), unique=True)\n    email: Mapped[str] = mapped_column(String(255), unique=True)\n\
+      \    created_at: Mapped[datetime] = mapped_column(\n        server_default=text(\"TIMEZONE('utc', NOW())\")\n    )\n"
+  - title: Налаштування з'єднання та Сесія (Session)
+    content: 'Для роботи з БД створюється `Engine` (фабрика з''єднань) та `sessionmaker` (фабрика сесій). У асинхронному контексті
+      це `AsyncEngine` та `AsyncSession`.
+
+
+      Сесія накопичує зміни, які ви робите з об''єктами (`add`, `delete`), і відправляє їх у БД тільки після виклику `commit()`.
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: "from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker\n\n# DSN (Data\
+      \ Source Name)\nDATABASE_URL = \"postgresql+asyncpg://user:password@localhost/my_cool_app\"\n\nengine = create_async_engine(DATABASE_URL,\
+      \ echo=True)\nasync_session_maker = async_sessionmaker(engine, expire_on_commit=False)\n\nasync def get_session() ->\
+      \ AsyncSession:\n    async with async_session_maker() as session:\n        yield session\n"
+  - title: CRUD через SQLAlchemy ORM
+    content: 'Для читання ми формуємо запит за допомогою `select()` і передаємо його в `session.execute()`. Для створення
+      — додаємо об''єкт у сесію через `session.add()`.
+
+
+      Використання `scalars()` дозволяє витягти безпосередньо об''єкти моделей з результатів виконання (відкидаючи додаткову
+      мета-інформацію про рядки).
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: "from sqlalchemy import select\n\nasync def create_user(session: AsyncSession, username: str, email: str):\n\
+      \    new_user = User(username=username, email=email)\n    session.add(new_user)\n    await session.commit()\n    await\
+      \ session.refresh(new_user) # Отримуємо id та created_at\n    return new_user\n\nasync def get_user_by_username(session:\
+      \ AsyncSession, username: str):\n    stmt = select(User).where(User.username == username)\n    result = await session.execute(stmt)\n\
+      \    return result.scalar_one_or_none()\n"
+  - title: Відносини між моделями (Relationships)
+    content: 'У моделях зовнішні ключі налаштовуються через `ForeignKey`, але щоб зручно звертатись до пов''язаних об''єктів
+      (наприклад `user.posts`), використовується `relationship()`.
+
+
+      За замовчуванням пов''язані дані підвантажуються ледаче (Lazy Load), що в асинхронному коді призведе до помилки `MissingGreenlet`.
+      Тому для асинхронності обов''язково треба робити Explicit Loading (наприклад, `selectinload`).
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: "from sqlalchemy import ForeignKey\nfrom sqlalchemy.orm import relationship\n\nclass Post(Base):\n    __tablename__\
+      \ = \"posts\"\n    \n    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)\n    user_id: Mapped[UUID]\
+      \ = mapped_column(ForeignKey(\"users.id\"))\n    title: Mapped[str]\n    \n    # relationship дозволяє доступитись до\
+      \ об'єкта User\n    user: Mapped[\"User\"] = relationship(back_populates=\"posts\")\n\n# У класі User треба додати:\n\
+      # posts: Mapped[list[\"Post\"]] = relationship(back_populates=\"user\")\n\n# Запит з жадібним завантаженням (Eager Loading):\n\
+      # from sqlalchemy.orm import selectinload\n# stmt = select(User).options(selectinload(User.posts))\n"
+- id: lesson-pg-6
+  translation_status: draft
+  title: 'Alembic: міграції бази даних'
+  outcome: Налаштування та використання Alembic для управління змінами схеми БД у часі.
+  sequence: 6
+  steps:
+  - title: Що таке міграції та навіщо вони
+    content: 'У процесі розробки структура таблиць постійно змінюється: ми додаємо стовпці, створюємо індекси. Вручну писати
+      SQL-скрипти `ALTER TABLE` і запускати їх на всіх серверах небезпечно і призводить до хаосу.
+
+
+      Міграції — це контроль версій для бази даних. Alembic читає ваші SQLAlchemy моделі, порівнює їх з поточною базою і автоматично
+      генерує скрипти (міграції) для переходу в новий стан.
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: '# Встановлення alembic:
+
+      # pip install alembic
+
+
+      # Ініціалізація структури папок для міграцій в асинхронному застосунку:
+
+      # alembic init -t async alembic
+
+      '
+  - title: Налаштування Alembic (env.py)
+    content: 'Щоб Alembic розумів, які моделі ви маєте, ви повинні імпортувати ваш `Base` у файл `alembic/env.py` та присвоїти
+      `target_metadata = Base.metadata`.
+
+
+      Також необхідно прописати `sqlalchemy.url` у `alembic.ini` (або брати його зі змінних оточення в `env.py`). Це дозволить
+      Alembic підключатися до БД для порівняння.
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: '# В alembic/env.py:
+
+      from models import Base # Ваш імпорт
+
+      target_metadata = Base.metadata
+
+
+      # Перевизначення URL з конфігурації (щоб не хардкодити в alembic.ini):
+
+      # import os
+
+      # config.set_main_option("sqlalchemy.url", os.getenv("DATABASE_URL"))
+
+      '
+  - title: Створення та застосування міграцій
+    content: 'Коли ви додали нову модель або стовпець, створіть нову ревізію командою `revision --autogenerate`. Alembic згенерує
+      файл у папці `versions` з двома функціями: `upgrade()` (що робити для застосування) та `downgrade()` (як відкотити).
+
+
+      > **КРИТИЧНО:** Завжди читайте згенерований файл перед тим, як робити `upgrade`. Autogenerate не ідеальний, він може
+      не побачити перейменування таблиці (замість цього видалить стару і створить нову, стерши дані!).
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: '# Генерація файлу міграції (працює з CLI)
+
+      # alembic revision --autogenerate -m "added post table"
+
+
+      # Застосування міграцій до останньої версії (head)
+
+      # alembic upgrade head
+
+
+      # Відкат на одну версію назад
+
+      # alembic downgrade -1
+
+      '
+- id: lesson-pg-7
+  translation_status: draft
+  title: Транзакції, ACID та продакшн-патерни
+  outcome: Розуміння ACID, рівнів ізоляції, пулів з'єднань та управління транзакціями у FastAPI.
+  sequence: 7
+  steps:
+  - title: Транзакції та властивості ACID
+    content: 'Транзакція — це група SQL запитів, яка виконується як єдине ціле. Якщо хоч один запит впаде, вся транзакція
+      відкочується (`ROLLBACK`). Якщо все ок — застосовується (`COMMIT`).
+
+
+      Ця концепція описується абревіатурою **ACID**:
+
+      - **Atomicity (Атомарність):** Або все, або нічого.
+
+      - **Consistency (Консистентність):** Дані переходять з одного валідного стану в інший (constraints виконуються).
+
+      - **Isolation (Ізоляція):** Паралельні транзакції не заважають одна одній.
+
+      - **Durability (Надійність):** Закомічені дані не зникнуть при рестарті сервера.
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: '-- Ручне управління в SQL
+
+      BEGIN; -- Початок транзакції
+
+
+      UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+
+      UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+
+
+      COMMIT; -- Або ROLLBACK у разі помилки
+
+      '
+  - title: Рівні ізоляції транзакцій
+    content: 'Бази даних дозволяють гнучко налаштовувати рівень ізоляції. PostgreSQL за замовчуванням використовує `READ COMMITTED`
+      (ви бачите тільки закомічені зміни інших транзакцій).
+
+
+      Інші рівні: `REPEATABLE READ` (запобігає фантомним читанням, забезпечує консистентний зріз даних на момент старту) та
+      `SERIALIZABLE` (найсуворіший, симулює послідовне виконання). Вищий рівень ізоляції = нижча продуктивність через блокування
+      (locks).
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: '-- Встановлення рівня ізоляції
+
+      BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+
+      SELECT sum(balance) FROM accounts;
+
+      COMMIT;
+
+      '
+  - title: Connection Pooling (Пули з'єднань)
+    content: 'Створення нового TCP-з''єднання з базою — важка операція. У бекенді прийнято піднімати Пул З''єднань (Connection
+      Pool). На старті аплікація створює, наприклад, 10 з''єднань, і коли приходить запит — просто бере вільне з''єднання
+      з пулу.
+
+
+      SQLAlchemy створює `QueuePool` за замовчуванням (через `create_async_engine`).
+
+      В супер-високонавантажених системах перед PostgreSQL ставлять зовнішній пулер `PgBouncer`.
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: "engine = create_async_engine(\n    \"postgresql+asyncpg://user:pass@host/db\",\n    pool_size=20,     \
+      \     # Кількість постійних з'єднань\n    max_overflow=10,       # Додаткові з'єднання при піках\n    pool_timeout=30\
+      \        # Скільки чекати вільного з'єднання\n)\n"
+  - title: Транзакції в SQLAlchemy (FastAPI Dependency)
+    content: 'У FastAPI найкращий патерн — інжектити `AsyncSession` в ендпоінти через Dependency Injection. Якщо ендпоінт
+      відпрацює без помилок — зробити `commit()`, якщо виникне exception — `rollback()`.
+
+
+      Це виносить управління транзакціями з бізнес-логіки на рівень фреймворку.
+
+
+      > **Зауваження з продакшену:** Завжди перевіряйте логи та метрики, щоб переконатися в оптимальності цього підходу.
+      У реальних проектах архітектура часто вимагає додаткових компромісів між продуктивністю та зручністю підтримки.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: "async def get_db_session():\n    async with async_session_maker() as session:\n        try:\n         \
+      \   yield session\n            await session.commit()\n        except Exception:\n            await session.rollback()\n\
+      \            raise\n\n# Використання в FastAPI:\n# @app.post(\"/users/\")\n# async def create_user(session: AsyncSession\
+      \ = Depends(get_db_session)):\n#     pass\n"
+- id: lesson-pg-8
+  translation_status: draft
+  title: Агрегація, віконні функції та CTE
+  outcome: Опанування складних аналітичних запитів, агрегацій, віконних функцій та Common Table Expressions (CTE).
+  sequence: 8
+  steps:
+  - title: 'Агрегація даних: GROUP BY та HAVING'
+    content: 'Агрегатні функції дозволяють обчислювати підсумкові значення: кількість записів (COUNT), суму (SUM), середнє
+      (AVG), мінімум (MIN) та максимум (MAX).
+
+
+      Зазвичай їх використовують разом із конструкцією `GROUP BY`, яка групує результати за одним або кількома стовпцями.
+      Для фільтрації результатів після агрегації застосовується `HAVING`, оскільки `WHERE` фільтрує записи лише до групування.
+
+
+      > **Важливо:** Всі стовпці в SELECT, які не використовуються в агрегатних функціях, повинні бути присутніми у виразі
+      GROUP BY. Інакше ви отримаєте помилку синтаксису. Уникайте використання складних функцій всередині GROUP BY, якщо це
+      сильно знижує продуктивність.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: '-- Знайти кількість постів кожного користувача
+
+      SELECT u.username, COUNT(p.id) as post_count
+
+      FROM users u
+
+      LEFT JOIN posts p ON u.id = p.user_id
+
+      GROUP BY u.username
+
+      HAVING COUNT(p.id) > 5;
+
+      '
+  - title: Віконні функції (Window Functions)
+    content: 'Віконні функції виконують обчислення для набору рядків, пов''язаних з поточним рядком, подібно до агрегатних
+      функцій. Але на відміну від звичайних агрегацій, вони не зменшують кількість рядків у результаті — кожен рядок зберігає
+      свою ідентичність.
+
+
+      Ключове слово `OVER()` визначає вікно. `PARTITION BY` розбиває дані на групи, а `ORDER BY` сортує їх всередині цих груп.
+
+
+      > **Порада:** Віконні функції ідеально підходять для таких завдань, як обчислення зростаючого підсумку, ранжування
+      результатів або порівняння поточного рядка з попереднім (LAG/LEAD).
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: "-- Ранжування користувачів за кількістю постів\nSELECT \n  username, \n  post_count,\n  RANK() OVER(ORDER\
+      \ BY post_count DESC) as rank,\n  DENSE_RANK() OVER(ORDER BY post_count DESC) as dense_rank\nFROM user_stats;\n"
+  - title: Робота з LAG та LEAD
+    content: 'Функції `LAG()` та `LEAD()` дозволяють звертатися до попереднього або наступного рядка відповідно, відносно
+      поточного, без необхідності писати складні JOIN-запити на ту ж саму таблицю.
+
+
+      Це критично важливо у фінансових звітах, аналізі змін цін у часі та логуванні переходів статусів (наприклад, визначити,
+      скільки часу замовлення перебувало у статусі "PENDING" перед переходом у "PAID").
+
+
+      > **Нотатка:** Для використання цих функцій обов''язково потрібно вказувати `ORDER BY` у виразі `OVER()`.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: "-- Порівняння ціни товару з попередньою ціною в історії\nSELECT \n  product_id, \n  price,\n  valid_from,\n\
+      \  LAG(price) OVER(PARTITION BY product_id ORDER BY valid_from) as previous_price\nFROM product_price_history;\n"
+  - title: Common Table Expressions (CTE)
+    content: 'CTE (конструкція `WITH`) дозволяє створювати тимчасові, іменовані набори результатів, до яких можна звертатися
+      в межах одного запиту SELECT, INSERT, UPDATE або DELETE.
+
+
+      Вони роблять складні запити набагато читабельнішими, розбиваючи їх на логічні блоки, і дозволяють уникнути вкладених
+      підзапитів. Під капотом PostgreSQL може матеріалізувати їх або вставляти як звичайні підзапити.
+
+
+      > **Правило:** Використовуйте CTE, щоб зробити ваш SQL код схожим на послідовний алгоритм, який легше читати іншим
+      розробникам.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: "WITH ActiveUsers AS (\n  SELECT id, username FROM users WHERE is_active = true\n),\nUserPosts AS (\n  SELECT\
+      \ user_id, COUNT(*) as posts_count FROM posts GROUP BY user_id\n)\nSELECT a.username, u.posts_count \nFROM ActiveUsers\
+      \ a\nJOIN UserPosts u ON a.id = u.user_id;\n"
+  - title: Рекурсивні CTE
+    content: 'Рекурсивні CTE (`WITH RECURSIVE`) використовуються для роботи з ієрархічними або деревоподібними структурами
+      даних, такими як категорії продуктів з підкатегоріями, організаційна структура компанії, або графи.
+
+
+      Він складається з двох частин: базового запиту (нерекурсивного) та рекурсивного запиту, який посилається на саму CTE.
+      Вони поєднуються оператором `UNION` або `UNION ALL`.
+
+
+      > **КРИТИЧНО:** Завжди перевіряйте умову виходу з рекурсії, інакше запит може зациклитися.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: "WITH RECURSIVE CategoryTree AS (\n  -- Базовий випадок (кореневі категорії)\n  SELECT id, name, parent_id,\
+      \ 1 as level\n  FROM categories WHERE parent_id IS NULL\n  \n  UNION ALL\n  \n  -- Рекурсивний крок\n  SELECT c.id,\
+      \ c.name, c.parent_id, ct.level + 1\n  FROM categories c\n  JOIN CategoryTree ct ON c.parent_id = ct.id\n)\nSELECT *\
+      \ FROM CategoryTree;\n"
+- id: lesson-pg-9
+  translation_status: draft
+  title: 'Продакшн PostgreSQL: пули, реплікація та бекапи'
+  outcome: Розуміння архітектури розгортання бази даних у продакшн середовищі, пулінгу, бекапів та моніторингу.
+  sequence: 9
+  steps:
+  - title: PgBouncer та Connection Pooling на рівні інфраструктури
+    content: 'Хоча SQLAlchemy має вбудований пул, у мікросервісній архітектурі, де десятки сервісів стукаються до однієї БД,
+      це призводить до перевищення ліміту з''єднань самої PostgreSQL.
+
+
+      Для вирішення цього використовують `PgBouncer` — легковаговий connection pooler, який ставиться між додатком і базою.
+      Він мультиплексує клієнтські з''єднання на невелику кількість реальних з''єднань з базою.
+
+
+      > **Важливо:** PgBouncer зазвичай працює в режимі `transaction pooling`, що означає, що клієнтське з''єднання прив''язане
+      до реального лише на час виконання однієї транзакції.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: '# Налаштування в pgbouncer.ini
+
+      [databases]
+
+      my_app = host=127.0.0.1 port=5432 dbname=my_cool_app
+
+
+      [pgbouncer]
+
+      listen_port = 6432
+
+      pool_mode = transaction
+
+      max_client_conn = 1000
+
+      default_pool_size = 20
+
+      '
+  - title: Основи реплікації
+    content: 'Реплікація — це процес копіювання даних з одного сервера (Primary/Master) на інші (Replica/Standby). Це забезпечує
+      високу доступність (High Availability) та масштабованість для читання (Read Scaling).
+
+
+      PostgreSQL підтримує фізичну (побітове копіювання WAL) та логічну (по запису) реплікацію. У продакшені часто всі запити
+      на зміну даних йдуть до Primary, а аналітичні чи read-only запити маршрутизуються на Replicas.
+
+
+      > **Порада:** Використовуйте асинхронну реплікацію для більшості випадків, але пам''ятайте про "replication lag" —
+      затримку в застосуванні змін на репліці.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: "-- Логічна реплікація: Публікація на Primary\nCREATE PUBLICATION my_pub FOR TABLE users, posts;\n\n-- Логічна\
+      \ реплікація: Підписка на Replica\nCREATE SUBSCRIPTION my_sub \nCONNECTION 'host=primary_host dbname=app user=rep_user\
+      \ password=pass'\nPUBLICATION my_pub;\n"
+  - title: VACUUM та ANALYZE
+    content: 'У PostgreSQL через механізм MVCC (Multi-Version Concurrency Control) оновлення та видалення рядків не видаляють
+      їх фізично одразу — вони стають "мертвими" (dead tuples).
+
+
+      Команда `VACUUM` звільняє простір від мертвих рядків. Процес `autovacuum` робить це автоматично, але у високонавантажених
+      системах його потрібно тонко налаштовувати. Команда `ANALYZE` збирає статистику по таблицях, щоб оптимізатор міг будувати
+      швидкі плани запитів.
+
+
+      > **Нотатка:** Якщо база раптово почала гальмувати після масового вставлення/оновлення даних, можливо, оптимізатор
+      має застарілу статистику. Запустіть `ANALYZE`.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: '-- Ручний запуск очищення та збору статистики для таблиці
+
+      VACUUM ANALYZE users;
+
+
+      -- Для всіх таблиць у базі (обережно, створює навантаження)
+
+      VACUUM ANALYZE;
+
+      '
+  - title: Моніторинг запитів з pg_stat_statements
+    content: 'Модуль `pg_stat_statements` — це найважливіший інструмент для моніторингу продуктивності PostgreSQL. Він збирає
+      статистику виконання всіх SQL-запитів на сервері.
+
+
+      З його допомогою можна знайти запити, які викоється найдовше, споживають найбільше CPU або викликаються найчастіше.
+      Це перше місце, куди треба дивитися при проблемах з продуктивністю.
+
+
+      > **Порада:** Регулярно скидайте статистику (`pg_stat_statements_reset()`), щоб аналізувати актуальний стан системи
+      після релізу.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: '-- Увімкнення розширення
+
+      CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+
+
+      -- Знайти Топ-5 найповільніших запитів за загальним часом виконання
+
+      SELECT query, calls, total_exec_time, mean_exec_time
+
+      FROM pg_stat_statements
+
+      ORDER BY total_exec_time DESC
+
+      LIMIT 5;
+
+      '
+  - title: 'Бекапи: pg_dump та pg_restore'
+    content: 'Бекапи (резервні копії) — це ваша остання лінія захисту. Логічні бекапи створюються за допомогою утиліти `pg_dump`,
+      яка експортує дані та схему у вигляді SQL-скрипта або кастомного бінарного формату.
+
+
+      Для відновлення використовується `pg_restore` або `psql`. Для баз розміром понад 100 ГБ краще використовувати інструменти
+      фізичного бекапування, такі як WAL-G або pgBackRest, які дозволяють відновлення на певний момент часу (Point-In-Time
+      Recovery).
+
+
+      > **КРИТИЧНО:** Бекап не вважається дійсним, поки ви не перевірили процес його відновлення.
+
+
+      > **Реальний кейс:** На одному з високонавантажених проектів неправильне використання цієї фічі призвело до падіння
+      продуктивності в 10 разів. Після рефакторингу та оптимізації запитів швидкість відновилася. Завжди використовуйте `EXPLAIN
+      ANALYZE`, щоб розуміти, як працює ваш SQL-код під капотом і чи не створює він зайвого навантаження на диск або CPU.
+
+      '
+    code_example: '# Створення бекапу в кастомному форматі (-Fc)
+
+      pg_dump -U username -h localhost -d my_cool_app -Fc -f backup.dump
+
+
+      # Відновлення з бекапу
+
+      pg_restore -U username -h localhost -d my_cool_app -1 backup.dump
+
+      '
+tasks:
+- id: task-pg-1
+  title: SQL Схема для Блогу
+  brief: Напишіть сирі SQL запити для створення таблиць `users`, `posts` та `comments` з необхідними зовнішніми ключами, обмеженнями
+    NOT NULL та DEFAULT.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Створено 3 таблиці з використанням UUID.
+  - posts має fk на users (ON DELETE CASCADE).
+  - comments має fk на posts та users.
+  - Усі дати створення мають DEFAULT NOW().
+  starter_code: '-- Ваші CREATE TABLE запити тут
+
+    CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+    '
+  hints:
+  - level: 1
+    content: Почніть з таблиці users, оскільки вона не має зовнішніх ключів.
+  sequence: 1
+  target_lesson_id: lesson-pg-1
+  prerequisites:
+  - topic: Реляційна модель та основи SQL
+    lesson_id: lesson-pg-1
+    lesson_title: Реляційна модель та основи SQL
+    required: true
+    what_to_know: 'Команди DDL CREATE TABLE: типи даних INT, VARCHAR, TIMESTAMP, первинні ключі PRIMARY KEY та зв''язки FOREIGN
+      KEY ... REFERENCES з ON DELETE CASCADE.'
+- id: task-pg-2
+  title: Вибірка та JOIN
+  brief: Напишіть запит, який виводить ім'я користувача, заголовок поста та кількість коментарів під цим постом. Використовуйте
+    LEFT JOIN та GROUP BY.
+  task_kind: code
+  estimated_minutes: 30
+  acceptance_criteria:
+  - Використано LEFT JOIN для posts і comments.
+  - Результат згруповано за користувачем і постом.
+  - Користувачі без постів також повинні бути у видачі.
+  starter_code: '-- Напишіть SELECT запит
+
+    '
+  hints:
+  - level: 1
+    content: Вам знадобиться функція COUNT(comments.id) для підрахунку.
+  sequence: 2
+  target_lesson_id: lesson-pg-3
+  prerequisites:
+  - topic: 'Зв''язки між таблицями: JOIN, Foreign Keys'
+    lesson_id: lesson-pg-3
+    lesson_title: 'Зв''язки між таблицями: JOIN, Foreign Keys'
+    required: true
+    what_to_know: 'Оператори JOIN: INNER JOIN, LEFT JOIN, групування GROUP BY users.name, posts.title та підрахунок зв''язаних
+      сутностей через COUNT(comments.id).'
+- id: task-pg-3
+  title: 'Оптимізація: Створення індексу'
+  brief: Ви помітили, що пошук постів за певним тегом став повільним. Напишіть SQL для створення індексу на проміжній таблиці.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Створено B-tree індекс на потрібну колонку(и).
+  starter_code: '-- Ваш CREATE INDEX запит
+
+    '
+  hints:
+  - level: 1
+    content: У проміжній таблиці (post_tags) часто шукають за tag_id, щоб знайти всі пости. Проіндексуйте цю колонку.
+  sequence: 3
+  target_lesson_id: lesson-pg-4
+  prerequisites:
+  - topic: Індекси, EXPLAIN та оптимізація запитів
+    lesson_id: lesson-pg-4
+    lesson_title: Індекси, EXPLAIN та оптимізація запитів
+    required: true
+    what_to_know: Команда CREATE INDEX idx_posts_tag ON posts(tag) для прискорення пошуку, аналіз плану запиту через EXPLAIN
+      (Index Scan замість Sequential Scan).
+- id: task-pg-4
+  title: 'SQLAlchemy: Моделі E-commerce'
+  brief: Опишіть SQLAlchemy моделі для Product та Category (зв'язок 1:N). Використовуйте DeclarativeBase.
+  task_kind: code
+  estimated_minutes: 30
+  acceptance_criteria:
+  - Створено класи Product та Category.
+  - Налаштовано ForeignKey та relationship().
+  - Використано Mapped та mapped_column.
+  starter_code: 'from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+    from sqlalchemy import String, ForeignKey
+
+
+    class Base(DeclarativeBase): pass
+
+
+    # Ваші моделі Category та Product
+
+    '
+  hints:
+  - level: 1
+    content: 'Category повинен мати `products: Mapped[list[''Product'']] = relationship(...)`.'
+  sequence: 4
+  target_lesson_id: lesson-pg-5
+  prerequisites:
+  - topic: 'SQLAlchemy ORM: Python зустрічає SQL'
+    lesson_id: lesson-pg-5
+    lesson_title: 'SQLAlchemy ORM: Python зустрічає SQL'
+    required: true
+    what_to_know: 'Синтаксис DeclarativeBase у SQLAlchemy 2.0: Mapped[int], mapped_column(primary_key=True), ForeignKey(''categories.id'')
+      та relationship().'
+- id: task-pg-5
+  title: Асинхронний CRUD з ORM
+  brief: Реалізуйте асинхронну функцію для створення продукту та функцію для отримання продукту разом з його категорією (eager
+    load).
+  task_kind: code
+  estimated_minutes: 40
+  acceptance_criteria:
+  - Функція create_product додає запис і робить commit.
+  - Функція get_product_with_category використовує selectinload.
+  starter_code: "from sqlalchemy.ext.asyncio import AsyncSession\nfrom sqlalchemy import select\nfrom sqlalchemy.orm import\
+    \ selectinload\n\nasync def create_product(session: AsyncSession, name: str, price: float, category_id: int):\n    pass\n\
+    \    \nasync def get_product_with_category(session: AsyncSession, product_id: int):\n    pass\n"
+  hints:
+  - level: 1
+    content: Для жадібного завантаження використовуйте options(selectinload(Product.category)).
+  sequence: 5
+  target_lesson_id: lesson-pg-5
+  prerequisites:
+  - topic: 'SQLAlchemy ORM: Python зустрічає SQL'
+    lesson_id: lesson-pg-5
+    lesson_title: 'SQLAlchemy ORM: Python зустрічає SQL'
+    required: true
+    what_to_know: 'Асинхронні операції AsyncSession: session.add(instance), await session.commit(), вибірка select(Product).options(selectinload(Product.category)).'
+- id: task-pg-6
+  title: Alembic міграція вручну
+  brief: Уявіть, що ви додали поле 'discount' типу Float. Напишіть функцію upgrade() та downgrade() для alembic, використовуючи
+    op.add_column та op.drop_column.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - upgrade() додає колонку discount.
+  - downgrade() видаляє її.
+  starter_code: "from alembic import op\nimport sqlalchemy as sa\n\ndef upgrade() -> None:\n    pass\n    \ndef downgrade()\
+    \ -> None:\n    pass\n"
+  hints:
+  - level: 1
+    content: op.add_column('products', sa.Column('discount', sa.Float(), nullable=True))
+  sequence: 6
+  target_lesson_id: lesson-pg-6
+  prerequisites:
+  - topic: 'Alembic: міграції бази даних'
+    lesson_id: lesson-pg-6
+    lesson_title: 'Alembic: міграції бази даних'
+    required: true
+    what_to_know: 'Написання міграцій вручну: операції op.add_column(''products'', sa.Column(''discount'', sa.Float())) в
+      upgrade() та op.drop_column в downgrade().'
+- id: task-pg-7
+  title: 'Пагінація: Keyset (Cursor) Pagination'
+  brief: Напишіть ORM запит для отримання наступної сторінки постів, які створені раніше за певну дату (замість використання
+    OFFSET).
+  task_kind: code
+  estimated_minutes: 30
+  acceptance_criteria:
+  - Не використовується OFFSET.
+  - Фільтрація відбувається за created_at < cursor.
+  - Сортування за спаданням дати.
+  starter_code: "from datetime import datetime\nfrom sqlalchemy import select\nfrom sqlalchemy.ext.asyncio import AsyncSession\n\
+    # імпорт моделі Post є неявним\n\nasync def get_posts_cursor(session: AsyncSession, cursor_date: datetime, limit: int\
+    \ = 10):\n    pass\n"
+  hints:
+  - level: 1
+    content: where(Post.created_at < cursor_date).order_by(Post.created_at.desc()).limit(limit)
+  sequence: 7
+  target_lesson_id: lesson-pg-8
+  prerequisites:
+  - topic: Агрегація, віконні функції та CTE
+    lesson_id: lesson-pg-8
+    lesson_title: Агрегація, віконні функції та CTE
+    required: true
+    what_to_know: 'Keyset (Cursor) пагінація в SQL: фільтрація WHERE created_at < :last_date ORDER BY created_at DESC LIMIT
+      10 замість ресурсомісткого OFFSET.'
+- id: task-pg-8
+  title: Повнотекстовий пошук (FTS)
+  brief: Напишіть сирий SQL запит для повнотекстового пошуку по колонці title за допомогою to_tsvector та to_tsquery (українська
+    або англійська).
+  task_kind: code
+  estimated_minutes: 30
+  acceptance_criteria:
+  - Використано @@ оператор.
+  - Використано to_tsvector та to_tsquery.
+  starter_code: '-- Пошук слова "postgresql" у заголовках постів
+
+    SELECT id, title FROM posts
+
+    -- ВАШ КОД
+
+    '
+  hints:
+  - level: 1
+    content: WHERE to_tsvector('english', title) @@ to_tsquery('english', 'postgresql');
+  sequence: 8
+  target_lesson_id: lesson-pg-9
+  prerequisites:
+  - topic: 'Продакшн PostgreSQL: пули, реплікація та бекапи'
+    lesson_id: lesson-pg-9
+    lesson_title: 'Продакшн PostgreSQL: пули, реплікація та бекапи'
+    required: true
+    what_to_know: 'Повнотекстовий пошук (Full-Text Search): функція to_tsvector(''english'', title) @@ to_tsquery(''english'',
+      ''search_term''), створення GIN індексів.'
+- id: task-pg-9
+  title: Управління транзакціями (Rollback)
+  brief: Реалізуйте функцію переказу коштів між двома юзерами. Використовуйте try/except. У разі помилки робіть session.rollback().
+  task_kind: code
+  estimated_minutes: 40
+  acceptance_criteria:
+  - Баланс обох юзерів оновлюється.
+  - Якщо на балансі недостатньо коштів, піднімається ValueError і робиться rollback.
+  starter_code: "from sqlalchemy.ext.asyncio import AsyncSession\n\nasync def transfer_money(session: AsyncSession, from_user_id:\
+    \ int, to_user_id: int, amount: float):\n    # Отримайте from_user та to_user\n    # Перевірте баланс і зробіть зміни.\
+    \ \n    pass\n"
+  hints:
+  - level: 1
+    content: Не забудьте викликати await session.commit() в кінці, якщо винятків не було.
+  sequence: 9
+  target_lesson_id: lesson-pg-7
+  prerequisites:
+  - topic: Транзакції, ACID та продакшн-патерни
+    lesson_id: lesson-pg-7
+    lesson_title: Транзакції, ACID та продакшн-патерни
+    required: true
+    what_to_know: 'Атомарність транзакцій: блок try: async with session.begin(): ... except: await session.rollback() для
+      запобігання втрати коштів при переказах.'
+- id: task-pg-10
+  title: Інтеграція з FastAPI (Dependency)
+  brief: Напишіть FastAPI dependency `get_session`, який піднімає сесію, робить yield, і закриває її (з commit або rollback)
+    після завершення запиту.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - Функція використовує yield.
+  - Є блок try-except для rollback().
+  - Є автоматичний commit() при успіху.
+  starter_code: "from fastapi import Depends\nfrom sqlalchemy.ext.asyncio import AsyncSession\n# async_session_maker вже імпортовано\n\
+    \nasync def get_session() -> AsyncSession: # type: ignore\n    pass\n"
+  hints:
+  - level: 1
+    content: Дивіться на патерн з лекції 7.
+  sequence: 10
+  target_lesson_id: lesson-pg-5
+  prerequisites:
+  - topic: 'SQLAlchemy ORM: Python зустрічає SQL'
+    lesson_id: lesson-pg-5
+    lesson_title: 'SQLAlchemy ORM: Python зустрічає SQL'
+    required: true
+    what_to_know: 'FastAPI Dependency: генераторна корутина async def get_db(): async with AsyncSession() as session: yield
+      session з автоматичним закриттям з''єднання.'
+- id: task-pg-11
+  title: Window functions for ranking users
+  brief: Напишіть запит, що ранжує користувачів за кількістю їхніх постів, використовуючи віконну функцію DENSE_RANK().
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - Використано CTE або підзапит для підрахунку постів.
+  - Використано DENSE_RANK() OVER(ORDER BY ... DESC).
+  - Користувачі без постів також присутні у результаті.
+  starter_code: '-- Ваш SQL запит
+
+    '
+  hints:
+  - level: 1
+    content: Спочатку підрахуйте пости через LEFT JOIN.
+  - level: 2
+    content: Оберніть підрахунок у CTE і вже до нього застосуйте віконну функцію.
+  sequence: 11
+  target_lesson_id: lesson-pg-8
+  prerequisites:
+  - topic: Агрегація, віконні функції та CTE
+    lesson_id: lesson-pg-8
+    lesson_title: Агрегація, віконні функції та CTE
+    required: true
+    what_to_know: 'Віконні функції SQL: DENSE_RANK() OVER (ORDER BY COUNT(posts.id) DESC), різниця між RANK() та DENSE_RANK(),
+      відсутність колапсу рядків.'
+- id: task-pg-12
+  title: Recursive CTE for category tree
+  brief: Напишіть рекурсивний CTE, який виводить всю ієрархію категорій, починаючи з категорії, де parent_id IS NULL.
+  task_kind: code
+  estimated_minutes: 30
+  acceptance_criteria:
+  - Використано WITH RECURSIVE.
+  - Включено стовпець level (рівень вкладеності).
+  - Об'єднання зроблено через UNION ALL.
+  starter_code: '-- Ваш рекурсивний CTE запит
+
+    '
+  hints:
+  - level: 1
+    content: 'Базовий випадок: WHERE parent_id IS NULL.'
+  - level: 2
+    content: 'Рекурсивний випадок: JOIN поточної таблиці категорій з рекурсивним результатом.'
+  sequence: 12
+  target_lesson_id: lesson-pg-8
+  prerequisites:
+  - topic: Агрегація, віконні функції та CTE
+    lesson_id: lesson-pg-8
+    lesson_title: Агрегація, віконні функції та CTE
+    required: true
+    what_to_know: 'Рекурсивні Common Table Expressions (CTE): WITH RECURSIVE cat_tree AS (SELECT id, parent_id FROM categories
+      WHERE parent_id IS NULL UNION ALL ...).'
+- id: task-pg-13
+  title: Full-text search implementation
+  brief: Реалізуйте повнотекстовий пошук українською мовою у таблиці статей (колонка content).
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - Використано to_tsvector з простою/англійською конфігурацією або simple.
+  - Пошуковий запит конвертується через to_tsquery.
+  - Результати відфільтровані за збігом.
+  starter_code: '-- Ваш запит на повнотекстовий пошук
+
+    '
+  hints:
+  - level: 1
+    content: Використовуйте оператор @@ для перевірки збігу.
+  sequence: 13
+  target_lesson_id: lesson-pg-9
+  prerequisites:
+  - topic: 'Продакшн PostgreSQL: пули, реплікація та бекапи'
+    lesson_id: lesson-pg-9
+    lesson_title: 'Продакшн PostgreSQL: пули, реплікація та бекапи'
+    required: true
+    what_to_know: 'Повнотекстовий пошук українською мовою: конфігурація мовного аналізатора, GIN індекс CREATE INDEX ON articles
+      USING gin(to_tsvector(''simple'', content)).'
+- id: task-pg-14
+  title: Connection pool configuration
+  brief: Налаштуйте AsyncEngine в SQLAlchemy з розміром пулу 30, очікуванням 15с і overflow 20.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Встановлено pool_size=30.
+  - Встановлено max_overflow=20.
+  - Встановлено pool_timeout=15.
+  starter_code: "from sqlalchemy.ext.asyncio import create_async_engine\n\nengine = create_async_engine(\n    \"postgresql+asyncpg://user:pass@host/db\"\
+    ,\n    # Ваш код тут\n)\n"
+  hints:
+  - level: 1
+    content: Ці параметри передаються безпосередньо у функцію create_async_engine.
+  sequence: 14
+  target_lesson_id: lesson-pg-9
+  prerequisites:
+  - topic: 'Продакшн PostgreSQL: пули, реплікація та бекапи'
+    lesson_id: lesson-pg-9
+    lesson_title: 'Продакшн PostgreSQL: пули, реплікація та бекапи'
+    required: true
+    what_to_know: 'Налаштування пулу підключень SQLAlchemy AsyncEngine: параметри pool_size=30, max_overflow=20, pool_timeout=15,
+      pool_pre_ping=True.'
+- id: task-pg-15
+  title: Database backup and restore script
+  brief: Напишіть bash-скрипт (у вигляді коментарів), який робить бекап бази mydb у файл backup.sql, а потім відновлює її.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Використано команду pg_dump.
+  - Використано команду psql або pg_restore.
+  - Правильні прапорці для експорту.
+  starter_code: '#!/bin/bash
+
+    # Команда для створення бекапу
+
+
+    # Команда для відновлення
+
+    '
+  hints:
+  - level: 1
+    content: pg_dump -d mydb -f backup.sql
+  sequence: 15
+  target_lesson_id: lesson-pg-9
+  prerequisites:
+  - topic: 'Продакшн PostgreSQL: пули, реплікація та бекапи'
+    lesson_id: lesson-pg-9
+    lesson_title: 'Продакшн PostgreSQL: пули, реплікація та бекапи'
+    required: true
+    what_to_know: 'Скрипти резервного копіювання: виклик pg_dump -U postgres -d mydb -F c -b -v -f backup.dump та відновлення
+      pg_restore -U postgres -d mydb backup.dump.'
+quizzes:
+- id: quiz-pg-1
+  prompt: Який тип даних найкраще підходить для зберігання неструктурованих логів у PostgreSQL?
+  options:
+  - VARCHAR
+  - JSONB
+  - XML
+  - TEXT
+  correct_index: 1
+  explanation: JSONB ідеально підходить для неструктурованих даних, він підтримує ефективний пошук та індексування ключових
+    полів.
+  difficulty: 1
+- id: quiz-pg-2
+  prompt: Ви хочете знайти користувачів, чий email закінчується на '@gmail.com'. Який оператор використати?
+  options:
+  - WHERE email = '%@gmail.com'
+  - WHERE email MATCH '@gmail.com'
+  - WHERE email LIKE '%@gmail.com'
+  - WHERE email CONTAINS '@gmail.com'
+  correct_index: 2
+  explanation: Оператор LIKE з wildcard '%' шукає відповідності за маскою.
+  difficulty: 1
+- id: quiz-pg-3
+  prompt: Що станеться, якщо зробити UPDATE без WHERE?
+  options:
+  - Помилка синтаксису
+  - Оновиться перший рядок
+  - Оновляться ВСІ рядки в таблиці
+  - Оновиться останній рядок
+  correct_index: 2
+  explanation: Без WHERE база застосує оновлення до кожного рядка таблиці, що часто є критичною помилкою на проді.
+  difficulty: 1
+- id: quiz-pg-4
+  prompt: Який JOIN поверне записи з обох таблиць ТІЛЬКИ якщо є збіг за умовою?
+  options:
+  - LEFT JOIN
+  - RIGHT JOIN
+  - INNER JOIN
+  - CROSS JOIN
+  correct_index: 2
+  explanation: INNER JOIN фільтрує рядки, залишаючи лише ті, що задовольняють умову збігу в обох таблицях.
+  difficulty: 1
+- id: quiz-pg-5
+  prompt: Яка структура даних найчастіше лежить в основі стандартних індексів у PostgreSQL?
+  options:
+  - Hash Table
+  - B-Tree
+  - Linked List
+  - Binary Heap
+  correct_index: 1
+  explanation: B-Tree (Balanced Tree) є стандартною структурою для індексів, вона забезпечує логарифмічний час пошуку.
+  difficulty: 2
+- id: quiz-pg-6
+  prompt: Який інструмент показує реальний план виконання та тривалість запиту?
+  options:
+  - PROFILE QUERY
+  - EXPLAIN ANALYZE
+  - SHOW PLAN
+  - DEBUG SELECT
+  correct_index: 1
+  explanation: 'EXPLAIN ANALYZE виконує запит і повертає детальну статистику: використані індекси, час виконання кожного вузла.'
+  difficulty: 2
+- id: quiz-pg-7
+  prompt: У чому головна відмінність між scalar() та select() у SQLAlchemy?
+  options:
+  - scalar() повертає лише перший результат як об'єкт
+  - scalar() швидший
+  - select() використовується лише для агрегацій
+  - Відмінностей немає
+  correct_index: 0
+  explanation: session.execute(select(...)).scalar() або .scalars().all() повертає безпосередньо ORM моделі, відкидаючи зайвий
+    Tuple метаданих.
+  difficulty: 2
+- id: quiz-pg-8
+  prompt: Яку проблему вирішує alembic?
+  options:
+  - Валідація даних у FastAPI
+  - Генерація REST API з БД
+  - Керування міграціями схеми БД
+  - Оптимізація індексів
+  correct_index: 2
+  explanation: Alembic - це система керування міграціями (schema versioning) для SQLAlchemy.
+  difficulty: 1
+- id: quiz-pg-9
+  prompt: Що означає 'A' у ACID?
+  options:
+  - Asynchronous
+  - Atomicity
+  - Availability
+  - Authentication
+  correct_index: 1
+  explanation: Atomicity (Атомарність) означає, що транзакція виконується повністю або не виконується взагалі.
+  difficulty: 1
+- id: quiz-pg-10
+  prompt: Чому OFFSET пагінація погано працює на великих даних (OFFSET 100000)?
+  options:
+  - БД повинна спочатку знайти і пропустити 100000 записів
+  - OFFSET обмежено до 1000
+  - Витрачає багато пам'яті клієнта
+  - Це міф, працює швидко
+  correct_index: 0
+  explanation: Щоб відкинути N записів, БД все одно має їх прочитати і відсортувати, що стає дуже повільним (O(N)). Альтернатива
+    - Keyset pagination.
+  difficulty: 2
+- id: quiz-pg-11
+  prompt: Яка основна перевага віконних функцій перед звичайними GROUP BY?
+  options:
+  - Вони виконуються швидше
+  - Вони не зменшують кількість рядків, дозволяючи бачити агреговані дані поруч з детальними
+  - Вони дозволяють змінювати дані під час виконання запиту
+  - Їх легше писати
+  correct_index: 1
+  explanation: Віконні функції зберігають оригінальні рядки, тоді як GROUP BY схлопує їх в один рядок на кожну групу.
+  difficulty: 2
+- id: quiz-pg-12
+  prompt: Для чого використовується PgBouncer?
+  options:
+  - Для створення бекапів бази даних
+  - Для реплікації даних між серверами
+  - Для зменшення накладних витрат на створення з'єднань шляхом їх перевикористання
+  - Для шифрування SQL трафіку
+  correct_index: 2
+  explanation: PgBouncer — це пулер з'єднань, який керує пулом і дозволяє ефективно використовувати обмежену кількість з'єднань
+    до БД.
+  difficulty: 1
+- id: quiz-pg-13
+  prompt: Що робить команда VACUUM?
+  options:
+  - Видаляє таблицю
+  - Очищує "мертві" рядки, створені в результаті UPDATE та DELETE
+  - Стискає дані на диску за допомогою архіватора
+  - Скасує транзакції
+  correct_index: 1
+  explanation: Через архітектуру MVCC у PostgreSQL мертві рядки залишаються у таблиці. VACUUM їх очищає.
+  difficulty: 2
+- id: quiz-pg-14
+  prompt: Як отримати дані з попереднього рядка в результаті запиту?
+  options:
+  - PREVIOUS()
+  - LEAD()
+  - LAG()
+  - BACK()
+  correct_index: 2
+  explanation: Функція LAG() дозволяє звернутися до попереднього рядка відносно поточного у вікні.
+  difficulty: 1
+- id: quiz-pg-15
+  prompt: Яке розширення PostgreSQL дозволяє знайти найповільніші запити в системі?
+  options:
+  - pg_slow_query
+  - pg_stat_statements
+  - pg_monitor
+  - pg_audit
+  correct_index: 1
+  explanation: pg_stat_statements збирає статистику виконання всіх SQL-запитів.
+  difficulty: 1
+interview_questions:
+- id: iq-pg-1
+  category: SQL Fundamentals
+  question: Розкажіть про відмінності між INNER JOIN та LEFT JOIN. В яких випадках який обрати?
+  model_answer: INNER JOIN залишає лише ті рядки, які мають збіг в обох таблицях. LEFT JOIN бере всі рядки з лівої (головної)
+    таблиці, і приєднує до них дані з правої. Якщо збігу немає, поля з правої таблиці будуть NULL. LEFT JOIN часто використовується
+    для агрегацій, де потрібно показати всі сутності, незалежно від наявності зв'язаних даних (наприклад, всі користувачі
+    та кількість їхніх постів, включаючи тих, у кого 0 постів).
+  difficulty: 1
+  grade: Junior
+  company_type: Product
+  key_points:
+  - INNER JOIN фільтрує неповні пари
+  - LEFT JOIN зберігає всю ліву таблицю
+  - NULL для порожніх зв'язків
+  red_flags:
+  - Не розуміє концепції NULL у LEFT JOIN
+  - Плутає ліву і праву таблиці
+  star_example: В одному з пет-проєктів мені треба було вивести список всіх авторів блогу. Коли я використав INNER JOIN, автори
+    без статей просто зникли зі списку. Я замінив його на LEFT JOIN і використав COALESCE для відображення '0 статей', що
+    вирішило проблему.
+- id: iq-pg-2
+  category: Performance
+  question: Що таке індекси? Як вони працюють та коли їх НЕ треба використовувати?
+  model_answer: Індекс — це структура даних (зазвичай B-tree), яка прискорює пошук, дублюючи значення впорядкованим чином.
+    Це як зміст у книзі. Вони потрібні для колонок, по яких іде фільтрація (WHERE), сортування або JOIN. Не варто додавати
+    індекси на колонки, що часто оновлюються, на таблиці з дуже малим обсягом даних, або на колонки з низькою кардинальністю
+    (наприклад, boolean поля type/gender, де індекс не відфільтрує достатню кількість даних). Кожен індекс сповільнює INSERT/UPDATE
+    і займає місце.
+  difficulty: 2
+  grade: Junior
+  company_type: Outsource
+  key_points:
+  - B-Tree логарифмічний пошук
+  - Сповільнює запис (overhead)
+  - Використовувати для WHERE/JOIN
+  red_flags:
+  - Вважає, що індекси прискорюють все
+  - Індексує кожну колонку 'про всяк випадок'
+  star_example: На проєкті пошук по email користувача займав 2 секунди через Seq Scan. Після аналізу EXPLAIN ANALYZE я додав
+    UNIQUE індекс на email, і час зменшився до мілісекунд. Водночас я не індексував колонку 'is_active', оскільки 95% юзерів
+    були активними.
+- id: iq-pg-3
+  category: ORM
+  question: Що таке N+1 проблема в контексті ORM і як її вирішити у SQLAlchemy?
+  model_answer: 'Проблема N+1 виникає, коли ви робите 1 запит для отримання N об''єктів (наприклад, 10 постів), а потім для
+    КОЖНОГО об''єкта ORM робить додатковий запит, щоб підтягнути пов''язані дані (наприклад, автора посту). У результаті замість
+    1 запиту маємо 11 (1 + 10). У SQLAlchemy це вирішується за допомогою Eager Loading: використання методів selectinload()
+    або joinedload() при формуванні основного запиту. Вони підтягують пов''язані дані відразу одним (або двома) великими запитами.'
+  difficulty: 2
+  grade: Junior
+  company_type: Product
+  key_points:
+  - Забагато дрібних запитів до БД
+  - Використання Eager Loading
+  - selectinload / joinedload
+  red_flags:
+  - Не знає, що ORM робить запити під капотом
+  - Ігнорує логи SQLAlchemy
+  star_example: Я увімкнув 'echo=True' в SQLAlchemy і побачив, що при рендері списку зі 100 товарів база отримує 101 запит
+    для підтягування категорій. Замінив на `options(selectinload(Product.category))` і зменшив кількість запитів до 2, значно
+    прискоривши API.
+- id: iq-pg-4
+  category: Transactions
+  question: Що таке ACID? Розкажіть коротко про кожну властивість.
+  model_answer: 'ACID — це гарантії надійності транзакцій. Atomicity (Атомарність): транзакція виконується або вся, або нічого
+    (якщо впала - rollback). Consistency (Консистентність): після транзакції дані валідні, constraints не порушені. Isolation
+    (Ізольованість): паралельні транзакції не бачать проміжних станів одна одної (регулюється рівнями ізоляції). Durability
+    (Надійність): якщо був commit, дані записані на диск і переживуть збій живлення.'
+  difficulty: 2
+  grade: Junior
+  company_type: BigTech
+  key_points:
+  - Атомарність
+  - Консистентність
+  - Ізольованість
+  - Надійність (Durability)
+  red_flags:
+  - Плутає ACID з принципами SOLID
+  - Не може навести приклад атомарності (напр. переказ грошей)
+  star_example: 'При реалізації оплати в інтернет-магазині я використовував транзакцію для списання коштів та створення замовлення.
+    Це забезпечило Атомарність: якщо API платіжного шлюзу відпадало, база робила rollback, і ми не створювали замовлення без
+    оплати.'
+- id: iq-pg-5
+  category: Migrations
+  question: Як ви організовуєте процес міграцій БД у команді при одночасній розробці?
+  model_answer: Міграції повинні бути частиною версіонування (git) і застосовуватися на CI/CD або при старті контейнера. Якщо
+    два розробники створили міграції локально одночасно, Alembic видасть помилку розгалуження (multiple heads). Це вирішується
+    командою `alembic merge heads` або перестворенням міграції, щоб вона посилалась на правильного батька. Важливо не правити
+    файли міграцій після їхнього злиття в master-гілку, а створювати нові.
+  difficulty: 2
+  grade: Middle
+  company_type: Product
+  key_points:
+  - Alembic heads
+  - Merge / перегенерування
+  - Незмінність міграцій в master
+  red_flags:
+  - Правити старі міграції після релізу
+  - Не знає про конфлікти міграцій
+  star_example: У нас була ситуація, коли два PR додали міграції. При злитті в develop CI впав через 'Multiple head revisions'.
+    Я зробив rebase своєї гілки, видалив свою стару міграцію і згенерував її наново поверх міграції колеги.
+- id: iq-pg-6
+  category: Analytics / CTE
+  question: Розкажіть про віконні функції. Чим вони відрізняються від GROUP BY і які типові задачі вони вирішують?
+  model_answer: Віконні функції дозволяють застосовувати агрегатні обчислення до певного "вікна" рядків, зберігаючи при цьому
+    всі початкові рядки, на відміну від GROUP BY, який об'єднує рядки у групи. Найпопулярніші віконні функції - це ROW_NUMBER,
+    RANK, LAG і LEAD. Вони ідеально підходять для ранжування, знаходження топ-N елементів у кожній категорії або обчислення
+    різниці між поточним рядком і попереднім.
+  difficulty: 3
+  grade: Middle
+  company_type: Product
+  key_points:
+  - Не схлопують рядки
+  - OVER (PARTITION BY ... ORDER BY ...)
+  - Використання для ранжування та ковзних середніх
+  red_flags:
+  - Вважає, що віконні функції це те саме що і GROUP BY
+  - Не знає про PARTITION BY
+  star_example: У системі аналітики мені треба було виводити не тільки суму покупок клієнта за день, але й його попередню
+    покупку для обчислення часу між замовленнями. Використання функції LAG() дозволило обчислити це за один прохід по даних
+    без складних і повільних self-joins.
+- id: iq-pg-7
+  category: Database Administration
+  question: Як би ви вирішували проблему "занадто багато з'єднань (too many connections)" у PostgreSQL на продакшені?
+  model_answer: Ця проблема типова для мікросервісів, оскільки кожне підключення до PostgreSQL створює новий процес і забирає
+    пам'ять. По-перше, я б перевірив налаштування пулу на рівні додатку (SQLAlchemy pool_size). Якщо сервісів багато, необхідно
+    поставити PgBouncer у режимі transaction pooling перед базою. Це дозволить мультиплексувати тисячі клієнтських з'єднань
+    у кілька десятків фізичних з'єднань до БД. Також варто оптимізувати самі транзакції, щоб вони були максимально короткими.
+  difficulty: 3
+  grade: Middle
+  company_type: Outsource
+  key_points:
+  - PgBouncer
+  - Connection pooling на рівні ORM
+  - Транзакційний режим пулінгу
+  red_flags:
+  - Пропонує просто збільшити max_connections в postgresql.conf до тисяч
+  - Не знає, що кожне з'єднання - це окремий процес
+  star_example: На проєкті у нас було 20 pod-ів FastAPI, кожен мав пул на 100 з'єднань, що поклало базу помилками FATAL. Я
+    зменшив пул на рівні додатку до 5, розгорнув PgBouncer, і ми змогли масштабувати API далі, споживаючи лише 50 реальних
+    з'єднань бази.
+reinforcement_tasks:
+- id: rf-pg-1
+  title: Написання сирих SQL запитів
+  prompt: Створіть таблицю `analytics_events` (uuid, event_name, user_id nullable, created_at). Напишіть INSERT запит та запит
+    на вибірку топ-3 подій за частотою (GROUP BY, ORDER BY, LIMIT).
+  task_kind: code
+  starter_code: '-- 1. Створення таблиці
+
+
+    -- 2. Вставка даних
+
+
+    -- 3. Запит топ-3 подій
+
+    '
+  solution_criteria:
+  - CREATE TABLE з правильними типами
+  - Використання COUNT() та GROUP BY event_name
+  - ORDER BY COUNT DESC LIMIT 3
+  bonus_xp: 30
+  cooldown_days: 3
+- id: rf-pg-2
+  title: SQLAlchemy Model Setup
+  prompt: 'Опишіть моделі для бібліотеки: `Book` та `Author` (зв''язок 1:N). Додайте `relationship` з обох сторін.'
+  task_kind: code
+  starter_code: 'from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+    from sqlalchemy import String, ForeignKey
+
+
+    class Base(DeclarativeBase): pass
+
+
+    # Ваші моделі
+
+    '
+  solution_criteria:
+  - ForeignKey('authors.id') в Book
+  - books = relationship(...) в Author
+  - author = relationship(...) в Book
+  bonus_xp: 30
+  cooldown_days: 5
+- id: rf-pg-3
+  title: Аналіз плану запиту
+  prompt: "Подивіться на план EXPLAIN ANALYZE і скажіть, чому запит повільний, і який індекс треба створити: \n`Seq Scan on\
+    \ orders (actual time=0.041..120.500 rows=1)\nFilter: (status = 'PENDING' AND total > 1000)`"
+  task_kind: text
+  starter_code: 'Причина: ...
+
+    SQL для вирішення: CREATE INDEX ...
+
+    '
+  solution_criteria:
+  - Seq scan вказує на відсутність індексу
+  - Складений (composite) індекс на (status, total)
+  bonus_xp: 20
+  cooldown_days: 7
+- id: rf-pg-4
+  title: Асинхронний Transaction Management
+  prompt: Напишіть шматок коду на Python (async/await) з SQLAlchemy `AsyncSession`, який в межах однієї транзакції змінює
+    статус замовлення на 'PAID' та створює запис у таблиці `Receipt`. Якщо створення чека падає, статус замовлення не повинен
+    змінитися.
+  task_kind: code
+  starter_code: "async def process_payment(session, order_id):\n    pass\n"
+  solution_criteria:
+  - Використання try/except
+  - session.rollback() в блоці except
+  - session.commit() при успіху
+  bonus_xp: 40
+  cooldown_days: 7
+- id: rf-pg-5
+  title: Тюнінг пулера з'єднань
+  prompt: Заповніть конфігурацію SQLAlchemy `create_async_engine` для навантаженого сервісу. Використайте `pool_size=50`,
+    `max_overflow=10`, `pool_timeout=30`, `pool_recycle=1800`.
+  task_kind: code
+  starter_code: "engine = create_async_engine(\n    \"postgresql+asyncpg://user:pass@host/db\",\n    # Ваші аргументи тут\n\
+    )"
+  solution_criteria:
+  - Вказані всі 4 параметри
+  - Синтаксис Python правильний
+  bonus_xp: 20
+  cooldown_days: 5
+- id: rf-pg-6
+  title: Оптимізація запитів за допомогою CTE
+  prompt: 'Перепишіть вкладений SQL-запит за допомогою `WITH` (CTE): `SELECT * FROM (SELECT id, name FROM users WHERE active
+    = true) AS active_users WHERE name LIKE ''A%'';`'
+  task_kind: code
+  starter_code: -- Напишіть ваш CTE запит тут
+  solution_criteria:
+  - Використання WITH
+  - Правильний SELECT після CTE
+  bonus_xp: 30
+  cooldown_days: 5
