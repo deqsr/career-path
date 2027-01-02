@@ -73,7 +73,13 @@ try:
     assert web["environment"]["NEXT_PUBLIC_API_URL"] == "http://localhost:8000"
     assert sandbox.get("network_mode") == "none" and sandbox.get("read_only") is True
     assert "ALL" in sandbox.get("cap_drop", []) and not sandbox.get("privileged", False)
-    assert any(str(x).startswith("no-new-privileges") for x in sandbox.get("security_opt", []))
+    security_options = sandbox.get("security_opt", [])
+    assert isinstance(security_options, list) and all(isinstance(x, str) for x in security_options)
+    # Resolved Compose may use ':' or '='. Require one unambiguous enabled value.
+    no_new_privileges = [x for x in security_options if x.startswith("no-new-privileges")]
+    assert len(no_new_privileges) == 1 and no_new_privileges[0] in (
+        "no-new-privileges:true", "no-new-privileges=true",
+    )
     assert not sandbox.get("devices")
     volumes = sandbox.get("volumes", [])
     assert len(volumes) == 1 and volumes[0].get("type") == "volume" and volumes[0].get("target") == "/run/sandbox"
