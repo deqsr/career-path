@@ -54,19 +54,19 @@ export function AnswerReflection({ epoch, locale, headingId }: {
   const next = CRITERIA.find(item => item.id === focus);
 
   return (
-    <section className="min-w-0 space-y-3 rounded-xl border border-indigo-200 bg-white p-3 sm:p-4" aria-labelledby={headingId}>
-      <h4 id={headingId} tabIndex={-1} className="font-semibold text-sm text-stone-900 focus-visible:outline focus-visible:outline-indigo-500">
+    <section className="min-w-0 space-y-3 border-t border-border pt-4" aria-labelledby={headingId}>
+      <h4 id={headingId} tabIndex={-1} className="text-base font-semibold tracking-tight text-text-primary focus-visible:ring-2 focus-visible:ring-primary-focus">
         {tr("Самоперевірка структури відповіді", "Review your answer structure")}
       </h4>
-      <p className="text-xs leading-relaxed text-stone-600">{tr(
+      <p className="text-[13px] leading-relaxed text-text-secondary">{tr(
         "Перевірте, що ви сказали або записали, бажано до відкриття еталона. Позначте лише те, що пояснили самостійно. Це особисті нотатки, а не оцінка правильності чи майстерності; вони не надсилаються і не зберігаються.",
         "Reflect on what you said aloud or wrote, preferably before revealing the reference. Mark only what you explained yourself. These are personal notes, not correctness or mastery scores; they are never submitted or saved.",
       )}</p>
-      <fieldset className="space-y-1 min-w-0">
+      <fieldset className="min-w-0 divide-y divide-border">
         <legend className="sr-only">{tr("Що я пояснив?", "What did I explain?")}</legend>
         {CRITERIA.map(item => (
-          <label key={item.id} className="flex min-h-11 min-w-0 items-start gap-2 px-1 py-2 text-sm text-stone-800">
-            <input type="checkbox" checked={marked.includes(item.id)} className="mt-0.5 size-5 shrink-0 accent-indigo-600"
+          <label key={item.id} className="flex min-h-11 min-w-0 items-start gap-2 py-2 text-sm text-text-primary">
+            <input type="checkbox" checked={marked.includes(item.id)} className="mt-0.5 size-5 shrink-0 accent-primary"
               onChange={e => {
                 if (!isCurrentAuthSession(epoch)) return;
                 const checked = e.target.checked;
@@ -76,9 +76,9 @@ export function AnswerReflection({ epoch, locale, headingId }: {
           </label>
         ))}
       </fieldset>
-      <label className="block space-y-1 text-xs font-medium text-stone-700">
+      <label className="block space-y-1 text-sm font-medium text-text-primary">
         <span>{tr("Оберіть один напрям для наступної спроби (необов’язково)", "Choose one focus for your next attempt (optional)")}</span>
-        <select value={focus} className="block min-h-11 w-full rounded-lg border border-stone-200 bg-white p-2 text-sm"
+        <select value={focus} className="block min-h-11 w-full min-w-0 rounded-md border border-control-border bg-surface-raised px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-primary-focus"
           onChange={e => {
             if (!isCurrentAuthSession(epoch)) return;
             const value = e.target.value;
@@ -88,8 +88,8 @@ export function AnswerReflection({ epoch, locale, headingId }: {
           {CRITERIA.map(item => <option key={item.id} value={item.id}>{locale === "en" ? item.en : item.uk}</option>)}
         </select>
       </label>
-      {next && <p role="status" className="rounded-lg bg-indigo-50 p-3 text-sm text-indigo-950">{locale === "en" ? next.nextEn : next.nextUk}</p>}
-      <button type="button" className="min-h-11 text-xs text-stone-600 underline focus-visible:ring-2 focus-visible:ring-indigo-500"
+      {next && <p role="status" className="rounded-md border-l-2 border-primary bg-primary-soft p-3 text-sm text-primary-ink">{locale === "en" ? next.nextEn : next.nextUk}</p>}
+      <button type="button" className="min-h-11 text-[13px] font-medium text-text-secondary underline focus-visible:ring-2 focus-visible:ring-primary-focus"
         onClick={() => { if (isCurrentAuthSession(epoch)) { setMarked([]); setFocus(""); } }}
         disabled={!marked.length && !focus}>
         {tr("Очистити самоперевірку", "Clear self-review")}
