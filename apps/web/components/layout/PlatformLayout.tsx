@@ -56,7 +56,7 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-stone-50" suppressHydrationWarning>
       <Sidebar isOpen={mobileMenuOpen} isDesktop={desktop} onClose={closeMenu} />
       
-      <div inert={mobileMenuOpen} className="lg:pl-64 flex min-w-0 flex-col min-h-screen">
+      <div className="lg:pl-64 flex min-w-0 flex-col min-h-screen">
         <TopBar menuOpen={mobileMenuOpen} onMenuClick={() => setSidebarOpen(true)} />
         <main className="flex-1">
           <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">

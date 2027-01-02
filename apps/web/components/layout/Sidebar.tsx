@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, Compass, Map as MapIcon, RotateCcw, StickyNote, Bot, Briefcase, Settings, LogOut, X, Sparkles, Zap, GraduationCap, Code2, Bug, Search } from "lucide-react";
 import { useAuthStore } from "@/lib/store";
 import { cn } from "@/components/ui/Button";
+import { registerOverlay } from "@/components/ui/overlayStack";
 import { api } from "@/lib/api";
 import { XPProfile } from "@/lib/types";
 import { useTranslation } from "@/lib/i18n";
@@ -49,35 +50,17 @@ export function Sidebar({ isOpen, isDesktop, onClose }: SidebarProps) {
   const { email, clearAuth } = useAuthStore();
   const [xp, setXp] = React.useState<XPProfile | null>(null);
   const [query, setQuery] = React.useState("");
+  const overlayRoot = React.useRef<HTMLDivElement>(null);
   const sidebarRef = React.useRef<HTMLElement>(null);
   const searchRef = React.useRef<HTMLInputElement>(null);
   const closeRef = React.useRef<HTMLButtonElement>(null);
-  const wasMobileOpen = React.useRef(false);
   const mobileOpen = !isDesktop && isOpen;
   const hidden = !isDesktop && !isOpen;
   React.useEffect(() => {
-    if (!mobileOpen) {
-      if (wasMobileOpen.current && !isDesktop) document.getElementById("platform-menu-trigger")?.focus();
-      wasMobileOpen.current = false;
-      return;
-    }
-    wasMobileOpen.current = true;
-    closeRef.current?.focus({ preventScroll: true });
-    const priorOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); onClose(); return; }
-      if (event.key !== "Tab" || !sidebarRef.current) return;
-      const controls = Array.from(sidebarRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), [tabindex="0"]')).filter(element => element.getClientRects().length > 0);
-      const first = controls[0], last = controls[controls.length - 1];
-      if (!first || !last) return;
-      if (!sidebarRef.current.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? last : first).focus(); }
-      else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => { document.removeEventListener("keydown", onKeyDown); document.body.style.overflow = priorOverflow; };
-  }, [mobileOpen, isDesktop, onClose]);
+    if (!mobileOpen || !overlayRoot.current || !sidebarRef.current) return;
+    return registerOverlay({ root: overlayRoot.current, panel: sidebarRef.current, onEscape: onClose,
+      initialFocus: () => closeRef.current });
+  }, [mobileOpen, onClose]);
   const clearSearch = () => { setQuery(""); searchRef.current?.focus(); };
   const filteredItems = NAV_ITEMS.filter(item => matchesNavSearch(query, t(item.label), item.href));
   const selectRoute = () => { setQuery(""); onClose(); };
@@ -94,7 +77,7 @@ export function Sidebar({ isOpen, isDesktop, onClose }: SidebarProps) {
 
 
   return (
-    <>
+    <div ref={overlayRoot}>
       {/* Mobile backdrop */}
       {mobileOpen && (
         <div aria-hidden="true"
@@ -105,6 +88,7 @@ export function Sidebar({ isOpen, isDesktop, onClose }: SidebarProps) {
 
       <aside
         ref={sidebarRef}
+        tabIndex={-1}
         id="platform-sidebar"
         inert={hidden}
         aria-hidden={hidden || undefined}
@@ -209,6 +193,6 @@ export function Sidebar({ isOpen, isDesktop, onClose }: SidebarProps) {
         </div>
 
       </aside>
-    </>
+    </div>
   );
 }
