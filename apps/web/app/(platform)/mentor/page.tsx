@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslation } from "@/lib/i18n";
+import { TutorModePicker, type TutorMode } from "./TutorModePicker";
 import { MentorWorkflowPicker, mentorWorkflows, type MentorWorkflowId } from "./MentorWorkflowPicker";
 import { createClientId } from "@/lib/ids";
 import * as React from "react";
@@ -31,6 +32,7 @@ type Message = {
   sender: "user" | "mentor";
   content: string;
   model?: string;
+  modeNotice?: string;
   timestamp: string;
 };
 
@@ -38,6 +40,7 @@ function MentorChatContent() {
   const searchParams = useSearchParams();
   const { locale } = useTranslation();
   const english = locale === "en";
+  const [tutorMode, setTutorMode] = React.useState<TutorMode>("mentor");
   const [workflow, setWorkflow] = React.useState<MentorWorkflowId | null>(null);
   const [customInstruction, setCustomInstruction] = React.useState<string | null>(null);
   const initialPrompt = searchParams.get("prompt");
@@ -146,6 +149,7 @@ function MentorChatContent() {
         api_key: mentorStore.apiKey || "",
         fallback_models: fallbacksArray,
         message: userMsg.content,
+        ...(tutorMode === "socratic" ? { mode: tutorMode } : {}),
       });
 
       const mentorMsg: Message = {
@@ -153,6 +157,10 @@ function MentorChatContent() {
         sender: "mentor",
         content: res.content,
         model: res.model,
+        modeNotice: tutorMode === "socratic" && !("mode" in res && res.mode === "socratic")
+          ? (english ? "The server did not confirm Socratic mode. This is not a confirmed Socratic response."
+            : "Сервер не підтвердив сократівський режим. Цю відповідь не підтверджено як сократівську.")
+          : undefined,
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
       setMessages((prev) => [...prev, mentorMsg]);
@@ -232,6 +240,7 @@ function MentorChatContent() {
             size="sm"
             onClick={() => {
               isInitialScrollDoneRef.current = false;
+              setTutorMode("mentor");
               setMessages([
                 {
                   id: "welcome",
@@ -282,6 +291,7 @@ function MentorChatContent() {
                       : "bg-white border border-stone-200/90 text-stone-800 rounded-tl-xs shadow-xs"
                   }`}
                 >
+                  {msg.modeNotice && <p role="status" className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">{msg.modeNotice}</p>}
                   <div className={`prose prose-sm max-w-none ${isUser ? "prose-invert" : "prose-stone"}`}>
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
                   </div>
@@ -292,7 +302,7 @@ function MentorChatContent() {
                   {msg.model && msg.model !== "error" && (
                     <>
                       <span>•</span>
-                      <span>{msg.model}</span>
+                      <span>{msg.model === "rule-based-socratic" ? (english ? "Rule-based self-check (not AI)" : "Шаблон самоперевірки (не ШІ)") : msg.model}</span>
                     </>
                   )}
                   {!isUser && (
@@ -332,6 +342,7 @@ function MentorChatContent() {
         <div ref={messagesEndRef} />
       </div>
 
+      <TutorModePicker value={tutorMode} onChange={setTutorMode} english={english} disabled={isLoading} />
       <MentorWorkflowPicker
         locale={locale}
         selected={workflow}
