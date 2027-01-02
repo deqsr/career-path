@@ -110,16 +110,19 @@ export default function ModulePage() {
   return <ModuleWorkspace key={id} id={id} />;
 }
 
+type ModuleDetail = RoadmapNode & { module_text_locale?: string };
+
 function ModuleWorkspace({ id }: { id: string }) {
   const { locale } = useTranslation();
   const copy = (uk: string, en: string) => locale === "en" ? en : uk;
   const offline = useModuleOffline();
   
-  const [node, setNode] = React.useState<RoadmapNode | null>(null);
+  const [node, setNode] = React.useState<ModuleDetail | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [loadFailed, setLoadFailed] = React.useState(false);
   const [needsRefresh, setNeedsRefresh] = React.useState(false);
-  const moduleLock = React.useRef(false);
+  const moduleRequest = React.useRef(0);
+  const requestedLocale = React.useRef(locale);
   React.useEffect(() => { if (offline) setNeedsRefresh(true); }, [offline]);
 
   // Task filter & sorting state
@@ -168,24 +171,46 @@ function ModuleWorkspace({ id }: { id: string }) {
   }, [quizOpen, quizLoading, quizResult, quizRun]);
 
   const fetchModule = React.useCallback(() => {
-    if (isModuleOffline()) { setLoadFailed(true); setNeedsRefresh(true); setIsLoading(false); return; }
-    if (moduleLock.current) return;
-    moduleLock.current = true;
+    // Use the current language even when an earlier quiz submission finishes later.
+    const requested = requestedLocale.current;
+    const request = ++moduleRequest.current;
+    if (isModuleOffline()) {
+      setLoadFailed(true);
+      setNeedsRefresh(true);
+      setIsLoading(false);
+      return;
+    }
     setLoadFailed(false);
     setIsLoading(true);
-    api.getModule(id)
+    api.getModule(id, requested)
       .then(detail => {
-        if (detail.id !== id || !Array.isArray(detail.lessons) || !Array.isArray(detail.tasks)) throw new Error("Incomplete module");
-        setNode(detail);
+        if (request !== moduleRequest.current) return;
+        if (detail.id !== id || !Array.isArray(detail.lessons) || !Array.isArray(detail.tasks)
+            || typeof detail.title !== "string" || !detail.title.trim()
+            || typeof detail.summary !== "string"
+            || (detail.module_text_locale !== undefined && detail.module_text_locale !== "uk"
+                && detail.module_text_locale !== requested)) {
+          throw new Error("Incomplete module");
+        }
+        // An older API has only canonical Ukrainian metadata; never infer English from the request.
+        setNode({ ...detail, module_text_locale: detail.module_text_locale ?? "uk" });
         setNeedsRefresh(isModuleOffline());
       })
-      .catch(() => { setLoadFailed(true); setNeedsRefresh(true); })
-      .finally(() => { moduleLock.current = false; setIsLoading(false); });
+      .catch(() => {
+        if (request !== moduleRequest.current) return;
+        setLoadFailed(true);
+        setNeedsRefresh(true);
+      })
+      .finally(() => {
+        if (request === moduleRequest.current) setIsLoading(false);
+      });
   }, [id]);
 
   React.useEffect(() => {
+    requestedLocale.current = locale;
     fetchModule();
-  }, [fetchModule]);
+    return () => { moduleRequest.current += 1; };
+  }, [fetchModule, locale]);
 
   const handleOpenQuiz = async (mode: "learning" | "diagnostic") => {
     if (isModuleOffline() || quizLock.current) return;
@@ -235,6 +260,7 @@ function ModuleWorkspace({ id }: { id: string }) {
   if (isLoading && !node) return <div className="animate-pulse p-8 text-stone-500">{copy("Завантаження модуля...", "Loading module...")}</div>;
   if (!node) return <div className="p-8 space-y-3 text-stone-600"><p role="alert">{offline ? copy("Браузер повідомляє про відсутність з’єднання. Модуль не завантажено.", "Your browser reports no connection. Module not loaded.") : copy("Не вдалося завантажити модуль.", "Could not load the module.")}</p><Button type="button" disabled={offline || isLoading} onClick={fetchModule}>{copy("Повторити", "Retry")}</Button><Link href="/roadmap" className="block underline">{copy("До карти знань", "View roadmap")}</Link></div>;
 
+  const moduleTextLocale = node.module_text_locale ?? "uk";
   const tasks = node.tasks || [];
   const lessons = node.lessons || [];
   const totalTasks = tasks.length || node.task_count || 0;
@@ -387,8 +413,18 @@ function ModuleWorkspace({ id }: { id: string }) {
               {copy(`${doneLessons}/${totalLessons} уроків • ${doneTasks}/${totalTasks} завдань`, `${doneLessons}/${totalLessons} lessons • ${doneTasks}/${totalTasks} tasks`)}
             </span>
           </div>
-          <h1 className="[overflow-wrap:anywhere] text-2xl sm:text-3xl font-bold text-stone-900 mb-4">{node.title}</h1>
-          <p className="[overflow-wrap:anywhere] text-base sm:text-lg text-stone-600 mb-8">{node.summary}</p>
+          <p role="status" className="mb-3 text-xs font-medium text-stone-600">
+            {moduleTextLocale === "en"
+              ? copy("Назва й опис — перевірений англійський переклад; уроки й завдання залишаються оригінальними.", "Title and summary: reviewed English. Lesson and task listings remain in the source language.")
+              : locale === "en"
+                ? "Title and summary: Ukrainian source. Reviewed English text has not been received."
+                : "Назва й опис — український оригінал."}
+            {moduleTextLocale !== locale && (offline || loadFailed || needsRefresh || isLoading)
+              ? copy(" Попередній текст збережено до підтвердженого оновлення.", " Previous text retained until a confirmed refresh.")
+              : ""}
+          </p>
+          <h1 lang={moduleTextLocale} className="[overflow-wrap:anywhere] text-2xl sm:text-3xl font-bold text-stone-900 mb-4">{node.title}</h1>
+          <p lang={moduleTextLocale} className="[overflow-wrap:anywhere] text-base sm:text-lg text-stone-600 mb-8">{node.summary}</p>
           
           <div className="max-w-md" role="progressbar" aria-label={copy("Виконані уроки й завдання", "Completed lessons and tasks")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-valuetext={copy(`${doneItems} з ${totalItems}`, `${doneItems} of ${totalItems}`)}>
             <ProgressBar progress={progress} label={copy("Виконані уроки й завдання", "Completed lessons and tasks")} />
