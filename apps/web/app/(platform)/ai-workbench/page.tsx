@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { checklist as checklistUk, checklistEn, examples as examplesUk, examplesEn, makePrompts, type Brief, type TaskKind } from "./workflow";
 import { useTranslation } from "@/lib/i18n";
+import { hasEphemeralHandoffData, useEphemeralHandoffGuard } from "@/hooks/useEphemeralHandoffGuard";
 
 const kindsUk: { value: TaskKind; label: string }[] = [
   { value: "feature", label: "Нова функція" },
@@ -28,6 +29,7 @@ const fieldsEn = [
   ["acceptance", "How will you verify the result?", "Specific action and expected result"],
 ] as const;
 const initial: Brief = { kind: "feature", goal: "", context: "", boundaries: "", acceptance: "" };
+const briefValues = (brief: Brief) => [brief.goal, brief.context, brief.boundaries, brief.acceptance, ...(brief.goal.trim() || brief.context.trim() || brief.boundaries.trim() || brief.acceptance.trim() ? [brief.kind] : [])];
 
 export default function AiWorkbenchPage() {
   const { locale } = useTranslation();
@@ -38,11 +40,13 @@ export default function AiWorkbenchPage() {
   const checklist = en ? checklistEn : checklistUk;
   const examples = en ? examplesEn : examplesUk;
   const [brief, setBrief] = useState<Brief>(initial);
+  const [exampleBaseline, setExampleBaseline] = useState<string[] | null>(null);
   const [checks, setChecks] = useState<string[]>([]);
   const [evidence, setEvidence] = useState("");
   const [selectedPhase, setSelectedPhase] = useState(0);
   const copyRevision = useRef(0);
   const [copyState, setCopyState] = useState<{ target: "prompt" | "review"; status: "ok" | "error" } | null>(null);
+  useEphemeralHandoffGuard(hasEphemeralHandoffData([...briefValues(brief), evidence, ...checks], exampleBaseline));
   const prompts = makePrompts(brief, locale);
   const selectedPrompt = prompts?.[selectedPhase];
   const finalReview = prompts ? prompts[2].text + t("\n\nMy manual checks:\n", "\n\nМої ручні перевірки:\n") + checklist.map(([id, label]) => (checks.includes(id) ? "[x] " : "[ ] ") + label).join("\n") + t("\n\nObservations:\n", "\n\nСпостереження:\n") + (evidence.trim() || t("Not recorded", "Не записані")) : "";
@@ -74,7 +78,7 @@ export default function AiWorkbenchPage() {
         <span className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{t("AI development · Practice", "Розробка з AI · Практика")}</span>
         <h1 id="ai-workbench-title" className="text-3xl font-bold text-stone-900 mt-2">{t("AI developer workbench", "Майстерня AI-розробника")}</h1>
         <p className="text-stone-700 mt-2 max-w-2xl">{t("Turn an unclear idea into a task, prepare AI prompts and verify the changes yourself. Do not accept code you do not understand.", "Перетвори нечітку ідею на задачу, сформуй запити для AI та самостійно перевір зміни. Не приймай код, якого не розумієш.")}</p>
-        <p className="text-sm text-stone-600 mt-3">{t("This is a local template, not AI output. Nothing is sent automatically or counted as mastery. Do not enter passwords, keys or private data.", "Це локальний шаблон, а не відповідь AI. Дані не надсилаються автоматично й не впливають на оцінку знань. Не вводь паролі, ключі або приватні дані.")}</p>
+        <p className="text-sm text-stone-600 mt-3">{t("This is a local template, not AI output. Nothing is sent automatically or counted as mastery. Entries exist only in this tab; copy your work before leaving. Do not enter passwords, keys or private data.", "Це локальний шаблон, а не відповідь AI. Дані не надсилаються автоматично й не впливають на оцінку знань. Записи існують лише в цій вкладці; скопіюйте роботу перед виходом. Не вводь паролі, ключі або приватні дані.")}</p>
         <Link href="/review-readiness" className="mt-4 inline-block rounded-lg border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-700">{t("Review a PR claim by claim →", "Перевірити PR твердження за твердженням →")}</Link>
         <Link href="/agent-plan" className="mt-4 ml-0 sm:ml-3 inline-block rounded-lg border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-700">{t("Coordinate multiple AI agents →", "Координувати кількох AI-агентів →")}</Link>
         <Link href="/change-impact" className="mt-4 ml-0 sm:ml-3 inline-block rounded-lg border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-700">{t("Trace the impact of an AI change →", "Простежити вплив змін AI →")}</Link>
@@ -90,7 +94,9 @@ export default function AiWorkbenchPage() {
           </label>
           <button type="button" className="min-h-11 rounded-lg border border-indigo-200 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50" onClick={() => {
             if (fields.some(([key]) => brief[key].trim()) && !window.confirm(t("Replace your current task with a learning example?", "Замінити поточну задачу навчальним прикладом?"))) return;
-            update({ kind: brief.kind, ...examples[brief.kind] });
+            const next = { kind: brief.kind, ...examples[brief.kind] };
+            setExampleBaseline([...briefValues(next), ""]);
+            update(next);
           }}>{t("Fill with an example", "Заповнити навчальним прикладом")}</button>
           {fields.map(([key, label, placeholder]) => (
             <label key={key} className="block text-sm font-medium text-stone-700">

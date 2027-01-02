@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
+import { hasEphemeralHandoffData, useEphemeralHandoffGuard } from "@/hooks/useEphemeralHandoffGuard";
 import { analyzePackets, composeHandoff, type Packet } from "./plan";
 
 const blank = (id: number): Packet => ({ id, goal: "", scope: "", after: [], check: "" });
@@ -12,6 +13,7 @@ export default function AgentPlanPage() {
   const en = locale === "en";
   const t = (a: string, b: string) => en ? a : b;
   const [packets, setPackets] = useState<Packet[]>([blank(1), blank(2)]);
+  useEphemeralHandoffGuard(hasEphemeralHandoffData(packets.flatMap(packet => [packet.goal, packet.scope, packet.check, ...packet.after.map(String)])));
   const nextId = useRef(3);
   const copyRevision = useRef(0);
   const [receipt, setReceipt] = useState("");
@@ -41,7 +43,7 @@ export default function AgentPlanPage() {
     <header className="rounded-2xl bg-indigo-50 border border-indigo-200 p-5">
       <h1 id="agent-plan-title" className="text-3xl font-bold">{t("Coordinate AI agents", "Координуйте AI-агентів")}</h1>
       <p className="mt-2 text-stone-700">{t("Split a real task into independent work packets. Check explicit scope conflicts and dependencies before giving the work to separate agents.", "Розділіть реальну задачу на незалежні пакети. Перевірте явні конфлікти зон та залежності до передачі роботи окремим агентам.")}</p>
-      <p className="mt-2 text-sm text-stone-600">{t("Local planning only: no agents are launched, nothing is sent or counted as verified. Do not enter secrets or private data.", "Лише локальне планування: агенти не запускаються, дані не надсилаються й не зараховуються як перевірені. Не вводьте секрети чи приватні дані.")}</p>
+      <p className="mt-2 text-sm text-stone-600">{t("Local planning only: no agents are launched, nothing is sent or counted as verified. Entries exist only in this tab; copy your work before leaving. Do not enter secrets or private data.", "Лише локальне планування: агенти не запускаються, дані не надсилаються й не зараховуються як перевірені. Записи існують лише в цій вкладці; скопіюйте роботу перед виходом. Не вводьте секрети чи приватні дані.")}</p>
       <Link className="mt-3 inline-block underline text-indigo-700" href="/ai-workbench">{t("Back to AI workbench", "До майстерні AI")}</Link>
     </header>
     <div className="grid gap-4 md:grid-cols-2">
