@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -81,7 +82,8 @@ def unsafe_tracked_path(path: str, mode: str) -> bool:
 
 def classify_specs(paths: set[str]) -> tuple[list[str], list[str]]:
     actual = {p.removeprefix("apps/web/tests/") for p in paths
-              if p.startswith("apps/web/tests/") and p.endswith(".spec.ts")}
+              if p.startswith("apps/web/tests/")
+              and re.search(r"\.(spec|test)\.[cm]?[jt]sx?$", p)}
     return sorted(actual & PURE_WEB_SPECS), sorted(actual - PURE_WEB_SPECS - BROWSER_WEB_SPECS)
 
 
@@ -110,6 +112,10 @@ def offline_environment(work: Path, python: Path, node: Path, npm: Path) -> dict
     tmp = work / "tmp"
     home.mkdir()
     tmp.mkdir()
+    user_npm = home / "npm-user.conf"
+    global_npm = home / "npm-global.conf"
+    user_npm.touch()
+    global_npm.touch()
     return {
         "PATH": os.pathsep.join(dict.fromkeys([str(python.parent), str(node.parent),
                                                 str(npm.parent), os.defpath])),
@@ -121,7 +127,7 @@ def offline_environment(work: Path, python: Path, node: Path, npm: Path) -> dict
         "RETENTION_AI_GRADING_ENABLED": "false", "NEXT_TELEMETRY_DISABLED": "1",
         "NEXT_PUBLIC_API_URL": "http://127.0.0.1:8000",
         "npm_config_offline": "true", "npm_config_ignore_scripts": "true",
-        "npm_config_userconfig": os.devnull, "npm_config_globalconfig": os.devnull,
+        "npm_config_userconfig": str(user_npm), "npm_config_globalconfig": str(global_npm),
     }
 
 
