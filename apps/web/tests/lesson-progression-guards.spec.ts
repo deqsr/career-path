@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { firstIncompleteStep, LessonRunFence, resolveLessonDraftCode } from "../components/lessons/progressionGuards";
+import { firstIncompleteStep, LessonRunFence, resolveLessonDraftCode, hasConfirmedLessonCompletion } from "../components/lessons/progressionGuards";
 
 const base = { officialStarter: "new starter", referenceSolution: "reference", isPassed: false, isLessonDone: false };
 
@@ -34,4 +34,13 @@ test("invalidate a delayed check on editor/step change without allowing overlapp
   expect(fence.current(fresh)).toBe(true);
   expect(fence.finish(fresh)).toBe(true);
   expect(fence.busy()).toBe(false);
+});
+
+
+test("a successful HTTP response alone is not confirmation of durable completion", () => {
+  expect(hasConfirmedLessonCompletion({ status: "ok", is_completed: true })).toBe(true);
+  expect(hasConfirmedLessonCompletion({ status: "ok" })).toBe(false);
+  expect(hasConfirmedLessonCompletion({ status: "ok", is_completed: false })).toBe(false);
+  expect(hasConfirmedLessonCompletion({ status: "error", is_completed: true })).toBe(false);
+  expect(hasConfirmedLessonCompletion(null)).toBe(false);
 });

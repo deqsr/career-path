@@ -5,7 +5,7 @@ import { lessonDraftKey, type DraftOwner } from "@/components/lessons/draftIdent
 import { isLessonOffline } from "@/components/lessons/connection";
 import { api } from "@/lib/api";
 import { LessonDetail, LessonStep, StepMicroTask } from "@/lib/types";
-import { resolveLessonDraftCode, firstIncompleteStep, LessonRunFence } from "@/components/lessons/progressionGuards";
+import { resolveLessonDraftCode, firstIncompleteStep, LessonRunFence, hasConfirmedLessonCompletion } from "@/components/lessons/progressionGuards";
 
 const EMPTY_LESSON_STEPS: LessonStep[] = [];
 
@@ -467,8 +467,12 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
         userCode: userCodePerStep,
         attempts: attemptsPerStep,
       };
-      await api.completeLesson(lessonId, stepData);
+      const result = await api.completeLesson(lessonId, stepData);
       if (!sessionCurrent()) return false;
+      if (!hasConfirmedLessonCompletion(result)) {
+        setCompletionFailed(true);
+        return false;
+      }
       setIsCompleted(true);
       setProgressSaveFailed(false);
       return true;

@@ -55,3 +55,9 @@ export class LessonRunFence {
     return true;
   }
 }
+
+/** The completion endpoint acknowledges durable completion explicitly. */
+export function hasConfirmedLessonCompletion(value: unknown): boolean {
+  return Boolean(value && typeof value === "object" && "status" in value && value.status === "ok"
+    && "is_completed" in value && value.is_completed === true);
+}
