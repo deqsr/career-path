@@ -32,16 +32,23 @@ function makeSummary(evidence: Evidence, english: boolean) {
   ].join("\n\n");
 }
 
-export function EvidenceSummaryExport({ evidence, english }: { evidence: Evidence; english: boolean }) {
+export function EvidenceSummaryExport({ evidence, english, freshnessUnconfirmed }: { evidence: Evidence; english: boolean; freshnessUnconfirmed: boolean }) {
   const t = (en: string, uk: string) => english ? en : uk;
   const original = makeSummary(evidence, english);
   const [draft, setDraft] = React.useState<string | null>(null);
   const [snapshot, setSnapshot] = React.useState<string | null>(null);
   const [status, setStatus] = React.useState<"idle" | "copied" | "manual">("idle");
   const field = React.useRef<HTMLTextAreaElement>(null);
+  const copyField = React.useRef<HTMLTextAreaElement>(null);
   const revision = React.useRef(0);
   const stale = snapshot !== null && snapshot !== original;
   const edited = draft !== null && draft !== snapshot;
+  const copyText = freshnessUnconfirmed && draft !== null ? t("Previously loaded snapshot — freshness unconfirmed.", "Раніше завантажений знімок — актуальність не підтверджено.") + "\n\n" + draft : draft;
+
+  React.useEffect(() => {
+    revision.current += 1;
+    setStatus("idle");
+  }, [freshnessUnconfirmed]);
 
   function openPreview() {
     revision.current += 1;
@@ -56,11 +63,13 @@ export function EvidenceSummaryExport({ evidence, english }: { evidence: Evidenc
     const currentRevision = revision.current;
     try {
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
-      await navigator.clipboard.writeText(draft);
+      await navigator.clipboard.writeText(copyText ?? draft);
       if (revision.current === currentRevision) setStatus("copied");
     } catch {
       if (revision.current !== currentRevision) return;
-      setStatus("manual"); field.current?.focus(); field.current?.select();
+      setStatus("manual");
+      const target = freshnessUnconfirmed ? copyField.current : field.current;
+      target?.focus(); target?.select();
     }
   }
 
@@ -78,6 +87,10 @@ export function EvidenceSummaryExport({ evidence, english }: { evidence: Evidenc
       </label>
       {edited && <p className="text-xs text-amber-800">{t("Edited by you; the text may differ from the loaded evidence.", "Відредаговано вами; текст може відрізнятися від завантажених доказів.")}</p>}
       {stale && <p role="status" className="text-xs text-amber-800">{t("Loaded evidence or language changed. Refresh the preview before copying; this replaces edits.", "Завантажені докази або мова змінилися. Оновіть перегляд перед копіюванням; це замінить редагування.")}</p>}
+      {freshnessUnconfirmed && <label className="block text-xs font-medium text-amber-800">
+        {t("Copy preview includes a freshness warning.", "Перегляд копіювання містить попередження про актуальність.")}
+        <textarea ref={copyField} readOnly value={copyText ?? ""} rows={5} className="mt-1 block w-full rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-stone-900" />
+      </label>}
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={stale || !draft.trim()} onClick={() => void copy()}
           className="min-h-11 rounded-lg bg-indigo-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-indigo-500">
