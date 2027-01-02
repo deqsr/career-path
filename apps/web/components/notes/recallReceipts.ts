@@ -17,3 +17,7 @@ export function confirmsRecallPublish(receipt: unknown, draftId: string): boolea
   const row = receipt as Record<string, unknown>;
   return row.status === "published" && row.objective_id === `note:${draftId}`;
 }
+
+export function recallEditorFingerprint(editing: string | null, prompt: string, reference: string, rubric: Criterion[]): string {
+  return JSON.stringify([editing, prompt, reference, rubric]);
+}
