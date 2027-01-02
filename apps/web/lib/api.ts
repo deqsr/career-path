@@ -191,9 +191,9 @@ export const api = {
     request<RetentionAttemptResult>(`/retention/attempts/${attemptId}/dispute`, {
       method: "POST", body: JSON.stringify({ expected_version: expectedVersion, reason }),
     }),
-  reevaluateRetentionAttempt: (attemptId: string, expectedVersion: number, aiConnection: RetentionAIConnection) =>
+  reevaluateRetentionAttempt: (attemptId: string, expectedVersion: number, aiConnection: RetentionAIConnection, consent: true) =>
     request<RetentionAttemptResult>(`/retention/attempts/${attemptId}/reevaluate`, {
-      method: "POST", body: JSON.stringify({ expected_version: expectedVersion, ai_connection: aiConnection }),
+      method: "POST", body: JSON.stringify({ expected_version: expectedVersion, ai_consent: consent, ai_connection: aiConnection }),
     }),
   selfCheckRetentionAttempt: (attemptId: string, expectedVersion: number,
                               decisions: { criterion_id: string; status: "met" | "partial" | "missed" }[]) =>
