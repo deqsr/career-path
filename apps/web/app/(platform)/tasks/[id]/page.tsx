@@ -32,6 +32,7 @@ import {
 import { TaskPrerequisitesCard } from "@/components/tasks/TaskPrerequisitesCard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MarkdownView } from "@/components/ui/MarkdownView";
+import { SubmissionReview } from "@/components/tasks/SubmissionReview";
 import { TaskRunCoach, type TaskRunSnapshot } from "@/components/tasks/TaskRunCoach";
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 import { TaskDecompositionCard } from "@/components/tasks/TaskDecompositionCard";
@@ -776,6 +777,8 @@ function TaskWorkspace({ id }: { id: string }) {
               criteria={task.acceptance_criteria ?? []}
             />
           )}
+
+          <SubmissionReview key={task.id} taskId={task.id} />
 
           {/* Below Terminal: Student Subtasks Checklist & Algorithmic Hints for Thinking Tasks */}
           {task.task_kind === "thinking" && (
