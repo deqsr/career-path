@@ -358,8 +358,9 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
         <PracticeBridgeCard
           tasks={lesson.recommended_tasks}
           isLessonCompleted={progression.isCompleted}
-          lessonTitle={translated?.title ?? lesson.title}
-          lessonId={lesson.id}
+          moduleId={lesson.node_id}
+          offline={offline}
+          sessionCurrent={sessionCurrent}
         />
       )}
 
