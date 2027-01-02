@@ -61,16 +61,17 @@ async def mentor_message(
     enforce_rate_limit(f"mentor:{user_id}", maximum=12, window_seconds=60)
     payload = await _mentor_payload(request)
     settings = get_settings()
-    context = []
-    if has_explicit_connection(payload):
-        context = await retrieve_context(
+    async def load_context() -> list[str]:
+        return await retrieve_context(
             session,
             f"{payload.message} {payload.node_id or ''}",
             settings.embedding_model,
         )
 
-    # Only explicitly submitted fields and authored retrieval context are sent
-    # to the model. Never infer or attach private progress from completion.
+    # Defer the potentially expensive retrieval until the service accepts
+    # the configured endpoint. Only expressly submitted fields and authored
+    # retrieval context are sent; never attach completion-derived progress.
+    context = load_context if has_explicit_connection(payload) else []
     res = await ask_mentor(payload, context, settings)
 
     # Persist dialogue into MentorConversation

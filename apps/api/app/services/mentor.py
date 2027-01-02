@@ -1,5 +1,6 @@
 import asyncio
 import json
+from collections.abc import Awaitable, Callable
 
 import httpx
 from pydantic import ValidationError
@@ -55,7 +56,7 @@ def _rule_based_receipt(result: dict[str, str], reasons: list[str]) -> dict[str,
 
 async def ask_mentor(
     payload: MentorInput,
-    context: list[str],
+    context: list[str] | Callable[[], Awaitable[list[str]]],
     settings: Settings,
     student_profile: dict | None = None,
 ) -> dict[str, str]:
@@ -64,6 +65,15 @@ async def ask_mentor(
     endpoint = await _mentor_endpoint(payload, settings)
     if endpoint is None:
         return _rule_based_receipt(localized_mentor_fallback(payload), [])
+    if callable(context):
+        context = await context()
+        # Retrieval can take time. Preserve the existing strict endpoint
+        # validation immediately before a provider request, rather than
+        # widening the validation-to-use interval. No provider call yet.
+        if not settings.ai_allow_private_endpoints:
+            checked_endpoint = await _mentor_endpoint(payload, settings)
+            if checked_endpoint is None or checked_endpoint != endpoint:
+                return _rule_based_receipt(localized_mentor_fallback(payload), [])
     context_block = "\n\n---\n\n".join(context) if context else "Контекст курсу ще не індексовано."
 
     # Do not transmit account progress/completion-derived readiness. Keep the
