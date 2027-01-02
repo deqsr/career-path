@@ -6,19 +6,28 @@ import { cases as casesUk, casesEn, makeHandoff } from "./cases";
 import { DebuggingAttemptComparison, type DebuggingTrial } from "./DebuggingAttemptComparison";
 import { useTranslation } from "@/lib/i18n";
 
+type CaseAttempt = {
+  cause: string;
+  experiment: string;
+  observed: boolean;
+  reviewed: boolean;
+  previousTrial: DebuggingTrial | null;
+};
+const emptyAttempt: CaseAttempt = { cause: "", experiment: "", observed: false, reviewed: false, previousTrial: null };
+const hasAttempt = (attempt: CaseAttempt) => Boolean(attempt.cause || attempt.experiment || attempt.previousTrial || attempt.observed);
+
 export default function DebuggingLab() {
   const { locale } = useTranslation();
   const english = locale === "en";
   const t = (en: string, uk: string) => english ? en : uk;
   const cases = english ? casesEn : casesUk;
   const [index, setIndex] = useState(0);
-  const [cause, setCause] = useState("");
-  const [experiment, setExperiment] = useState("");
-  const [observed, setObserved] = useState(false);
-  const [reviewed, setReviewed] = useState(false);
-  const [previousTrial, setPreviousTrial] = useState<DebuggingTrial | null>(null);
+  // Keep only local authored-choice IDs, separately for each case, while this page is mounted.
+  const [attempts, setAttempts] = useState<Partial<Record<string, CaseAttempt>>>({});
   const [status, setStatus] = useState<"" | "copied" | "error">("");
   const scenario = cases[index];
+  const attempt = attempts[scenario.id] ?? emptyAttempt;
+  const { cause, experiment, observed, reviewed, previousTrial } = attempt;
   const selectedExperiment = scenario.experiments.find((item) => item.id === experiment);
   const selectedCause = scenario.causes.find((item) => item.id === cause);
   const handoff = reviewed ? makeHandoff(scenario, cause, experiment, locale) : null;
@@ -35,28 +44,44 @@ export default function DebuggingLab() {
     if (target === "observation") observationRef.current?.focus();
     if (target === "result") resultRef.current?.focus();
     if (target === "conclusion") conclusionRef.current?.focus();
-  }, [index, observed, reviewed]);
+  }, [index, attempt]);
 
-  function resetAttempt(returnToObservation = false) {
-    if (returnToObservation) focusAfterUpdate.current = "observation";
+  function updateAttempt(patch: Partial<CaseAttempt>) {
+    setAttempts(old => ({ ...old, [scenario.id]: { ...(old[scenario.id] ?? emptyAttempt), ...patch } }));
+  }
+
+  function clearCopyStatus() {
     copyRevision.current += 1;
-    setCause("");
-    setExperiment("");
-    setObserved(false);
-    setReviewed(false);
     setStatus("");
   }
 
+  function restartCase() {
+    focusAfterUpdate.current = "observation";
+    clearCopyStatus();
+    updateAttempt(emptyAttempt);
+  }
+
   function chooseCase(next: number, returnToObservation = false) {
-    setPreviousTrial(null);
+    if (next === index) return;
+    if (returnToObservation) focusAfterUpdate.current = "observation";
     setIndex(next);
-    resetAttempt(returnToObservation);
+    clearCopyStatus();
   }
 
   function compareAnotherAttempt() {
     if (!reviewed || !selectedCause || !selectedExperiment) return;
-    setPreviousTrial({ caseId: scenario.id, causeId: cause, experimentId: experiment });
-    resetAttempt(true);
+    focusAfterUpdate.current = "observation";
+    clearCopyStatus();
+    updateAttempt({ ...emptyAttempt, previousTrial: { caseId: scenario.id, causeId: cause, experimentId: experiment } });
+  }
+
+  function attemptLabel(saved: CaseAttempt) {
+    if (saved.reviewed && saved.previousTrial) return t("Comparison reviewed", "Порівняння переглянуто");
+    if (saved.reviewed) return t("Explanation shown", "Пояснення показано");
+    if (saved.observed) return t("Outcome shown", "Результат показано");
+    if (saved.previousTrial) return t("Comparison pending", "Порівняння триває");
+    if (hasAttempt(saved)) return t("Choices started", "Вибір розпочато");
+    return "";
   }
 
   async function copy() {
@@ -79,17 +104,22 @@ export default function DebuggingLab() {
         <p className="text-stone-700 mt-2">{t("Reproduce the symptom, choose a hypothesis and a discriminating experiment, then verify your conclusion. Do not trust a green status or an AI response alone.", "Спочатку відтвори симптом, обери гіпотезу і дискримінуючий експеримент, а потім перевір висновок. Не довіряй лише зеленому статусу або відповіді AI.")}</p>
         <p className="text-xs text-stone-600 mt-3">{t("Fictional learning examples with fixed logs and outcomes. No code execution, external requests, XP or mastery changes.", "Вигадані навчальні приклади з фіксованими логами та результатами. Код не виконується, зовнішніх запитів немає, XP і майстерність не змінюються.")}</p>
       </header>
-      <div className="flex min-w-0 flex-wrap gap-2" role="group" aria-label={t("Learning cases", "Навчальні випадки")}>
-        {cases.map((item, i) => (
-          <button key={item.id} type="button" aria-pressed={index === i} onClick={() => chooseCase(i)} className={`min-h-11 min-w-0 max-w-full break-words rounded-lg border px-3 py-2 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${index === i ? "border-indigo-600 bg-indigo-600 text-white" : "border-stone-200 bg-white text-stone-700"}`}>
-            {item.title}
-          </button>
-        ))}
+      <div className="space-y-2">
+        <p className="text-sm text-stone-600">{t("Switch between cases without losing your choices or comparison while this page is open. Restart clears only the selected case; leaving or reloading clears all local attempts.", "Перемикайся між випадками без втрати вибору чи порівняння, поки ця сторінка відкрита. Перезапуск очищує лише обраний випадок; вихід або перезавантаження очищує всі локальні спроби.")}</p>
+        <div className="flex min-w-0 flex-wrap gap-2" role="group" aria-label={t("Learning cases", "Навчальні випадки")}>
+          {cases.map((item, i) => {
+            const label = attemptLabel(attempts[item.id] ?? emptyAttempt);
+            return <button key={item.id} type="button" aria-pressed={index === i} onClick={() => chooseCase(i)} className={`min-h-11 min-w-0 max-w-full break-words rounded-lg border px-3 py-2 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${index === i ? "border-indigo-600 bg-indigo-600 text-white" : "border-stone-200 bg-white text-stone-700"}`}>
+              {item.title}
+              {label && <span className={`block text-xs ${index === i ? "text-indigo-100" : "text-stone-500"}`}>{label}</span>}
+            </button>;
+          })}
+        </div>
       </div>
       {previousTrial && !reviewed && <div role="status" className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 text-sm text-stone-700">
         <p className="font-semibold">{t("Earlier attempt retained for comparison", "Попередню спробу збережено для порівняння")}</p>
         <p className="mt-1">{scenario.causes.find(item => item.id === previousTrial.causeId)?.label} · {scenario.experiments.find(item => item.id === previousTrial.experimentId)?.label}</p>
-        <p className="mt-1 text-xs">{t("Try a different choice and review its simulated outcome. Restarting or changing cases clears the earlier attempt.", "Спробуй інший вибір і розглянь його симульований результат. Перезапуск або зміна випадку очищує попередню спробу.")}</p>
+        <p className="mt-1 text-xs">{t("Try a different choice and review its simulated outcome. Restarting this case clears its earlier attempt, but switching cases does not.", "Спробуй інший вибір і розглянь його симульований результат. Перезапуск цього випадку очищує його попередню спробу, але перемикання між випадками — ні.")}</p>
       </div>}
       <div className="grid min-w-0 gap-5 lg:grid-cols-2">
         <section className="min-w-0 rounded-2xl bg-white border border-stone-200 p-4 sm:p-5 space-y-4">
@@ -107,7 +137,7 @@ export default function DebuggingLab() {
             <legend className="mb-2 max-w-full break-words text-xl font-bold">{t("2. Most likely cause", "2. Найімовірніша причина")}</legend>
             {scenario.causes.map((item) => (
               <label key={item.id} className="flex min-h-11 min-w-0 items-start gap-3 rounded-lg border border-stone-200 p-3 text-sm">
-                <input name="cause" type="radio" className="mt-1 size-4 shrink-0 accent-indigo-600" checked={cause === item.id} onChange={() => setCause(item.id)} />
+                <input name="cause" type="radio" className="mt-1 size-4 shrink-0 accent-indigo-600" checked={cause === item.id} onChange={() => updateAttempt({ cause: item.id })} />
                 <span className="min-w-0 break-words">{item.label}</span>
               </label>
             ))}
@@ -116,20 +146,20 @@ export default function DebuggingLab() {
             <legend className="mb-2 max-w-full break-words text-xl font-bold">{t("3. Which experiment tests the hypothesis?", "3. Який експеримент перевірить гіпотезу?")}</legend>
             {scenario.experiments.map((item) => (
               <label key={item.id} className="flex min-h-11 min-w-0 items-start gap-3 rounded-lg border border-stone-200 p-3 text-sm">
-                <input name="experiment" type="radio" className="mt-1 size-4 shrink-0 accent-indigo-600" checked={experiment === item.id} onChange={() => setExperiment(item.id)} />
+                <input name="experiment" type="radio" className="mt-1 size-4 shrink-0 accent-indigo-600" checked={experiment === item.id} onChange={() => updateAttempt({ experiment: item.id })} />
                 <span className="min-w-0 break-words">{item.label}</span>
               </label>
             ))}
           </fieldset>
-          <button type="button" disabled={!cause || !experiment || observed} onClick={() => { focusAfterUpdate.current = "result"; setObserved(true); }} className="min-h-11 w-full sm:w-auto rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{t("Show simulated outcome", "Показати симульований результат")}</button>
+          <button type="button" disabled={!cause || !experiment || observed} onClick={() => { focusAfterUpdate.current = "result"; updateAttempt({ observed: true }); }} className="min-h-11 w-full sm:w-auto rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{t("Show simulated outcome", "Показати симульований результат")}</button>
           {observed && selectedExperiment && (
             <div aria-live="polite" className="rounded-xl border border-indigo-200 bg-indigo-50 p-4 space-y-3 text-sm">
               <p ref={resultRef} tabIndex={-1} className="scroll-mt-24 break-words font-semibold focus-visible:outline-2 focus-visible:outline-indigo-600">{selectedExperiment.observation}</p>
-              {!reviewed && <button type="button" onClick={() => { focusAfterUpdate.current = "conclusion"; setReviewed(true); }} className="min-h-11 w-full sm:w-auto rounded-lg bg-indigo-600 px-3 py-2 font-semibold text-white">{t("Compare with explanation", "Зіставити з поясненням")}</button>}
+              {!reviewed && <button type="button" onClick={() => { focusAfterUpdate.current = "conclusion"; updateAttempt({ reviewed: true }); }} className="min-h-11 w-full sm:w-auto rounded-lg bg-indigo-600 px-3 py-2 font-semibold text-white">{t("Compare with explanation", "Зіставити з поясненням")}</button>}
               {reviewed && <p>{selectedExperiment.explanation}</p>}
             </div>
           )}
-          {observed && <button type="button" onClick={() => chooseCase(index, true)} className="min-h-11 text-sm text-indigo-700 underline">{t("Restart case", "Почати випадок заново")}</button>}
+          {hasAttempt(attempt) && <button type="button" onClick={restartCase} className="min-h-11 text-sm text-indigo-700 underline">{t("Restart case", "Почати випадок заново")}</button>}
         </section>
       </div>
       {reviewed && selectedCause && (
@@ -150,7 +180,7 @@ export default function DebuggingLab() {
             <button type="button" onClick={compareAnotherAttempt} className="min-h-11 rounded-lg border border-indigo-300 bg-white px-3 py-2 font-semibold text-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-600">
               {t("Try another approach and compare", "Спробувати інший підхід і порівняти")}
             </button>
-            <p className="mt-1 text-xs text-stone-600">{t("Keep this attempt temporarily, then choose again. Only the immediately preceding attempt is retained; no score or actual execution.", "Тимчасово збережи цю спробу, потім обери знову. Залишається лише безпосередньо попередня спроба; без балів чи реального виконання.")}</p>
+            <p className="mt-1 text-xs text-stone-600">{t("Keep this attempt temporarily, then choose again. Only the immediately preceding attempt for this case is retained; no score or actual execution.", "Тимчасово збережи цю спробу, потім обери знову. Для цього випадку залишається лише безпосередньо попередня спроба; без балів чи реального виконання.")}</p>
           </div>
           <h3 className="font-semibold mt-4">{t("Give the AI mentor facts, not assumptions", "Передати AI-наставнику факти, а не припущення")}</h3>
           <textarea ref={handoffRef} readOnly aria-label={t("Learning prompt", "Навчальний запит")} value={handoff ?? ""} rows={10} wrap="soft" className="block min-w-0 max-w-full w-full resize-y rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm [overflow-wrap:anywhere]" />
