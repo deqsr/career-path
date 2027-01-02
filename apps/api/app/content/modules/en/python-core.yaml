@@ -1,4 +1,4 @@
-# English prose editorial draft for Python Core lessons 1–6 only.
+# English prose editorial draft for Python Core lessons 1–9 only.
 # Later lessons, code, exercises, and other curriculum data retain canonical source content.
 id: python-core
 title: 'Python: від абсолютного початківця до надійного бекенд-інженера'
@@ -2086,30 +2086,21 @@ lessons:
 - id: lesson-python-core-7
   translation_status: draft
   node_id: python-core
-  title: 'Словники (dict): хеш-таблиці та структури ключ-значення'
-  outcome: Опануєте роботу зі словниками dict, розуміння хеш-таблиць і швидкість доступу
-    O(1), безпечне читання через .get(), додавання, модифікацію, видалення елементів,
-    методи .keys(), .values(), .items() та Dict Comprehensions.
+  title: "Dictionaries (dict): hash tables and key-value structures"
+  outcome: "Work with dict, understand hash tables and average O(1) key access, read safely with get(), add, update and remove entries, use keys(), values(), items(), and dictionary comprehensions."
   sequence: 7
   steps:
-  - title: Концепція словника, ключі та хешування (O(1) доступ)
-    content: 'Словник (dict) у Python — це змінювана колекція пар ключ: значення.
-      На відміну від списків, де доступ здійснюється за числовим індексом, у словнику
-      доступ відбувається за ключем.
+  - title: "Dictionaries, keys, and hashing (average O(1) access)"
+    content: |
+      A Python dictionary (dict) is a mutable collection of key-value pairs. Unlike a list, which uses numeric indexes, a dictionary is accessed by key.
 
+      ### Internal structure and performance
 
-      ### Внутрішня будова та швидкість
+      A dictionary is implemented as a hash table. Looking up, inserting, and removing entries by key generally takes average constant time, O(1), whether the dictionary has 10 entries or millions. This is an average complexity, not a guarantee of identical elapsed time for every lookup.
 
-      Всередині словник реалізований як хеш-таблиця. Завдяки цьому пошук, додавання
-      та видалення елементів за ключем відбуваються миттєво — за постійний час O(1),
-      незалежно від того, чи зберігається у словнику 10 записів, чи 10 мільйонів.
+      ### Key requirements
 
-
-      ### Вимоги до ключів
-
-      Ключем словника може бути лише незмінний (immutable) об''єкт: рядок (str), число
-      (int, float), булеве значення (bool) або кортеж (tuple). Список (list) чи інший
-      словник не можуть бути ключами.'
+      A dictionary key must be hashable. Examples include strings (str), numbers (int, float), Boolean values (bool), and tuples whose elements are all hashable. Lists and dictionaries cannot be keys.
     code_example: "# Оголошення словника параметрів запиту\nuser_session = {\n   \
       \ \"user_id\": 849,\n    \"ip_address\": \"192.168.1.10\",\n    \"is_authenticated\"\
       : True\n}\n\n# Доступ до значень за ключем у квадратних дужках []\nprint(\"\
@@ -2181,20 +2172,16 @@ lessons:
           user_role = session_data[''role'']
 
           print(user_role, session_data)'
-  - title: Безпечне читання за допомогою методу .get()
-    content: 'Якщо звернутися до словника за ключем, якого не існує (наприклад, user[''middle_name'']),
-      Python зупинить роботу програми критичною помилкою KeyError.
+  - title: "Safe reads with get()"
+    content: |
+      Accessing a key that does not exist in a dictionary (for example, user['middle_name']) raises KeyError. If unhandled, this exception interrupts the current execution path.
 
+      ### The get(key, default=None) method
 
-      ### Метод .get(key, default=None)
+      Many input fields in backend applications are optional. The get() method lets you read a value safely:
 
-      У бекенді більшість полів клієнтських запитів є опціональними. Метод .get()
-      дозволяє безпечно отримати значення:
-
-      - Якщо ключ існує — повертається його значення.
-
-      - Якщо ключа немає — метод повертає None або задане значення за замовчуванням
-      (не викликаючи винятку).'
+      - If the key exists, its value is returned.
+      - If the key is missing, the method returns None or the supplied default instead of raising KeyError.
     code_example: "user_profile = {\n    \"id\": 142,\n    \"username\": \"daniil_dev\"\
       \n}\n\n# Пряме звернення до відсутнього ключа викликало б KeyError:\n# email\
       \ = user_profile[\"email\"] -> KeyError: 'email'\n\n# Безпечне читання через\
@@ -2269,33 +2256,25 @@ lessons:
           active_theme = user_settings.get(''theme'', ''light'')
 
           print(notifications_enabled, active_theme)'
-  - title: Модифікація, ітерування (.keys, .values, .items) та Dict Comprehensions
-    content: 'Словники підтримують додавання нових пар, пакетне оновлення та зручні
-      методи обходу.
+  - title: "Updating and iterating over dictionaries; dictionary comprehensions"
+    content: |
+      Dictionaries support adding entries, updating several at once, and convenient iteration.
 
+      ### Modifying a dictionary
 
-      ### Модифікація словника
+      - Add or update a key: dict[key] = value.
+      - Update in bulk: dict.update(other_dict).
+      - Remove a key: val = dict.pop(key). A missing key raises KeyError unless a default is provided.
 
-      - Додавання або оновлення одного ключа: `dict[key] = value`
+      ### Iteration
 
-      - Пакетне оновлення: `dict.update(other_dict)`
+      - .keys() returns a view of all keys.
+      - .values() returns a view of all values.
+      - .items() returns a view of key-value pairs, yielded as tuples during iteration.
 
-      - Видалення ключа: `val = dict.pop(key)`
+      ### Dictionary comprehensions
 
-
-      ### Ітерування
-
-      - `.keys()` — повертає перегляд усіх ключів.
-
-      - `.values()` — повертає перегляд усіх значень.
-
-      - `.items()` — повертає пари (ключ, значення) у вигляді кортежів для ітерування
-      у циклі.
-
-
-      ### Dict Comprehensions
-
-      Синтаксис: `{key_expr: val_expr for item in collection if condition}`.'
+      Syntax: {key_expr: val_expr for item in collection if condition}.
     code_example: "product_stock = {\"laptop\": 5, \"phone\": 12, \"monitor\": 0}\n\
       \n# Обхід пар ключ-значення через .items()\nfor product, count in product_stock.items():\n\
       \    print(f\"Товар: {product}, залишок на складі: {count}\")\n\n# Dict comprehension:\
@@ -2365,28 +2344,22 @@ lessons:
 - id: lesson-python-core-8
   translation_status: draft
   node_id: python-core
-  title: 'Множини (set): унікальні колекції та операції над множинами'
-  outcome: 'Опануєте роботу з невпорядкованими колекціями унікальних елементів set,
-    миттєву перевірку входження in за час O(1), дедуплікацію даних та операції теорії
-    множин: об''єднання (|), перетин (&), різницю (-) та симетричну різницю (^).'
+  title: "Sets (set): unique collections and set operations"
+  outcome: "Work with unordered collections of unique elements, understand average O(1) membership testing with in, deduplicate data, and use union (|), intersection (&), difference (-), and symmetric difference (^)."
   sequence: 8
   steps:
-  - title: Властивості множин, унікальність та миттєва перевірка входження O(1)
-    content: 'Множина (set) у Python — це невпорядкована колекція унікальних елементів.
-      Якщо спробувати додати в множину дублікат, він буде автоматично проігнорований.
+  - title: "Set properties, uniqueness, and average O(1) membership testing"
+    content: |
+      A Python set is an unordered collection of unique hashable elements. Adding a duplicate does not add another entry.
 
+      ### Membership testing with in
 
-      ### Швидкість перевірки входження (in)
+      Like dictionaries, sets use hash tables.
 
-      Як і словники, множини побудовані на основі хеш-таблиць.
+      - item in my_list may require scanning every element of the list, taking O(N) time in the worst case.
+      - item in my_set typically takes average O(1) time.
 
-      - Перевірка `item in my_list` у списку вимагає перебору всіх елементів і працює
-      за час O(N).
-
-      - Перевірка `item in my_set` у множині працює за миттєвий час O(1).
-
-      Саме тому множини постійно використовуються в бекенді для чорних списків токенів,
-      перевірки прав доступу та унікальних відвідувачів.'
+      Sets are useful in backend development for de-duplication, fast membership checks, and collections of unique visitors.
     code_example: '# Створення множини
 
       allowed_roles = {"admin", "moderator", "auditor"}
@@ -2488,24 +2461,16 @@ lessons:
           is_detected = suspicious_ip in unique_ips
 
           print(len(unique_ips), is_detected)'
-  - title: 'Операції над множинами: об''єднання, перетин та різниця'
-    content: 'Python підтримує математичні операції теорії множин, які виражаються
-      зручними лаконічними операторами:
+  - title: "Set operations: union, intersection, and difference"
+    content: |
+      Python supports mathematical set operations expressed using concise operators.
 
+      ### Set operators
 
-      ### Оператори множин
-
-      1. Об''єднання (`set1 | set2` або `.union()`): повертає елементи, які є хоча
-      б в одній із множин.
-
-      2. Перетин (`set1 & set2` або `.intersection()`): повертає спільні елементи,
-      які присутні в обох множинах одночасно.
-
-      3. Різниця (`set1 - set2` або `.difference()`): повертає елементи з set1, яких
-      немає в set2.
-
-      4. Симетрична різниця (`set1 ^ set2`): повертає елементи, які є тільки в одній
-      із множин, але не в обох.'
+      1. Union (set1 | set2 or .union()): returns elements present in at least one of the sets.
+      2. Intersection (set1 & set2 or .intersection()): returns elements present in both sets.
+      3. Difference (set1 - set2 or .difference()): returns elements of set1 that are not in set2.
+      4. Symmetric difference (set1 ^ set2): returns elements present in exactly one of the two sets.
     code_example: 'service_a_users = {"alex", "maria", "igor"}
 
       service_b_users = {"maria", "igor", "daniil"}
@@ -2608,32 +2573,23 @@ lessons:
 - id: lesson-python-core-9
   translation_status: draft
   node_id: python-core
-  title: 'Функції (def): проектування, параметри та області видимості'
-  outcome: Опануєте декомпозицію логіки за допомогою функцій def, передачу позиційних
-    та іменованих параметрів, повернення значень через return, захист від пастки мутабельних
-    аргументів за замовчуванням (шаблон з None) та області видимості LEGB.
+  title: "Functions (def): design, parameters, and scope"
+  outcome: "Decompose logic with def, pass positional and keyword arguments, return results, avoid mutable default argument traps using None, and understand LEGB name resolution."
   sequence: 9
   steps:
-  - title: Оголошення функцій def, аргументи та інструкція return
-    content: 'Функція — це іменований ізольований блок коду, який приймає вхідні параметри,
-      виконує обчислення та повертає результат за допомогою інструкції return. Функції
-      запобігають дублюванню коду (принцип DRY — Don''t Repeat Yourself) та структурують
-      систему.
+  - title: "Defining functions, arguments, and return"
+    content: |
+      A function is a named block of code that can accept inputs, perform a calculation, and return a result using return. Functions help avoid duplication (the DRY principle, Don't Repeat Yourself) and organize a system.
 
+      ### Syntax
 
-      ### Синтаксис
+      Define a function with the def keyword, a snake_case name, and parameters in parentheses:
 
-      Функція оголошується ключовим словом def, після якого вказується ім''я у стилі
-      snake_case та круглі дужки з параметрами:
+      def function_name(param1, param2):
 
-      `def function_name(param1, param2):`
+      ### The return statement
 
-
-      ### Інструкція return
-
-      Інструкція return повертає обчислене значення з функції назад у місце виклику
-      та негайно завершує виконання функції. Якщо return не вказано явно, функція
-      автоматично повертає None.'
+      return passes the computed value back to the caller and immediately ends the current invocation. A function that reaches its end without an explicit return automatically returns None.
     code_example: "# Функція розрахунку вартості зі знижкою\ndef calculate_discounted_price(price,\
       \ discount_percent):\n    discount_amount = price * (discount_percent / 100)\n\
       \    final_price = price - discount_amount\n    return final_price\n\n# Виклик\
@@ -2691,19 +2647,33 @@ lessons:
       - level: 2
         content: "Код розв'язку:\ndef calculate_tax(amount, tax_rate):\n    return\
           \ amount * tax_rate\nresult = calculate_tax(1500, 0.20)\nprint(result)"
-  - title: Параметри за замовчуванням та пастка мутабельних аргументів
-    content: "Функції можуть мати параметри за замовчуванням, які дозволяють викликати\
-      \ функцію, опускаючи необов'язкові аргументи:\n`def fetch_data(timeout=30):`\n\
-      \n### Пастка мутабельних аргументів (Mutable Default Trap)\nЗначення за замовчуванням\
-      \ обчислюються ОДИН РАЗ у момент завантаження файлу інтерпретатором, а не при\
-      \ кожному виклику функції!\nЯкщо вказати мутабельний об'єкт (список `[]` або\
-      \ словник `{}`) як дефолтне значення:\n`def append_tag(tag, tag_list=[]):  #\
-      \ НЕБЕЗПЕЧНО!`\nусі виклики функції розділятимуть один і той самий спільний\
-      \ список у пам'яті, що призводить до катастрофічних прихованих багів.\n\n###\
-      \ Правильний інженерний шаблон (None Sentinel)\nЗавжди використовуйте `None`\
-      \ як дефолтне значення для змінюваних аргументів:\n```python\ndef append_tag(tag,\
-      \ tag_list=None):\n    if tag_list is None:\n        tag_list = []\n    tag_list.append(tag)\n\
-      \    return tag_list\n```"
+  - title: "Default parameters and the mutable default trap"
+    content: |
+      Functions can have default parameters so callers can omit optional arguments:
+
+      def fetch_data(timeout=30):
+
+      ### The mutable default trap
+
+      Default argument values are evaluated once, when the function definition executes, rather than at each call.
+
+      If a mutable object (a list [] or a dictionary {}) is used as a default value:
+
+      def append_tag(tag, tag_list=[]):  # avoid this
+
+      Calls that omit tag_list share the same list in memory, potentially creating subtle bugs.
+
+      ### A safer pattern: the None sentinel
+
+      For a fresh mutable collection on each call, use None as the default:
+
+      ~~~python
+      def append_tag(tag, tag_list=None):
+          if tag_list is None:
+              tag_list = []
+          tag_list.append(tag)
+          return tag_list
+      ~~~
     code_example: "# Безпечний патерн роботи з опціональними списками\ndef add_user_role(role,\
       \ current_roles=None):\n    if current_roles is None:\n        current_roles\
       \ = []\n    current_roles.append(role)\n    return current_roles\n\nuser_1_roles\
@@ -2776,23 +2746,16 @@ lessons:
           \    if custom_headers is None:\n        custom_headers = {}\n    custom_headers['Authorization']\
           \ = f'Bearer {auth_token}'\n    return custom_headers\nres1 = prepare_headers('token_abc')\n\
           print(res1)"
-  - title: 'Області видимості змінних: правило LEGB'
-    content: 'Коли код звертається до назви змінної, Python шукає її у строгому порядку
-      областей видимості за правилом LEGB:
+  - title: "Variable scope: the LEGB rule"
+    content: |
+      When ordinary code references a name, Python searches scopes in the order described by the LEGB rule:
 
+      1. L (Local): the current function's local scope. Variables defined inside a function normally belong to it.
+      2. E (Enclosing): the enclosing function scopes, for example the outer function of a nested function.
+      3. G (Global): the scope of the current module.
+      4. B (Built-in): Python's built-in names (print, len, range, int, and others).
 
-      1. L (Local) — локальна область видимості всередині поточної функції. Змінні,
-      створені всередині функції, доступні лише всередині неї.
-
-      2. E (Enclosing) — охоплююча область видимості (наприклад, зовнішня функція
-      для вкладеної функції).
-
-      3. G (Global) — глобальна область видимості на рівні всього поточного файлу/модуля.
-
-      4. B (Built-in) — вбудовані функції мови (print, len, range, int тощо).
-
-
-      Змінні, створені всередині функції, не видно ззовні.'
+      A function's local variables are not directly accessible from outside it.
     code_example: "# Глобальна константа рівня модуля\nDEFAULT_CURRENCY = \"UAH\"\n\
       \ndef format_payment(amount):\n    # Локальна змінна formatted_str\n    formatted_str\
       \ = f\"{amount} {DEFAULT_CURRENCY}\"\n    return formatted_str\n\nprint(format_payment(500))\n\
