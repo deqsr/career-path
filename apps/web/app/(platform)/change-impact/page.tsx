@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
 import { cases, surfaceFeedback } from "./cases";
+import { ImpactDecisionReview } from "./ImpactDecisionReview";
 
 export default function ChangeImpactPage() {
   const { locale } = useTranslation();
@@ -14,7 +15,7 @@ export default function ChangeImpactPage() {
     <header className="rounded-2xl border border-indigo-200 bg-indigo-50 p-5">
       <h1 id="change-impact-title" className="text-3xl font-bold text-stone-900">{t("Read the impact of an AI change", "Зрозумій вплив змін AI")}</h1>
       <p className="mt-2 text-stone-700">{t("Before accepting a change, trace the data path. Choose which surfaces need review — not necessarily edits.", "Перед прийняттям змін простеж шлях даних. Обери поверхні, які потрібно перевірити — не обов’язково змінити.")}</p>
-      <p className="mt-2 text-sm text-stone-600">{t("Two synthetic architectures. The explanations follow only the given constraints, not a scan of your code. No AI, code execution, score or approval.", "Дві навчальні архітектури. Пояснення ґрунтуються лише на заданих умовах, а не на аналізі вашого коду. Без AI, запуску коду, балів чи схвалення.")}</p>
+      <p className="mt-2 text-sm text-stone-600">{t("Fixed synthetic architectures. The explanations follow only the given constraints, not a scan of your code. No AI, code execution, score or approval.", "Фіксовані навчальні архітектури. Пояснення ґрунтуються лише на заданих умовах, а не на аналізі вашого коду. Без AI, запуску коду, балів чи схвалення.")}</p>
       <Link href="/ai-workbench" className="inline-flex min-h-11 items-center text-indigo-700 underline">{t("Back to AI workbench", "До майстерні AI")}</Link>
     </header>
     {cases[locale].map((scenario, index) => {
@@ -50,6 +51,7 @@ export default function ChangeImpactPage() {
           <button type="button" onClick={() => { setSelected(previous => ({ ...previous, [scenario.id]: [] })); setRevealed(previous => ({ ...previous, [scenario.id]: false })); }} className="min-h-11 text-indigo-700 underline">{t("Reset choices", "Скинути вибір")}</button>
         </div>
         <p role="status" aria-atomic="true" className="text-sm text-stone-600">{revealed[scenario.id] ? t("Explanations are shown above. In real work, inspect the actual dependency graph and test evidence before deciding.", "Пояснення показано вище. У реальній роботі перевірте фактичні залежності й докази тестів перед рішенням.") : ""}</p>
+        {revealed[scenario.id] && scenario.decision && <ImpactDecisionReview decision={scenario.decision} english={locale === "en"} />}
       </section>;
     })}
   </section>;

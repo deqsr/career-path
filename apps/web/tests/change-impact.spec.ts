@@ -9,3 +9,15 @@ test("architecture cases preserve review mapping in both locales", () => {
     expect(s.why.length).toBeGreaterThan(5);
   }
 });
+
+test("the conflicting-agent case preserves its clarification rubric across locales", () => {
+  const english = cases.en.find(c => c.id === "agent-conflict")?.decision;
+  const ukrainian = cases.uk.find(c => c.id === "agent-conflict")?.decision;
+  expect(english?.correctId).toBe("clarify");
+  expect(ukrainian?.correctId).toBe(english?.correctId);
+  expect(english?.options.map(option => option.id)).toEqual(ukrainian?.options.map(option => option.id));
+  for (const decision of [english, ukrainian]) {
+    expect(decision?.options.filter(option => option.id === decision.correctId)).toHaveLength(1);
+    expect(decision?.options.every(option => option.why.length > 5)).toBe(true);
+  }
+});
