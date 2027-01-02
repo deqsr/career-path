@@ -33,6 +33,15 @@
 
 📖 [Self-hosting](docs/SELF_HOSTING.md) · [Learning with Codex & ChatGPT](docs/guides/ai-coding-assistants.md) (Ukrainian) · [From an AI-assisted bug fix to a portfolio and interview](docs/guides/ai-assisted-job-ready-workflow.md) (Ukrainian)
 
+## Try a review before signing up
+
+The public landing page includes a short, synthetic code-review scenario. The
+screenshot shows a repeated request producing two reservations instead of one,
+and the feedback after choosing to request a correction. This is an authored
+browser-only demo, not a live AI verdict, learner code execution or mastery score.
+
+![Career Path public review demo: expected one reservation, actual two, correction requested](docs/screenshots/public-review-demo-en.webp)
+
 ## Why
 
 Most online courses measure progress by lessons opened and videos watched. That
