@@ -27,6 +27,19 @@ export type SubmissionReviewResult = {
   findings: { line: number; quote: string; criterion_id: number; criterion: string; question: string }[];
 };
 
+export type PastedReviewEvaluation = {
+  case_id: string;
+  checks: { id: string; description: string; met: boolean }[];
+  met_count: number;
+  check_count: number;
+  executed: false;
+  limitations: string;
+  evaluation_kind: "deterministic_pasted_response";
+  provider_called: false;
+  learning_credit: false;
+  rubric_locale: "en";
+};
+
 export type ProfileCoachingPreview = {
   retention_enabled: boolean;
   evidence_count: number;
@@ -321,6 +334,8 @@ export const api = {
   restoreDevSession: () => authRequest("/auth/restore-dev-session", {}),
   getModelReviewBenchmarkCases: () => request<{ cases: { case_id: string; requirement: string; code: string; rubric: { id: string; description: string }[]; limitations: string }[] }>("/ai/review-benchmark/cases"),
   getModelReviewBenchmark: () => request<{ case_id: string; requirement: string; code: string; rubric: { id: string; description: string }[]; limitations: string }>("/ai/review-benchmark"),
+  evaluatePastedReview: (caseId: string, response: string, locale: "en" | "uk") =>
+    request<PastedReviewEvaluation>(`/ai/review-benchmark/evaluate-pasted?case_id=${encodeURIComponent(caseId)}&locale=${locale}`, { method: "POST", body: JSON.stringify({ response }) }),
   runModelReviewBenchmark: (connection: RetentionAIConnection, caseId?: string) =>
     request<{ case_id: string; checks: { id: string; description: string; met: boolean }[]; met_count: number; check_count: number; executed: boolean; limitations: string; server_elapsed_ms?: number }>(caseId ? `/ai/review-benchmark?case_id=${encodeURIComponent(caseId)}` : "/ai/review-benchmark", { method: "POST", body: JSON.stringify(connection) }),
   preflightAIConnection: (connection: RetentionAIConnection) =>
