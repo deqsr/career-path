@@ -30,7 +30,14 @@ export function reviewConnectionIsSafe(endpoint: string, model: string, apiKey: 
   }
 }
 
-export function SubmissionReview({ taskId, offline = false, sessionCurrent }: { taskId: string; offline?: boolean; sessionCurrent: () => boolean }) {
+export function SubmissionReview({ taskId, offline = false, sourceBusy, sourceChanged, sessionCurrent, sourceActionReady }: {
+  taskId: string;
+  offline?: boolean;
+  sourceBusy: boolean;
+  sourceChanged: boolean;
+  sessionCurrent: () => boolean;
+  sourceActionReady: () => boolean;
+}) {
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   const mentor = useMentorStore();
@@ -53,11 +60,14 @@ export function SubmissionReview({ taskId, offline = false, sessionCurrent }: { 
   const safeConnection = configured && reviewConnectionIsSafe(mentor.apiBaseUrl, mentor.model, mentor.apiKey.trim(), fallbackModels[0] ?? "");
 
   const loadPreview = async () => {
-    if (busy || isTaskOffline() || !sessionCurrent()) return;
+    if (busy || sourceBusy || !sourceActionReady() || isTaskOffline() || !sessionCurrent()) return;
     focusSource.current = document.activeElement;
     setStatus(null);
     setBusy(true);
     setError("");
+    // A failed re-read must never leave an older excerpt or findings eligible.
+    setPreview(null);
+    setResult(null);
     try {
       const next = await api.getSubmissionReviewPreview(taskId);
       if (!sessionCurrent()) return;
@@ -65,6 +75,7 @@ export function SubmissionReview({ taskId, offline = false, sessionCurrent }: { 
       setStatus("preview");
       setResult(null);
     } catch (err) {
+      if (!sessionCurrent()) return;
       setError(err instanceof ApiError && err.status === 404
         ? tr("Немає доступного збереженого коду. Запустіть або завершіть завдання; якщо код уже збережено, функція може бути недоступною в цій версії.", "No saved code available. Run or complete the task; if code is already saved, this feature may not be available in this version.")
         : tr("Не вдалося підготувати безпечний фрагмент.", "Could not prepare the review excerpt."));
@@ -74,7 +85,7 @@ export function SubmissionReview({ taskId, offline = false, sessionCurrent }: { 
   };
 
   const requestReview = async () => {
-    if (!preview || !safeConnection || busy || isTaskOffline() || !sessionCurrent()) return;
+    if (!preview || !safeConnection || busy || sourceBusy || !sourceActionReady() || isTaskOffline() || !sessionCurrent()) return;
     focusSource.current = document.activeElement;
     setStatus(null);
     setBusy(true);
@@ -91,6 +102,7 @@ export function SubmissionReview({ taskId, offline = false, sessionCurrent }: { 
       setResult(next);
       setStatus("result");
     } catch (err) {
+      if (!sessionCurrent()) return;
       if (err instanceof ApiError && err.status === 409) {
         setPreview(null);
         setError(tr("Збережений код змінився. Підготуйте новий фрагмент перед надсиланням.", "Saved code changed. Prepare a new excerpt before sending."));
@@ -111,7 +123,9 @@ export function SubmissionReview({ taskId, offline = false, sessionCurrent }: { 
       <p className="text-sm text-stone-600">
         {tr("Перегляньте можливі логічні проблеми та питання для самоперевірки. Використовується останній код, збережений на сервері, а не незбережений текст редактора.", "Explore possible logic issues and self-check questions. Uses the most recent server-saved code, not your unsaved editor text.")}
       </p>
-      <Button type="button" variant="secondary" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={busy || offline} onClick={loadPreview}>
+      {sourceChanged && !preview && !busy && <p role="status" className="text-xs text-amber-900">{tr("Відтоді була спроба зберегти код на сервері. Підготуйте новий фрагмент перед оглядом.", "A server-code save was attempted. Prepare a fresh excerpt before reviewing.")}</p>}
+      {sourceBusy && <p role="status" className="text-xs text-stone-600">{tr("Зачекайте завершення запуску або збереження перед оглядом.", "Wait for the current run or save to finish before reviewing.")}</p>}
+      <Button type="button" variant="secondary" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={busy || sourceBusy || offline} onClick={loadPreview}>
         {busy && !preview ? tr("Зачекайте…", "Please wait…") : tr("Підготувати фрагмент", "Prepare excerpt")}
       </Button>
       <p role="status" aria-atomic="true" className="text-xs text-stone-600">{busy ? tr("Очікуємо відповідь…", "Waiting for a response…") : status === "preview" ? tr("Фрагмент готовий до перегляду.", "Excerpt ready for review.") : status === "result" ? tr("Поради AI отримано.", "AI guidance received.") : ""}</p>
@@ -134,7 +148,7 @@ export function SubmissionReview({ taskId, offline = false, sessionCurrent }: { 
             <p className="[overflow-wrap:anywhere] text-xs text-stone-600">{tr("Призначення: налаштований у вас AI-провайдер та основна модель.", "Destination: your configured AI provider and primary model.")}{" "}
               {fallbackModels.length > 0 && tr("Можливе використання однієї налаштованої резервної моделі.", "One configured fallback model may be used.")}{" "}
               <Link href="/settings" className="underline text-indigo-700">{tr("Перевірити налаштування", "Check settings")}</Link>.</p>
-            <Button type="button" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={busy || offline || preview.lines.length === 0 || preview.criteria.length === 0} onClick={requestReview}>
+            <Button type="button" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={busy || sourceBusy || offline || preview.lines.length === 0 || preview.criteria.length === 0} onClick={requestReview}>
               {busy ? tr("AI переглядає…", "AI is reviewing…") : tr("Надіслати показаний фрагмент до мого AI", "Send the shown excerpt to my AI")}
             </Button>
           </> : configured ? <p role="alert" className="text-sm text-amber-950">{tr("З’єднання недійсне або може містити секрет у URL чи імені моделі. Нічого не надіслано. Перевірте", "The connection is invalid or may contain a secret in its URL or model name. Nothing was sent. Check")} <Link href="/settings" className="underline text-indigo-700">{tr("налаштування", "settings")}</Link>.</p> : <p className="text-sm text-stone-600">{tr("Спочатку налаштуйте модель у", "Configure your model in")} <Link href="/settings" className="underline text-indigo-700">{tr("налаштуваннях", "settings")}</Link>.</p>}
