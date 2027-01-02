@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { api } from "@/lib/api";
 import { useMentorStore } from "@/lib/store";
 import type { EvaluationDetail, ProfileResponse } from "@/lib/types";
+import { PortfolioEvidenceExport } from "./PortfolioEvidenceExport";
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
@@ -103,6 +104,7 @@ export default function ProfilePage() {
           {report.overall_score != null && <p className="text-sm">{report.current_level_label}: {report.overall_score}/10</p>}
           <details><summary className="cursor-pointer font-semibold">Підстави та повний звіт</summary><div className="mt-3 whitespace-pre-wrap break-words">{report.full_report_markdown}</div></details>
         </Card>}
+        {report && isCurrentFormat && <PortfolioEvidenceExport key={report.id} report={report} />}
         {profile.evaluations_history.length > 1 && <section>
           <h2 className="mb-2 text-lg font-semibold">Попередні звіти</h2>
           <ul className="space-y-2">{profile.evaluations_history.map((entry) => <li key={entry.id}>
