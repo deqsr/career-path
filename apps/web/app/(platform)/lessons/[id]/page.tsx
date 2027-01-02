@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ArrowLeft, CheckCircle2, Sparkles } from "lucide-react";
 
+import { matchesSession, useLessonDraftIdentity, type DraftOwner } from "@/components/lessons/draftIdentity";
 import { isLessonOffline, useLessonOffline } from "@/components/lessons/connection";
 import { useLessonProgression } from "@/hooks/useLessonProgression";
 import { StepTabs } from "@/components/lessons/StepTabs";
@@ -24,16 +25,20 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 export default function LessonPage() {
   const params = useParams();
   const id = params.id as string;
-  // A route transition must not carry another lesson’s local progress or editor state.
-  return <LessonWorkspace key={id} id={id} />;
+  const { locale } = useTranslation();
+  const identity = useLessonDraftIdentity();
+  if (!identity) return <p role="status" className="p-4 text-stone-600">{locale === "en" ? "Checking account identity…" : "Перевіряємо обліковий запис…"}</p>;
+  if (identity.state === "changed") return <p role="alert" className="p-4 text-amber-900">{locale === "en" ? "Your session changed. Reload or sign in again before opening private drafts." : "Сесія змінилася. Оновіть сторінку або увійдіть знову перед відкриттям приватних чернеток."}</p>;
+  return <LessonWorkspace key={id + ":" + (identity.owner?.id ?? "transient")} id={id} draftOwner={identity.owner} sessionToken={identity.token} />;
 }
 
-function LessonWorkspace({ id }: { id: string }) {
+function LessonWorkspace({ id, draftOwner, sessionToken }: { id: string; draftOwner: DraftOwner | null; sessionToken: string }) {
   const router = useRouter();
 
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   const offline = useLessonOffline();
+  const sessionCurrent = React.useCallback(() => matchesSession(sessionToken), [sessionToken]);
   const [lessonRetry, setLessonRetry] = React.useState(0);
   const [translationRetry, setTranslationRetry] = React.useState(0);
   const [localized, setLocalized] = React.useState<LessonDetail | null>(null);
@@ -43,14 +48,14 @@ function LessonWorkspace({ id }: { id: string }) {
 
   React.useEffect(() => {
     let active = true;
-    if (isLessonOffline()) { setIsLoading(false); return; }
+    if (!sessionCurrent() || isLessonOffline()) { setIsLoading(false); return; }
     setIsLoading(true);
     api.getLesson(id)
-      .then(data => { if (active) { if (data.id !== id || !Array.isArray(data.steps)) throw new Error("Unexpected lesson"); setLesson(data); } })
+      .then(data => { if (active && sessionCurrent()) { if (data.id !== id || !Array.isArray(data.steps)) throw new Error("Unexpected lesson"); setLesson(data); } })
       .catch(() => { if (active) setLesson(null); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [id, lessonRetry]);
+  }, [id, lessonRetry, sessionCurrent]);
 
   // Only fetch a separate read-only prose overlay. The source lesson instance
   // remains stable for the progression hook (including draft code, hints and gates).
@@ -58,16 +63,16 @@ function LessonWorkspace({ id }: { id: string }) {
     let active = true;
     setLocalized(null);
     if (locale === "uk") { setLocaleStatus("ready"); return; }
-    if (isLessonOffline()) { setLocaleStatus("error"); return; }
+    if (!sessionCurrent() || isLessonOffline()) { setLocaleStatus("error"); return; }
     setLocaleStatus("loading");
     api.getLesson(id, locale).then(data => {
-      if (active) { setLocalized(data); setLocaleStatus("ready"); }
+      if (active && sessionCurrent()) { setLocalized(data); setLocaleStatus("ready"); }
     }).catch(() => { if (active) setLocaleStatus("error"); });
     return () => { active = false; };
-  }, [id, locale, translationRetry]);
+  }, [id, locale, translationRetry, sessionCurrent]);
 
 
-  const progression = useLessonProgression(lesson);
+  const progression = useLessonProgression(lesson, draftOwner, sessionCurrent);
 
   // --- All hooks MUST be called before any early return ---
   const sourceSteps = lesson?.steps || [];
@@ -121,13 +126,13 @@ function LessonWorkspace({ id }: { id: string }) {
   }, [markTheoryRead, currentStep]);
 
   const handleCompleteLesson = React.useCallback(async () => {
-    if (isLessonOffline() || !(await progression.completeLesson())) return;
+    if (!sessionCurrent() || isLessonOffline() || !(await progression.completeLesson()) || !sessionCurrent()) return;
     if (lesson?.recommended_tasks && lesson.recommended_tasks.length > 0) {
       router.push(`/tasks/${lesson.recommended_tasks[0].id}`);
     } else if (lesson?.node_id) {
       router.push(`/modules/${lesson.node_id}`);
     }
-  }, [progression, lesson, router]);
+  }, [progression, lesson, router, sessionCurrent]);
 
   // --- Early returns AFTER all hooks ---
   if (isLoading || (lesson && !progression.hydrated)) {
@@ -153,6 +158,7 @@ function LessonWorkspace({ id }: { id: string }) {
 
   return (
     <div className="w-full min-w-0 max-w-4xl mx-auto space-y-6">
+      {draftOwner ? <p className="text-xs text-stone-500">{tr("Локальний прогрес прив’язано до підтвердженого облікового запису. Старі спільні чернетки не відкриваються автоматично.", "Local progress is tied to the confirmed account. Old shared drafts are not opened automatically.")}</p> : <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{tr("Не підтверджено власника локальної чернетки. Прогрес і текст доступні лише у відкритій вкладці; перед виходом скопіюйте код. Старі спільні чернетки не відкриваються.", "Local draft ownership was not confirmed. Progress and text remain in this open tab; copy code before leaving. Old shared drafts are not opened.")}</p>}
       {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
         {tr("Браузер повідомляє про відсутність з’єднання. Можна читати завантажену теорію, редагувати код і переглядати наявні підказки. Нові запуски, перевірки, AI-запити та завершення уроку потребують зв’язку; повторіть їх вручну після відновлення. Автоматичного повторного надсилання немає; стан уже відправлених запитів може бути невідомим.", "Your browser reports no connection. You can read loaded theory, edit code and use available hints. New runs, checks, AI requests and lesson completion need connectivity; retry manually when connected. Nothing is resubmitted automatically; previously sent requests may have an unknown outcome.")}
       </p>}
