@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { useTranslation } from "@/lib/i18n";
 import { LessonDetail } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -24,27 +25,61 @@ export default function LessonPage() {
   const router = useRouter();
   const id = params.id as string;
 
+  const { locale } = useTranslation();
+  const [localized, setLocalized] = React.useState<LessonDetail | null>(null);
+  const [localeStatus, setLocaleStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [lesson, setLesson] = React.useState<LessonDetail | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
+    let active = true;
     setIsLoading(true);
-    api
-      .getLesson(id)
-      .then((data) => {
-        setLesson(data);
-      })
-      .catch(console.error)
-      .finally(() => setIsLoading(false));
+    api.getLesson(id)
+      .then(data => { if (active) setLesson(data); })
+      .catch((error: unknown) => { if (active) { setLesson(null); console.error(error); } })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
   }, [id]);
+
+  // Only fetch a separate read-only prose overlay. The source lesson instance
+  // remains stable for the progression hook (including draft code, hints and gates).
+  React.useEffect(() => {
+    let active = true;
+    setLocalized(null);
+    if (locale === "uk") { setLocaleStatus("ready"); return; }
+    setLocaleStatus("loading");
+    api.getLesson(id, locale).then(data => {
+      if (active) { setLocalized(data); setLocaleStatus("ready"); }
+    }).catch(() => { if (active) setLocaleStatus("error"); });
+    return () => { active = false; };
+  }, [id, locale]);
+
 
   const progression = useLessonProgression(lesson);
 
   // --- All hooks MUST be called before any early return ---
-  const steps = lesson?.steps || [];
+  const sourceSteps = lesson?.steps || [];
+  const translated = locale !== "uk" && localized?.lesson_text_locale === locale &&
+    localized.id === lesson?.id && localized.steps.length === sourceSteps.length &&
+    sourceSteps.every((step, index) => step.id === localized.steps[index]?.id)
+    ? localized : null;
+  const steps = translated
+    ? sourceSteps.map((step, index) => ({ ...step, title: translated.steps[index].title,
+      content_markdown: translated.steps[index].content_markdown }))
+    : sourceSteps;
+  const showEnglish = locale === "en";
+  const localeLabel = translated
+    ? "English lesson text · Exercises and code remain in the original"
+    : showEnglish
+      ? localeStatus === "loading"
+        ? "Checking for reviewed English text… Showing Ukrainian source."
+        : localeStatus === "error"
+          ? "Translation could not be loaded. Showing Ukrainian source."
+          : "Reviewed English text unavailable. Showing Ukrainian source."
+      : "Український оригінал · Умови вправ і код без змін";
   const totalSteps = steps.length;
   const currentStep = progression.currentStep;
-  const activeStep = progression.activeStep;
+  const activeStep = steps[currentStep];
   const activeMicroTask = progression.activeMicroTask;
 
   const progressPercent =
@@ -81,7 +116,7 @@ export default function LessonPage() {
     );
   }
 
-  if (!lesson) {
+  if (!lesson || lesson.id !== id) {
     return (
       <div className="p-12 text-center max-w-xl mx-auto space-y-4">
         <p className="text-stone-600">Урок не знайдено або він недоступний.</p>
@@ -104,7 +139,7 @@ export default function LessonPage() {
         </Link>
         <Link
           href={`/mentor?prompt=${encodeURIComponent(
-            `Поясни детальніше тему уроку: ${lesson.title}`
+            `Поясни детальніше тему уроку: ${translated?.title ?? lesson.title}`
           )}`}
         >
           <Button
@@ -122,6 +157,7 @@ export default function LessonPage() {
       <div className="bg-white p-6 sm:p-8 rounded-2xl border border-stone-200 shadow-xs">
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <Badge variant="info">Теоретичний модуль</Badge>
+          <span className="rounded-lg bg-stone-100 px-3 py-1 text-xs font-medium text-stone-700" role="status">{localeLabel}</span>
           {progression.isCompleted && (
             <Badge variant="success">
               <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
@@ -130,10 +166,10 @@ export default function LessonPage() {
           )}
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold text-stone-900 mb-3 tracking-tight">
-          {lesson.title}
+          {translated?.title ?? lesson.title}
         </h1>
         <p className="text-stone-600 text-sm sm:text-base leading-relaxed">
-          {lesson.outcome}
+          {translated?.outcome ?? lesson.outcome}
         </p>
 
         {totalSteps > 1 && (
@@ -206,7 +242,7 @@ export default function LessonPage() {
             />
           )}
 
-          <AiStudyBrief key={`${lesson.id}:${activeStep.id}`} title={lesson.title} outcome={lesson.outcome}
+          <AiStudyBrief key={`${lesson.id}:${activeStep.id}`} title={translated?.title ?? lesson.title} outcome={translated?.outcome ?? lesson.outcome}
             step={activeStep} editorCode={progression.currentStepCode} />
 
           {/* Step Bottom Navigation Bar */}
@@ -231,7 +267,7 @@ export default function LessonPage() {
         <PracticeBridgeCard
           tasks={lesson.recommended_tasks}
           isLessonCompleted={progression.isCompleted}
-          lessonTitle={lesson.title}
+          lessonTitle={translated?.title ?? lesson.title}
           lessonId={lesson.id}
         />
       )}
