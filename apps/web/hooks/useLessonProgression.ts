@@ -5,12 +5,17 @@ import { lessonDraftKey, type DraftOwner } from "@/components/lessons/draftIdent
 import { isLessonOffline } from "@/components/lessons/connection";
 import { api } from "@/lib/api";
 import { LessonDetail, LessonStep, StepMicroTask } from "@/lib/types";
+import { resolveLessonDraftCode, firstIncompleteStep, LessonRunFence, hasConfirmedLessonCompletion } from "@/components/lessons/progressionGuards";
 
 const EMPTY_LESSON_STEPS: LessonStep[] = [];
 
 export function useLessonProgression(lesson: LessonDetail | null, draftOwner: DraftOwner | null, sessionCurrent: () => boolean) {
   const steps = lesson?.steps ?? EMPTY_LESSON_STEPS;
   const lessonId = lesson?.id || "";
+  const runFence = React.useRef(new LessonRunFence());
+  const completionLock = React.useRef(false);
+  const lastResumeLesson = React.useRef<string | null>(null);
+  React.useLayoutEffect(() => { runFence.current.invalidate(); }, [lesson]);
 
   const [currentStep, setCurrentStep] = React.useState(0);
   const [theoryReadPerStep, setTheoryReadPerStep] = React.useState<Record<number, boolean>>({});
@@ -76,7 +81,7 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
       const resolvedAttempts: Record<number, number> = {};
       const resolvedUserCodes: Record<number, string> = {};
 
-      const savedUserCodes: Record<number, string> = saved?.userCode || backendData?.userCode || {};
+      const savedUserCodes: Record<number, string> = { ...backendData?.userCode, ...saved?.userCode };
       const savedStarterCodes: Record<number, string> = saved?.starterCode || {};
       const microTaskPassed: Record<number, boolean> = saved?.microTaskPassed || backendData?.microTaskPassed || {};
       const theoryRead: Record<number, boolean> = saved?.theoryRead || backendData?.theoryRead || {};
@@ -92,24 +97,13 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
         resolvedAttempts[idx] = attempts[idx] || (isPassed ? 1 : 0);
 
         const savedUser = savedUserCodes[idx];
-        const savedStarter = savedStarterCodes[idx];
+        const savedStarter = Object.prototype.hasOwnProperty.call(saved?.userCode ?? {}, idx)
+          ? savedStarterCodes[idx] : undefined;
         const referenceSolution = step.micro_task?.solution_code || "";
 
-        if (isPassed && savedUser && savedUser.trim() && savedUser !== officialStarter) {
-          resolvedUserCodes[idx] = savedUser;
-        } else if (isPassed && referenceSolution) {
-          resolvedUserCodes[idx] = referenceSolution;
-        } else if (savedUser !== undefined) {
-          if (!savedStarter || savedStarter === savedUser) {
-            resolvedUserCodes[idx] = officialStarter;
-          } else if (savedStarter !== officialStarter) {
-            resolvedUserCodes[idx] = officialStarter;
-          } else {
-            resolvedUserCodes[idx] = savedUser;
-          }
-        } else {
-          resolvedUserCodes[idx] = isLessonDone && referenceSolution ? referenceSolution : officialStarter;
-        }
+        resolvedUserCodes[idx] = resolveLessonDraftCode({
+          savedUser, savedStarter, officialStarter, referenceSolution, isPassed, isLessonDone,
+        });
       });
 
       setTheoryReadPerStep(resolvedTheory);
@@ -117,6 +111,10 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
       setAttemptsPerStep(resolvedAttempts);
       setUserCodePerStep(resolvedUserCodes);
       setIsCompleted(isLessonDone);
+      if (lastResumeLesson.current !== lessonId) {
+        lastResumeLesson.current = lessonId;
+        setCurrentStep(firstIncompleteStep(steps, resolvedTheory, resolvedPassed));
+      }
       setHydratedLesson(lesson);
       return;
     } catch {
@@ -250,30 +248,34 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
 
   const goToStep = React.useCallback(
     (idx: number) => {
-      if (isStepLocked(idx)) return;
+      if (idx < 0 || idx >= steps.length || idx === currentStep || isStepLocked(idx)) return;
+      runFence.current.invalidate(); setCodeOutput(null);
       setCurrentStep(idx);
       window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    [isStepLocked]
+    [isStepLocked, steps.length, currentStep]
   );
 
   const goToNextStep = React.useCallback(() => {
     if (!isStepCompleted(currentStep)) return;
     if (currentStep < steps.length - 1) {
-      setCurrentStep((prev) => prev + 1);
+      runFence.current.invalidate(); setCodeOutput(null);
+      setCurrentStep(currentStep + 1);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }, [currentStep, isStepCompleted, steps.length]);
 
   const goToPrevStep = React.useCallback(() => {
     if (currentStep > 0) {
-      setCurrentStep((prev) => prev - 1);
+      runFence.current.invalidate(); setCodeOutput(null);
+      setCurrentStep(currentStep - 1);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }, [currentStep]);
 
   const handleUpdateCode = React.useCallback(
     (code: string) => {
+      runFence.current.invalidate(); setCodeOutput(null);
       setUserCodePerStep((prev) => ({
         ...prev,
         [currentStep]: code,
@@ -294,6 +296,7 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
 
   const confirmResetCode = React.useCallback(() => {
     const starter = activeMicroTask?.starter_code || activeStep?.code_example || "";
+    runFence.current.invalidate();
     setUserCodePerStep((prev) => ({
       ...prev,
       [currentStep]: starter,
@@ -304,12 +307,15 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
 
   // Run playground code
   const handleRunPlayground = React.useCallback(async () => {
-    if (!hydrated || !sessionCurrent() || isLessonOffline() || !currentStepCode.trim()) return;
+    if (!hydrated || !sessionCurrent() || isLessonOffline() || !currentStepCode.trim() || completionLock.current) return;
+    const lease = runFence.current.begin();
+    if (lease === null) return;
+    const currentRun = () => runFence.current.current(lease) && sessionCurrent();
     setIsRunningCode(true);
     setCodeOutput(null);
     try {
       const res = await api.runCode(currentStepCode);
-      if (!sessionCurrent()) return;
+      if (!currentRun()) return;
       if (res.status === "success" || res.status === "error" || res.status === "timeout") {
         setAttemptsPerStep((prev) => ({
           ...prev,
@@ -321,6 +327,7 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
         isVerification: false,
       });
     } catch (err: unknown) {
+      if (!currentRun()) return;
       const error = err as Error;
       setCodeOutput({
         stdout: "",
@@ -329,13 +336,16 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
         isVerification: false,
       });
     } finally {
-      setIsRunningCode(false);
+      if (runFence.current.finish(lease)) setIsRunningCode(false);
     }
   }, [hydrated, currentStep, currentStepCode, sessionCurrent]);
 
   // Run verification tests
   const handleVerifySolution = React.useCallback(async () => {
-    if (!hydrated || !sessionCurrent() || isLessonOffline() || !currentStepCode.trim()) return;
+    if (!hydrated || !sessionCurrent() || isLessonOffline() || !currentStepCode.trim() || completionLock.current) return;
+    const lease = runFence.current.begin();
+    if (lease === null) return;
+    const currentRun = () => runFence.current.current(lease) && sessionCurrent();
     setIsRunningCode(true);
     setCodeOutput(null);
 
@@ -345,7 +355,7 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
 
     try {
       const res = await api.runCode(codeToExecute);
-      if (!sessionCurrent()) return;
+      if (!currentRun()) return;
       if (res.status === "success" || res.status === "error" || res.status === "timeout") {
         setAttemptsPerStep((prev) => ({
           ...prev,
@@ -366,21 +376,29 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
         const nextCode = { ...userCodePerStep, [currentStep]: currentStepCode };
         setMicroTaskPassedPerStep(nextPassed);
         setTheoryReadPerStep(nextRead);
-        if (!sessionCurrent()) return;
+        if (!currentRun()) return;
         if (lessonId && isLessonOffline()) setProgressSaveFailed(true);
         else if (lessonId) {
-          api.saveLessonProgress(lessonId, {
-            theoryRead: nextRead,
-            microTaskPassed: nextPassed,
-            userCode: nextCode,
-            attempts: {
-              ...attemptsPerStep,
-              [currentStep]: (attemptsPerStep[currentStep] || 0) + 1,
-            },
-          }).then(() => setProgressSaveFailed(false)).catch(() => setProgressSaveFailed(true));
+          // Keep the lease until the confirmed snapshot has been saved, so a
+          // following verification cannot send an older/newer snapshot out of order.
+          try {
+            await api.saveLessonProgress(lessonId, {
+              theoryRead: nextRead,
+              microTaskPassed: nextPassed,
+              userCode: nextCode,
+              attempts: {
+                ...attemptsPerStep,
+                [currentStep]: (attemptsPerStep[currentStep] || 0) + 1,
+              },
+            });
+            if (sessionCurrent()) setProgressSaveFailed(false);
+          } catch {
+            if (sessionCurrent()) setProgressSaveFailed(true);
+          }
         }
       }
     } catch (err: unknown) {
+      if (!currentRun()) return;
       const error = err as Error;
       setCodeOutput({
         stdout: "",
@@ -390,7 +408,7 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
         verificationSuccess: false,
       });
     } finally {
-      setIsRunningCode(false);
+      if (runFence.current.finish(lease)) setIsRunningCode(false);
     }
   }, [hydrated, sessionCurrent, activeMicroTask, currentStep, currentStepCode, lessonId, microTaskPassedPerStep, theoryReadPerStep, userCodePerStep, attemptsPerStep]);
 
@@ -437,7 +455,9 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
   }, [hydrated, sessionCurrent, activeMicroTask, currentStep]);
 
   const completeLesson = React.useCallback(async () => {
-    if (!lessonId || !hydrated || !sessionCurrent() || isLessonOffline()) return false;
+    if (!lessonId || !hydrated || !sessionCurrent() || isLessonOffline() || runFence.current.busy() || completionLock.current) return false;
+    if (isCompleted) return true; // Continue from a confirmed completed lesson without another mutation.
+    completionLock.current = true;
     setCompletionFailed(false);
     setIsCompleting(true);
     try {
@@ -447,8 +467,12 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
         userCode: userCodePerStep,
         attempts: attemptsPerStep,
       };
-      await api.completeLesson(lessonId, stepData);
+      const result = await api.completeLesson(lessonId, stepData);
       if (!sessionCurrent()) return false;
+      if (!hasConfirmedLessonCompletion(result)) {
+        setCompletionFailed(true);
+        return false;
+      }
       setIsCompleted(true);
       setProgressSaveFailed(false);
       return true;
@@ -456,9 +480,10 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
       setCompletionFailed(true);
       return false;
     } finally {
+      completionLock.current = false;
       setIsCompleting(false);
     }
-  }, [lessonId, hydrated, sessionCurrent, theoryReadPerStep, microTaskPassedPerStep, userCodePerStep, attemptsPerStep]);
+  }, [lessonId, hydrated, sessionCurrent, isCompleted, theoryReadPerStep, microTaskPassedPerStep, userCodePerStep, attemptsPerStep]);
 
   return {
     hydrated,

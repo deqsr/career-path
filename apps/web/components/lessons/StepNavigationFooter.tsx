@@ -18,6 +18,7 @@ interface StepNavigationFooterProps {
   onNext: () => void;
   onCompleteLesson: () => void;
   isCompleting: boolean;
+  isRunnerBusy?: boolean;
   offline?: boolean;
 }
 
@@ -33,6 +34,7 @@ function StepNavigationFooterComponent({
   onNext,
   onCompleteLesson,
   isCompleting,
+  isRunnerBusy = false,
   offline = false,
 }: StepNavigationFooterProps) {
   const { locale } = useTranslation();
@@ -145,7 +147,7 @@ function StepNavigationFooterComponent({
           <Button
             variant="primary"
             onClick={onCompleteLesson}
-            disabled={!isCurrentStepCompleted || isCompleting || offline}
+            disabled={!isCurrentStepCompleted || isCompleting || isRunnerBusy || offline}
             className={`h-auto min-h-11 max-w-full whitespace-normal py-2 font-bold shadow-xs transition-all ${
               isCurrentStepCompleted
                 ? "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
@@ -154,6 +156,8 @@ function StepNavigationFooterComponent({
           >
             {isCompleting ? (
               tr("Збереження...", "Saving...")
+            ) : isRunnerBusy ? (
+              tr("Завершення перевірки...", "Finishing check...")
             ) : isLessonCompleted ? (
               <>
                 <CheckCircle2 className="w-4 h-4 mr-1.5" />
