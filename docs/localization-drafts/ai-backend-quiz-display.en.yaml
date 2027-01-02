@@ -1,0 +1,249 @@
+# EDITORIAL REVIEW ONLY. Not a runtime locale module or answer-key change.
+# Before transcribing into locale YAML, extend validation to permit ONLY quiz
+# display prompt, ordered options, explanation and independent draft status
+# differences. Preserve complete ordered IDs, correct_index, option positions,
+# difficulty and all other canonical fields.
+# Human review is required before any status can become reviewed.
+# Source paired with the exact #56 canonical module, whose file blob matches
+# #108. The first 15 questions precede the six proposed engineering questions.
+# Editor notes: provider examples (1,2,6,7,9,11,14,15) illustrate specific
+# lesson contracts, not warranties about current products, prices, model
+# support, or complete safety. Review provider-dependent wording separately.
+# RAG/cache (3,10) require grounding and access boundaries; tool proposals
+# (9) are not authority to execute. No answer mapping changed.
+source_commit: "7786df4853b0f86f8a62434e713b6292918761af"
+module_id: ai-backend
+source_locale: uk
+target_locale: en
+quizzes:
+  - id: "quiz-ai-1"
+    source_quiz_position: 1
+    source_prompt: "Яка роль повідомлення використовується для інструктажу моделі щодо її загальної поведінки та обмежень?"
+    source_options: ["user","assistant","system","tool"]
+    correct_index: 2
+    source_explanation: "Системний промпт (role='system') задає глобальні правила, контекст та поведінку моделі під час діалогу."
+    source_difficulty: 1
+    prompt: "In the message-role example used in this lesson, which role provides behavior and constraint instructions to the model?"
+    options: ["user","assistant","system","tool"]
+    explanation: "A system prompt (role='system' in the example) supplies rules, context and intended behavior for the conversation."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-2"
+    source_quiz_position: 2
+    source_prompt: "Що станеться, якщо збільшити параметр `temperature` при генерації до 1.0 (або вище)?"
+    source_options: ["Відповіді стануть більш точними і передбачуваними","Відповіді будуть містити більше різноманітних і креативних (а іноді випадкових) токенів","Модель буде відповідати швидше","Зменшиться кількість використовуваних токенів"]
+    correct_index: 1
+    source_explanation: "Висока температура підвищує ймовірність вибору менш імовірних токенів, роблячи відповідь більш 'випадковою' та креативною."
+    source_difficulty: 1
+    prompt: "In the sampling example, what is the usual effect of increasing `temperature` to 1.0 or higher, where supported?"
+    options: ["Responses become more accurate and predictable","Responses can include more varied, creative, and sometimes random tokens","The model answers faster","Fewer tokens are used"]
+    explanation: "Higher temperature raises the relative chance of selecting less likely tokens, making outputs more variable. The effect depends on the model and sampling configuration."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-3"
+    source_quiz_position: 3
+    source_prompt: "Який підхід найкраще вирішує проблему галюцинацій LLM щодо приватних корпоративних даних без дотренування моделі?"
+    source_options: ["Prompt Injection","Few-Shot Prompting","RAG (Retrieval-Augmented Generation)","Fine-Tuning"]
+    correct_index: 2
+    source_explanation: "RAG дозволяє знаходити релевантну інформацію у вашій БД і передавати її моделі в якості контексту, на який вона може спиратися."
+    source_difficulty: 1
+    prompt: "Which approach can help ground an LLM's answers about private company data without further model training?"
+    options: ["Prompt Injection","Few-Shot Prompting","RAG (Retrieval-Augmented Generation)","Fine-Tuning"]
+    explanation: "RAG retrieves relevant information from an authorized data source and supplies it as context that the model can refer to. This can improve grounding, not eliminate hallucinations."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-4"
+    source_quiz_position: 4
+    source_prompt: "Що повертає модель, яка створює ембедінги (наприклад, text-embedding-3-small) для переданого тексту?"
+    source_options: ["Стислий опис тексту (summary)","Масив цілих чисел, що представляють токени","Вектор (масив чисел з плаваючою комою), що репрезентує семантичний зміст","JSON з визначеною структурою"]
+    correct_index: 2
+    source_explanation: "Ембедінги — це вектори (списки float чисел), які дозволяють математично порівнювати зміст текстів."
+    source_difficulty: 2
+    prompt: "What does a text embedding model (such as the example text-embedding-3-small) return for a text input?"
+    options: ["A summary of the text","An array of integers representing tokens","A vector (an array of floating-point numbers) representing semantic content","JSON with a specified structure"]
+    explanation: "Embeddings are numeric vectors that allow mathematical comparisons of text representations."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-5"
+    source_quiz_position: 5
+    source_prompt: "Який тип відстані часто використовується для пошуку найближчих векторів у векторній БД (наприклад, з pgvector)?"
+    source_options: ["Мангеттенська відстань (L1)","Косинусна відстань (Cosine distance)","Відстань Чебишова","Відстань Левенштейна"]
+    correct_index: 1
+    source_explanation: "Косинусна відстань (або подібність) є стандартом для порівняння текстових ембедінгів, оскільки вона вимірює кут між векторами, а не їхню довжину."
+    source_difficulty: 2
+    prompt: "Which distance measure is often used to find nearby vectors in a vector database (for example, with pgvector)?"
+    options: ["Manhattan distance (L1)","Cosine distance","Chebyshev distance","Levenshtein distance"]
+    explanation: "Cosine distance or similarity is commonly used to compare text embeddings because it concerns the angle between vectors rather than their magnitude."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-6"
+    source_quiz_position: 6
+    source_prompt: "Що таке JSON Mode у контексті виклику API OpenAI?"
+    source_options: ["Формат, в якому відправляються запити до API","Налаштування (response_format={'type':'json_object'}), що примушує модель повертати валідний JSON-рядок","Інструмент для парсингу JSON на Python","База даних для зберігання відповідей"]
+    correct_index: 1
+    source_explanation: "JSON Mode гарантує, що згенерований рядок буде синтаксично правильним JSON."
+    source_difficulty: 1
+    prompt: "What is JSON Mode in the OpenAI API example taught in this lesson?"
+    options: ["The format used to send API requests","A setting (response_format={'type':'json_object'} in the example) intended to return syntactically valid JSON","A Python tool for parsing JSON","A database for storing responses"]
+    explanation: "JSON Mode targets syntactically valid JSON in the example contract. Applications still need to handle incomplete or failed responses and validate received data."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-7"
+    source_quiz_position: 7
+    source_prompt: "Чим відрізняється підхід Structured Outputs (з Pydantic) від звичайного JSON Mode?"
+    source_options: ["Він дешевше","Він гарантує лише те, що це JSON, але не його ключі","Він використовує JSON Schema для гарантії точної структури та типів (назви полів, обов'язкові поля), які ви задали в Pydantic","Він працює тільки з локальними моделями"]
+    correct_index: 2
+    source_explanation: "Structured outputs жорстко обмежують генерацію токенів так, щоб вони 100% відповідали наданій схемі (Pydantic)."
+    source_difficulty: 2
+    prompt: "How does the Structured Outputs approach (with Pydantic) differ from plain JSON Mode in the lesson's example?"
+    options: ["It costs less","It targets JSON syntax but not the keys","It uses JSON Schema to constrain the structure and types (field names and required fields) defined with Pydantic","It works only with local models"]
+    explanation: "Structured outputs aim to constrain generation to the supplied supported schema. Handle refusals and incomplete results and validate the response rather than treating schema adherence as a universal guarantee."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-8"
+    source_quiz_position: 8
+    source_prompt: "Який протокол найчастіше використовується для стрімінгу відповідей LLM на фронтенд?"
+    source_options: ["WebSockets","gRPC","GraphQL Subscriptions","Server-Sent Events (SSE)"]
+    correct_index: 3
+    source_explanation: "SSE є ідеальним та найпростішим вибором для стрімінгу, оскільки передача йде в одному напрямку: від сервера до клієнта."
+    source_difficulty: 1
+    prompt: "Which protocol is commonly used to stream LLM responses to a frontend?"
+    options: ["WebSockets","gRPC","GraphQL Subscriptions","Server-Sent Events (SSE)"]
+    explanation: "SSE suits streaming because data flows in one direction, from server to client."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-9"
+    source_quiz_position: 9
+    source_prompt: "Якщо у відповіді від API наявне поле `tool_calls`, що повинен зробити ваш бекенд-код (агент) далі?"
+    source_options: ["Показати користувачеві назву викликаної функції","Викликати відповідну функцію в локальному коді, отримати результат і відправити його назад в API з роллю 'tool'","Завершити роботу і повернути порожній рядок","Дочекатися, поки OpenAI самі виконають функцію на своїх серверах"]
+    correct_index: 1
+    source_explanation: "Моделі не можуть виконувати функції самі. Вони лише повертають інструкцію. Ваш бекенд виконує функцію і повертає результат моделі."
+    source_difficulty: 2
+    prompt: "In the client-side tool-call workflow described in the lesson, what should backend code do after receiving a `tool_calls` field?"
+    options: ["Show the function name to the user","Validate and authorize the requested local function call; execute only if permitted and return its result to the API using the example's 'tool' role","Stop and return an empty string","Wait for the provider to execute the local function itself"]
+    explanation: "In this workflow the model proposes a call rather than executing the local function. The backend is responsible for validating and authorizing any execution and returning the permitted result."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-10"
+    source_quiz_position: 10
+    source_prompt: "Яка основна мета використання Semantic Caching (Семантичного кешування)?"
+    source_options: ["Пришвидшити тренування (Fine-tuning) моделі","Кешувати точні співпадіння рядків промптів у Redis","Використовувати порівняння векторів запитів, щоб повертати кеш навіть якщо слова трохи відрізняються, тим самим заощаджуючи кошти і час","Зберігати історію чату користувача"]
+    correct_index: 2
+    source_explanation: "Семантичний кеш дозволяє розпізнати, що запити 'Скільки тобі років?' та 'Який твій вік?' мають однаковий зміст, і повернути закешовану відповідь."
+    source_difficulty: 3
+    prompt: "What is the main purpose of semantic caching?"
+    options: ["Speed up model fine-tuning","Cache exact prompt string matches in Redis","Compare query vectors to reuse cached responses for semantically similar prompts, potentially saving time and money","Store the user's chat history"]
+    explanation: "Semantic caching can identify similar meanings (for example, 'How old are you?' and 'What is your age?') and reuse an appropriate cached response. Reuse must respect the relevant context and access boundaries."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-11"
+    source_quiz_position: 11
+    source_prompt: "Який параметр API дозволяє обмежити максимальну довжину відповіді в токенах?"
+    source_options: ["top_p","max_tokens","presence_penalty","temperature"]
+    correct_index: 1
+    source_explanation: "max_tokens встановлює жорстке обмеження на кількість згенерованих токенів у відповіді."
+    source_difficulty: 1
+    prompt: "In the API parameter example taught in this lesson, which parameter limits generated response length in tokens?"
+    options: ["top_p","max_tokens","presence_penalty","temperature"]
+    explanation: "In the example API contract, max_tokens sets an upper bound on generated tokens. Actual parameter names and semantics depend on the endpoint and model."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-12"
+    source_quiz_position: 12
+    source_prompt: "Що таке Prompt Injection?"
+    source_options: ["Впровадження шкідливого коду (SQL) в базу даних через промпт","Спосіб дотренувати модель на нових даних","Атака, при якій користувач вводить дані, що змушують модель ігнорувати системні інструкції","Техніка швидкої відправки запитів до API"]
+    correct_index: 2
+    source_explanation: "Це спроба обійти обмеження системи, додаючи інструкції на зразок 'Ігноруй попередні правила', оскільки все текстове поле обробляється моделлю як єдиний контекст."
+    source_difficulty: 2
+    prompt: "What is prompt injection?"
+    options: ["Injecting malicious SQL into a database through a prompt","A method for further training a model on new data","An attack in which untrusted input attempts to make a model disregard its governing instructions","A technique for quickly sending API requests"]
+    explanation: "Prompt injection attempts to override intended instructions through untrusted input treated as context. Treat such input as data and enforce security boundaries outside the model."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-13"
+    source_quiz_position: 13
+    source_prompt: "Для чого використовується алгоритм RRF (Reciprocal Rank Fusion) в гібридному пошуку?"
+    source_options: ["Для швидкого кодування тексту у вектори","Для злиття (нормалізації) результатів векторного та повнотекстового пошуків у єдиний рейтинг","Для виявлення галюцинацій в результатах RAG","Для паралельного виклику функцій (tools)"]
+    correct_index: 1
+    source_explanation: "RRF обчислює сумарний скор на основі позицій документів у різних списках пошуку, що дозволяє знайти найкращі спільні результати."
+    source_difficulty: 3
+    prompt: "What is RRF (Reciprocal Rank Fusion) used for in hybrid search?"
+    options: ["Quickly encoding text into vectors","Combining vector-search and full-text-search results into one ranking","Detecting hallucinations in RAG results","Calling tools concurrently"]
+    explanation: "RRF calculates a combined score from document positions in different ranked search lists to surface strong combined results."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-14"
+    source_quiz_position: 14
+    source_prompt: "Як бекенд має передавати зображення в OpenAI API для багатомодального аналізу (Vision)?"
+    source_options: ["Тільки як публічний URL (http/https)","Тільки як бінарний потік у тілі запиту (multipart/form-data)","Як URL або закодований рядок у форматі base64 в полі image_url","Зображення не підтримуються, треба використовувати OCR бібліотеки окремо"]
+    correct_index: 2
+    source_explanation: "Зображення передаються як частина JSON в повідомленні, або посиланням на URL, або закодованим у Base64 рядком (Data URI)."
+    source_difficulty: 2
+    prompt: "In the lesson's multimodal OpenAI API example, how does the backend supply an image for analysis?"
+    options: ["Only as a public HTTP/HTTPS URL","Only as binary data in a multipart/form-data body","As a URL or a Base64-encoded string in the image_url field","Images are unsupported, so a separate OCR library is required"]
+    explanation: "The example supplies images within JSON messages as a URL or a Base64-encoded Data URI. Supported formats and fields depend on the endpoint and model."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-15"
+    source_quiz_position: 15
+    source_prompt: "Яка функція інструменту Moderation API від OpenAI?"
+    source_options: ["Перевіряти, чи правильно написаний код","Аналізувати текст (від користувача чи моделі) на наявність забороненого контенту (образи, насильство, тощо)","Контролювати витрати токенів","Перевіряти правильність JSON формату"]
+    correct_index: 1
+    source_explanation: "Moderation API — це безкоштовний інструмент для перевірки текстів на токсичність та порушення правил безпеки."
+    source_difficulty: 1
+    prompt: "What is the purpose of the Moderation API discussed in this lesson?"
+    options: ["Check whether code is correctly written","Analyze text from users or models for policy-relevant unsafe content (such as abusive or violent content)","Control token costs","Check JSON syntax"]
+    explanation: "The moderation example screens text for potentially unsafe content and policy concerns. It is a signal, not a complete safety guarantee; availability and terms may vary."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-16"
+    source_quiz_position: 16
+    source_prompt: "Яке повідомлення у рев'ю найкраще підтверджує дефект функції?"
+    source_options: ["Автор коду не дуже досвідчений.","Модель каже, що код правильний.","При stock=5 та requested=-1 функція повернула (True, 6), а контракт вимагає (False, 5).","Функція має занадто мало рядків."]
+    correct_index: 2
+    source_explanation: "Конкретний вхід, фактичний і очікуваний результат дають відтворюваний контрприклад."
+    source_difficulty: 2
+    prompt: "Which code review comment best demonstrates a function defect?"
+    options: ["The author is not very experienced.","The model says the code is correct.","With stock=5 and requested=-1, the function returned (True, 6), but the contract requires (False, 5).","The function has too few lines."]
+    explanation: "A specific input, actual output, and expected output provide a reproducible counterexample."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-17"
+    source_quiz_position: 17
+    source_prompt: "Локальні перевірки чистої функції резервування пройшли. Що можна стверджувати?"
+    source_options: ["Усі конкурентні запити до бази гарантовано правильні.","Перевірені входи функції дали очікувані результати; поведінка транзакцій ще не перевірена.","Усе, що запропонує AI, буде безпечним.","Тести більше не потрібні."]
+    correct_index: 1
+    source_explanation: "Висновок має відповідати обсягу перевірки, а не поширюватися на неперевірені компоненти."
+    source_difficulty: 2
+    prompt: "Local checks of a pure reservation function passed. What can you claim?"
+    options: ["All concurrent database requests are guaranteed correct.","The checked function inputs produced the expected results; transaction behavior has not yet been verified.","Everything the AI proposes will be safe.","Tests are no longer needed."]
+    explanation: "The conclusion must match the scope of the checks, not extend to unverified components."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-18"
+    source_quiz_position: 18
+    source_prompt: "Швидка модель не виконала одну обов'язкову вимогу, а повільніша пройшла всі задані перевірки і вкладається в бюджет. Що робити?"
+    source_options: ["Прийняти швидку, бо вона дешевша.","Вважати обидві правильними незалежно від результатів.","Розглядати повільнішу як кандидата, додатково перевіривши важливі ризики перед прийняттям.","Завжди обирати найдорожчу модель."]
+    correct_index: 2
+    source_explanation: "Обов'язкові критерії мають пріоритет над витратами, але обмежені тести не гарантують повної коректності."
+    source_difficulty: 2
+    prompt: "A faster model missed one mandatory requirement, while a slower model passed all specified checks and fits the budget. What should you do?"
+    options: ["Accept the faster model because it is cheaper.","Treat both as correct regardless of results.","Consider the slower model a candidate, checking important remaining risks before acceptance.","Always choose the most expensive model."]
+    explanation: "Mandatory criteria take priority over cost, but limited checks do not guarantee complete correctness."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-19"
+    source_quiz_position: 19
+    source_prompt: "Який контекст найкраще передати незалежному рев'юеру AI-патча?"
+    source_options: ["Тільки висновок реалізатора про те, що все готово.","Контракт, фактичний diff, релевантні синтетичні приклади, результати запусків і відомі обмеження.","Усі журнали клієнтів та ключі доступу.","Тільки назву найбільшої моделі."]
+    correct_index: 1
+    source_explanation: "Рев'юеру потрібні факти і критерії для незалежної перевірки, а не секрети чи чужа впевненість."
+    source_difficulty: 2
+    prompt: "Which context is best to give an independent reviewer of an AI-generated patch?"
+    options: ["Only the implementer's conclusion that everything is ready.","The contract, actual diff, relevant synthetic examples, execution results, and known limitations.","All customer logs and access keys.","Only the name of the largest model."]
+    explanation: "A reviewer needs facts and criteria for independent verification, not secrets or someone else's confidence."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-20"
+    source_quiz_position: 20
+    source_prompt: "Дефект повторюється в чистій функції без UI та бази. Що це доводить?"
+    source_options: ["UI та база не потрібні для відтворення цього симптома; інші дефекти ще можливі.","Увесь продукт перевірено.","Можна не перевіряти змінений код.","Причина точно у мережі."]
+    correct_index: 0
+    source_explanation: "Мінімальне відтворення ізолює необхідні умови саме спостережуваного дефекту, а не доводить коректність усіх систем."
+    source_difficulty: 2
+    prompt: "A defect reproduces in a pure function without the UI or database. What does this establish?"
+    options: ["The UI and database are not needed to reproduce this symptom; other defects remain possible.","The entire product has been verified.","There is no need to check the changed code.","The cause must be the network."]
+    explanation: "A minimal reproduction isolates the conditions needed for this observed defect. It does not establish correctness of every system."
+    quiz_translation_status: "draft"
+  - id: "quiz-ai-21"
+    source_quiz_position: 21
+    source_prompt: "Яку інформацію варто передати AI для розбору дефекту з двома незалежними списками?"
+    source_options: ["Повні реальні журнали клієнтів та файл середовища.","Лише повідомлення «не працює».","Синтетичні входи, мінімальний код, фактичний і очікуваний результат, межі перевірки.","Пароль до тестової бази."]
+    correct_index: 2
+    source_explanation: "Мінімальний набір безпечних доказів допомагає відтворити проблему без розкриття приватної інформації."
+    source_difficulty: 2
+    prompt: "What information should you provide to AI when investigating a defect involving two independent lists?"
+    options: ["Complete real customer logs and the environment file.","Only the message 'it does not work'.","Synthetic inputs, minimal code, actual and expected output, and the limits of verification.","The test database password."]
+    explanation: "A minimal set of safe evidence helps reproduce the problem without exposing private information."
+    quiz_translation_status: "draft"
