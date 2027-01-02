@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { resolveTaskDraft } from "../app/(platform)/tasks/[id]/resolveTaskDraft";
 import { inspectRunSaveSnapshot } from "../app/(platform)/tasks/[id]/runSaveSnapshotUtils";
+import { readTaskProgressAck } from "../app/(platform)/tasks/[id]/taskProgressAck";
 import { taskDraftKey } from "../app/(platform)/tasks/[id]/draftIdentity";
 import { useAuthStore } from "../lib/store";
 
@@ -98,4 +99,28 @@ test("completed readback cannot distinguish a matching canonical reference from 
   expect(inspectRunSaveSnapshot({ ...row, submitted_code: null, solution_code: code }, taskId, code)).toEqual({ kind: "snapshot", status: "completed", code: "missing" });
   expect(inspectRunSaveSnapshot({ ...row, submitted_code: "other code", solution_code: "other code" }, taskId, code)).toEqual({ kind: "snapshot", status: "completed", code: "different" });
   expect(inspectRunSaveSnapshot({ ...row, status: "in_progress", solution_code: code }, taskId, code)).toEqual({ kind: "snapshot", status: "in_progress", code: "matches" });
+});
+
+test("task progress acknowledgement requires an exact task ID and confirmed status", () => {
+  const taskId = "fixture-task";
+  const row = { task_id: taskId, status: "in_progress", xp_awarded: 0, bonus_xp: 50, unrelated: "PRIVATE" };
+  for (const status of ["in_progress", "completed"]) {
+    for (const xpAwarded of [0, 1, 50, Number.MAX_SAFE_INTEGER]) {
+      expect(readTaskProgressAck(taskId, { ...row, status, xp_awarded: xpAwarded })).toEqual({ status, xpAwarded });
+    }
+  }
+  for (const invalid of [null, undefined, false, "", [], {}, { ...row, task_id: "other" }, { ...row, task_id: undefined }, { ...row, task_id: 1 }, { ...row, status: "pending" }, { ...row, status: "not_started" }, { ...row, status: null }, { ...row, status: undefined }]) {
+    expect(readTaskProgressAck(taskId, invalid)).toBeNull();
+  }
+});
+
+test("task progress preserves confirmed status but never infers an XP award from configured rewards", () => {
+  const taskId = "fixture-task";
+  for (const status of ["in_progress", "completed"]) {
+    for (const xp of [null, undefined, "0", false, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, {}, []]) {
+      expect(readTaskProgressAck(taskId, { task_id: taskId, status, xp_awarded: xp, bonus_xp: 50 })).toEqual({ status, xpAwarded: null });
+    }
+  }
+  expect(readTaskProgressAck(taskId, { task_id: taskId, status: "in_progress", bonus_xp: 50 })).toEqual({ status: "in_progress", xpAwarded: null });
+  expect(readTaskProgressAck(taskId, { task_id: taskId, status: "completed", xp_awarded: 0, bonus_xp: 50 })).toEqual({ status: "completed", xpAwarded: 0 });
 });
