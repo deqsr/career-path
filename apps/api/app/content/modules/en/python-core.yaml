@@ -1,4 +1,4 @@
-# English prose editorial draft for Python Core lessons 1–12 only.
+# English prose editorial draft for Python Core lessons 1–15 only.
 # Later lessons, code, exercises, and other curriculum data retain canonical source content.
 id: python-core
 title: 'Python: від абсолютного початківця до надійного бекенд-інженера'
@@ -3291,34 +3291,24 @@ lessons:
 - id: lesson-python-core-13
   translation_status: draft
   node_id: python-core
-  title: 'Об''єктно-орієнтоване програмування (Частина 1): Класи, екземпляри та інкапсуляція'
-  outcome: Опануєте основи ООП, концепцію класу як креслення та екземпляра як об'єкта,
-    конструктор __init__, ключовий параметр self, різницю між атрибутами екземпляра
-    та класу, методи @classmethod/@staticmethod та інкапсуляцію за конвенцією PEP
-    8.
+  title: "Object-oriented programming (part 1): classes, instances, and encapsulation"
+  outcome: "Understand OOP fundamentals, classes as templates and instances as objects, __init__, self, class and instance attributes, class and static methods, and encapsulation conventions."
   sequence: 13
   steps:
-  - title: Клас як шаблон, конструктор __init__ та параметр self
-    content: 'Об''єктно-орієнтоване програмування (ООП) — це парадигма програмування,
-      де дані та поведінка об''єднуються в єдину сутність — об''єкт.
+  - title: "Classes as templates, __init__, and self"
+    content: |
+      Object-oriented programming (OOP) is a paradigm in which data and behavior are combined into a single entity: an object.
 
+      ### Class and instance
 
-      ### Клас та екземпляр
+      - A class is a blueprint or template describing the attributes (data) and methods (functions) of objects created from it.
+      - An instance is a concrete object in memory, created from a class.
 
-      - Клас (class) — це креслення або шаблон, що описує, які атрибути (дані) та
-      методи (функції) матиме створений об''єкт.
+      ### The initializer __init__ and the self parameter
 
-      - Екземпляр (instance) — це конкретний реальний об''єкт у пам''яті, створений
-      на основі класу.
+      The __init__ method is called automatically to initialize a newly created object under ordinary class construction.
 
-
-      ### Конструктор __init__ та параметр self
-
-      Метод `__init__` автоматично викликається інтерпретатором у момент створення
-      нового об''єкта.
-
-      Параметр `self` — це обов''язкове посилання на сам конкретний екземпляр об''єкта,
-      через яке прив''язуються атрибути: `self.balance = balance`.'
+      The self parameter is the conventional name for the reference to the particular instance. Use it to attach instance attributes: self.balance = balance.
     code_example: "class BankAccount:\n    def __init__(self, owner, balance=0.0):\n\
       \        self.owner = owner\n        self.balance = float(balance)\n\n    def\
       \ deposit(self, amount):\n        if amount <= 0:\n            raise ValueError(\"\
@@ -3394,34 +3384,24 @@ lessons:
           \        self.name = name\n        self.price = price\n    def get_total_price(self,\
           \ quantity):\n        return self.price * quantity\nitem = Product('SSD\
           \ 1TB', 80.0)\nbatch_cost = item.get_total_price(3)\nprint(batch_cost)"
-  - title: Методи класу (@classmethod), статичні методи (@staticmethod) та інкапсуляція
-    content: 'Крім звичайних методів екземпляра (які приймають `self`), у Python є
-      спеціальні типи методів:
+  - title: "Class methods (@classmethod), static methods (@staticmethod), and encapsulation"
+    content: |
+      In addition to ordinary instance methods, which receive self, Python supports special method forms.
 
+      ### @classmethod and cls
 
-      ### @classmethod та параметр cls
-
-      Приймає посилання на сам клас (cls). Часто використовується як альтернативний
-      конструктор (фабричний метод), наприклад, для створення об''єкта з рядка або
-      словника JSON.
-
+      A class method receives a reference to the class, conventionally called cls. It is often used as an alternative constructor or factory, for example to create an object from a string or a decoded JSON dictionary.
 
       ### @staticmethod
 
-      Звичайна допоміжна функція, яка логічно належить класу, але не потребує доступу
-      ані до `self`, ані до `cls`.
+      A static method is a helper function that logically belongs to a class but does not need access to self or cls.
 
+      ### Encapsulation conventions
 
-      ### Інкапсуляція за конвенцією PEP 8
+      Python does not enforce conventional private/public access modifiers in the same way as some languages. Instead, names convey intent:
 
-      Python не має жорстких модифікаторів доступу (private/public). Замість цього
-      діє конвенція:
-
-      - `_protected` (одне підкреслення) — атрибут є внутрішньою деталлю реалізації,
-      зовнішній код не повинен змінювати його напряму.
-
-      - `__private` (два підкреслення) — вмикає Name Mangling (атрибут перейменовується
-      в `_ClassName__private` для запобігання конфлікту імен у нащадках).'
+      - _protected (one leading underscore): an internal implementation detail, not part of the intended public interface. External code should not modify it directly.
+      - __private (two leading underscores): triggers name mangling, changing the name to a form such as _ClassName__private to help avoid accidental name collisions in subclasses. This is not a security or strict privacy mechanism.
     code_example: "class DatabaseConnection:\n    DEFAULT_PORT = 5432\n\n    def __init__(self,\
       \ host, port=None):\n        self.host = host\n        self._port = port or\
       \ self.DEFAULT_PORT\n        self.__is_connected = False\n\n    @classmethod\n\
@@ -3501,23 +3481,17 @@ lessons:
 - id: lesson-python-core-14
   translation_status: draft
   node_id: python-core
-  title: 'Об''єктно-орієнтоване програмування (Частина 2): Успадкування, поліморфізм
-    та абстрактні класи'
-  outcome: Опануєте розширення класів через успадкування, виклик конструктора базового
-    класу через super(), поліморфну поведінку, створення абстрактних інтерфейсів за
-    допомогою модуля abc (ABC, @abstractmethod) та качину типізацію (Duck Typing).
+  title: "Object-oriented programming (part 2): inheritance and polymorphism"
+  outcome: "Extend classes through inheritance, initialize base classes using super(), use polymorphic behavior, build abstract interfaces with abc.ABC and @abstractmethod, and understand duck typing."
   sequence: 14
   steps:
-  - title: Успадкування класів та функція super()
-    content: 'Успадкування дозволяє створити новий клас (нащадок / subclass) на базі
-      існуючого (батьківський / base class). Нащадок автоматично успадковує всі методи
-      та атрибути батьківського класу і може перевизначати або доповнювати їх.
+  - title: "Class inheritance and super()"
+    content: |
+      Inheritance lets you create a new class (a subclass) based on an existing class (a base class). A subclass can use the base class's methods and class attributes and can override or extend them.
 
+      ### The super() function
 
-      ### Функція super()
-
-      Функція `super().__init__(...)` передає параметри у конструктор батьківського
-      класу, дозволяючи уникнути дублювання ініціалізації.'
+      Calling super().__init__(...) invokes the next initializer in the method resolution order. In simple inheritance this is the base class initializer, allowing the subclass to reuse initialization instead of duplicating it.
     code_example: "class NotificationSender:\n    def __init__(self, recipient):\n\
       \        self.recipient = recipient\n\n    def send(self, message):\n      \
       \  print(f\"Відправка базового повідомлення для {self.recipient}: {message}\"\
@@ -3591,23 +3565,17 @@ lessons:
           \    def __init__(self, name, salary, language):\n        super().__init__(name,\
           \ salary)\n        self.language = language\ndev = Developer('Данило', 3000,\
           \ 'Python')\nprint(dev.name, dev.salary, dev.language)"
-  - title: Поліморфізм та абстрактні базові класи (abc.ABC)
-    content: 'Поліморфізм — це здатність об''єктів різних класів надавати однаковий
-      інтерфейс (набір методів), дозволяючи зовнішньому коду взаємодіяти з ними уніфіковано
-      без перевірки типу об''єкта.
+  - title: "Polymorphism and abstract base classes (abc.ABC)"
+    content: |
+      Polymorphism allows objects of different classes to provide a common interface (a set of methods), so external code can interact with them uniformly without manually checking their concrete type.
 
+      ### Abstract base classes (ABC)
 
-      ### Абстрактні базові класи (ABC)
+      Python's built-in abc module helps define explicit architectural contracts:
 
-      Для проектування суворих архітектурних контрактів у бекенді використовується
-      вбудований модуль `abc`:
-
-      - Клас успадковує `abc.ABC`.
-
-      - Обов''язкові методи позначаються декоратором `@abc.abstractmethod`.
-
-      - Якщо дочірній клас не реалізує всі абстрактні методи, спроба створити екземпляр
-      викличе помилку `TypeError` ще на етапі запуску програми!'
+      - Inherit from abc.ABC.
+      - Mark required methods with @abc.abstractmethod.
+      - If a subclass still has unimplemented abstract methods, attempting to instantiate it raises TypeError.
     code_example: "import abc\n\nclass BasePaymentProvider(abc.ABC):\n    @abc.abstractmethod\n\
       \    def process_payment(self, amount):\n        pass\n\nclass StripeProvider(BasePaymentProvider):\n\
       \    def process_payment(self, amount):\n        return f\"Stripe: успішно списано\
@@ -3687,32 +3655,22 @@ lessons:
 - id: lesson-python-core-15
   translation_status: draft
   node_id: python-core
-  title: 'Об''єктно-орієнтоване програмування (Частина 3): Магічні методи, @property
-    та датакласи'
-  outcome: Опануєте магічні методи представлення (__str__, __repr__), порівняння (__eq__),
-    контрольовані властивості за допомогою декораторів @property та @setter, створення
-    сучасних Data Transfer Objects через @dataclass та оптимізацію пам'яті __slots__.
+  title: "Object-oriented programming (part 3): special methods and @property"
+  outcome: "Understand representation methods (__str__, __repr__), comparison (__eq__), controlled properties with @property and setters, dataclass-based data transfer objects, and __slots__ as a memory-related technique."
   sequence: 15
   steps:
-  - title: Магічні методи представлення (__str__, __repr__) та порівняння (__eq__)
-    content: 'Магічні методи (Dunder methods — Double Underscore) дозволяють налаштувати
-      стандартну поведінку об''єктів Python:
+  - title: "Representation methods (__str__, __repr__) and equality (__eq__)"
+    content: |
+      Special methods, often called dunder methods because of their double underscores, let classes customize standard Python object behavior.
 
+      ### __str__ versus __repr__
 
-      ### __str__ проти __repr__
-
-      - `__str__(self)` — призначений для кінцевого користувача. Викликається функціями
-      `print(obj)` та `str(obj)`.
-
-      - `__repr__(self)` — призначений для розробника та логів. Повинен повертати
-      точний, однозначний опис об''єкта, схожий на код його створення: `ClassName(param=val)`.
-
+      - __str__(self): a readable representation for users, used by print(obj) and str(obj).
+      - __repr__(self): a developer-oriented representation useful in diagnostics. Aim for an informative, unambiguous description, often similar to constructor syntax: ClassName(param=val).
 
       ### __eq__(self, other)
 
-      Метод `__eq__` визначає, як два об''єкти порівнюються через оператор `==`. За
-      замовчуванням об''єкти порівнюються за адресою в пам''яті. Реалізація `__eq__`
-      дозволяє порівнювати їх за вмістом атрибутів.'
+      The __eq__ method controls how objects compare with ==. Without a custom equality method or inherited behavior, ordinary instances compare equal by identity. Implementing __eq__ allows comparison based on relevant attribute values rather than object identity.
     code_example: "class Money:\n    def __init__(self, amount, currency=\"UAH\"):\n\
       \        self.amount = float(amount)\n        self.currency = currency\n\n \
       \   def __str__(self):\n        return f\"{self.amount:.2f} {self.currency}\"\
@@ -3781,17 +3739,13 @@ lessons:
           \      self.val = val\n    def __str__(self):\n        return f'ID:{self.val}'\n\
           \    def __repr__(self):\n        return f'UserId(val={self.val})'\nuid\
           \ = UserId(108)\nprint(str(uid), repr(uid))"
-  - title: Властивості (@property) та сучасні датакласи (@dataclass)
-    content: 'Декоратор `@property` дозволяє перетворити метод на атрибут, що читається
-      без круглих дужок. Це дозволяє додати валідацію або динамічний розрахунок значення
-      без зміни зовнішнього API класу.
+  - title: "Properties (@property) and dataclasses (@dataclass)"
+    content: |
+      The @property decorator exposes a method as an attribute that can be read without parentheses. It lets you add validation or computed values while preserving the class's attribute-style interface.
 
+      ### Dataclasses (@dataclass)
 
-      ### Сучасні датакласи (@dataclass)
-
-      Модуль `dataclasses` (введений у Python 3.7) автоматично генерує конструктор
-      `__init__`, методи `__repr__` та `__eq__` на основі анотацій типів! Це сучасний
-      стандарт для створення DTO (Data Transfer Objects) у бекенді.'
+      The dataclasses module, introduced in Python 3.7, can generate methods such as __init__, __repr__, and __eq__ based on annotated fields and the selected decorator options. Dataclasses are a convenient standard-library tool for creating data transfer objects (DTOs) in backend development.
     code_example: "from dataclasses import dataclass\n\n# Лаконічний DTO замовлення\
       \ без ручного написання __init__\n@dataclass\nclass OrderDTO:\n    order_id:\
       \ int\n    amount: float\n    status: str = \"PENDING\"\n\n    @property\n \
