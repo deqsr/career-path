@@ -283,13 +283,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ status, self_rating: selfRating, submitted_code: submittedCode || null }),
     }),
-  diagnostic: () => request<{ questions: DiagnosticQuestion[] }>("/assessment/diagnostic"),
+  diagnostic: (locale?: "uk" | "en") => request<{ questions: (DiagnosticQuestion & { quiz_text_locale?: string })[] }>(`/assessment/diagnostic${locale ? `?locale=${locale}` : ""}`),
   submitDiagnostic: (answers: { question_id: string; selected_index: number }[]) =>
     request<{ recommendations: { node_id: string; score: number; action: string }[]; message: string }>("/assessment/diagnostic", {
       method: "POST",
       body: JSON.stringify({ answers }),
     }),
-  nodeQuiz: (nodeId: string) => request<{ questions: DiagnosticQuestion[] }>(`/assessment/nodes/${nodeId}/quiz`),
+  nodeQuiz: (nodeId: string, locale?: "uk" | "en") => request<{ questions: (DiagnosticQuestion & { quiz_text_locale?: string })[] }>(`/assessment/nodes/${nodeId}/quiz${locale ? `?locale=${locale}` : ""}`),
   submitNodeQuiz: (nodeId: string, answers: { question_id: string; selected_index: number }[]) =>
     request<QuizResult>(`/assessment/nodes/${nodeId}/quiz`, {
       method: "POST",
@@ -440,12 +440,13 @@ export const api = {
   getWeeklyStats: () => request<WeeklyStats>("/analytics/weekly"),
   getDelayedRecall: () => request<{ kind: "observed_delayed_recall"; unit: "independent_daily_attempts_after_success"; windows: { min_gap_days: number; max_gap_days_exclusive: number | null; sample_count: number; correct: number; partial: number; incorrect: number; correct_percent: number | null }[] }>("/analytics/delayed-recall"),
   getModuleProgress: () => request<ModuleProgress[]>("/analytics/modules"),
-  getInterviewQuestions: (category?: string, grade?: string) => {
+  getInterviewQuestions: (category?: string, grade?: string, locale?: "uk" | "en") => {
     const params = new URLSearchParams();
     if (category && category !== "all") params.append("category", category);
     if (grade && grade !== "all") params.append("grade", grade);
+    if (locale) params.set("locale", locale);
     const query = params.toString() ? `?${params.toString()}` : "";
-    return request<InterviewQuestion[]>(`/interview/questions${query}`);
+    return request<(InterviewQuestion & { interview_text_locale?: string })[]>(`/interview/questions${query}`);
   },
   practiceInterviewQuestion: (
     id: string,

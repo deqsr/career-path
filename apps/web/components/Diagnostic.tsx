@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
+import { reconcileQuizDisplay } from "@/components/reconcileQuizDisplay";
 import { api } from "@/lib/api";
 import { useTranslation } from "@/lib/i18n";
 import type { DiagnosticQuestion, RoadmapNode } from "@/lib/types";
@@ -15,7 +16,7 @@ const secondary = "min-h-11 max-w-full rounded-lg border border-stone-300 px-4 p
 export function Diagnostic({ nodes, onClose, offline = false, onSubmissionUnknown }: Props) {
   const { locale } = useTranslation();
   const english = locale === "en";
-  const [bank, setBank] = useState<DiagnosticQuestion[] | null>(null);
+  const [bank, setBank] = useState<(DiagnosticQuestion & { quiz_text_locale?: string })[] | null>(null);
   const [retry, setRetry] = useState(0);
   const [scope, setScope] = useState<string | null>(null);
   const [step, setStep] = useState(0);
@@ -41,11 +42,11 @@ export function Diagnostic({ nodes, onClose, offline = false, onSubmissionUnknow
     const epoch = ++loadEpoch.current;
     const valid = () => active && epoch === loadEpoch.current;
     setLoadPending(true);
-    api.diagnostic().then(({ questions }) => { if (valid()) { bankLoaded.current = true; setBank(questions); setError(""); } })
+    api.diagnostic(locale).then(({ questions }) => { if (valid()) { bankLoaded.current = true; setBank(previous => reconcileQuizDisplay(previous ?? [], questions)); setError(""); } })
       .catch(() => { if (valid()) setError("load"); })
       .finally(() => { if (valid()) setLoadPending(false); });
     return () => { active = false; };
-  }, [retry]);
+  }, [retry, locale]);
 
   // Keep whole module sets: the existing grading endpoint records a score per module.
   // Never infer mastery from a placement suggestion or bypass a prerequisite.
@@ -127,7 +128,7 @@ export function Diagnostic({ nodes, onClose, offline = false, onSubmissionUnknow
               {choice.find(n => n.id === current.node_id)?.title}
             </p>
             <fieldset className="min-w-0 space-y-2" disabled={submitting || unknownResult} key={current.id}>
-              <legend className="mb-2 max-w-full whitespace-pre-wrap [overflow-wrap:anywhere] font-semibold">{current.prompt}</legend>
+              <legend className="mb-2 max-w-full whitespace-pre-wrap [overflow-wrap:anywhere] font-semibold">{current.prompt} <small>{current.quiz_text_locale === "en" ? "English" : "Українська"}</small></legend>
               {current.options.map((option, index) =>
                 <label key={index} className="flex min-h-11 min-w-0 cursor-pointer items-start gap-3 rounded-lg border border-stone-200 p-3 focus-within:ring-2 focus-within:ring-indigo-500">
                   <input type="radio" className="mt-1 shrink-0" name={current.id} checked={answers[current.id] === index}

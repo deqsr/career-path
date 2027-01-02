@@ -2,20 +2,27 @@
 
 import { useEffect, useState } from "react";
 
+import { useTranslation } from "@/lib/i18n";
+import { reconcileQuizDisplay } from "@/components/reconcileQuizDisplay";
 import { api } from "@/lib/api";
 import type { DiagnosticQuestion, QuizResult } from "@/lib/types";
 
 type Props = { nodeId: string; nodeTitle: string; onClose: () => void; onSubmitted: () => void };
 
 export function QuizDialog({ nodeId, nodeTitle, onClose, onSubmitted }: Props) {
-  const [questions, setQuestions] = useState<DiagnosticQuestion[]>([]);
+  const { locale } = useTranslation();
+  const [questions, setQuestions] = useState<(DiagnosticQuestion & { quiz_text_locale?: string })[]>([]);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<QuizResult | null>(null);
   const [error, setError] = useState("");
 
+  useEffect(() => { setQuestions([]); setAnswers({}); setResult(null); setError(""); }, [nodeId]);
+
   useEffect(() => {
-    void api.nodeQuiz(nodeId).then((data) => setQuestions(data.questions)).catch((cause: Error) => setError(cause.message));
-  }, [nodeId]);
+    let active = true;
+    void api.nodeQuiz(nodeId, locale).then((data) => { if (active) { setQuestions(previous => reconcileQuizDisplay(previous, data.questions)); setError(""); } }).catch((cause: Error) => { if (active) setError(cause.message); });
+    return () => { active = false; };
+  }, [nodeId, locale]);
 
   async function submit() {
     setError("");
@@ -46,7 +53,7 @@ export function QuizDialog({ nodeId, nodeTitle, onClose, onSubmitted }: Props) {
           </div>
         ) : questions.map((question) => (
           <fieldset key={question.id} style={{ border: 0, padding: 0, margin: "22px 0" }}>
-            <legend><strong>{question.prompt}</strong></legend>
+            <legend><strong>{question.prompt}</strong> <small>{question.quiz_text_locale === "en" ? "English" : "Українська"}</small></legend>
             <div className="quiz-options">
               {question.options.map((option, index) => (
                 <label className="quiz-option" key={option}>
