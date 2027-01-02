@@ -5,6 +5,7 @@ import { getMentorFallbackReason, mentorFallbackMessage, type MentorFallbackReas
 import { createClientId } from "@/lib/ids";
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { registerOverlay } from "@/components/ui/overlayStack";
 import { api } from "@/lib/api";
 import { useMentorStore } from "@/lib/store";
 import Link from "next/link";
@@ -120,40 +121,13 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
   const drawerRootRef = React.useRef<HTMLDivElement>(null);
   const panelRef = React.useRef<HTMLElement>(null);
   const closeButtonRef = React.useRef<HTMLButtonElement>(null);
-  const openerRef = React.useRef<HTMLElement | null>(null);
   const closeHandler = React.useRef(onClose);
   React.useEffect(() => { closeHandler.current = onClose; }, [onClose]);
 
-  // The drawer is portalled to the body, so its background can be made inert
-  // without hiding the editor or destroying the existing draft.
   React.useEffect(() => {
-    if (!isOpen || !drawerRootRef.current) return;
-    const root = drawerRootRef.current;
-    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body && !root.contains(document.activeElement)) openerRef.current = document.activeElement;
-    const siblings = Array.from(document.body.children).filter((element): element is HTMLElement => element instanceof HTMLElement && element !== root);
-    const previous = siblings.map(element => ({ element, inert: element.inert }));
-    siblings.forEach(element => { element.inert = true; });
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus({ preventScroll: true });
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeHandler.current(); return; }
-      if (event.key !== "Tab" || !panelRef.current) return;
-      const controls = Array.from(panelRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')).filter(element => element.getClientRects().length > 0 && !element.matches(":disabled"));
-      const first = controls[0], last = controls[controls.length - 1];
-      if (!first || !last) return;
-      if (!panelRef.current.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? last : first).focus(); }
-      else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      previous.forEach(({ element, inert }) => { element.inert = inert; });
-      document.body.style.overflow = previousOverflow;
-      const opener = openerRef.current;
-      if (opener?.isConnected && !opener.matches(":disabled")) opener.focus({ preventScroll: true });
-    };
+    if (!isOpen || !drawerRootRef.current || !panelRef.current) return;
+    return registerOverlay({ root: drawerRootRef.current, panel: panelRef.current,
+      onEscape: () => closeHandler.current(), initialFocus: () => closeButtonRef.current });
   }, [isOpen]);
 
   const scrollFollowing = React.useRef(true);
@@ -284,6 +258,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
       {/* Slide-over Drawer Panel */}
       <aside
         ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={english ? "AI mentor drawer" : "Панель ШІ-наставника"}
