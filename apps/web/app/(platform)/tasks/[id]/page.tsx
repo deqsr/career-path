@@ -48,6 +48,7 @@ import { AskAiDrawer } from "@/components/ai/AskAiDrawer";
 import { useTaskStatement } from "./statementLocale";
 import { resolveTaskDraft } from "./resolveTaskDraft";
 import { RunnerInputReceiptCard } from "./RunnerInputReceipt";
+import { TaskRunReceiptExport } from "./TaskRunReceiptExport";
 import { isRunnerInputReceipt, verifyRunnerInput, type RunnerInputReceipt } from "./runnerInputReceiptUtils";
 
 function WorkspaceKindBadge({ kind, english }: { kind?: string; english: boolean }) {
@@ -914,7 +915,18 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               )}
 
               {output && <div className="mt-3">
-                {isRunnerInputReceipt(output) ? <RunnerInputReceiptCard receipt={output} code={code} stdin="" locale={locale} />
+                {isRunnerInputReceipt(output) ? <div className="space-y-2">
+                  <RunnerInputReceiptCard receipt={output} code={code} stdin="" locale={locale} />
+                  <TaskRunReceiptExport
+                    run={output}
+                    currentCode={code}
+                    taskId={task.id}
+                    locale={locale}
+                    busy={isRunning}
+                    sessionCurrent={sessionCurrent}
+                    editorStillCurrent={() => latestEditorCode.current === code && !progressAction.current}
+                  />
+                </div>
                   : <p className="text-stone-400 text-xs" role="status">{tr("Точна ідентифікація вводу недоступна для цієї відповіді.", "Exact input identity is unavailable for this response.")}</p>}
               </div>}
 
