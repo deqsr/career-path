@@ -42,6 +42,7 @@ async def recent_evidence(db: AsyncSession, user_id: str) -> list[Evidence]:
     ranked = (
         select(RetentionAttempt.id.label("attempt"), LearningObjective.title.label("topic"),
                RetentionAttempt.submitted_at.label("submitted"), RetentionEvaluation.status,
+               RetentionAttempt.evaluation_status.label("attempt_status"),
                RetentionEvaluation.method, RetentionEvaluation.criteria_results,
                RetentionEvaluation.rubric_version, ReviewItemVersion.version.label("item_version"),
                ReviewItemVersion.rubric.label("authored_rubric"),
@@ -74,6 +75,7 @@ async def recent_evidence(db: AsyncSession, user_id: str) -> list[Evidence]:
     rows = (await db.execute(
         select(ranked).where(ranked.c.rank == 1, ranked.c.method.in_(VERIFIABLE_METHODS),
                              ranked.c.status.in_(GRADED_STATUSES),
+                             ranked.c.attempt_status == ranked.c.status,
                              ranked.c.rubric_version == ranked.c.item_version)
         .order_by(ranked.c.submitted.desc(), ranked.c.attempt.desc()).limit(12)
     )).mappings()

@@ -71,7 +71,7 @@ async def test_report_requires_attributable_authored_item_and_latest_matching_ru
         await attempt(version=2, step_version=2)
         await attempt(step_version=2)
         await attempt(submitted_item="fixture-private-note", step_item="fixture-private-note")
-        for status in ("pending", "disputed", "unavailable"):
+        for status in ("pending", "disputed", "unavailable", "partial", "incorrect"):
             await attempt(status=status)
         await attempt(latest_bad_rubric=True)
 
