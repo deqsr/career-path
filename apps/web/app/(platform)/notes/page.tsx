@@ -5,6 +5,7 @@ import { useTranslation } from "@/lib/i18n";
 
 import * as React from "react";
 import { api } from "@/lib/api";
+import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { NoteDetail } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -38,6 +39,7 @@ import {
 } from "lucide-react";
 
 export default function NotesPage() {
+  const sessionEpoch = useAuthStore(state => state.sessionEpoch);
   const { locale } = useTranslation();
   const offline = useNotesOffline();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
@@ -137,7 +139,7 @@ export default function NotesPage() {
   }, []);
 
   const loadNotes = React.useCallback(async () => {
-    if (isNotesOffline()) { setLoadFailed(true); setIsLoading(false); return; }
+    if (!isCurrentAuthSession(sessionEpoch) || isNotesOffline()) { setLoadFailed(true); setIsLoading(false); return; }
     if (listLock.current || latestEditor.current.protectDraft || createLock.current || deleteLock.current || manualSaveLock.current || autoSaveRequestRef.current) return;
     listLock.current = true;
     const loadFingerprint = latestEditor.current.fingerprint;
@@ -145,6 +147,7 @@ export default function NotesPage() {
     setLoadFailed(false);
     try {
       const data = await api.notes();
+      if (!isCurrentAuthSession(sessionEpoch)) return;
       if (!Array.isArray(data.notes)) throw new Error("Note list not confirmed");
       const loaded = data.notes;
       const selectedId = selectedNoteIdRef.current;
@@ -170,7 +173,7 @@ export default function NotesPage() {
       listLock.current = false;
       setIsLoading(false);
     }
-  }, [populateEditor]);
+  }, [populateEditor, sessionEpoch]);
 
   React.useEffect(() => {
     loadNotes();
@@ -178,7 +181,7 @@ export default function NotesPage() {
 
   // Debounced Autosave effect
   React.useEffect(() => {
-    if (!selectedNoteId) return;
+    if (!selectedNoteId || !isCurrentAuthSession(sessionEpoch)) return;
 
     const currentNote = notes.find((n) => n.id === selectedNoteId);
     if (!currentNote) return;
@@ -203,7 +206,7 @@ export default function NotesPage() {
       const previous = autoSaveRequestRef.current;
       const request = (async () => {
         if (previous) await previous;
-        if (isNotesOffline() || pauseAutosaveRef.current || pauseEpochRef.current !== epoch || selectedNoteIdRef.current !== selectedNoteId) return;
+        if (!isCurrentAuthSession(sessionEpoch) || isNotesOffline() || pauseAutosaveRef.current || pauseEpochRef.current !== epoch || selectedNoteIdRef.current !== selectedNoteId) return;
         setSaveStatus("saving");
         try {
           const updated = await api.updateNote(selectedNoteId, {
@@ -213,6 +216,7 @@ export default function NotesPage() {
             tags,
             is_pinned: isPinned,
           });
+          if (!isCurrentAuthSession(sessionEpoch)) return;
           setNotes((prev) =>
             prev.map((n) => (n.id === selectedNoteId ? { ...n, ...updated } : n))
           );
@@ -232,16 +236,16 @@ export default function NotesPage() {
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
       autoSaveTimerRef.current = null;
     };
-  }, [title, contentMarkdown, nodeId, tags, isPinned, selectedNoteId, notes, pauseAutosave]);
+  }, [title, contentMarkdown, nodeId, tags, isPinned, selectedNoteId, notes, pauseAutosave, sessionEpoch]);
 
   const handleManualSave = React.useCallback(async () => {
-    if (!selectedNoteId || manualSaveLock.current || isNotesOffline()) return false;
+    if (!isCurrentAuthSession(sessionEpoch) || !selectedNoteId || manualSaveLock.current || isNotesOffline()) return false;
     manualSaveLock.current = true;
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = null;
     const pendingAutosave = autoSaveRequestRef.current;
     if (pendingAutosave) await pendingAutosave;
-    if (isNotesOffline() || selectedNoteIdRef.current !== selectedNoteId || latestEditor.current.fingerprint !== editorFingerprint) { manualSaveLock.current = false; return false; }
+    if (!isCurrentAuthSession(sessionEpoch) || isNotesOffline() || selectedNoteIdRef.current !== selectedNoteId || latestEditor.current.fingerprint !== editorFingerprint) { manualSaveLock.current = false; return false; }
     const savedFingerprint = editorFingerprint;
     const epoch = pauseEpochRef.current;
     const currentNote = notes.find((note) => note.id === selectedNoteId);
@@ -266,6 +270,7 @@ export default function NotesPage() {
         tags,
         is_pinned: isPinned,
       });
+      if (!isCurrentAuthSession(sessionEpoch)) return false;
 
       setNotes((prev) =>
         prev.map((n) => (n.id === selectedNoteId ? { ...n, ...updated } : n))
@@ -282,7 +287,7 @@ export default function NotesPage() {
       setAlertInfo({ title: "Нотатку не збережено", message: "Збереження не підтверджено. Чернетка залишилася у вкладці; повторіть вручну." });
       return false;
     } finally { manualSaveLock.current = false; }
-  }, [selectedNoteId, title, contentMarkdown, nodeId, tags, isPinned, notes, saveStatus, pauseAutosave, editorFingerprint]);
+  }, [selectedNoteId, title, contentMarkdown, nodeId, tags, isPinned, notes, saveStatus, pauseAutosave, editorFingerprint, sessionEpoch]);
 
   const handleSelectNote = (note: NoteDetail) => {
     if (note.id === selectedNoteId || transitionBlocked()) return;
@@ -293,7 +298,7 @@ export default function NotesPage() {
 
   // Single primary create function: Creates a clean empty note
   const handleCreateNewNote = async (template?: NoteTemplate) => {
-    if (isNotesOffline() || transitionBlocked()) return;
+    if (!isCurrentAuthSession(sessionEpoch) || isNotesOffline() || transitionBlocked()) return;
     createLock.current = true;
     setIsCreating(true);
     const previousFingerprint = latestEditor.current.fingerprint;
@@ -317,6 +322,7 @@ export default function NotesPage() {
         is_pinned: false,
       });
 
+      if (!isCurrentAuthSession(sessionEpoch)) return;
       setNotes((prev) => [created, ...prev]);
       // The previous note may have been edited after the explicit create click.
       if (latestEditor.current.fingerprint !== previousFingerprint || latestEditor.current.protectDraft) return;
@@ -326,6 +332,7 @@ export default function NotesPage() {
 
       // Auto-focus on title input
       setTimeout(() => {
+        if (!isCurrentAuthSession(sessionEpoch)) return;
         const titleInput = document.getElementById("note-title-input");
         if (titleInput) {
           titleInput.focus();
@@ -355,11 +362,12 @@ export default function NotesPage() {
   };
 
   const confirmDeleteAction = async () => {
-    if (!deleteTargetId || isNotesOffline() || transitionBlocked()) return;
+    if (!isCurrentAuthSession(sessionEpoch) || !deleteTargetId || isNotesOffline() || transitionBlocked()) return;
     deleteLock.current = true;
     setIsDeleting(true);
     try {
       await api.deleteNote(deleteTargetId);
+      if (!isCurrentAuthSession(sessionEpoch)) return;
       const remaining = notes.filter((n) => n.id !== deleteTargetId);
       setNotes(previous => previous.filter(note => note.id !== deleteTargetId));
       // Deleting another note must never replace the open editor.
@@ -407,12 +415,12 @@ export default function NotesPage() {
   const handleOpenQuiz = async () => {
     if (isNotesOffline()) return;
     const noteId = selectedNoteId;
-    if (await handleManualSave() && !isNotesOffline() && selectedNoteIdRef.current === noteId) setIsQuizOpen(true);
+    if (await handleManualSave() && isCurrentAuthSession(sessionEpoch) && !isNotesOffline() && selectedNoteIdRef.current === noteId) setIsQuizOpen(true);
   };
 
   const handleOpenRecallDraft = async () => {
     const noteId = selectedNoteId;
-    if (await handleManualSave() && !isNotesOffline() && selectedNoteIdRef.current === noteId) setIsRecallDraftOpen(true);
+    if (await handleManualSave() && isCurrentAuthSession(sessionEpoch) && !isNotesOffline() && selectedNoteIdRef.current === noteId) setIsRecallDraftOpen(true);
   };
 
   // Filter notes
