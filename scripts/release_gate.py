@@ -13,12 +13,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 # Add only after reviewing that a spec has no browser, service or provider fixture.
@@ -135,7 +135,7 @@ def offline_namespace() -> list[str]:
     prefix = [shutil.which("unshare"), "--user", "--map-root-user", "--net",
               "--pid", "--fork", "--kill-child", "--"]
     probe = subprocess.run(prefix + ["readlink", "/proc/self/ns/net"], env=git_env(),
-                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10)
+                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10, check=False)
     if probe.returncode or probe.stdout.decode().strip() == os.readlink("/proc/self/ns/net"):
         raise RuntimeError("separate network namespace unavailable")
     return prefix
@@ -190,7 +190,7 @@ def run_steps(source: Path, work: Path, args, prefix: list[str], specs: list[str
     for name in STEPS:
         cwd, cmd = commands[name]
         try:
-            result = subprocess.run(prefix + cmd, cwd=cwd, env=env, timeout=args.timeout)
+            result = subprocess.run(prefix + cmd, cwd=cwd, env=env, timeout=args.timeout, check=False)
             report("PASS" if result.returncode == 0 else "FAIL", name, f"exit {result.returncode}")
             all_passed &= result.returncode == 0
         except subprocess.TimeoutExpired:
