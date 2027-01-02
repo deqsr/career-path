@@ -145,67 +145,11 @@ async def run_code(payload: RunCodeInput, user_id: str = Depends(current_user_id
                 result["status"] = "success"
             return result
     except Exception:
-        # Course lessons and module tasks used this local runner before the
-        # retention workflow existed. Retention code checks have their own
-        # isolated path and must never use this fallback.
-        if get_settings().environment not in {"development", "test"}:
-            return {"status": "runner_unavailable", "stdout": "", "stderr": "Sandbox тимчасово недоступний.", "exit_code": None}
-        # Fallback to local controlled execution if sandbox container is not reachable
-        import ast
-        import os
-        import subprocess
-        import sys
-        import tempfile
-
-        try:
-            tree = ast.parse(payload.code)
-            blocked_imports = {"ctypes", "multiprocessing", "socket", "subprocess"}
-            for node in ast.walk(tree):
-                if isinstance(node, (ast.Import, ast.ImportFrom)):
-                    modules = [alias.name.split(".")[0] for alias in node.names]
-                    if any(module in blocked_imports for module in modules):
-                        return {
-                            "status": "error",
-                            "stdout": "",
-                            "stderr": "Цей модуль недоступний у навчальному середовищі.",
-                            "exit_code": 1,
-                        }
-        except SyntaxError as error:
-            return {
-                "status": "error",
-                "stdout": "",
-                "stderr": f"Синтаксична помилка: {error.msg} (рядок {error.lineno})",
-                "exit_code": 1,
-            }
-
-        try:
-            with tempfile.TemporaryDirectory(prefix="career-course-run-") as directory:
-                proc = subprocess.run(
-                    [sys.executable, "-I", "-B", "-c", payload.code],
-                    cwd=directory,
-                    env={"PYTHONIOENCODING": "utf-8", "PATH": os.environ.get("PATH", "")},
-                    input=payload.stdin,
-                    capture_output=True,
-                    text=True,
-                    timeout=5,
-                )
-            return {
-                "status": "success" if proc.returncode == 0 else "error",
-                "stdout": proc.stdout[:8000],
-                "stderr": proc.stderr[:8000],
-                "exit_code": proc.returncode,
-            }
-        except subprocess.TimeoutExpired:
-            return {
-                "status": "timeout",
-                "stdout": "",
-                "stderr": "Час виконання коду перевищено (ліміт: 5 секунд).",
-                "exit_code": 124,
-            }
-        except Exception as exc:
-            return {
-                "status": "error",
-                "stdout": "",
-                "stderr": f"Помилка виконання: {exc}",
-                "exit_code": 1,
-            }
+        # The API host must never execute learner code, including development
+        # and tests. Keep a failed isolated runner distinct from code failure.
+        return {
+            "status": "runner_unavailable",
+            "stdout": "",
+            "stderr": "Sandbox тимчасово недоступний.",
+            "exit_code": None,
+        }
