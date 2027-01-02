@@ -15,13 +15,18 @@ making claims about learning effectiveness.
    daily review sessions using the 10- or 15-minute budget. Use only
    editorially approved published items. The catalogue's published status is
    not itself proof that the database has been seeded on this installation.
-3. Follow [migration and rollback guidance](retention-migrations.md) on a
-   separate test database. Keep the default rollout disabled outside the
-   approved environment. Use `RETENTION_ENABLED=true` only on the pilot instance
-   after readiness checks. Keep `RETENTION_AI_GRADING_ENABLED=false` and
+3. Prefer a **new dedicated PostgreSQL + pgvector database** for the closed
+   pilot, rather than migrating a working account database to start testing.
+   Follow the Day 0 preparation below and [PostgreSQL setup](SELF_HOSTING.md#postgresql-database).
+   If migrating existing learner records, follow the separate
+   [SQLite-to-PostgreSQL handoff](SQLITE_TO_POSTGRES.md) and
+   [retention migration and rollback guidance](retention-migrations.md); do not
+   assume that a fresh installation proves a live migration safe. Keep the
+   default rollout disabled outside the explicitly approved pilot rehearsal and
+   pilot instance. Keep `RETENTION_AI_GRADING_ENABLED=false` and
    `RETENTION_CODE_ENABLED=false` until their separate calibration and isolated
-   runner gates pass; use deterministic questions.
-   The [validation report](retention-validation.md) lists outstanding gates.
+   runner gates pass. The [validation report](retention-validation.md) lists
+   outstanding gates.
 4. These are **read-only catalogue checks** from the repository root; they
    do not enrol a user or publish a bank:
 
@@ -36,6 +41,87 @@ making claims about learning effectiveness.
    actual pilot account can sign in, complete the intended lesson and see
    eligible items in `/reviews`. If there are no eligible items, investigate
    the installation instead of manufacturing answers or publishing drafts.
+
+### Day 0: prepare a private pilot candidate (no participants needed yet)
+
+The smallest initial slice is Python Core lessons 1–3, starting with **lesson 1**
+for a no-key deterministic review. Lesson 1 has choice and predict-output
+items; later lessons include code and short answers. With AI and code checking disabled, self-checks and technical
+unavailability remain separate from independent verified outcomes. This is
+closed-pilot preparation, not public release or retention evidence.
+
+1. Pin the exact build and allocate a **fresh empty private PostgreSQL database**
+   with pgvector and a dedicated restricted operator/application role. Keep the
+   existing working database, backups and secrets out of this operation. Set
+   `ALLOW_DEMO_USER=false`, `AI_ALLOW_PRIVATE_ENDPOINTS=false`,
+   `RETENTION_ENABLED=true`, `RETENTION_AI_GRADING_ENABLED=false`, and
+   `RETENTION_CODE_ENABLED=false` only in the candidate's configuration. No model
+   key is required. A loopback-only preview is suitable for an owner rehearsal;
+   for remote participants first approve a private host with restricted admission,
+   HTTPS, access and backup/restore checks. The [production preflight](production-preflight.md)
+   is a necessary configuration check for a deployed instance, not launch approval.
+   Never expose a development server or rely on an unlisted link to limit signup.
+2. Before opening the candidate to learners, set `DATABASE_URL` for the intended
+   **new pilot database** in the private operator environment, verify its identity,
+   then migrate and seed the curriculum once. From the repository root:
+
+   ```sh
+   cd apps/api
+   uv sync --all-extras
+   uv run alembic upgrade head
+   uv run alembic check
+   uv run python -m app.content.seed
+   cd ../..
+   ```
+
+   The API requires the shipped Alembic head. Curriculum seeding alone does not
+   install the review bank. Run the read-only validation/dry-run in step 4 above;
+   require `editorial_pending: 0` for the intended slice. Only after explicit
+   approval to install the already-published items in **this pilot database**,
+   run the existing catalog installer. For a credentialless, private local Unix
+   socket connection, with the previously verified `DATABASE_URL` exported:
+
+   ```sh
+   uv run --project apps/api python scripts/publish_review_catalog.py --module python-core --lessons 1,2,3 --apply --database-url "$DATABASE_URL"
+   ```
+
+   This command exposes its URL as a process argument: use the credentialless
+   private socket form only, not a password-bearing URL. Other installations
+   need an approved credential-safe invocation of the existing service. Repeat
+   the approved install and require `created_rows: 0`; record counts, not secrets.
+   No draft is promoted. Start the candidate API/web after the bank is installed.
+3. Exercise the real candidate (not a mocked API) before invitations: use two
+   disposable, clearly synthetic accounts. Sign up and sign in with demo access
+   disabled; before completing lesson 1, reviews must show no eligible lesson 1
+   objectives. Complete that lesson explicitly, confirm eligible lesson 1
+   items (the daily planner caps new items at two; eligible count is not the
+   assigned count), answer deterministic questions, inspect saved grading and
+   finish. Re-login after restart: session summary, schedule and counters must
+   persist; the other account must not see that session, feedback or progress.
+   Synthetic fixture grading and replay checks are not human observations:
+   exclude these accounts from cohort records. Check the actual browser/mobile
+   path on the intended build, not just API health or the schema revision.
+4. Record a private go/no-go receipt, before sharing access:
+
+   ```text
+   Candidate build / host / responsible facilitator:
+   Fresh DB revision + pgvector / backup-restore / catalogue count + repeat install:
+   Demo off / model + runner grading off / access boundary verified:
+   Day 0 real signup → lesson → review → finish → re-login / two-account isolation:
+   Actual mobile/desktop UI / blockers and responsible owner:
+   Owner approval for owner-only rehearsal:
+   Five real owner sessions (pending until observed) / cohort expansion approval:
+   Participant briefing + withdrawal/deletion plan (prepared, not consent received):
+   ```
+
+   **GO for owner-only pilot rehearsal:** approved private access, migrated DB,
+   published bank, successful Day 0 and no integrity blocker. A local synthetic
+   backend run does not prove the intended host, browser, backup restoration or
+   real owner usability. **STOP:** wrong/unknown DB, missing eligible bank,
+   misleading grades, broken persistence, cross-account access or open/unapproved
+   deployment. Cohort access still requires the owner gate below, separate owner
+   approval and actual participant consent. Prepare now; do not claim adoption
+   until it occurs.
 
 For the first five **owner** sessions, the existing usability gate is at least
 four completed within the chosen budget, without a mandatory large task, and
