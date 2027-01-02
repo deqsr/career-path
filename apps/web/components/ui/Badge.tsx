@@ -11,14 +11,14 @@ export const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
       <div
         ref={ref}
         className={cn(
-          "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors",
+          "inline-flex min-w-0 max-w-full items-center rounded-md border border-transparent px-2 py-0.5 text-xs font-medium [overflow-wrap:anywhere]",
           {
             "bg-emerald-100 text-emerald-800": variant === "success",
             "bg-amber-100 text-amber-800": variant === "warning",
-            "bg-indigo-100 text-indigo-800": variant === "info",
-            "bg-stone-100 text-stone-800": variant === "neutral",
+            "bg-slate-100 text-slate-800": variant === "info",
+            "bg-surface-alt text-text-secondary border-border": variant === "neutral",
             "bg-rose-100 text-rose-800": variant === "danger",
-            "bg-purple-100 text-purple-800 border border-purple-200/60": variant === "purple",
+            "bg-primary-soft text-primary-ink border-primary-border": variant === "purple",
           },
           className
         )}

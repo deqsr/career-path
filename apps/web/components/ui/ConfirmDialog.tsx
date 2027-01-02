@@ -61,26 +61,26 @@ export function ConfirmDialog({
     switch (type) {
       case "trash":
         return (
-          <div className="w-12 h-12 rounded-2xl bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-600 shadow-xs">
+          <div className="w-10 h-10 shrink-0 rounded-md bg-rose-100 border border-rose-200 flex items-center justify-center text-rose-600">
             <Trash2 className="w-6 h-6" />
           </div>
         );
       case "reset":
         return (
-          <div className="w-12 h-12 rounded-2xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700 shadow-xs">
+          <div className="w-10 h-10 shrink-0 rounded-md bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700">
             <RotateCcw className="w-6 h-6" />
           </div>
         );
       case "warning":
         return (
-          <div className="w-12 h-12 rounded-2xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700 shadow-xs">
+          <div className="w-10 h-10 shrink-0 rounded-md bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-700">
             <AlertTriangle className="w-6 h-6" />
           </div>
         );
       case "info":
       default:
         return (
-          <div className="w-12 h-12 rounded-2xl bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-700 shadow-xs">
+          <div className="w-10 h-10 shrink-0 rounded-md bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-700">
             <Info className="w-6 h-6" />
           </div>
         );
@@ -90,12 +90,12 @@ export function ConfirmDialog({
   const getConfirmButtonClasses = () => {
     switch (variant) {
       case "danger":
-        return "bg-rose-600 hover:bg-rose-700 text-white font-semibold shadow-xs";
+        return "bg-rose-700 hover:bg-rose-800 text-white font-semibold";
       case "warning":
-        return "bg-amber-600 hover:bg-amber-700 text-white font-semibold shadow-xs";
+        return "bg-amber-700 hover:bg-amber-800 text-white font-semibold";
       case "info":
       default:
-        return "bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs";
+        return "bg-primary hover:bg-primary-hover text-white font-semibold";
     }
   };
 
@@ -106,16 +106,16 @@ export function ConfirmDialog({
     >
       {/* Backdrop */}
       <div aria-hidden="true"
-        className="fixed inset-0 bg-stone-950/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-stone-950/50"
         onClick={isLoading ? undefined : onClose}
       />
 
       {/* Modal Dialog Card */}
-      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} className="relative z-50 w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-white p-4 sm:p-7 shadow-2xl border border-stone-200 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} className="relative z-50 w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-lg bg-surface-raised p-4 sm:p-6 shadow-modal border border-border space-y-5">
         <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-4">
+          <div className="flex min-w-0 items-start gap-3">
             {renderIcon()}
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
               <h3 id={titleId} className="text-base sm:text-lg font-bold text-stone-900 leading-tight">
                 {title}
               </h3>
@@ -130,7 +130,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="text-stone-400 hover:text-stone-600 p-1 rounded-lg hover:bg-stone-100 transition-colors"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-alt hover:text-text-primary transition-colors focus-visible:ring-2 focus-visible:ring-primary-focus"
             aria-label="Закрити"
           >
             <X className="w-4 h-4" />
