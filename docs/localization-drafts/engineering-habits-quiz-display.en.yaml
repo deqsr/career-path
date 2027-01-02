@@ -1,0 +1,180 @@
+# EDITORIAL REVIEW ONLY. Not a runtime locale module or answer-key change.
+# Before transcribing into locale YAML, extend validation to permit ONLY quiz
+# display prompt, ordered option text, explanation and independent draft
+# status differences. Check the full ordered quiz IDs, option count/order,
+# unchanged correct_index, difficulty and all other canonical fields.
+# Human review is required before any status can become reviewed.
+# Editorial follow-up: quiz-habits-11 is a subjective style preference; the
+# source rubric expects Google Style. Quiz-habits-2's speed statement is
+# workload-dependent. Quiz-habits-7 expects per-module scope, not merely a
+# broader session scope. No question or canonical answer mapping changed.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: engineering-habits
+source_locale: uk
+target_locale: en
+quizzes:
+  - id: "quiz-habits-1"
+    source_quiz_position: 1
+    source_prompt: "Який інструмент сьогодні є стандартом для опису залежностей та конфігурації Python-проекту?"
+    source_options: ["requirements.txt","setup.py","pyproject.toml","pipfile"]
+    correct_index: 2
+    source_explanation: "pyproject.toml (PEP 621) є сучасним стандартом для збереження конфігурації проекту та метаданих в одному місці."
+    source_difficulty: 1
+    prompt: "Which file is the current standard for describing a Python project's dependencies and configuration?"
+    options: ["requirements.txt","setup.py","pyproject.toml","pipfile"]
+    explanation: "pyproject.toml (PEP 621) is the modern standard for keeping project configuration and metadata in one place."
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-2"
+    source_quiz_position: 2
+    source_prompt: "Чим `uv` відрізняється від `pip`?"
+    source_options: ["Він повільніший, але надійніший","Він написаний на Rust і працює значно швидше","Він працює тільки на Linux","Він не підтримує requirements.txt"]
+    correct_index: 1
+    source_explanation: "uv розроблений компанією Astral на мові Rust. Його головна перевага — неймовірна швидкість."
+    source_difficulty: 1
+    prompt: "How does `uv` differ from `pip`?"
+    options: ["It is slower but more reliable","It is written in Rust and runs significantly faster","It runs only on Linux","It does not support requirements.txt"]
+    explanation: "uv was developed by Astral in Rust. Its main advantage is its speed."
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-3"
+    source_quiz_position: 3
+    source_prompt: "Яку команду Git слід використовувати для оновлення локальної гілки свіжими змінами з main, щоб зберегти лінійну історію?"
+    source_options: ["git merge main","git rebase main","git pull origin main","git checkout main"]
+    correct_index: 1
+    source_explanation: "rebase переписує вашу локальну історію так, ніби ви відгалузилися від найсвіжішого стану main, зберігаючи історію лінійною."
+    source_difficulty: 2
+    prompt: "Which Git command should you use to update a local branch with the latest changes from main while keeping a linear history?"
+    options: ["git merge main","git rebase main","git pull origin main","git checkout main"]
+    explanation: "Rebase rewrites your local history as though you had branched from the latest state of main, keeping the history linear."
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-4"
+    source_quiz_position: 4
+    source_prompt: "Ви зробили 5 дрібних комітів локально. Яким інструментом найкраще об'єднати їх в один перед створенням Pull Request?"
+    source_options: ["git merge --squash","git rebase -i","git cherry-pick","git commit --amend"]
+    correct_index: 1
+    source_explanation: "Інтерактивний rebase (`git rebase -i`) дозволяє редагувати, видаляти та об'єднувати (squash) локальні коміти."
+    source_difficulty: 2
+    prompt: "You have made five small local commits. Which tool is best for combining them into one before opening a pull request?"
+    options: ["git merge --squash","git rebase -i","git cherry-pick","git commit --amend"]
+    explanation: "Interactive rebase (`git rebase -i`) lets you edit, remove, and combine (squash) local commits."
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-5"
+    source_quiz_position: 5
+    source_prompt: "Що з переліченого відповідає стандарту Conventional Commits для виправлення багу?"
+    source_options: ["bug: fixed database timeout","fix: database timeout issue","update: fixed bug","Fixed database timeout"]
+    correct_index: 1
+    source_explanation: "Стандарт вимагає використання специфічних префіксів, таких як `fix:`, `feat:`, `docs:`, `refactor:`."
+    source_difficulty: 1
+    prompt: "Which of the following follows Conventional Commits for a bug fix?"
+    options: ["bug: fixed database timeout","fix: database timeout issue","update: fixed bug","Fixed database timeout"]
+    explanation: "Conventional Commits uses specific prefixes such as `fix:`, `feat:`, `docs:`, and `refactor:`."
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-6"
+    source_quiz_position: 6
+    source_prompt: "Як у pytest протестувати функцію з багатьма різними вхідними параметрами, не дублюючи код тесту?"
+    source_options: ["Використати цикл for всередині тесту","Створити фікстуру з масивом","Використати декоратор @pytest.mark.parametrize","Написати окремий тест для кожного параметра"]
+    correct_index: 2
+    source_explanation: "@pytest.mark.parametrize генерує окремі тестові випадки для кожного набору даних."
+    source_difficulty: 2
+    prompt: "How can you test a function with many different input parameters in pytest without duplicating the test code?"
+    options: ["Use a for loop inside the test","Create a fixture with an array","Use the @pytest.mark.parametrize decorator","Write a separate test for every parameter"]
+    explanation: "@pytest.mark.parametrize generates a separate test case for each data set."
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-7"
+    source_quiz_position: 7
+    source_prompt: "Вам потрібна фікстура, яка створює з'єднання з БД один раз для всіх тестів у файлі. Який scope слід використати?"
+    source_options: ["function","class","module","session"]
+    correct_index: 2
+    source_explanation: "Scope `module` означає, що фікстура виконається один раз для даного модуля (файлу з тестами)."
+    source_difficulty: 2
+    prompt: "You need a fixture that creates a database connection once for all tests in a file. Which scope should you use?"
+    options: ["function","class","module","session"]
+    explanation: "The `module` scope means the fixture runs once for the given module (test file)."
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-8"
+    source_quiz_position: 8
+    source_prompt: "Який файл pytest автоматично шукає, щоб знайти спільні фікстури для всіх тестових файлів?"
+    source_options: ["fixtures.py","setup.py","conftest.py","__init__.py"]
+    correct_index: 2
+    source_explanation: "conftest.py автоматично завантажується pytest і робить доступними фікстури для всіх тестів у директорії."
+    source_difficulty: 1
+    prompt: "Which file does pytest automatically look for to find fixtures shared across test files?"
+    options: ["fixtures.py","setup.py","conftest.py","__init__.py"]
+    explanation: "pytest automatically loads conftest.py and makes its fixtures available to tests in that directory."
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-9"
+    source_quiz_position: 9
+    source_prompt: "Чому ми використовуємо Mock у тестуванні бекенду?"
+    source_options: ["Щоб зробити тести швидшими та ізолювати код від зовнішніх сервісів (БД, API)","Щоб генерувати тестові дані","Щоб перевірити код на синтаксичні помилки","Щоб тестувати UI"]
+    correct_index: 0
+    source_explanation: "Моки (імітації) дозволяють тестувати логіку нашого коду без реальних звернень до мережі або баз даних, що робить тести швидкими і детермінованими."
+    source_difficulty: 2
+    prompt: "Why do we use mocks in backend testing?"
+    options: ["To make tests faster and isolate the code from external services (databases, APIs)","To generate test data","To check code for syntax errors","To test the UI"]
+    explanation: "Mocks simulate dependencies so that we can test our code's logic without real network or database calls, making tests fast and deterministic."
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-10"
+    source_quiz_position: 10
+    source_prompt: "Що таке CI у контексті GitHub Actions?"
+    source_options: ["Code Inspection - ручна перевірка коду","Continuous Integration - автоматичний запуск тестів і лінтерів при кожній зміні коду","Code Injection - вразливість безпеки","Cloud Infrastructure - розгортання серверів"]
+    correct_index: 1
+    source_explanation: "CI (Continuous Integration) — це практика частої інтеграції коду в спільний репозиторій з автоматичною перевіркою тестами та лінтерами."
+    source_difficulty: 1
+    prompt: "What is CI in the context of GitHub Actions?"
+    options: ["Code Inspection - manual code review","Continuous Integration - automatically running tests and linters on each code change","Code Injection - a security vulnerability","Cloud Infrastructure - server deployment"]
+    explanation: "CI (Continuous Integration) is the practice of frequently integrating code into a shared repository with automated tests and lint checks."
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-11"
+    source_quiz_position: 11
+    source_prompt: "Який формат Docstring вважається найбільш читабельним і популярним у Python?"
+    source_options: ["JavaDoc Style","Google Style","Sphinx Style","PEP 8 Style"]
+    correct_index: 1
+    source_explanation: "Google Style Docstrings дуже добре читаються людиною та підтримуються всіма сучасними IDE та генераторами документації."
+    source_difficulty: 1
+    prompt: "Which docstring format is considered most readable and popular in Python?"
+    options: ["JavaDoc Style","Google Style","Sphinx Style","PEP 8 Style"]
+    explanation: "Google Style docstrings are easy for people to read and supported by modern IDEs and documentation generators."
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-12"
+    source_quiz_position: 12
+    source_prompt: "Що робить інструмент mypy?"
+    source_options: ["Перевіряє синтаксичні помилки","Форматує код","Перевіряє типи (статичний аналіз)","Встановлює пакети"]
+    correct_index: 2
+    source_explanation: "mypy — це статичний аналізатор типів. Він перевіряє, чи правильно ви використовуєте змінні відповідно до їхніх анотацій типів."
+    source_difficulty: 1
+    prompt: "What does mypy do?"
+    options: ["Checks syntax errors","Formats code","Checks types (static analysis)","Installs packages"]
+    explanation: "mypy is a static type checker. It checks whether variables are used consistently with their type annotations."
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-13"
+    source_quiz_position: 13
+    source_prompt: "Що означає принцип DRY?"
+    source_options: ["Do React Yourself","Don't Repeat Yourself","Deploy Right Yonder","Don't Refactor Yourself"]
+    correct_index: 1
+    source_explanation: "DRY (Не повторюй себе) — це принцип розробки, який радить уникати дублювання коду, виносячи його у спільні функції чи класи."
+    source_difficulty: 1
+    prompt: "What does the DRY principle stand for?"
+    options: ["Do React Yourself","Don't Repeat Yourself","Deploy Right Yonder","Don't Refactor Yourself"]
+    explanation: "DRY (Don't Repeat Yourself) is a development principle that recommends avoiding code duplication by extracting shared functions or classes."
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-14"
+    source_quiz_position: 14
+    source_prompt: "Яка з цих практик є поганою при Code Review?"
+    source_options: ["Запитувати, а не наказувати","Перевіряти наявність тестів","Писати \"Ти зробив помилку тут\"","Залишати позитивний фідбек"]
+    correct_index: 2
+    source_explanation: "Перехід на особистості (\"Ти зробив\") вважається поганим тоном. Краще використовувати \"Ми\" або фокусуватися на коді: \"Цей код може викликати помилку\"."
+    source_difficulty: 2
+    prompt: "Which of these is a poor code review practice?"
+    options: ["Ask questions rather than give orders","Check whether tests are present","Write 'You made a mistake here'","Leave positive feedback"]
+    explanation: "Making the review personal ('You did this') is considered poor etiquette. Prefer 'we' or focus on the code: 'This code may cause an error.'"
+    quiz_translation_status: "draft"
+  - id: "quiz-habits-15"
+    source_quiz_position: 15
+    source_prompt: "Що таке технічний борг?"
+    source_options: ["Гроші, які винні розробникам","Кредит на сервери AWS","Свідомі або несвідомі компроміси в коді, які уповільнюють майбутню розробку","Несплачена ліцензія на PyCharm"]
+    correct_index: 2
+    source_explanation: "Технічний борг виникає, коли ви обираєте швидке (\"костильне\") рішення замість правильного. Пізніше цей \"борг\" доведеться \"віддавати\" через рефакторинг."
+    source_difficulty: 2
+    prompt: "What is technical debt?"
+    options: ["Money owed to developers","A loan for AWS servers","Intentional or unintentional compromises in the code that slow future development","An unpaid PyCharm license"]
+    explanation: "Technical debt arises when a quick workaround is chosen instead of a sound solution. Later, this debt needs to be paid back through refactoring."
+    quiz_translation_status: "draft"
