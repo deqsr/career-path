@@ -1,5 +1,6 @@
 """Draft inspection never mutates status or writes to a database."""
 import unittest
+from collections import Counter
 from copy import deepcopy
 from pathlib import Path
 
@@ -25,8 +26,29 @@ class ReviewDraftInspectionTests(unittest.TestCase):
         self.assertEqual(result["objectives"], 15)
         self.assertEqual(result["draft_items"], 30)
         self.assertEqual(result["lessons"], {f"lesson-ai-{n}": 3 for n in range(10, 15)})
+        self.assertEqual(result["choice_correct_positions"], {1: 5, 2: 5, 3: 5})
+        by_lesson = {}
+        for item in self.draft["items"]:
+            if item["kind"] != "choice":
+                continue
+            position = next(i for i, option in enumerate(item["options"], 1)
+                            if option["option_id"] == item["correct_option_id"])
+            by_lesson.setdefault(item["source_id"], Counter())[position] += 1
+        self.assertEqual(by_lesson, {f"lesson-ai-{n}": Counter({1: 1, 2: 1, 3: 1})
+                                     for n in range(10, 15)})
         self.assertEqual(self.draft, before)
         self.assertTrue(all(row["publication_status"] == "draft" for row in self.draft["items"]))
+
+    def test_uniform_position_is_an_editorial_signal_not_approval(self):
+        data = deepcopy(self.draft)
+        for item in data["items"]:
+            if item["kind"] == "choice":
+                item["options"].sort(key=lambda option: option["option_id"] != item["correct_option_id"])
+        before = deepcopy(data)
+        result = self.inspect(data)
+        self.assertEqual(result["choice_correct_positions"], {1: 15})
+        self.assertEqual(data, before)
+        self.assertTrue(all(row["publication_status"] == "draft" for row in data["items"]))
 
     def test_refuses_invalid_draft(self):
         for mutation in (

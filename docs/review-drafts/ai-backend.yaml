@@ -114,12 +114,12 @@ items:
     description: Обрано єдиний результат, що відповідає наведеному контракту
   estimated_seconds: 75
   options:
-  - option_id: ai-10-contract-evidence-a-0
-    text: 'Відхилити патч: reserve(0) мусить відмовити, потрібна регресія на межі.'
-    misconception: null
   - option_id: ai-10-contract-evidence-a-1
     text: Прийняти патч, бо перевірка reserve(2) пройшла.
     misconception: Один допустимий приклад не перекриває порушення межі.
+  - option_id: ai-10-contract-evidence-a-0
+    text: 'Відхилити патч: reserve(0) мусить відмовити, потрібна регресія на межі.'
+    misconception: null
   - option_id: ai-10-contract-evidence-a-2
     text: Прийняти патч, якщо інша модель погодилася.
     misconception: Згода моделі не усуває спостережене порушення.
@@ -168,16 +168,16 @@ items:
     description: Обрано єдиний результат, що відповідає наведеному контракту
   estimated_seconds: 75
   options:
-  - option_id: ai-10-bounded-scope-a-0
-    text: Відокремити потрібне виправлення і перевірити тільки погоджений контракт; непогоджені зміни
-      не приймати.
-    misconception: null
   - option_id: ai-10-bounded-scope-a-1
     text: Злити всі зміни, якщо title.py працює.
     misconception: Непогоджені зміни потребують окремої вимоги й доказів.
   - option_id: ai-10-bounded-scope-a-2
     text: Прийняти залежність, бо її запропонувала модель.
     misconception: Пропозиція не доводить потребу чи сумісність.
+  - option_id: ai-10-bounded-scope-a-0
+    text: Відокремити потрібне виправлення і перевірити тільки погоджений контракт; непогоджені зміни
+      не приймати.
+    misconception: null
   correct_option_id: ai-10-bounded-scope-a-0
 - item_id: ai-10-bounded-scope-b
   version: 1
@@ -213,8 +213,9 @@ items:
   source_type: lesson
   source_id: lesson-ai-10
   kind: choice
-  prompt_markdown: AI-помічник перевірив pure function у п’яти прикладах, інтегрований HTTP шлях не запускався.
-    Який запис чесний?
+  prompt_markdown: >-
+    AI-помічник запустив п’ять локальних прикладів pure function, і всі п’ять дали задані
+    очікувані результати. Інтегрований HTTP шлях не запускався. Який запис чесний?
   reference_answer: П’ять локальних прикладів пройшли; HTTP інтеграція не перевірена.
   explanation: Звіт має відрізняти спостереження від невиконаних перевірок.
   rubric:
@@ -277,15 +278,15 @@ items:
     description: Обрано єдиний результат, що відповідає наведеному контракту
   estimated_seconds: 75
   options:
-  - option_id: ai-11-context-evidence-a-0
-    text: Включити contract; checks позначити застарілим; unrelated пропустити, визнати контекст неповним.
-    misconception: null
   - option_id: ai-11-context-evidence-a-1
     text: Включити всі три, бо всі synthetic.
     misconception: Застарілий доказ і непотрібний артефакт не виконують вимоги.
   - option_id: ai-11-context-evidence-a-2
     text: Включити contract і unrelated, назвати контекст повним.
     misconception: Сторонній запис не замінює потрібний актуальний checks.
+  - option_id: ai-11-context-evidence-a-0
+    text: Включити contract; checks позначити застарілим; unrelated пропустити, визнати контекст неповним.
+    misconception: null
   correct_option_id: ai-11-context-evidence-a-0
 - item_id: ai-11-context-evidence-b
   version: 1
@@ -297,9 +298,11 @@ items:
   source_type: lesson
   source_id: lesson-ai-11
   kind: short_answer
-  prompt_markdown: У вигаданому маніфесті для версії C потрібно note і test. note має classification=private,
-    approved=true, commit C; test відсутній. Що включити, які дві причини пропуску зазначити і що можна
-    стверджувати про повноту контексту?
+  prompt_markdown: >-
+    У цій навчальній вправі для версії C дозволено передавати лише потрібні записи з
+    classification=synthetic, approved=true і commit C. Потрібні note і test. note має
+    classification=private, approved=true, commit C; test відсутній. Що включити, які дві причини
+    пропуску зазначити і що можна стверджувати про повноту контексту?
   reference_answer: 'Нічого не включати. note: not_synthetic, test: missing. Контекст неповний; не можна
     стверджувати, що потрібні докази доступні чи дозволені для передачі.'
   explanation: 'Нічого не включати. note: not_synthetic, test: missing. Контекст неповний; не можна стверджувати,
@@ -383,12 +386,12 @@ items:
     description: Обрано єдиний результат, що відповідає наведеному контракту
   estimated_seconds: 75
   options:
-  - option_id: ai-11-handoff-uncertainty-a-0
-    text: 'Факт: pure test на C пройшов; not_verified: мережа; next: незалежна інтеграційна перевірка.'
-    misconception: null
   - option_id: ai-11-handoff-uncertainty-a-1
     text: 'Факт: мережа працює, бо pure test пройшов.'
     misconception: Чиста функція не доводить поведінку мережі.
+  - option_id: ai-11-handoff-uncertainty-a-0
+    text: 'Факт: pure test на C пройшов; not_verified: мережа; next: незалежна інтеграційна перевірка.'
+    misconception: null
   - option_id: ai-11-handoff-uncertainty-a-2
     text: Передати тільки «усе ок», щоб не витрачати контекст.
     misconception: Без меж та наступної дії неможлива незалежна перевірка.
@@ -431,21 +434,25 @@ items:
   prompt_markdown: У вигаданому сервісі UI показує повторні елементи. Чиста функція append_label повторно
     змінює переданий список навіть без UI або БД, хоча контракт вимагає новий список. Який наступний доказ
     найцінніший?
-  reference_answer: Викликати функцію двічі з тим самим синтетичним входом, зафіксувати оригінал і обидва
-    результати.
-  explanation: Порівняння вхідного списку до й після повторних викликів ізолює порушення контракту без
-    зовнішньої системи.
+  reference_answer: >-
+    Двічі викликати функцію з тим самим синтетичним об’єктом списку, не відновлюючи його між
+    викликами; зафіксувати список до першого та після кожного виклику й обидва результати.
+  explanation: >-
+    Знімки того самого вхідного списку до і після кожного виклику виявляють мутацію без UI або БД;
+    окремо перевіряють результати.
   rubric:
   - criterion_id: choice
     description: Обрано єдиний результат, що відповідає наведеному контракту
   estimated_seconds: 75
   options:
-  - option_id: ai-12-repro-regression-a-0
-    text: Викликати функцію двічі з тим самим синтетичним входом, зафіксувати оригінал і обидва результати.
-    misconception: null
   - option_id: ai-12-repro-regression-a-1
     text: Зібрати повні журнали реальних клієнтів.
     misconception: Для вже відтвореного чистого сценарію приватні журнали не потрібні.
+  - option_id: ai-12-repro-regression-a-0
+    text: >-
+      Двічі викликати функцію з тим самим синтетичним об’єктом списку, не відновлюючи його між
+      викликами; зафіксувати список до першого та після кожного виклику й обидва результати.
+    misconception: null
   - option_id: ai-12-repro-regression-a-2
     text: Одразу переписати UI та БД, не перевіряючи функцію.
     misconception: Це розширює зміни без виправдання мінімальним доказом.
@@ -460,9 +467,10 @@ items:
   source_type: lesson
   source_id: lesson-ai-12
   kind: short_answer
-  prompt_markdown: 'toy tag(items) має повернути новий список з ''x'' на початку, зберегти порядок і не
-    змінити items. Для items=[''A''] запропонуйте перевірку двох викликів: назвіть очікувані результати
-    та стан items після них.'
+  prompt_markdown: >-
+    toy tag(items) має повернути новий список з 'x' на початку, зберегти порядок і не змінити
+    items. Для items=['A'] розгляньте два послідовні виклики з тим самим об’єктом items, не відновлюючи
+    його між викликами. Назвіть очікувані результати та стан items після них.
   reference_answer: Обидва результати мають бути ['x', 'A'], окремими новими об’єктами, а items лишається
     ['A'] після двох викликів.
   explanation: Обидва результати мають бути ['x', 'A'], окремими новими об’єктами, а items лишається ['A']
@@ -550,15 +558,15 @@ items:
     description: Обрано єдиний результат, що відповідає наведеному контракту
   estimated_seconds: 75
   options:
-  - option_id: ai-12-safe-repro-context-a-0
-    text: Мінімальний фрагмент і синтетичні входи, очікувані та фактичні результати, відомі межі.
-    misconception: null
   - option_id: ai-12-safe-repro-context-a-1
     text: Повний приватний журнал після заміни одного імені.
     misconception: Одна заміна не гарантує відсутність приватної інформації.
   - option_id: ai-12-safe-repro-context-a-2
     text: Тільки заяву «функція зламана».
     misconception: Без входу, виходу й контракту відтворення недостатнє.
+  - option_id: ai-12-safe-repro-context-a-0
+    text: Мінімальний фрагмент і синтетичні входи, очікувані та фактичні результати, відомі межі.
+    misconception: null
   correct_option_id: ai-12-safe-repro-context-a-0
 - item_id: ai-12-safe-repro-context-b
   version: 1
@@ -657,12 +665,12 @@ items:
     description: Обрано єдиний результат, що відповідає наведеному контракту
   estimated_seconds: 75
   options:
-  - option_id: ai-13-matched-metrics-a-0
-    text: На цьому прикладі B виконав на 5 запитів менше; production latency не виміряно.
-    misconception: null
   - option_id: ai-13-matched-metrics-a-1
     text: B на 25% швидший у production.
     misconception: Кількість запитів не є часом виробничої затримки.
+  - option_id: ai-13-matched-metrics-a-0
+    text: На цьому прикладі B виконав на 5 запитів менше; production latency не виміряно.
+    misconception: null
   - option_id: ai-13-matched-metrics-a-2
     text: B довів коректність для всіх даних.
     misconception: Один приклад не є повним доказом.
@@ -710,15 +718,15 @@ items:
     description: Обрано єдиний результат, що відповідає наведеному контракту
   estimated_seconds: 75
   options:
-  - option_id: ai-13-stop-and-rollback-a-0
-    text: Утриматися; готовність відкату ще не підтверджено.
-    misconception: null
   - option_id: ai-13-stop-and-rollback-a-1
     text: Дозволити, бо тестів достатньо.
     misconception: Контракт також вимагає готовність відкату.
   - option_id: ai-13-stop-and-rollback-a-2
     text: Назвати відкат готовим без перевірки.
     misconception: Письмове твердження не є доказом.
+  - option_id: ai-13-stop-and-rollback-a-0
+    text: Утриматися; готовність відкату ще не підтверджено.
+    misconception: null
   correct_option_id: ai-13-stop-and-rollback-a-0
 - item_id: ai-13-stop-and-rollback-b
   version: 1
@@ -757,8 +765,10 @@ items:
   source_type: lesson
   source_id: lesson-ai-14
   kind: choice
-  prompt_markdown: 'Вигаданий старий клієнт читає active (bool), новий — schedule: off, immediate, daily.
-    Контракт: active == (schedule != ''off''). Яку відповідь для daily можна прийняти?'
+  prompt_markdown: >-
+    Вигаданий старий клієнт читає active (bool), новий — schedule: off, immediate, daily.
+    Відповідь має містити обидва поля, active == (schedule != 'off'). Яку відповідь для daily
+    можна прийняти?
   reference_answer: '{''schedule'': ''daily'', ''active'': True}'
   explanation: Два поля зберігають контракт, але старий клієнт не здатний розрізнити immediate і daily.
   rubric:
@@ -766,15 +776,15 @@ items:
     description: Обрано єдиний результат, що відповідає наведеному контракту
   estimated_seconds: 75
   options:
-  - option_id: ai-14-client-compatibility-a-0
-    text: '{''schedule'': ''daily'', ''active'': True}'
-    misconception: null
   - option_id: ai-14-client-compatibility-a-1
     text: '{''schedule'': ''daily''}'
     misconception: Старе обов’язкове поле зникло.
   - option_id: ai-14-client-compatibility-a-2
     text: '{''schedule'': ''daily'', ''active'': False}'
     misconception: Булева проєкція суперечить новому режиму.
+  - option_id: ai-14-client-compatibility-a-0
+    text: '{''schedule'': ''daily'', ''active'': True}'
+    misconception: null
   correct_option_id: ai-14-client-compatibility-a-0
 - item_id: ai-14-client-compatibility-b
   version: 1
@@ -819,12 +829,12 @@ items:
     description: Обрано єдиний результат, що відповідає наведеному контракту
   estimated_seconds: 75
   options:
-  - option_id: ai-14-explicit-values-a-0
-    text: '{''active'': False}: має залишитись False, а код дає True.'
-    misconception: null
   - option_id: ai-14-explicit-values-a-1
     text: '{''active'': True}: код дає True.'
     misconception: Цей допустимий випадок не виявляє втрату false.
+  - option_id: ai-14-explicit-values-a-0
+    text: '{''active'': False}: має залишитись False, а код дає True.'
+    misconception: null
   - option_id: ai-14-explicit-values-a-2
     text: Порожній словник доводить, що false працює.
     misconception: Відсутній ключ не є явним false.
