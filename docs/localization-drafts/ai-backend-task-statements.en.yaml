@@ -3,8 +3,8 @@
 # validation before insertion into the locale YAML; #170 checks lessons only.
 # Preserve complete ordered source IDs and every non-prose task field exactly;
 # only title, brief and independent task_translation_status may differ.
-# The source is the proposed AI Backend curriculum including lessons 10–13.
-source_commit: "bbbb824dcf86e9b5905b85f3cc7f6d5f42938987"
+# The source is the proposed AI Backend curriculum including lessons 10–14.
+source_commit: "b102cc37b9136bb201644257e595f117491ae4f2"
 module_id: ai-backend
 source_locale: uk
 target_locale: en
@@ -160,4 +160,12 @@ tasks:
     source_brief: "Реалізуй release_holds(candidate, receipts, rollback_ready) для\nнавчальної функції без зовнішніх викликів. receipts — словник\nз ключами \"contract\" та \"integration\" (один або обидва можуть\nбути відсутні). Кожен запис має commit і status. Поверни список\nпричин утриматися від релізу у фіксованому порядку: contract,\nintegration, rollback. Для кожної перевірки запиши \"<gate>:missing\",\n\"<gate>:wrong_commit\" або \"<gate>:not_passed\", якщо доказ відсутній,\nверсія не збігається або статус не PASS. Для однієї перевірки\nпотрібна тільки перша відповідна причина. Якщо rollback_ready не True,\nдодай \"rollback:not_ready\". Порожній список означає лише задоволений\nнавчальний контракт, а не дозвіл на реальне розгортання.\nНе змінюй вхідні дані. Поясни, чому старий PASS не прийнятний.\n"
     title: "Check readiness of a fictional AI release"
     brief: "Implement release_holds(candidate, receipts, rollback_ready) as a local toy function with no external calls. receipts is a dictionary with keys \"contract\" and \"integration\" (either or both may be absent). Each record has commit and status. Return hold reasons in fixed order: contract, integration, rollback. For a gate, return \"<gate>:missing\", \"<gate>:wrong_commit\", or \"<gate>:not_passed\" when evidence is absent, the revision does not match, or status is not PASS. Use only the first matching reason per gate. If rollback_ready is not True, append \"rollback:not_ready\". An empty list satisfies this bounded exercise only; it is not permission for an actual deployment. Do not mutate inputs. Explain why an old PASS is insufficient."
+    task_translation_status: draft
+  - id: task-ai-20
+    source_task_position: 20
+    target_lesson_id: lesson-ai-14
+    source_title: "Нормалізація налаштувань двох версій вигаданого клієнта"
+    source_brief: "Реалізуй normalize_preferences(payload) для вигаданого словника.\nЯкщо є лише enabled (точно bool), true означає \"all\", false —\n\"off\". Якщо є mode, він має бути рядком \"off\", \"all\" або \"digest\".\nЯкщо є обидва поля, приймай лише сумісну пару enabled == (mode != \"off\").\nПоверни точний рядок режиму. Для відсутності обох полів,\nнеприпустимого типу enabled, невідомого mode або суперечності\nпідніми ValueError. Інші ключі ігноруй; payload не змінюй.\nПеревір незалежно старий, новий і змішаний клієнт; поясни, чому\nлокальна перевірка не доводить готовність реальної міграції.\n"
+    title: "Normalise preferences from two fictional client versions"
+    brief: "Implement normalize_preferences(payload) for a fictional dictionary. If only enabled (strict bool) exists, true means \"all\", false means \"off\". If mode exists, it must be the string \"off\", \"all\", or \"digest\". If both fields exist, accept only the compatible pair enabled == (mode != \"off\"). Return the exact mode string. Raise ValueError for both fields absent, invalid enabled type, unknown mode, or conflict. Ignore unrelated keys; never mutate payload. Independently check old, new, and mixed client cases; explain why a local test does not establish readiness for a real migration."
     task_translation_status: draft
