@@ -5,7 +5,7 @@ import { useTranslation } from "@/lib/i18n";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ClipboardCheck, RefreshCw } from "lucide-react";
+import { ArrowRight, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -128,41 +128,74 @@ export default function ProfilePage() {
   return (
     <section aria-labelledby="profile-page-title" className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-12">
       {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">{t("Браузер повідомляє про відсутність з’єднання. Завантажені звіти й докази та локальна чернетка Markdown залишаються тут. Нові мережеві запити потребують зв’язку; повторіть вручну після відновлення. Нічого не надсилається автоматично.", "Your browser reports no connection. Loaded reports, evidence and the local Markdown draft remain here. New network requests need connectivity; retry manually when connected. Nothing is resubmitted automatically.")}</p>}
-      <section className="min-w-0 rounded-3xl bg-indigo-950 p-4 text-white sm:p-9">
-        <div className="flex items-center gap-2 text-sm text-indigo-200"><ClipboardCheck size={20} /> {t("Мій профіль · перевірка знань", "My profile · evidence of knowledge")}</div>
-        <h1 id="profile-page-title" className="mt-4 max-w-3xl [overflow-wrap:anywhere] text-2xl font-bold tracking-tight sm:text-4xl">
-          {busy && !profile ? t("Завантажуємо профіль…", "Loading profile…") : nextStep || t("Що я можу перевірити без підказки?", "What can I verify without hints?")}
+      <header className="min-w-0 space-y-3">
+        <p className="text-[13px] font-medium text-primary-ink">{t("Профіль · навчальні докази", "Profile · learning evidence")}</p>
+        <h1 id="profile-page-title" className="text-[1.8rem] font-semibold leading-tight tracking-[-0.025em] sm:text-[2.25rem]">
+          {t("Мій навчальний профіль", "My learning profile")}
         </h1>
-        {latestSnapshot && <p className="mt-3 text-xs font-medium text-indigo-200">
-          {t("Останній доказовий зріз", "Latest evidence snapshot")} · {new Date(latestSnapshot.created_at).toLocaleDateString(locale === "en" ? "en-US" : "uk-UA")}. {t("Це збережений звіт, не оцінка в реальному часі.", "This is a saved report, not a live assessment.")}
-        </p>}
-        <p className="mt-3 [overflow-wrap:anywhere] text-indigo-100">{latestSnapshot?.summary || t("Почніть з однієї самостійної відповіді. Звіт покаже, що вдалося і який приклад перевірити далі.", "Start with one independent answer. The report shows what worked and a next example to verify.")}</p>
-        <Link href="/reviews" className="mt-5 inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-amber-300 px-4 py-2 font-semibold text-indigo-950 focus-visible:ring-2 focus-visible:ring-white">{t("До повторення", "Start review")} <ArrowRight size={16} className="shrink-0" aria-hidden="true" /></Link>
-      </section>
-      {error && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-900">{locale === "en" ? localError[error] ?? error : error} {<button type="button" disabled={offline || busy} onClick={refresh} className="ml-2 min-h-11 underline focus-visible:ring-2 focus-visible:ring-rose-700 disabled:opacity-50">{profile ? t("Оновити історію", "Refresh history") : t("Повторити", "Retry")}</button>}</div>}
-      {profile && <>
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-stone-600">
-          <span>{profile.stats.completed_lessons_count} {t("уроків завершено", "lessons completed")}</span>
-          <span>{profile.stats.completed_tasks_count} {t("задач виконано", "tasks completed")}</span>
-          <span>{t("Рівень", "Level")} {profile.level} · {profile.xp} XP</span>
+        <p className="max-w-2xl text-sm leading-relaxed text-text-secondary">{t("Перевіряйте, що ви можете зробити самостійно, та обирайте наступну навчальну дію.", "See what you can verify independently and choose your next learning action.")}</p>
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5 pt-1">
+          <Link href="/reviews" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-primary-focus">{t("До повторення", "Start review")} <ArrowRight size={16} className="shrink-0" aria-hidden="true" /></Link>
+          {profile && <Link href="/evidence" className="inline-flex min-h-11 max-w-full items-center gap-2 px-3 py-2 text-sm font-medium text-primary-ink underline decoration-primary-border underline-offset-4 hover:decoration-primary focus-visible:ring-2 focus-visible:ring-primary-focus">{t("Переглянути докази за цілями", "View evidence by objective")} <ArrowRight size={16} className="shrink-0" aria-hidden="true" /></Link>}
         </div>
+      </header>
+      {error && <div role="alert" className="rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">{locale === "en" ? localError[error] ?? error : error} {<button type="button" disabled={offline || busy} onClick={refresh} className="ml-2 min-h-11 underline focus-visible:ring-2 focus-visible:ring-rose-700 disabled:opacity-50">{profile ? t("Оновити історію", "Refresh history") : t("Повторити", "Retry")}</button>}</div>}
+      <section aria-labelledby="latest-evidence-title" className="min-w-0 space-y-3 border-y border-border py-5">
+        <h2 id="latest-evidence-title" className="text-xl font-semibold tracking-tight">{t("Останній доказовий зріз", "Latest evidence snapshot")}</h2>
+        {latestSnapshot ? <>
+          <p className="text-[13px] text-text-secondary">
+            {new Date(latestSnapshot.created_at).toLocaleDateString(locale === "en" ? "en-US" : "uk-UA")} · {latestSnapshot.evaluator_type === "hybrid" ? t("Докази + AI-підказка", "Evidence + AI coaching") : t("За перевіреними даними", "From verified observations")}
+          </p>
+          <p className="max-w-3xl [overflow-wrap:anywhere] text-base leading-relaxed text-text-primary">{latestSnapshot.summary}</p>
+          <p className="text-sm leading-relaxed text-text-secondary">{t("Це збережений звіт, не оцінка в реальному часі.", "This is a saved report, not a live assessment.")}{locale === "en" && " Report content is shown in its source language."}</p>
+          {nextStep && <div className="mt-4 space-y-2 rounded-md border-l-2 border-primary bg-primary-soft px-4 py-3">
+            <h3 className="text-sm font-semibold text-primary-ink">{latestSnapshot.evaluator_type === "hybrid" ? t("Наступна дія · AI-підказка", "Next suggestion · AI coaching") : t("Наступна дія · за правилами", "Next suggestion · rule-based")}</h3>
+            <p className="max-w-3xl [overflow-wrap:anywhere] text-[15px] leading-relaxed text-text-primary">{nextStep}</p>
+            <p className="text-[13px] leading-relaxed text-text-secondary">{t("Це пропозиція майбутньої дії, а не перевірений доказ знань.", "This is a suggested future action, not verified evidence of knowledge.")}</p>
+          </div>}
+        </> : !profile ? (
+          <p role="status" className="text-sm text-text-secondary">{busy ? t("Завантажуємо профіль…", "Loading profile…") : t("Звіт ще не завантажено. Повторіть запит, коли є з’єднання.", "The report has not loaded. Retry when connected.")}</p>
+        ) : latestReport ? (
+          <p className="text-sm leading-relaxed text-text-secondary">{t("Останній збережений звіт передує доказовим оцінкам. Архівний прогрес не є доказом знань. Створіть новий зріз нижче.", "The latest saved report predates evidence-based reporting. Archived progress is not evidence of knowledge. Generate a new snapshot below.")}</p>
+        ) : (
+          <p className="text-sm leading-relaxed text-text-secondary">{t("Доказовий зріз ще не збережено. Почніть з однієї самостійної відповіді, а потім сформуйте звіт нижче.", "No evidence snapshot has been saved yet. Start with one independent answer, then generate a report below.")}</p>
+        )}
+      </section>
+      {profile && <>
+        <section aria-labelledby="learning-activity-title" className="min-w-0 space-y-3">
+          <h2 id="learning-activity-title" className="text-base font-semibold">{t("Навчальна активність", "Learning activity")}</h2>
+          <p className="text-sm text-text-secondary">{t("Це лічильники активності, а не оцінка знань чи готовності.", "Activity counts, not a knowledge or readiness rating.")}</p>
+          <dl className="grid min-w-0 grid-cols-1 gap-3 min-[380px]:grid-cols-3">
+            <div className="min-w-0 border-l border-border-strong pl-3">
+              <dt className="text-[13px] text-text-secondary">{t("Уроків завершено", "Lessons completed")}</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums">{profile.stats.completed_lessons_count}</dd>
+            </div>
+            <div className="min-w-0 border-l border-border-strong pl-3">
+              <dt className="text-[13px] text-text-secondary">{t("Задач виконано", "Tasks completed")}</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums">{profile.stats.completed_tasks_count}</dd>
+            </div>
+            <div className="min-w-0 border-l border-border-strong pl-3">
+              <dt className="text-[13px] text-text-secondary">{t("Рівень · XP", "Level · XP")}</dt>
+              <dd className="mt-1 [overflow-wrap:anywhere] text-xl font-semibold tabular-nums">{profile.level} · {profile.xp}</dd>
+            </div>
+          </dl>
+        </section>
         <DelayedRecallCard />
-        <Link href="/evidence" className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-800 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Переглянути докази за цілями", "View evidence by objective")} <ArrowRight size={16} className="shrink-0" aria-hidden="true" /></Link>
-        <Card className="min-w-0 space-y-4 p-3 sm:p-5">
+        <Card withShadow={false} className="min-w-0 space-y-4 p-4 sm:p-5">
           <h2 className="text-xl font-semibold">{t("Зробити зріз", "Generate snapshot")}</h2>
           <p className="text-sm text-stone-600">{t("До 12 останніх перевірених відповідей на завдання курсу. Підказки, повторні спроби та відкриті уроки не зараховуються.", "Up to 12 recent verified course answers. Hints, retries and opened lessons do not count.")}</p>
           <label className="block text-sm">{t("Мій коментар (необов’язково)", "My comment (optional)")}
-            <textarea maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="mt-1 block w-full min-w-0 max-w-full resize-y rounded-xl border p-3 focus-visible:ring-2 focus-visible:ring-indigo-500" />
+            <textarea maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="mt-2 block min-h-11 w-full min-w-0 max-w-full resize-y rounded-md border border-control-border bg-surface-raised p-3 text-base focus-visible:ring-2 focus-visible:ring-primary-focus" />
           </label>
-          {configured && <div className="space-y-2 rounded-xl border border-stone-200 p-3">
-            <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" className="mt-1 size-5 shrink-0 accent-indigo-600" checked={withAI} disabled={busy} onChange={(e) => setWithAI(e.target.checked)} />
+          {configured && <div className="space-y-3 rounded-md border border-border p-3">
+            <label className="flex min-h-11 cursor-pointer items-start gap-2 text-sm leading-relaxed">
+              <input type="checkbox" className="mt-1 size-5 shrink-0 accent-primary" checked={withAI} disabled={busy} onChange={(e) => setWithAI(e.target.checked)} />
               <span>{t("Додати навчальну підказку від мого AI. Лише після натискання «Сформувати звіт» провайдер може отримати тему, вердикт і критерії однієї спроби без ідентифікаторів учня, відповіді, коду чи коментаря.", "Add coaching from my AI. Only after clicking Generate report may the provider receive one attempt’s topic, verdict and criteria, not learner identifiers, answers, code or comments.")}</span>
             </label>
             {withAI && <ProfileCoachingPreviewCard offline={offline} disabled={busy} />}
             {withAI && <label className="block text-sm font-medium">{t("Формат навчальної підказки", "Coaching format")}
               <select disabled={busy} value={aiMode} onChange={event => setAiMode(event.target.value === "action_narrative" ? "action_narrative" : "question")}
-                className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-stone-200 p-2 text-sm focus-visible:ring-2 focus-visible:ring-indigo-500">
+                className="mt-2 block min-h-11 w-full min-w-0 max-w-full rounded-md border border-control-border bg-surface-raised p-2.5 text-base focus-visible:ring-2 focus-visible:ring-primary-focus">
                 <option value="question">{t("Одне запитання для самоперевірки", "One self-check question")}</option>
                 <option value="action_narrative">{t("Два кроки: прогноз → перевірка", "Two steps: predict → verify")}</option>
               </select>
@@ -172,13 +205,13 @@ export default function ProfilePage() {
           <Button type="button" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={busy || offline} onClick={generate}><RefreshCw size={16} className="shrink-0 mr-2" aria-hidden="true" /> {busy ? t("Зачекайте…", "Please wait…") : t("Сформувати звіт", "Generate report")}</Button>
         </Card>
         <p role="status" aria-atomic="true" className="text-sm text-stone-600">{busy ? t("Завантажуємо звіт…", "Loading report…") : reportStatus === "generated" ? t("Звіт сформовано.", "Report generated.") : reportStatus === "opened" ? t("Звіт відкрито.", "Report opened.") : ""}</p>
-        {report && <Card className="min-w-0 space-y-3 [overflow-wrap:anywhere] p-3 sm:p-5">
-          {viewingEarlierReport && <p className="text-sm font-medium text-stone-600">{t("Переглядається попередній звіт. Він не замінює останній зріз у заголовку профілю.", "Viewing an earlier report. It does not replace the latest snapshot in the profile header.")}</p>}
+        {report && <Card withShadow={false} className="min-w-0 space-y-3 [overflow-wrap:anywhere] p-4 sm:p-5">
+          {viewingEarlierReport && <p className="text-sm font-medium text-stone-600">{t("Переглядається попередній звіт. Він не замінює останній доказовий зріз вище.", "Viewing an earlier report. It does not replace the latest evidence snapshot above.")}</p>}
           {isCurrentFormat && <p className="text-xs text-stone-500">{t("Звіт показано мовою оригіналу.", "Generated reports and authored topic names are shown in their source language.")}</p>}
           <div className="text-sm text-stone-500">{new Date(report.created_at).toLocaleDateString(locale === "en" ? "en-US" : "uk-UA")} · {isCurrentFormat ? report.evaluator_name : t("Архівний прогрес", "Archived progress")}</div>
           <h2 ref={reportHeading} tabIndex={-1} className="text-xl font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{isCurrentFormat ? report.version_title : t("Архівний звіт про прогрес", "Archived progress report")}</h2>
           <p>{isCurrentFormat ? report.summary : t("Цей звіт збережено в історії, але створено до доказових оцінок. Старі бали й висновки не є перевіреними доказами знань.", "This report remains in history but predates evidence-based reporting. Old scores and conclusions are not verified evidence of knowledge.")}</p>
-          {isCurrentFormat && report.action_plan.length > 0 && <section className="space-y-2 rounded-xl bg-stone-50 p-3">
+          {isCurrentFormat && report.action_plan.length > 0 && <section className="space-y-2 border-l-2 border-primary bg-primary-soft p-3">
             <h3 className="font-semibold">{report.evaluator_type === "hybrid" ? t("AI-підказка для наступної перевірки", "AI coaching for the next check") : t("Наступна перевірка за правилами", "Rule-based next check")}</h3>
             <p className="text-xs text-stone-600">{t("Це пропозиція майбутніх дій. Вона не змінює факти перевірених спроб чи показники нижче.", "These are prospective actions; they do not change the verified attempts or metrics below.")}</p>
             {requestedPlanReportId === report.id && (report.evaluator_type !== "hybrid" || report.action_plan.length !== 2) &&
@@ -188,15 +221,15 @@ export default function ProfilePage() {
             </ol>
           </section>}
           {isCurrentFormat && report.overall_score != null && <p className="text-sm">{report.current_level_label}: {report.overall_score}/10</p>}
-          {isCurrentFormat && <details><summary className="cursor-pointer py-2 font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Підстави та повний звіт", "Evidence and full report")}</summary><div className="mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]">{report.full_report_markdown}</div></details>}
+          {isCurrentFormat && <details><summary className="min-h-11 cursor-pointer py-3 font-semibold text-primary-ink focus-visible:ring-2 focus-visible:ring-primary-focus">{t("Підстави та повний звіт", "Evidence and full report")}</summary><div className="mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]">{report.full_report_markdown}</div></details>}
         </Card>}
         {report && isCurrentFormat && <PortfolioEvidenceExport key={report.id} report={report}
           draftState={portfolioDrafts[report.id] ?? { includeRefs: false, editedDraft: null }}
           onDraftStateChange={draftState => setPortfolioDrafts(previous => ({ ...previous, [report.id]: draftState }))} />}
         {(profile.evaluations_history.length > 1 || (!profile.latest_evaluation && profile.evaluations_history.length > 0)) && <section>
           <h2 className="mb-2 text-lg font-semibold">{t("Попередні звіти", "Previous reports")}</h2>
-          <ul className="space-y-2">{profile.evaluations_history.map((entry) => <li key={entry.id}>
-            <button type="button" disabled={busy || offline} onClick={() => openReport(entry.id)} className="min-h-11 max-w-full [overflow-wrap:anywhere] text-left text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">{new Date(entry.created_at).toLocaleString(locale === "en" ? "en-US" : "uk-UA")} · {isEvidenceReport(entry) ? entry.version_title : t("Архівний прогрес (не доказ знань)", "Archived progress (not evidence)")}</button>
+          <ul className="divide-y divide-border border-y border-border">{profile.evaluations_history.map((entry) => <li key={entry.id}>
+            <button type="button" disabled={busy || offline} onClick={() => openReport(entry.id)} className="min-h-11 max-w-full py-2 [overflow-wrap:anywhere] text-left text-sm text-primary-ink underline decoration-primary-border underline-offset-4 focus-visible:ring-2 focus-visible:ring-primary-focus disabled:opacity-50">{new Date(entry.created_at).toLocaleString(locale === "en" ? "en-US" : "uk-UA")} · {isEvidenceReport(entry) ? entry.version_title : t("Архівний прогрес (не доказ знань)", "Archived progress (not evidence)")}</button>
           </li>)}</ul>
         </section>}
       </>}
