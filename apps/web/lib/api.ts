@@ -368,7 +368,12 @@ export const api = {
     request<{ messages: { role: string; content: string; model?: string; timestamp: string }[] }>("/mentor/history"),
   reindex: () => request<{ indexed: number; message: string }>("/mentor/index", { method: "POST" }),
 
-  runCode: (code: string) => request<{ status: string; stdout: string; stderr: string; exit_code?: number | null }>("/mentor/run-code", { method: "POST", body: JSON.stringify({ code }) }),
+  runCode: (code: string, options?: { receipt?: boolean; stdin?: string }) =>
+    request<{ status: string; stdout: string; stderr: string; exit_code?: number | null;
+      submitted_code_sha256?: string; submitted_stdin_sha256?: string; runner_response_received?: boolean }>(
+      options?.receipt ? "/mentor/run-code?receipt=true" : "/mentor/run-code",
+      { method: "POST", body: JSON.stringify({ code, ...(options?.stdin !== undefined ? { stdin: options.stdin } : {}) }) },
+    ),
   notes: (nodeId?: string) => {
     const q = nodeId ? `?node_id=${encodeURIComponent(nodeId)}` : "";
     return request<{ notes: NoteDetail[] }>(`/notes${q}`);
