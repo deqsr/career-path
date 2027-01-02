@@ -88,6 +88,7 @@ async def dashboard(
         if row.status == "completed":
             done += 1
             completed_ids.add(row.task_id)
+    current_done = sum(task.id in completed_ids for task in tasks)
     latest_scores: dict[str, float] = {}
     quiz_average = readiness = None
     if not canonical:
@@ -105,7 +106,7 @@ async def dashboard(
         quiz_average = (
             round(sum(latest_scores.values()) / len(latest_scores) * 100) if latest_scores else None
         )
-        practice_readiness = done / len(tasks) if tasks else 0
+        practice_readiness = current_done / len(tasks) if tasks else 0
         knowledge_readiness = (quiz_average or 0) / 100
         readiness = (
             round((practice_readiness * 0.7 + knowledge_readiness * 0.3) * 100)
@@ -129,6 +130,7 @@ async def dashboard(
         )
     return {
         "completed_tasks": done,
+        "current_completed_tasks": current_done,
         "total_tasks": len(tasks),
         "readiness_percent": readiness,
         "reviews_due": None if canonical else reviews_due or 0,
