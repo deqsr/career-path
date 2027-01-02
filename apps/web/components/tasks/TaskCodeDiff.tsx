@@ -16,16 +16,24 @@ export function TaskCodeDiff({ starter, code, sessionCurrent }: {
   const [open, setOpen] = React.useState(false);
   const [receipt, setReceipt] = React.useState<{ diff: CodeDiff; copied: boolean } | null>(null);
   const copySequence = React.useRef(0);
+  const [snapshot, setSnapshot] = React.useState<{ starter: string; code: string } | null>(null);
+  const pending = open && (snapshot?.starter !== starter || snapshot?.code !== code);
+  React.useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => setSnapshot({ starter, code }), 180);
+    return () => window.clearTimeout(timer);
+  }, [pending, starter, code]);
   const diff = React.useMemo(
-    () => open ? compareTaskCode(starter, code) : null,
-    [open, starter, code],
+    () => open && snapshot && !pending ? compareTaskCode(snapshot.starter, snapshot.code) : null,
+    [open, snapshot, pending],
   );
 
   function toggle() {
     if (!sessionCurrent()) return;
     copySequence.current++;
     setReceipt(null);
-    setOpen(previous => !previous);
+    setSnapshot(open ? null : { starter, code });
+    setOpen(!open);
   }
 
   async function copyChanges() {
@@ -70,6 +78,7 @@ export function TaskCodeDiff({ starter, code, sessionCurrent }: {
             "Review your edits or AI-suggested code before running it. This comparison is local: it does not execute code, send anything, or verify correctness.",
           )}
         </p>
+        {pending && <p role="status" className="text-xs text-stone-300">{tr("Оновлюємо порівняння…", "Updating comparison…")}</p>}
         {diff?.kind === "same" && (
           <p role="status" className="text-xs text-stone-300">{tr("Змін відносно стартового коду немає.", "No changes from the starter code.")}</p>
         )}
