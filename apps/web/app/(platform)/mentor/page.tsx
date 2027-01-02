@@ -4,6 +4,7 @@ import { isMentorOffline, useMentorOffline } from "./connection";
 import { getMentorFallbackReason, mentorFallbackMessage, type MentorFallbackReason } from "./fallback";
 import { MentorComparison } from "./MentorComparison";
 import { MentorConversationExport } from "./MentorConversationExport";
+import { MentorLoadedHistorySearch, emptyLoadedHistorySearch, findLoadedTextMatches, nextLoadedMatch } from "./MentorLoadedHistorySearch";
 import { useTranslation } from "@/lib/i18n";
 import { TutorModePicker, type TutorMode } from "./TutorModePicker";
 import { MentorWorkflowPicker, mentorWorkflows, type MentorWorkflowId } from "./MentorWorkflowPicker";
@@ -29,6 +30,7 @@ import {
   Copy,
   Check,
   RefreshCw,
+  Search,
 } from "lucide-react";
 
 type Message = {
@@ -101,6 +103,14 @@ function MentorChatContent() {
   const [historyLoading, setHistoryLoading] = React.useState(false);
   const [sendFailed, setSendFailed] = React.useState(false);
   const [comparisonRevision, setComparisonRevision] = React.useState(0);
+  const [historySearchOpen, setHistorySearchOpen] = React.useState(false);
+  const [historySearch, setHistorySearch] = React.useState(emptyLoadedHistorySearch);
+  const searchToggleRef = React.useRef<HTMLButtonElement>(null);
+
+  const resetHistorySearch = React.useCallback(() => {
+    setHistorySearchOpen(false);
+    setHistorySearch(emptyLoadedHistorySearch);
+  }, []);
 
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const chatContainerRef = React.useRef<HTMLDivElement>(null);
@@ -112,6 +122,7 @@ function MentorChatContent() {
     if (isMentorOffline()) { setHistoryFailed(true); return; }
     if (sendLock.current || historyLock.current) return;
     historyLock.current = true;
+    resetHistorySearch();
     setHistoryLoading(true);
     setHistoryFailed(false);
     api.mentorHistory()
@@ -124,6 +135,7 @@ function MentorChatContent() {
             model: m.model,
             timestamp: m.timestamp ?? "",
           }));
+          resetHistorySearch();
           setMessages(loaded);
           setComparisonRevision(revision => revision + 1);
         }
@@ -144,7 +156,7 @@ function MentorChatContent() {
           }, 100);
         });
       });
-  }, []);
+  }, [resetHistorySearch]);
 
   React.useEffect(() => { loadHistory(); }, [loadHistory]);
 
@@ -230,6 +242,7 @@ function MentorChatContent() {
         } : undefined,
         timestamp: new Date().toISOString(),
       };
+      resetHistorySearch();
       setMessages((prev) => [...prev, userMsg, mentorMsg]);
       if (includeWorkflow) {
         setWorkflow(null);
@@ -250,6 +263,28 @@ function MentorChatContent() {
       sendLock.current = false;
       setIsLoading(false);
     }
+  };
+
+  const searchLoadedHistory = (query: string) => {
+    setHistorySearch({ query, matches: findLoadedTextMatches(chatContainerRef.current, query), activeId: null });
+  };
+
+  const navigateHistorySearch = (direction: -1 | 1) => {
+    const id = nextLoadedMatch(historySearch, direction);
+    const container = chatContainerRef.current;
+    if (!id || !container) return;
+    const row = Array.from(container.querySelectorAll<HTMLElement>("[data-mentor-search-message]"))
+      .find(element => element.dataset.mentorSearchMessage === id);
+    if (!row) return;
+    setHistorySearch({ ...historySearch, activeId: id });
+    // Scroll the chat pane, not the whole page, and keep focus on navigation.
+    const offset = row.getBoundingClientRect().top - container.getBoundingClientRect().top;
+    container.scrollTop = Math.max(0, container.scrollTop + offset - 8);
+  };
+
+  const closeHistorySearch = () => {
+    resetHistorySearch();
+    searchToggleRef.current?.focus();
   };
 
   const handleCopy = (id: string, text: string) => {
@@ -293,7 +328,18 @@ function MentorChatContent() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            ref={searchToggleRef}
+            variant="ghost"
+            size="sm"
+            disabled={historyLoading}
+            aria-expanded={historySearchOpen}
+            onClick={() => historySearchOpen ? closeHistorySearch() : setHistorySearchOpen(true)}
+            className="text-stone-500 hover:text-stone-800 text-xs h-8"
+          >
+            <Search className="w-3.5 h-3.5 mr-1" /> {english ? "Find messages" : "Знайти повідомлення"}
+          </Button>
           {reindexMsg !== null && (
             <span className="text-xs text-emerald-600 bg-emerald-50 px-2 py-1 rounded">
               {reindexMsg === "error" ? (english ? "Indexing failed" : "Помилка індексації")
@@ -324,6 +370,7 @@ function MentorChatContent() {
               setResponseLanguage("");
               setNextModel("");
               setComparisonRevision(revision => revision + 1);
+              resetHistorySearch();
               setMessages([
                 {
                   id: "welcome",
@@ -358,6 +405,13 @@ function MentorChatContent() {
           {historyLoading ? (english ? "Loading…" : "Завантаження…") : (english ? "Reload history" : "Оновити історію")}
         </button>
       </div>}
+      {historySearchOpen && <MentorLoadedHistorySearch
+        search={historySearch}
+        english={english}
+        onQuery={searchLoadedHistory}
+        onNavigate={navigateHistorySearch}
+        onClose={closeHistorySearch}
+      />}
       <MentorComparison key={comparisonRevision} messages={messages.filter(message => message.sender === "mentor" && !message.localNotice && message.model !== "error" && Boolean(message.content.trim()))} english={english} />
       <MentorConversationExport
         key={JSON.stringify([comparisonRevision, messages.length, messages.at(-1)?.id, locale])}
@@ -389,7 +443,8 @@ function MentorChatContent() {
           return (
             <div
               key={msg.id}
-              className={`flex gap-3 max-w-[88%] ${isUser ? "ml-auto flex-row-reverse" : "mr-auto"}`}
+              data-mentor-search-message={!msg.localNotice && msg.model !== "error" ? msg.id : undefined}
+              className={`flex gap-3 max-w-[88%] ${isUser ? "ml-auto flex-row-reverse" : "mr-auto"} ${historySearch.activeId === msg.id ? "rounded-2xl ring-2 ring-indigo-500 ring-offset-4" : ""}`}
             >
               <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-semibold ${
@@ -441,7 +496,10 @@ function MentorChatContent() {
                         .map(([key, label]) => `${label}: ${msg.attachmentReceipt?.[key] === "included" ? (english ? "included" : "додано") : (english ? "omitted" : "вилучено")}`).join(" · ")}
                     </p>
                   )}
-                  <div className={`prose prose-sm max-w-none ${isUser ? "prose-invert" : "prose-stone"}`}>
+                  <div
+                    data-mentor-search-body={!msg.localNotice && msg.model !== "error" ? msg.id : undefined}
+                    className={`prose prose-sm max-w-none ${isUser ? "prose-invert" : "prose-stone"}`}
+                  >
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
                   </div>
                 </div>
