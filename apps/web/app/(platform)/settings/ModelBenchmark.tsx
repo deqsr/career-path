@@ -6,6 +6,7 @@ import { api, ApiError } from "@/lib/api";
 import { isSettingsOffline } from "./connection";
 import { ModelTestElapsed } from "./ModelTestElapsed";
 import { ModelComparisonReport } from "./ModelComparisonReport";
+import { PastedModelReview } from "./PastedModelReview";
 import { classifyModelFailure, modelFailureMessage, type ModelFailure } from "./modelTestFailure";
 
 type BenchmarkCase = Awaited<ReturnType<typeof api.getModelReviewBenchmark>>;
@@ -146,6 +147,7 @@ export function ModelBenchmark({ draft, revision, valid, english, offline = fals
           <pre dir="ltr" tabIndex={0} aria-label={t("Review case code", "Код зразка рев’ю")} className="mt-2 max-w-full overflow-x-auto rounded bg-stone-900 p-3 text-sm text-emerald-200 focus-visible:ring-2 focus-visible:ring-indigo-500"><code>{preview.code}</code></pre>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-stone-700">{preview.rubric.map(item => <li key={item.id}>{rubricLabel(preview.case_id, item, english)}</li>)}</ul>
         </div>
+        <PastedModelReview key={preview.case_id} caseId={preview.case_id} english={english} offline={offline} disabled={busy} />
         <label className="block text-sm font-semibold">{t("Model to test", "Модель для перевірки")}
           <select value={model} disabled={busy} onChange={event => setSelected(event.target.value)} className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-lg border border-stone-300 p-2 text-sm focus-visible:ring-2 focus-visible:ring-indigo-500">
             {models.map(value => <option key={value} value={value}>{value}{value === primary ? t(" (primary)", " (основна)") : t(" (fallback)", " (резервна)")}</option>)}
