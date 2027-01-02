@@ -6,6 +6,7 @@ import { isLessonOffline } from "@/components/lessons/connection";
 import { api } from "@/lib/api";
 import { LessonDetail, LessonStep, StepMicroTask } from "@/lib/types";
 import { resolveLessonDraftCode, firstIncompleteStep, LessonRunFence, hasConfirmedLessonCompletion } from "@/components/lessons/progressionGuards";
+import { readLessonDraftCache } from "@/components/lessons/lessonDraftCache";
 
 const EMPTY_LESSON_STEPS: LessonStep[] = [];
 
@@ -43,6 +44,7 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
   const [isCompleting, setIsCompleting] = React.useState(false);
   const [completionFailed, setCompletionFailed] = React.useState(false);
   const [progressSaveFailed, setProgressSaveFailed] = React.useState(false);
+  const [cacheReadIssue, setCacheReadIssue] = React.useState(false);
 
 
   // Load from local storage on mount / lesson load with smart starter_code synchronization
@@ -52,6 +54,7 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
     if (steps.length === 0) {
       setTheoryReadPerStep({}); setMicroTaskPassedPerStep({}); setAttemptsPerStep({}); setUserCodePerStep({});
       setIsCompleted(Boolean(lesson.is_completed));
+      setCacheReadIssue(false);
       setHydratedLesson(lesson);
       return;
     }
@@ -68,11 +71,12 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
       }
     });
 
+    // Cache failure must not discard the authenticated server's saved step data.
+    const storageKey = lessonDraftKey(draftOwner, lessonId);
+    const { cache: saved, unreadable } = readLessonDraftCache(() => storageKey ? localStorage.getItem(storageKey) : null);
+    setCacheReadIssue(unreadable);
     try {
-      const storageKey = lessonDraftKey(draftOwner, lessonId);
-      const savedRaw = storageKey ? localStorage.getItem(storageKey) : null;
-      const saved = savedRaw ? JSON.parse(savedRaw) : null;
-      const backendData = lesson?.step_data;
+      const backendData = lesson.step_data;
       // A cached completion bit cannot override the server’s completion state.
       const isLessonDone = Boolean(lesson.is_completed);
 
@@ -81,11 +85,13 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
       const resolvedAttempts: Record<number, number> = {};
       const resolvedUserCodes: Record<number, string> = {};
 
-      const savedUserCodes: Record<number, string> = { ...backendData?.userCode, ...saved?.userCode };
-      const savedStarterCodes: Record<number, string> = saved?.starterCode || {};
-      const microTaskPassed: Record<number, boolean> = saved?.microTaskPassed || backendData?.microTaskPassed || {};
-      const theoryRead: Record<number, boolean> = saved?.theoryRead || backendData?.theoryRead || {};
-      const attempts: Record<number, number> = saved?.attempts || backendData?.attempts || {};
+      // Preserve valid local edits and use server values only for missing or
+      // malformed cache entries. The completion flag still comes from the server.
+      const savedUserCodes: Record<number, string> = { ...backendData?.userCode, ...saved.userCode };
+      const savedStarterCodes = saved.starterCode;
+      const microTaskPassed: Record<number, boolean> = { ...backendData?.microTaskPassed, ...saved.microTaskPassed };
+      const theoryRead: Record<number, boolean> = { ...backendData?.theoryRead, ...saved.theoryRead };
+      const attempts: Record<number, number> = { ...backendData?.attempts, ...saved.attempts };
 
       steps.forEach((step, idx) => {
         const officialStarter = currentStarterCodes[idx] || "";
@@ -97,7 +103,7 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
         resolvedAttempts[idx] = attempts[idx] || (isPassed ? 1 : 0);
 
         const savedUser = savedUserCodes[idx];
-        const savedStarter = Object.prototype.hasOwnProperty.call(saved?.userCode ?? {}, idx)
+        const savedStarter = Object.prototype.hasOwnProperty.call(saved.userCode, idx)
           ? savedStarterCodes[idx] : undefined;
         const referenceSolution = step.micro_task?.solution_code || "";
 
@@ -118,10 +124,10 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
       setHydratedLesson(lesson);
       return;
     } catch {
-      // ignore parse errors
+      // Keep the fallback for unexpected server/content hydration errors.
     }
 
-    // If the existing storage cannot be read, initialize only this lesson’s maps.
+    // Initialize only this lesson’s maps if its content cannot be resolved.
     setTheoryReadPerStep({}); setMicroTaskPassedPerStep({}); setAttemptsPerStep({});
     setUserCodePerStep(currentStarterCodes);
     setIsCompleted(Boolean(lesson.is_completed));
@@ -505,6 +511,7 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
     isCompleting,
     completionFailed,
     progressSaveFailed,
+    cacheReadIssue,
     completedSteps,
     partiallyCompletedSteps,
     isStepCompleted,
