@@ -66,7 +66,7 @@ CONTRIBUTOR_TEST_MODULES = (
     "test_translation_review_preview", "test_task_supplement_preview",
     "test_quiz_supplement_preview", "test_interview_supplement_preview",
     "test_course_author_preview", "test_prepare_assessment_locale",
-    "test_inspect_review_drafts", "test_plan_pr_waves",
+    "test_inspect_review_drafts", "test_plan_pr_waves", "test_validate_translations",
 )
 OFFLINE_BUILD = "frontend offline Webpack build"
 OFFLINE_BUILD_ARGS = ("run", "build", "--", "--webpack")
