@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n";
+import { EvidenceTriagePractice } from "./EvidenceTriagePractice";
 import { hasEphemeralHandoffData, useEphemeralHandoffGuard } from "@/hooks/useEphemeralHandoffGuard";
 
 type Outcome = "unrecorded" | "matches" | "differs" | "blocked";
@@ -80,6 +81,7 @@ export default function ReviewReadinessPage() {
       <p className="mt-3 text-sm text-stone-600">{t("Local practice only. This board does not inspect code, run tests, call AI, save your entries or verify results. Entries exist only in this tab; copy your work before leaving. Use non-confidential summaries; never enter code, credentials, or sensitive data.", "Лише локальна практика. Дошка не аналізує код, не запускає тести, не викликає AI, не зберігає записи і не підтверджує результати. Записи існують лише в цій вкладці; скопіюйте роботу перед виходом. Використовуйте неконфіденційні описи; не вводьте код, ключі чи приватні дані.")}</p>
       <Link href="/ai-workbench" className="mt-3 inline-block text-sm font-semibold text-indigo-700 underline">{t("Back to AI developer workbench", "До майстерні AI-розробника")}</Link>
     </header>
+    <EvidenceTriagePractice locale={locale} />
     <section className="min-w-0 space-y-4 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{t("Claim → check → observation", "Твердження → перевірка → спостереження")}</h2>
