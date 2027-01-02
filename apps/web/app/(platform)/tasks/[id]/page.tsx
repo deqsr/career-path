@@ -748,7 +748,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
             {/* Prerequisites & Required Competencies */}
             {task.prerequisites && task.prerequisites.length > 0 && (
               <div className="pt-2">
-                <TaskPrerequisitesCard prerequisites={task.prerequisites} />
+                <TaskPrerequisitesCard prerequisites={task.prerequisites} offline={offline} sessionCurrent={sessionCurrent} onNavigate={guardTaskNavigation} />
               </div>
             )}
 
