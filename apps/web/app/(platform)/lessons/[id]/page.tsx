@@ -29,16 +29,16 @@ export default function LessonPage() {
   const identity = useLessonDraftIdentity();
   if (!identity) return <p role="status" className="p-4 text-stone-600">{locale === "en" ? "Checking account identity…" : "Перевіряємо обліковий запис…"}</p>;
   if (identity.state === "changed") return <p role="alert" className="p-4 text-amber-900">{locale === "en" ? "Your session changed. Reload or sign in again before opening private drafts." : "Сесія змінилася. Оновіть сторінку або увійдіть знову перед відкриттям приватних чернеток."}</p>;
-  return <LessonWorkspace key={id + ":" + (identity.owner?.id ?? "transient")} id={id} draftOwner={identity.owner} sessionToken={identity.token} />;
+  return <LessonWorkspace key={id + ":" + identity.epoch} id={id} draftOwner={identity.owner} sessionToken={identity.token} sessionEpoch={identity.epoch} />;
 }
 
-function LessonWorkspace({ id, draftOwner, sessionToken }: { id: string; draftOwner: DraftOwner | null; sessionToken: string }) {
+function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: string; draftOwner: DraftOwner | null; sessionToken: string; sessionEpoch: number }) {
   const router = useRouter();
 
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   const offline = useLessonOffline();
-  const sessionCurrent = React.useCallback(() => matchesSession(sessionToken), [sessionToken]);
+  const sessionCurrent = React.useCallback(() => matchesSession(sessionToken, sessionEpoch), [sessionToken, sessionEpoch]);
   const [lessonRetry, setLessonRetry] = React.useState(0);
   const [translationRetry, setTranslationRetry] = React.useState(0);
   const [localized, setLocalized] = React.useState<LessonDetail | null>(null);
