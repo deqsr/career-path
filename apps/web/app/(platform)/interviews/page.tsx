@@ -13,6 +13,7 @@ import { PracticeHandoff } from "./PracticeHandoff";
 import { AnswerReflection } from "./AnswerReflection";
 import { DraftRecovery } from "./DraftRecovery";
 import { RevisitQueue } from "./RevisitQueue";
+import { FollowUpRound } from "./FollowUpRound";
 import { chooseBlindQuestion, unseenQuestionIds } from "./blindDrill";
 import type { InterviewQuestion } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
@@ -788,10 +789,11 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
                         </div>
                       )}
 
-                      <div className="border-l-2 border-indigo-400 pl-3">
-                        <p className="font-semibold text-stone-900">{tr("Додаткове запитання для практики", "Follow-up practice question")}</p>
-                        <p>{(locale === "en" ? EN_FOLLOW_UP : FOLLOW_UP)[q.category] ?? tr("Який приклад або перевірка переконали б вас, що запропоноване рішення працює?", "What example or check would convince you the proposed solution works?")}</p>
-                      </div>
+                      <FollowUpRound epoch={epoch} locale={locale} ready={!!sim?.isFinished}
+                        prompt={(locale === "en" ? EN_FOLLOW_UP : FOLLOW_UP)[q.category] ?? tr(
+                          "Який приклад або перевірка переконали б вас, що запропоноване рішення працює?",
+                          "What example or check would convince you the proposed solution works?",
+                        )} />
 
                       <fieldset className="min-w-0 space-y-2">
                         <legend className="font-bold text-stone-900">{tr("Що прозвучало у вашій відповіді?", "What did your answer include?")}</legend>
