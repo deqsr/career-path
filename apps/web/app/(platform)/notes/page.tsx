@@ -15,6 +15,7 @@ import {
   stripLeadingEmoji,
   formatFriendlyDate,
 } from "@/components/notes/NoteUtils";
+import { NoteMarkdownExport } from "@/components/notes/NoteMarkdownExport";
 import { NoteVisualCanvas } from "@/components/notes/NoteVisualCanvas";
 import { NoteTemplatesGallery } from "@/components/notes/NoteTemplatesGallery";
 import { NoteEmojiPicker } from "@/components/notes/NoteEmojiPicker";
@@ -649,6 +650,7 @@ export default function NotesPage() {
                     />
                   </div>
                 </div>
+                <NoteMarkdownExport key={selectedNote.id} title={title} body={contentMarkdown} />
               </div>
 
               {/* Visual Block Document Canvas (WYSIWYG - Screenshot 2 Styled) */}
