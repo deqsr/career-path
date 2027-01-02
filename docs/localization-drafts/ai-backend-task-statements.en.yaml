@@ -1,0 +1,155 @@
+# EDITORIAL REVIEW ONLY. This is not a runtime locale module.
+# Task display translations require independent human review and task-aware
+# validation before insertion into the locale YAML; #170 checks lessons only.
+# Preserve complete ordered source IDs and every non-prose task field exactly;
+# only title, brief and independent task_translation_status may differ.
+# The source is the proposed AI Backend curriculum including lessons 10–12.
+source_commit: "7786df4853b0f86f8a62434e713b6292918761af"
+module_id: ai-backend
+source_locale: uk
+target_locale: en
+tasks:
+  - id: task-ai-1
+    source_task_position: 1
+    target_lesson_id: lesson-ai-1
+    source_title: "Перший виклик LLM"
+    source_brief: "Напишіть функцію, яка робить запит до OpenAI API (модель gpt-4o-mini), використовує системний промпт 'Ти пірат' і повертає текст відповіді."
+    title: "First LLM call"
+    brief: "Write a function using the OpenAI API with the authored example model gpt-4o-mini, the system prompt 'Ти пірат' ('You are a pirate'), and a user message. Return only the response text. Use a mocked or explicitly configured authorized client and synthetic inputs; never embed credentials."
+    task_translation_status: draft
+  - id: task-ai-2
+    source_task_position: 2
+    target_lesson_id: lesson-ai-2
+    source_title: "Парсинг з Pydantic"
+    source_brief: "Створіть функцію, яка приймає текст з описом товару і використовує Structured Outputs (з Pydantic) для отримання об'єкта Product з назвою та ціною."
+    title: "Parsing with Pydantic"
+    brief: "Create a function that accepts a product description and uses the authored Structured Outputs/Pydantic example to return a Product object with a name and price. Use synthetic descriptions and a mock where external access is not authorized."
+    task_translation_status: draft
+  - id: task-ai-3
+    source_task_position: 3
+    target_lesson_id: lesson-ai-3
+    source_title: "Streaming Endpoint"
+    source_brief: "Створіть FastAPI ендпоінт /stream, який приймає query-параметр `prompt` і повертає StreamingResponse з відповіддю моделі."
+    title: "Streaming endpoint"
+    brief: "Create a FastAPI endpoint /stream that accepts the query parameter `prompt` and returns a StreamingResponse containing the model response. Use the provided exercise contract and a mocked stream in local tests."
+    task_translation_status: draft
+  - id: task-ai-4
+    source_task_position: 4
+    target_lesson_id: lesson-ai-4
+    source_title: "Чанкінг тексту"
+    source_brief: "Напишіть функцію, яка розбиває великий текст на чанки по символах, не розриваючи слова (по пробілу)."
+    title: "Text chunking"
+    brief: "Write a function that divides a long text into character-bounded chunks without splitting words at arbitrary positions; use spaces as boundaries. Preserve the authored chunk-size and overlap requirements."
+    task_translation_status: draft
+  - id: task-ai-5
+    source_task_position: 5
+    target_lesson_id: lesson-ai-5
+    source_title: "Отримання ембедінгів"
+    source_brief: "Напишіть функцію, яка приймає список рядків (чанків) і отримує їхні ембедінги через OpenAI API одним батч-запитом."
+    title: "Get embeddings"
+    brief: "Write a function that accepts a list of strings (chunks) and requests their embeddings together in one batch using the authored OpenAI API example. Return the embedding vectors. Use synthetic input and mock the request in locally verified practice."
+    task_translation_status: draft
+  - id: task-ai-6
+    source_task_position: 6
+    target_lesson_id: lesson-ai-4
+    source_title: "Проста RAG функція"
+    source_brief: "Об'єднайте пошук по контексту і генерацію. Функція приймає запит і список знайдених чанків. Вставте чанки в промпт і згенеруйте відповідь."
+    title: "Simple RAG function"
+    brief: "Combine context retrieval and generation. Write a function that accepts a query and a list of retrieved chunks, inserts the chunks into the prompt as data, and generates an answer grounded only in that provided context. Use synthetic context."
+    task_translation_status: draft
+  - id: task-ai-7
+    source_task_position: 7
+    target_lesson_id: lesson-ai-6
+    source_title: "Базовий Агент (Tools)"
+    source_brief: "Визначте tool `get_current_time` і зробіть запит до моделі з цим інструментом. Якщо модель його викликає, виведіть назву."
+    title: "Basic agent with tools"
+    brief: "Define the local tool `get_current_time`, include its schema in a model request using the exercise's mock or authorized configuration, and inspect whether the model requested that tool. If so, print the requested tool name. Do not execute arbitrary model-supplied tools."
+    task_translation_status: draft
+  - id: task-ai-8
+    source_task_position: 8
+    target_lesson_id: lesson-ai-6
+    source_title: "Цикл Агента"
+    source_brief: "Розширте попередню задачу: реалізуйте цикл (while loop), який виконує локальну функцію і повертає результат моделі, поки вона не згенерує фінальний текст."
+    title: "Agent tool-call loop"
+    brief: "Extend the previous exercise using a while loop that handles the defined local function, returns its result to the model, and stops when the model returns final text. Validate the known tool name/arguments and use an explicit iteration limit in a local simulated workflow; do not execute arbitrary commands or external actions."
+    task_translation_status: draft
+  - id: task-ai-9
+    source_task_position: 9
+    target_lesson_id: lesson-ai-7
+    source_title: "Token Counter Middleware"
+    source_brief: "Створіть декоратор, який рахує токени (через tiktoken) на вході (промпт) і на виході (відповідь) з функції, і логує їх загальну кількість."
+    title: "Token-counting decorator"
+    brief: "Create a decorator that uses the authored tiktoken example to count tokens in the input prompt and the returned answer, then log the combined count. Do not log private prompt or response contents."
+    task_translation_status: draft
+  - id: task-ai-10
+    source_task_position: 10
+    target_lesson_id: lesson-ai-2
+    source_title: "Фінальний Чат з Історією"
+    source_brief: "Реалізуйте клас Chat, який зберігає історію повідомлень (до 10 останніх) і відправляє їх при кожному новому виклику. Має метод `send_message(text)`."
+    title: "Chat with bounded history"
+    brief: "Implement Chat with a message history limited to the last ten messages under the canonical exercise rules, preserving the system message. Provide send_message(text), which sends the bounded history using a mocked or authorized configured client. Use synthetic chat content."
+    task_translation_status: draft
+  - id: task-ai-11
+    source_task_position: 11
+    target_lesson_id: lesson-ai-8
+    source_title: "Аналіз зображень через API"
+    source_brief: "Напишіть скрипт, який приймає шлях до локального зображення, кодує його в base64 та відправляє в модель gpt-4o-mini для генерації опису."
+    title: "Image description through an API"
+    brief: "Write a script that accepts a local image path, encodes its bytes as base64, and uses the authored gpt-4o-mini image-input example to obtain a text description. Test with a mock and only an image you own or are authorized to send; never transmit private files without approval."
+    task_translation_status: draft
+  - id: task-ai-12
+    source_task_position: 12
+    target_lesson_id: lesson-ai-8
+    source_title: "Пайплайн транскрипції аудіо"
+    source_brief: "Створіть функцію, що приймає шлях до аудіо, відправляє його у Whisper для розпізнавання, а потім текст передає у GPT для витягування ключових тез (сумаризації)."
+    title: "Audio transcription pipeline"
+    brief: "Create a function that accepts an audio file path, uses the authored Whisper transcription example, then passes the recognized text to a GPT summarization step to extract key points. Use an authorized sample and mock external calls for local tests; do not transmit private recordings without consent."
+    task_translation_status: draft
+  - id: task-ai-13
+    source_task_position: 13
+    target_lesson_id: lesson-ai-9
+    source_title: "Система модерації"
+    source_brief: "Напишіть декоратор, який автоматично перевіряє вхідний текст через Moderation API. Якщо контент токсичний, генерує виняток."
+    title: "Moderation system"
+    brief: "Write a decorator that checks input text using the authored Moderation API example. If the returned result is flagged, raise a ValueError; otherwise allow ordinary text to proceed. Use mocks and synthetic fixtures, not private user data."
+    task_translation_status: draft
+  - id: task-ai-14
+    source_task_position: 14
+    target_lesson_id: lesson-ai-9
+    source_title: "Анонімізатор PII"
+    source_brief: "Реалізуйте локальну функцію для маскування імейлів та телефонів (регекспами) у тексті перед відправкою до LLM."
+    title: "PII masking"
+    brief: "Implement a local function that uses regular expressions to mask email addresses and phone numbers in text before a model request. Preserve the exercise's [EMAIL] and [PHONE] placeholders, and send only cleaned synthetic input in tests. Pattern masking is not a guarantee of complete anonymization."
+    task_translation_status: draft
+  - id: task-ai-15
+    source_task_position: 15
+    target_lesson_id: lesson-ai-5
+    source_title: "Базовий Гібридний пошук"
+    source_brief: "Напишіть функцію, що імплементує алгоритм Reciprocal Rank Fusion для двох списків ID документів, симулюючи об'єднання результатів з двох пошуків."
+    title: "Basic hybrid search"
+    brief: "Implement Reciprocal Rank Fusion for two ranked lists of document IDs, simulating the combination of search results. Return document IDs ordered according to the combined scores."
+    task_translation_status: draft
+  - id: task-ai-16
+    source_task_position: 16
+    target_lesson_id: lesson-ai-10
+    source_title: "Рев'ю AI-патча для реєстрації на подію"
+    source_brief: "Функція book_seats(available, seats) повертає (успіх, залишок).\navailable — невід'ємне ціле, seats — ціле. Запит має бути від 1 до 4\nмісць включно та не перевищувати available. В інших випадках поверни\n(False, available). Запропонований нижче код перевіряє лише нестачу\nмісць. Знайди контрприклади, виправ функцію та запиши у власному\nпоясненні конкретний дефект і які локальні перевірки справді виконав.\nНе додавай базу, API, сторонні пакети або виклики AI.\n"
+    title: "Review an AI-proposed event-booking patch"
+    brief: "book_seats(available, seats) returns (success, remaining).\navailable is a nonnegative integer and seats is an integer. The request must be for 1 through 4 seats inclusive and may not exceed available. Otherwise return (False, available).\nThe provided candidate only checks whether there are too few seats. Find counterexamples, repair the function and explain the concrete defect and which local checks you actually performed.\nDo not add a database, API, external packages or AI calls."
+    task_translation_status: draft
+  - id: task-ai-17
+    source_task_position: 17
+    target_lesson_id: lesson-ai-11
+    source_title: "Порівняння двох пропозицій AI за незалежними прикладами"
+    source_brief: "Навчальний контракт: функція має зберегти порядок завдань і залишити\nтільки записи зі status == \"done\". Є два вигадані патчі у starter_code.\nРеалізуй evaluate(fn, examples), що повертає індекси прикладів,\nна яких результат fn відрізняється від expected або fn піднімає Exception.\nНе модифікуй приклади; передавай копії словників кандидатам.\nДодай приклад із порожнім списком, змішаними статусами й двома\nзавершеними записами у зворотному до алфавітного порядку.\nПоясни, чому лише відсутність знайдених помилок не доводить повної\nкоректності. Не використовуй зовнішні моделі чи клієнтські дані.\n"
+    title: "Compare two AI proposals with independent examples"
+    brief: "Learning contract: a function must preserve task order and retain only records with status == \"done\". Two fictional patches are in starter_code.\nImplement evaluate(fn, examples), returning indices of examples for which fn differs from expected or raises Exception.\nDo not mutate examples; pass copies of each record dictionary to the candidates.\nAdd examples for an empty list, mixed statuses and two completed records in reverse alphabetical order.\nExplain why finding no failures does not establish complete correctness. Do not use external models or customer data."
+    task_translation_status: draft
+  - id: task-ai-18
+    source_task_position: 18
+    target_lesson_id: lesson-ai-12
+    source_title: "Відтворення несподіваної мутації списку"
+    source_brief: "Функція with_priority(items) має повернути новий список рядків,\nдодавши \"urgent\" на початок. Навіть кілька викликів із тим самим\nitems не повинні змінювати початковий список. Запропонований\nкод використовує insert на вхідному списку. Побудуй відтворення:\nзбережи початковий список, виклич функцію двічі, порівняй результати\nй оригінал. Виправ функцію, а в поясненні назви причину та справді\nвиконані перевірки. Не використовуй реальні дані чи зовнішні API.\n"
+    title: "Reproduce unexpected list mutation"
+    brief: "with_priority(items) must return a new list of strings with \"urgent\" at the beginning. Repeated calls with the same items must not mutate the original list.\nThe supplied candidate uses insert on the input list. Reproduce the issue: retain the initial list, call the function twice and compare results and the original list.\nRepair the function and explain the cause and checks actually performed. Do not use real data or external APIs."
+    task_translation_status: draft
