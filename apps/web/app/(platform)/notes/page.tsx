@@ -1,5 +1,6 @@
 "use client";
 
+import { isNotesOffline, useNotesOffline } from "@/components/notes/connection";
 import { useTranslation } from "@/lib/i18n";
 
 import * as React from "react";
@@ -38,8 +39,9 @@ import {
 
 export default function NotesPage() {
   const { locale } = useTranslation();
+  const offline = useNotesOffline();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
-  const englishAlerts: Record<string, string> = { "Нотатку не збережено": "Note not saved", "Спробуйте ще раз перед створенням питань.": "Try again before creating questions.", "Помилка видалення": "Delete failed", "Не вдалося видалити нотатку. Спробуйте ще раз.": "Could not delete the note. Try again." };
+  const englishAlerts: Record<string, string> = { "Нотатку не збережено": "Note not saved", "Збереження не підтверджено. Чернетка залишилася у вкладці; повторіть вручну.": "Save not confirmed. Your draft remains in the tab; retry manually.", "Помилка видалення": "Delete failed", "Не вдалося видалити нотатку. Спробуйте ще раз.": "Could not delete the note. Try again." };
   const [notes, setNotes] = React.useState<NoteDetail[]>([]);
   const [selectedNoteId, setSelectedNoteId] = React.useState<string | null>(null);
   const [search, setSearch] = React.useState("");
@@ -55,6 +57,7 @@ export default function NotesPage() {
   const [tags, setTags] = React.useState<string[]>([]);
   const [tagInput, setTagInput] = React.useState("");
   const [isPinned, setIsPinned] = React.useState(false);
+  const [autosavePaused, setAutosavePaused] = React.useState(false);
   const [saveStatus, setSaveStatus] = React.useState<"saved" | "saving" | "unsaved">("saved");
 
   // Modals & Popovers
@@ -73,8 +76,31 @@ export default function NotesPage() {
   const autoSaveTimerRef = React.useRef<NodeJS.Timeout | null>(null);
   const autoSaveRequestRef = React.useRef<Promise<void> | null>(null);
   const selectedNoteIdRef = React.useRef(selectedNoteId);
+  const pauseAutosaveRef = React.useRef(false);
+  const pauseEpochRef = React.useRef(0);
+  const manualSaveLock = React.useRef(false);
   React.useEffect(() => { selectedNoteIdRef.current = selectedNoteId; }, [selectedNoteId]);
 
+  const pauseAutosave = React.useCallback(() => {
+    pauseEpochRef.current += 1;
+    pauseAutosaveRef.current = true;
+    setAutosavePaused(true);
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = null;
+  }, []);
+  React.useEffect(() => {
+    if (isNotesOffline()) pauseAutosave();
+    window.addEventListener("offline", pauseAutosave);
+    return () => window.removeEventListener("offline", pauseAutosave);
+  }, [pauseAutosave]);
+
+  const currentSavedNote = notes.find((note) => note.id === selectedNoteId);
+  const hasUnsavedChanges = Boolean(currentSavedNote && (
+    title !== currentSavedNote.title || contentMarkdown !== currentSavedNote.content_markdown ||
+    nodeId !== (currentSavedNote.node_id || "") || JSON.stringify(tags) !== JSON.stringify(currentSavedNote.tags || []) ||
+    isPinned !== Boolean(currentSavedNote.is_pinned)
+  ));
+  const protectDraft = hasUnsavedChanges && (offline || autosavePaused);
   const populateEditor = React.useCallback((note: NoteDetail) => {
     setTitle(note.title || "");
     setContentMarkdown(note.content_markdown || "");
@@ -85,6 +111,7 @@ export default function NotesPage() {
   }, []);
 
   const loadNotes = React.useCallback(async () => {
+    if (isNotesOffline()) { setLoadFailed(true); setIsLoading(false); return; }
     setIsLoading(true);
     setLoadFailed(false);
     try {
@@ -95,8 +122,7 @@ export default function NotesPage() {
         setSelectedNoteId(loaded[0].id);
         populateEditor(loaded[0]);
       }
-    } catch (err) {
-      console.warn("Помилка завантаження нотаток:", err);
+    } catch {
       setLoadFailed(true);
     } finally {
       setIsLoading(false);
@@ -124,13 +150,17 @@ export default function NotesPage() {
     if (!hasChanges) return;
 
     setSaveStatus("unsaved");
+    if (isNotesOffline()) { pauseAutosave(); return; }
+    if (pauseAutosaveRef.current || manualSaveLock.current) return;
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
 
+    const epoch = pauseEpochRef.current;
     autoSaveTimerRef.current = setTimeout(() => {
       autoSaveTimerRef.current = null;
       const previous = autoSaveRequestRef.current;
       const request = (async () => {
         if (previous) await previous;
+        if (isNotesOffline() || pauseAutosaveRef.current || pauseEpochRef.current !== epoch || selectedNoteIdRef.current !== selectedNoteId) return;
         setSaveStatus("saving");
         try {
           const updated = await api.updateNote(selectedNoteId, {
@@ -144,8 +174,8 @@ export default function NotesPage() {
             prev.map((n) => (n.id === selectedNoteId ? { ...n, ...updated } : n))
           );
           setSaveStatus("saved");
-        } catch (err) {
-          console.warn("Autosave notification:", err);
+        } catch {
+          pauseAutosave();
           setSaveStatus("unsaved");
         }
       })();
@@ -158,19 +188,29 @@ export default function NotesPage() {
     return () => {
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     };
-  }, [title, contentMarkdown, nodeId, tags, isPinned, selectedNoteId, notes]);
+  }, [title, contentMarkdown, nodeId, tags, isPinned, selectedNoteId, notes, pauseAutosave]);
 
   const handleManualSave = React.useCallback(async () => {
-    if (!selectedNoteId) return false;
+    if (!selectedNoteId || manualSaveLock.current || isNotesOffline()) return false;
+    manualSaveLock.current = true;
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = null;
     if (autoSaveRequestRef.current) await autoSaveRequestRef.current;
+    if (isNotesOffline() || selectedNoteIdRef.current !== selectedNoteId) { manualSaveLock.current = false; return false; }
+    const epoch = pauseEpochRef.current;
     const currentNote = notes.find((note) => note.id === selectedNoteId);
     if (saveStatus === "saved" && currentNote &&
         title === currentNote.title && contentMarkdown === currentNote.content_markdown &&
         nodeId === (currentNote.node_id || "") &&
         JSON.stringify(tags) === JSON.stringify(currentNote.tags || []) &&
-        isPinned === Boolean(currentNote.is_pinned)) return true;
+        isPinned === Boolean(currentNote.is_pinned)) {
+      if (!isNotesOffline() && pauseEpochRef.current === epoch) {
+        pauseAutosaveRef.current = false;
+        setAutosavePaused(false);
+      }
+      manualSaveLock.current = false;
+      return true;
+    }
     setSaveStatus("saving");
     try {
       const updated = await api.updateNote(selectedNoteId, {
@@ -184,23 +224,27 @@ export default function NotesPage() {
       setNotes((prev) =>
         prev.map((n) => (n.id === selectedNoteId ? { ...n, ...updated } : n))
       );
+      pauseAutosaveRef.current = false;
+      setAutosavePaused(false);
       setSaveStatus("saved");
       return true;
-    } catch (err) {
-      console.warn("Manual save error:", err);
+    } catch {
+      pauseAutosave();
       setSaveStatus("unsaved");
-      setAlertInfo({ title: "Нотатку не збережено", message: "Спробуйте ще раз перед створенням питань." });
+      setAlertInfo({ title: "Нотатку не збережено", message: "Збереження не підтверджено. Чернетка залишилася у вкладці; повторіть вручну." });
       return false;
-    }
-  }, [selectedNoteId, title, contentMarkdown, nodeId, tags, isPinned, notes, saveStatus]);
+    } finally { manualSaveLock.current = false; }
+  }, [selectedNoteId, title, contentMarkdown, nodeId, tags, isPinned, notes, saveStatus, pauseAutosave]);
 
   const handleSelectNote = (note: NoteDetail) => {
+    if (note.id === selectedNoteId || protectDraft || (isNotesOffline() && hasUnsavedChanges) || manualSaveLock.current) return;
     setSelectedNoteId(note.id);
     populateEditor(note);
   };
 
   // Single primary create function: Creates a clean empty note
   const handleCreateNewNote = async (template?: NoteTemplate) => {
+    if (isNotesOffline() || protectDraft || manualSaveLock.current) return;
     const initialTitle =
       template && template.id !== "blank"
         ? `${template.icon} ${template.title}`
@@ -232,8 +276,8 @@ export default function NotesPage() {
           titleInput.focus();
         }
       }, 50);
-    } catch (err) {
-      console.warn("Помилка створення нотатки:", err);
+    } catch {
+      setAlertInfo({ title: t("Створення не підтверджено", "Creation not confirmed"), message: t("Оновіть список нотаток перед повтором.", "Refresh the notes list before retrying.") });
     }
   };
 
@@ -252,11 +296,11 @@ export default function NotesPage() {
   };
 
   const handleDelete = (idToDelete: string) => {
-    setDeleteTargetId(idToDelete);
+    if (!isNotesOffline() && !protectDraft && !manualSaveLock.current) setDeleteTargetId(idToDelete);
   };
 
   const confirmDeleteAction = async () => {
-    if (!deleteTargetId) return;
+    if (!deleteTargetId || isNotesOffline() || protectDraft || manualSaveLock.current) return;
     setIsDeleting(true);
     try {
       await api.deleteNote(deleteTargetId);
@@ -271,11 +315,10 @@ export default function NotesPage() {
         setContentMarkdown("");
       }
       setDeleteTargetId(null);
-    } catch (err: unknown) {
-      const error = err as Error;
+    } catch {
       setAlertInfo({
         title: "Помилка видалення",
-        message: error.message || "Не вдалося видалити нотатку. Спробуйте ще раз.",
+        message: "Не вдалося видалити нотатку. Спробуйте ще раз.",
       });
     } finally {
       setIsDeleting(false);
@@ -305,13 +348,14 @@ export default function NotesPage() {
   };
 
   const handleOpenQuiz = async () => {
+    if (isNotesOffline()) return;
     const noteId = selectedNoteId;
-    if (await handleManualSave() && selectedNoteIdRef.current === noteId) setIsQuizOpen(true);
+    if (await handleManualSave() && !isNotesOffline() && selectedNoteIdRef.current === noteId) setIsQuizOpen(true);
   };
 
   const handleOpenRecallDraft = async () => {
     const noteId = selectedNoteId;
-    if (await handleManualSave() && selectedNoteIdRef.current === noteId) setIsRecallDraftOpen(true);
+    if (await handleManualSave() && !isNotesOffline() && selectedNoteIdRef.current === noteId) setIsRecallDraftOpen(true);
   };
 
   // Filter notes
@@ -331,6 +375,10 @@ export default function NotesPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
+      {(offline || autosavePaused) && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {offline ? t("Браузер повідомляє про відсутність з’єднання. Редагуйте нотатку в цій вкладці й за потреби експортуйте Markdown. Не оновлюйте сторінку. Збереження та AI-дії потребують зв’язку.", "Your browser reports no connection. Edit this note in the open tab or export Markdown. Do not reload. Saving and AI actions require connectivity.") : t("Автозбереження призупинено. Натисніть «Зберегти зараз», щоб вручну підтвердити поточну чернетку та відновити автозбереження.", "Autosave is paused. Select Save now to explicitly save the current draft and resume autosave.")}
+        {protectDraft && <span className="block mt-1">{t("Збережіть поточну нотатку перед переходом до іншої.", "Save the current note before switching.")}</span>}
+      </p>}
       {/* Top Header: Title, Description & Active Recall Quiz action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-stone-200/80 shadow-2xs">
         <div className="space-y-1">
@@ -352,14 +400,14 @@ export default function NotesPage() {
         <div className="flex items-center gap-2.5 shrink-0">
           <Button
             onClick={handleOpenQuiz}
-            disabled={!selectedNoteId}
+            disabled={!selectedNoteId || offline || saveStatus === "saving"}
             variant="secondary"
             className="border-purple-200 text-purple-700 bg-purple-50 hover:bg-purple-100 hover:border-purple-300 font-semibold text-xs sm:text-sm"
           >
             <Brain className="w-4 h-4 mr-1.5 text-purple-600" />
             {t("Квіз за всіма нотатками теми", "Quiz across topic notes")}
           </Button>
-          <Button onClick={handleOpenRecallDraft} disabled={!selectedNoteId}
+          <Button onClick={handleOpenRecallDraft} disabled={!selectedNoteId || offline || saveStatus === "saving"}
             variant="secondary" className="text-xs sm:text-sm">{t("Власне питання", "My own question")}</Button>
         </div>
       </div>
@@ -382,6 +430,7 @@ export default function NotesPage() {
 
               <Button
                 size="sm"
+                disabled={offline || protectDraft || saveStatus === "saving"}
                 onClick={() => handleCreateNewNote()}
                 className="bg-stone-900 hover:bg-stone-800 text-white font-semibold text-xs h-7.5 px-3 rounded-xl shadow-2xs transition-all"
               >
@@ -389,6 +438,7 @@ export default function NotesPage() {
               </Button>
             </div>
 
+            <button type="button" disabled={offline || isLoading || protectDraft || saveStatus === "saving"} onClick={() => void loadNotes()} className="text-xs font-semibold text-indigo-700 underline disabled:opacity-50">{t("Оновити список", "Refresh list")}</button>
             {/* Search Input with Clear Button */}
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
@@ -445,7 +495,7 @@ export default function NotesPage() {
 
           {/* Notes List */}
           <div className="space-y-2 max-h-[680px] overflow-y-auto pr-1">
-            {isLoading && notes.length === 0 ? <p role="status" className="p-4 text-sm text-stone-600">{t("Завантажуємо нотатки…", "Loading notes…")}</p> : loadFailed && notes.length === 0 ? <div role="alert" className="space-y-2 p-4 text-sm text-rose-800"><p>{t("Не вдалося завантажити нотатки.", "Could not load notes.")}</p><button type="button" className="underline" onClick={() => void loadNotes()}>{t("Повторити", "Retry")}</button></div> : filteredNotes.length === 0 ? (
+            {isLoading && notes.length === 0 ? <p role="status" className="p-4 text-sm text-stone-600">{t("Завантажуємо нотатки…", "Loading notes…")}</p> : loadFailed && notes.length === 0 ? <div role="alert" className="space-y-2 p-4 text-sm text-rose-800"><p>{t("Не вдалося завантажити нотатки.", "Could not load notes.")}</p><button type="button" disabled={offline} className="underline disabled:opacity-50" onClick={() => void loadNotes()}>{t("Повторити", "Retry")}</button></div> : filteredNotes.length === 0 ? (
               <div className="text-center py-12 px-4 bg-white rounded-2xl border border-dashed border-stone-200 text-stone-500 text-xs space-y-3 shadow-2xs">
                 <div className="w-10 h-10 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-center mx-auto text-stone-400">
                   <FileText className="w-5 h-5" />
@@ -468,6 +518,7 @@ export default function NotesPage() {
                 return (
                   <div
                     key={n.id}
+                    aria-disabled={protectDraft && !isSelected}
                     onClick={() => handleSelectNote(n)}
                     className={`group relative w-full text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
                       isSelected
@@ -493,6 +544,7 @@ export default function NotesPage() {
                         )}
                         <button
                           type="button"
+                          disabled={offline || protectDraft || saveStatus === "saving"}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDelete(n.id);
@@ -601,6 +653,7 @@ export default function NotesPage() {
 
                     <button
                       type="button"
+                      disabled={offline || protectDraft || saveStatus === "saving"}
                       onClick={() => handleDelete(selectedNote.id)}
                       className="p-2 rounded-xl border border-stone-200 text-stone-400 hover:text-rose-600 hover:border-rose-200 transition-colors cursor-pointer"
                       title={t("Видалити нотатку", "Delete note")}
@@ -659,7 +712,10 @@ export default function NotesPage() {
                     />
                   </div>
                 </div>
-                <p role="status" className="text-xs text-stone-500">{saveStatus === "saved" ? t("Збережено", "Saved") : saveStatus === "saving" ? t("Зберігаємо…", "Saving…") : t("Незбережені зміни", "Unsaved changes")}</p>
+                <div className="flex items-center gap-3">
+                  <p role="status" className="text-xs text-stone-500">{saveStatus === "saving" ? t("Зберігаємо…", "Saving…") : hasUnsavedChanges || saveStatus === "unsaved" ? t("Незбережені / непідтверджені зміни", "Unsaved / unconfirmed changes") : t("Збережено", "Saved")}</p>
+                  <Button size="sm" variant="secondary" disabled={offline || saveStatus === "saving"} onClick={() => void handleManualSave()}>{t("Зберегти зараз", "Save now")}</Button>
+                </div>
                 <NoteMarkdownExport key={selectedNote.id} title={title} body={contentMarkdown} />
               </div>
 
@@ -685,6 +741,7 @@ export default function NotesPage() {
                 </p>
               </div>
               <Button
+                disabled={offline || protectDraft || saveStatus === "saving"}
                 onClick={() => handleCreateNewNote()}
                 className="bg-stone-900 hover:bg-stone-800 text-white font-semibold text-xs sm:text-sm"
               >
@@ -728,7 +785,7 @@ export default function NotesPage() {
 
       {/* Delete Confirmation Modal */}
       <ConfirmDialog
-        isOpen={Boolean(deleteTargetId)}
+        isOpen={Boolean(deleteTargetId) && !offline}
         onClose={() => setDeleteTargetId(null)}
         onConfirm={confirmDeleteAction}
         title={t("Видалити цю нотатку?", "Delete this note?")}
