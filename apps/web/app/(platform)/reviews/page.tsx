@@ -13,6 +13,7 @@ import { SessionSummary } from "@/components/review/SessionSummary";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { GapPracticePanel } from "./GapPracticePanel";
 import { CodeCheckStatus } from "./CodeCheckStatus";
+import { isBrowserOffline, useReviewOffline } from "@/components/review/connection";
 
 type Home = Awaited<ReturnType<typeof api.retentionHome>>;
 const englishErrors: Record<string, string> = {
@@ -31,6 +32,8 @@ const englishErrors: Record<string, string> = {
 export default function ReviewsPage() {
   const { locale } = useTranslation();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
+  const offline = useReviewOffline();
+  const [homeRetry, setHomeRetry] = React.useState(0);
   const [home, setHome] = React.useState<Home | null>(null);
   const [snapshot, setSnapshot] = React.useState<RetentionSnapshot | null>(null);
   const [answer, setAnswer] = React.useState<RetentionAnswer | null>(null);
@@ -53,6 +56,13 @@ export default function ReviewsPage() {
   React.useEffect(() => { hydrateMentor(); }, [hydrateMentor]);
   React.useEffect(() => {
     let cancelled = false;
+    if (isBrowserOffline()) {
+      setLoading(false);
+      setError("Не вдалося завантажити повторення.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
     api.retentionHome().then((result) => { if (!cancelled) setHome(result); })
       .catch((failure: unknown) => {
         if (cancelled) return;
@@ -60,8 +70,9 @@ export default function ReviewsPage() {
         else setError(failure instanceof Error ? failure.message : "Не вдалося завантажити повторення.");
       }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [homeRetry]);
   React.useEffect(() => {
+    if (isBrowserOffline()) return;
     if (new URLSearchParams(window.location.search).get("practice") !== "1") return;
     let cancelled = false;
     api.startRetentionPractice().then((result) => { if (!cancelled) setSnapshot(result); })
@@ -78,7 +89,7 @@ export default function ReviewsPage() {
   }, [snapshot?.next_step]);
 
   const handleError = React.useCallback(async (failure: unknown, sessionId?: string) => {
-    if (failure instanceof ApiError && ["version_conflict", "step_out_of_order", "step_already_answered", "step_not_answerable"].includes(failure.code ?? "") && sessionId) {
+    if (failure instanceof ApiError && ["version_conflict", "step_out_of_order", "step_already_answered", "step_not_answerable"].includes(failure.code ?? "") && sessionId && !isBrowserOffline()) {
       try {
         setConflictAnswer(answer);
         keyRef.current = null;
@@ -97,6 +108,7 @@ export default function ReviewsPage() {
   }, [answer]);
 
   const start = async (budget: 600 | 900) => {
+    if (isBrowserOffline()) return;
     setBusy(true); setError(null);
     try { setSnapshot(await api.startRetentionSession(budget)); }
     catch (failure) { await handleError(failure); }
@@ -109,6 +121,7 @@ export default function ReviewsPage() {
     finally { setBusy(false); }
   };
   const startGapPractice = async (objectiveId: string) => {
+    if (isBrowserOffline()) return;
     if (busy) return;
     setBusy(true); setError(null);
     try {
@@ -119,6 +132,7 @@ export default function ReviewsPage() {
     finally { setBusy(false); }
   };
   const resume = async (practice = false) => {
+    if (isBrowserOffline()) return;
     const sessionId = snapshot?.id ?? (practice ? home?.active_practice_session_id : home?.active_session_id);
     if (!sessionId) return;
     setBusy(true); setError(null);
@@ -130,6 +144,7 @@ export default function ReviewsPage() {
     finally { setBusy(false); }
   };
   const leaveSummary = async (practice: boolean) => {
+    if (isBrowserOffline()) return;
     if (snapshot?.status !== "completed" || busy || leavingSummaryRef.current) return;
     leavingSummaryRef.current = true;
     setBusy(true); setError(null);
@@ -168,12 +183,14 @@ export default function ReviewsPage() {
     finally { setBusy(false); }
   };
   const openAttempt = async (attemptId: string) => {
+    if (isBrowserOffline()) return;
     setBusy(true); setError(null);
     try { setFeedback(await api.getRetentionFeedback(attemptId)); }
     catch (failure) { await handleError(failure, snapshot?.id); }
     finally { setBusy(false); }
   };
   const submit = async (kind: "answer" | "dont_remember" | "skip") => {
+    if (isBrowserOffline()) return;
     const current = snapshot;
     const step = current?.next_step;
     if (!current || !step || busy) return;
@@ -227,6 +244,7 @@ export default function ReviewsPage() {
     finally { setBusy(false); }
   };
   const selfCheck = async (decisions: { criterion_id: string; status: "met" | "partial" | "missed" }[]) => {
+    if (isBrowserOffline()) return;
     if (!snapshot || !feedback) return;
     setBusy(true); setError(null);
     try {
@@ -237,6 +255,7 @@ export default function ReviewsPage() {
     finally { setBusy(false); }
   };
   const setReviewedEffort = async (value: "hard" | "good" | "easy") => {
+    if (isBrowserOffline()) return;
     if (!snapshot || !feedback) return;
     setBusy(true); setError(null);
     try {
@@ -257,6 +276,7 @@ export default function ReviewsPage() {
     finally { setBusy(false); }
   };
   const dispute = async (reason: string) => {
+    if (isBrowserOffline()) return;
     if (!feedback || !snapshot) return;
     setBusy(true); setError(null);
     try {
@@ -285,6 +305,7 @@ export default function ReviewsPage() {
   };
 
   const startQuiz = async (moduleId: string) => {
+    if (isBrowserOffline()) return;
     setBusy(true); setError(null);
     try { setQuiz(await api.startRetentionQuiz(moduleId)); setQuizAnswers({}); }
     catch (failure) { setError(failure instanceof Error ? failure.message : "Не вдалося відкрити квіз."); }
@@ -305,6 +326,11 @@ export default function ReviewsPage() {
   return (
     <main className="mx-auto max-w-4xl space-y-5 pb-12">
       <p className="text-xs text-stone-500">{t("Запитання, відповіді й матеріали банку показано мовою оригіналу.", "Questions, reference answers, feedback and authored bank content are shown in their source language (usually Ukrainian).")}</p>
+      {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {t("Браузер повідомляє, що немає з’єднання. Введені відповіді залишаються в цій відкритій вкладці; не оновлюйте сторінку. Після відновлення з’єднання повторіть потрібну дію вручну. Автоматичного повторного надсилання немає; стан уже відправлених запитів може бути невідомим.", "Your browser reports no connection. Answers stay in this open tab; do not reload. When connectivity returns, retry the action yourself. There is no automatic retry; previously sent requests may have an unknown outcome.")}
+      </p>}
+      {!home && !snapshot && error && <button type="button" disabled={offline || busy} onClick={() => setHomeRetry((value) => value + 1)}
+        className="rounded-lg border border-indigo-300 px-4 py-2 text-sm font-semibold text-indigo-800 disabled:opacity-50">{t("Повторити завантаження", "Retry loading reviews")}</button>}
       {error && <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-rose-900">{locale === "en" ? englishErrors[error] ?? error : error}</div>}
       {conflictAnswer && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
         <p className="font-semibold">{t("Локальна відповідь до зміни сесії", "Local answer before the session changed")}</p>
@@ -315,17 +341,17 @@ export default function ReviewsPage() {
         <button type="button" onClick={() => setConflictAnswer(null)} className="mt-2 text-indigo-700 underline">{t("Приховати", "Hide")}</button>
       </div>}
       {((!snapshot && home && !quiz) || (snapshot?.status === "active" && snapshot.next_step?.kind === "code") || feedback?.item_kind === "code") &&
-        <CodeCheckStatus english={locale === "en"} />}
-      {!snapshot && home && !quiz && <GapPracticePanel busy={busy}
+        <CodeCheckStatus english={locale === "en"} offline={offline} />}
+      {!snapshot && home && !quiz && <GapPracticePanel offline={offline} busy={busy || offline}
         hasActivePractice={Boolean(home.active_practice_session_id)}
         onStart={startGapPractice} onResume={() => resume(true)} />}
-      {!snapshot && home && <SessionStart home={home} busy={busy} onStart={start}
+      {!snapshot && home && <SessionStart home={home} busy={busy || offline} onStart={start}
         onResume={() => resume()} onPractice={startPractice} onResumePractice={() => resume(true)} onHistory={openHistory} />}
       {!snapshot && home && <section className="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
         <h2 className="text-xl font-bold text-stone-900">{t("Квізи за пройденими темами", "Quizzes for completed topics")}</h2>
         <p className="mt-1 text-sm text-stone-600">{t("Конкретні питання з опублікованого банку. Новий запуск змінює порядок відповідей.", "Questions from the published bank. Starting again changes option order.")}</p>
         {!quiz && <div className="mt-4 flex flex-wrap gap-2">{home.quiz_modules.length > 0 ? home.quiz_modules.map((module) =>
-          <button key={module.module_id} type="button" disabled={busy} onClick={() => startQuiz(module.module_id)}
+          <button key={module.module_id} type="button" disabled={busy || offline} onClick={() => startQuiz(module.module_id)}
             className="rounded-lg border border-indigo-300 px-4 py-2 font-semibold text-indigo-800 disabled:opacity-50">
             {module.title} · {module.question_count} {t("у банку · до 10 у квізі", "in bank · up to 10 per quiz")}
           </button>) : <p className="text-sm text-stone-500">{t("Для пройдених тем ще немає опублікованих квізів.", "No published quizzes for completed topics yet.")}</p>}</div>}
@@ -349,7 +375,7 @@ export default function ReviewsPage() {
               </p>}
             </article>;
           })}
-          <div className="flex gap-2">{quiz.status === "active" && <button type="button" disabled={busy} onClick={submitQuiz}
+          <div className="flex gap-2">{quiz.status === "active" && <button type="button" disabled={busy || offline} onClick={submitQuiz}
             className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white disabled:opacity-50">{t("Перевірити відповіді", "Check answers")}</button>}
             <button type="button" onClick={() => { setQuiz(null); setQuizAnswers({}); }} className="rounded-lg border px-4 py-2">{t("До списку тем", "Back to topics")}</button>
           </div>
@@ -357,24 +383,24 @@ export default function ReviewsPage() {
       </section>}
       {snapshot?.status === "paused" && <section className="rounded-2xl border bg-white p-6">
         <h1 className="text-xl font-bold">{t("Сесію призупинено", "Session paused")}</h1>
-        <button type="button" disabled={busy} onClick={() => resume()} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-white">{t("Продовжити", "Resume")}</button>
+        <button type="button" disabled={busy || offline} onClick={() => resume()} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-white">{t("Продовжити", "Resume")}</button>
       </section>}
       {snapshot && feedback && (
         <div className="space-y-4">
           {lastStep && <p className="text-sm font-semibold text-stone-700">{lastStep.source_label}</p>}
-          <ReviewFeedback key={feedback.attempt_id} result={feedback} busy={busy} onNext={() => setFeedback(null)} onSelfCheck={selfCheck} onRecheck={recheck}
+          <ReviewFeedback key={feedback.attempt_id} result={feedback} busy={busy || offline} onNext={() => setFeedback(null)} onSelfCheck={selfCheck} onRecheck={recheck}
             onDispute={dispute} onReevaluate={reevaluate} onEffortChange={setReviewedEffort} />
         </div>
       )}
       {snapshot?.status === "active" && !feedback && snapshot.next_step && (
-        <SessionPlayer snapshot={snapshot} step={snapshot.next_step} answer={answer} busy={busy}
+        <SessionPlayer snapshot={snapshot} step={snapshot.next_step} answer={answer} busy={busy} offline={offline}
           onChange={setAnswer} onSubmit={() => submit("answer")}
           onDontRemember={() => submit("dont_remember")} onSkip={() => submit("skip")} onPause={pause} />
       )}
       {snapshot?.status === "active" && !feedback && !snapshot.next_step && (
         <section className="rounded-2xl border bg-white p-6">
           <p className="text-stone-700">{t("Початковий маршрут завершено. Завершіть сесію, щоб побачити збережені результати.", "The initial route is complete. Finish the session to view saved results.")}</p>
-          <button type="button" disabled={busy} onClick={finish} className="mt-4 rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{t("Завершити сесію", "Finish session")}</button>
+          <button type="button" disabled={busy || offline} onClick={finish} className="mt-4 rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{t("Завершити сесію", "Finish session")}</button>
         </section>
       )}
       {snapshot?.status === "completed" && snapshot.summary &&
@@ -383,7 +409,7 @@ export default function ReviewsPage() {
         <section className="rounded-2xl border bg-white p-5">
           <h2 className="font-bold text-stone-900">{t("Відповіді цієї сесії", "Answers in this session")}</h2>
           <div className="mt-3 flex flex-wrap gap-2">{snapshot.attempt_history.map((attempt, index) => (
-            <button key={attempt.attempt_id} type="button" disabled={busy} onClick={() => openAttempt(attempt.attempt_id)}
+            <button key={attempt.attempt_id} type="button" disabled={busy || offline} onClick={() => openAttempt(attempt.attempt_id)}
               className="rounded-lg border border-stone-300 px-3 py-2 text-sm text-stone-800 disabled:opacity-50">
               {t("Відповідь", "Answer")} {index + 1} · {attempt.evaluation_status}
             </button>
@@ -401,12 +427,12 @@ export default function ReviewsPage() {
           </p>
           <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             {snapshot.mode === "daily" && (
-              <button type="button" disabled={busy} onClick={() => void leaveSummary(true)}
+              <button type="button" disabled={busy || offline} onClick={() => void leaveSummary(true)}
                 className="rounded-xl bg-indigo-700 px-4 py-3 font-semibold text-white disabled:opacity-50">
                 {t("Перевірити на іншому прикладі", "Check on another example")}
               </button>
             )}
-            <button type="button" disabled={busy} onClick={() => void leaveSummary(false)}
+            <button type="button" disabled={busy || offline} onClick={() => void leaveSummary(false)}
               className="rounded-xl border border-indigo-200 bg-white px-4 py-3 font-semibold text-indigo-900 disabled:opacity-50">
               {t("До повторень", "Back to reviews")}
             </button>

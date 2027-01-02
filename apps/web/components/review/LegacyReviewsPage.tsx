@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
+import { isBrowserOffline, useReviewOffline } from "./connection";
 import { api } from "@/lib/api";
 import { ReviewCard, ReviewStats } from "@/lib/types";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -25,6 +26,9 @@ import {
 export default function ReviewsPage() {
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
+  const offline = useReviewOffline();
+  const [failedLoad, setFailedLoad] = React.useState(false);
+  const [failedGrade, setFailedGrade] = React.useState(false);
   const [cards, setCards] = React.useState<ReviewCard[]>([]);
   const [stats, setStats] = React.useState<ReviewStats | null>(null);
   const [currentIndex, setCurrentIndex] = React.useState(0);
@@ -42,18 +46,17 @@ export default function ReviewsPage() {
   const [selectedKind, setSelectedKind] = React.useState<string>("all");
 
   const loadData = React.useCallback(async (kind: string = "all") => {
+    if (isBrowserOffline()) { setFailedLoad(true); setIsLoading(false); return; }
+    setFailedLoad(false);
     setIsLoading(true);
     try {
       const [sessionData, statsData] = await Promise.all([
-        api.getReviewSession(undefined, kind === "all" ? undefined : kind).catch(() => ({
-          cards: [],
-          total_due: 0,
-          in_session_relearning: 0,
-        })),
+        api.getReviewSession(undefined, kind === "all" ? undefined : kind),
         api.getReviewStats().catch(() => null),
       ]);
 
       setCards(sessionData.cards || []);
+      setFailedGrade(false);
       setCurrentIndex(0);
       setCompletedCount(0);
       setSuccessCount(0);
@@ -61,6 +64,8 @@ export default function ReviewsPage() {
       setIsSessionFinished(false);
 
       if (statsData) setStats(statsData);
+    } catch {
+      setFailedLoad(true);
     } finally {
       setIsLoading(false);
     }
@@ -71,12 +76,13 @@ export default function ReviewsPage() {
   }, [loadData, selectedKind]);
 
   const handleSync = async () => {
+    if (isBrowserOffline() || isSyncing || isSubmitting || failedGrade) return;
     setIsSyncing(true);
     try {
       await api.syncReviewCards();
       await loadData(selectedKind);
-    } catch (err) {
-      console.error("Помилка синхронізації карток:", err);
+    } catch {
+      setFailedLoad(true);
     } finally {
       setIsSyncing(false);
     }
@@ -84,7 +90,7 @@ export default function ReviewsPage() {
 
   const handleGrade = async (rating: number, durationSeconds: number) => {
     const activeCard = cards[currentIndex];
-    if (!activeCard || isSubmitting) return;
+    if (!activeCard || isSubmitting || failedLoad || failedGrade || isBrowserOffline()) return;
 
     setIsSubmitting(true);
     try {
@@ -110,8 +116,8 @@ export default function ReviewsPage() {
         // Refresh overall stats
         api.getReviewStats().then((s) => s && setStats(s)).catch(() => {});
       }
-    } catch (err) {
-      console.error("Помилка оцінювання картки:", err);
+    } catch {
+      setFailedGrade(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -140,6 +146,17 @@ export default function ReviewsPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12">
+      {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {tr("Браузер повідомляє, що немає з’єднання. Оцінки не надсилаються. Після відновлення зв’язку продовжіть вручну.", "Your browser reports no connection. Ratings are not sent. Resume manually when connectivity returns.")}
+      </p>}
+      {(failedLoad || failedGrade) && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+        {failedGrade ? tr("Збереження оцінки не підтверджено. Оновіть чергу перед наступною оцінкою.", "Rating save was not confirmed. Reload the queue before rating again.") :
+          tr("Не вдалося оновити чергу. Поточні дані можуть бути застарілими.", "Could not refresh the queue. Visible data may be stale.")}
+        <button type="button" disabled={offline || isSubmitting || isSyncing} className="ml-2 font-semibold underline disabled:opacity-50"
+          onClick={() => { if (!isBrowserOffline()) void loadData(selectedKind); }}>
+          {tr("Оновити чергу", "Reload queue")}
+        </button>
+      </div>}
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -157,7 +174,7 @@ export default function ReviewsPage() {
 
         <button
           type="button"
-          disabled={isSyncing}
+          disabled={isSyncing || isSubmitting || offline || failedGrade}
           onClick={handleSync}
           className="self-start sm:self-auto px-4 py-2.5 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300 text-xs font-semibold text-stone-700 flex items-center gap-2 transition-all shadow-2xs disabled:opacity-50 cursor-pointer"
         >
@@ -223,7 +240,8 @@ export default function ReviewsPage() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setSelectedKind(tab.id)}
+              disabled={offline || isSubmitting || isSyncing || failedGrade}
+              onClick={() => { if (!isBrowserOffline()) setSelectedKind(tab.id); }}
               className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
                 isActive
                   ? "bg-white text-stone-900 font-semibold shadow-xs border border-stone-200/80"
@@ -243,7 +261,7 @@ export default function ReviewsPage() {
           cardsReviewed={completedCount}
           xpEarned={totalSessionXp}
           accuracyPercent={accuracy}
-          onRestartSession={() => loadData(selectedKind)}
+          onRestartSession={() => { if (!isBrowserOffline()) void loadData(selectedKind); }}
         />
       ) : activeCard ? (
         <div className="space-y-6">
@@ -266,10 +284,10 @@ export default function ReviewsPage() {
             key={activeCard.id}
             card={activeCard}
             onGrade={handleGrade}
-            isSubmitting={isSubmitting}
+            isSubmitting={isSubmitting || offline || failedLoad || failedGrade}
           />
         </div>
-      ) : (
+      ) : failedLoad || failedGrade ? null : (
         /* Empty State: All cards done for today or no completed lessons yet */
         <div className="bg-white border border-stone-200/90 rounded-3xl p-8 sm:p-12 text-center max-w-xl mx-auto shadow-xs space-y-6">
           <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200/70 flex items-center justify-center text-emerald-600">
@@ -289,6 +307,7 @@ export default function ReviewsPage() {
             <button
               type="button"
               onClick={handleSync}
+              disabled={isSyncing || isSubmitting || offline || failedGrade}
               className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />

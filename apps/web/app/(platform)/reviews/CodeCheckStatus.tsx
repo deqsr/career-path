@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
+import { isBrowserOffline } from "@/components/review/connection";
 import { Button } from "@/components/ui/Button";
 
 type Status = Awaited<ReturnType<typeof api.getCodeCheckStatus>>["status"] | "unavailable";
@@ -29,14 +30,14 @@ const messages: Record<Status, readonly [string, string]> = {
   ],
 };
 
-export function CodeCheckStatus({ english }: { english: boolean }) {
+export function CodeCheckStatus({ english, offline = false }: { english: boolean; offline?: boolean }) {
   const t = (uk: string, en: string) => english ? en : uk;
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
 
   async function check() {
-    if (locked.current) return;
+    if (locked.current || isBrowserOffline()) return;
     locked.current = true;
     setBusy(true);
     setStatus(null);
@@ -56,7 +57,7 @@ export function CodeCheckStatus({ english }: { english: boolean }) {
   return <details className="rounded-xl border border-stone-200 bg-white p-3 text-sm">
     <summary className="cursor-pointer font-semibold text-stone-700">{t("Стан перевірки коду", "Code check status")}</summary>
     <p className="my-2 text-xs text-stone-600">{t("Запит перевіряє лише стан процесу sandbox, без запуску коду. Він не змінює результати сесії.", "This checks only sandbox process liveness, without running code. It does not change your session results.")}</p>
-    <Button type="button" variant="secondary" size="sm" onClick={check} disabled={busy}>
+    <Button type="button" variant="secondary" size="sm" onClick={check} disabled={busy || offline}>
       {busy ? t("Перевіряємо…", "Checking…") : t("Перевірити стан", "Check status")}
     </Button>
     <p role="status" className="mt-2 text-xs text-stone-700">
