@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { evidenceClassifications, evidenceTriage } from "../app/(platform)/review-readiness/evidenceTriage";
-import { challenges, choiceFeedback } from "../app/review-challenge/cases";
+import { challenges, choiceFeedback, resultFeedback, resultInterpretations } from "../app/review-challenge/cases";
 import { isReviewDemoSignup, REVIEW_DEMO_SIGNUP_HREF, reviewAuthHref, reviewSignInDestination, welcomePaths } from "../lib/reviewSignupIntent";
 
 test("both locales have the same cases, choices and answer mapping", () => {
@@ -67,5 +67,28 @@ test("authored evidence fixtures and follow-ups distinguish missing proof, match
     expect(followup).toContain(locale === "en" ? "missing undated-task fixture" : "відсутній приклад без терміну");
     expect(followup).toContain(locale === "en" ? "contradictory filter result" : "суперечливий результат фільтра");
     expect(followup).toContain(locale === "en" ? "actual evidence" : "фактичні докази");
+  }
+});
+
+
+test("public challenge separates proposing a check from interpreting its authored result", () => {
+  const expected = [["empty", "missing"], ["boundary", "example-only"], ["assertion", "contradiction"]];
+  for (const locale of ["en", "uk"] as const) {
+    const cases = challenges[locale];
+    expect(cases.map(c => [c.id, c.followUp.reference])).toEqual(expected);
+    for (const c of cases) {
+      // The original proposed-check position must not reveal the next answer.
+      expect(resultInterpretations.indexOf(c.followUp.reference)).not.toBe(c.answer);
+      expect(resultFeedback(c, null)).toBe("missing");
+      for (const kind of resultInterpretations) expect(resultFeedback(c, kind)).toBe(kind === c.followUp.reference ? "better" : "review");
+      expect(c.followUp.result.trim()).not.toBe("");
+      expect(c.followUp.explanation.trim()).not.toBe("");
+      expect(c.followUp.nextAction.trim()).not.toBe("");
+    }
+    expect(cases[0].followUp.result).toContain("test_average_empty: PASS");
+    expect(cases[0].followUp.result).toContain("average([])");
+    expect(cases[1].followUp.result).toContain("100");
+    expect(cases[2].followUp.result).toContain("A = 1, B = 1");
+    expect(cases[2].followUp.result).toContain("A = 2, B = 0");
   }
 });
