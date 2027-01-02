@@ -30,6 +30,7 @@ PURE_WEB_SPECS = frozenset({
     "agent-plan.spec.ts", "ai-verification-path-access.spec.ts", "api-auth-transport.spec.ts",
     "benchmark-receipts.spec.ts",
     "change-impact.spec.ts", "current-reviewed-module.spec.ts",
+    "debugging-attempt-comparison.spec.ts",
     "ephemeral-handoff-guard.spec.ts", "lesson-progression-guards.spec.ts",
     "navigation-discovery.spec.ts", "note-source-search.spec.ts",
     "notes-markdown-parser.spec.ts", "notes-navigation-guard.spec.ts",
