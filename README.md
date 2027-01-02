@@ -19,9 +19,9 @@
 ---
 
 > [!WARNING]
-> **This is an early alpha, not a release.** The core learning loop works end to end
-> and is used daily by its author, but content review, onboarding and deployment are
-> still in progress. Expect breaking changes. See [Project status](#project-status).
+> **This is an early alpha, not a release.** Learning, practice and evidence-based review are
+> implemented for local development. Editorial review, learner-pilot validation and
+> deployment are still in progress. Expect breaking changes. See [Project status](#project-status).
 
 ## Highlights
 
@@ -29,7 +29,7 @@
 - **Mastery you cannot click through.** Hints and self-ratings never count as success.
 - **Runs on your own model**, hosted or local; your key is never stored on the server.
 - **Untrusted code is isolated** in a separate sandbox with no network and no secrets.
-- **Content as code:** 91 lessons in reviewable YAML, changed through pull requests.
+- **Content as code:** 96 lessons in reviewable YAML, changed through pull requests.
 
 📖 [Self-hosting](docs/SELF_HOSTING.md) · [Learning with Codex & ChatGPT](docs/guides/ai-coding-assistants.md) (Ukrainian) · [From an AI-assisted bug fix to a portfolio and interview](docs/guides/ai-assisted-job-ready-workflow.md) (Ukrainian)
 
@@ -41,6 +41,9 @@ and the feedback after choosing to request a correction. This is an authored
 browser-only demo, not a live AI verdict, learner code execution or mastery score.
 
 ![Career Path public review demo: expected one reservation, actual two, correction requested](docs/screenshots/public-review-demo-en.webp)
+
+After starting the app locally, open `/review-challenge` for additional authored
+review cases. No sign-up, model call or mastery score is required for these cases.
 
 ## Why
 
@@ -67,10 +70,10 @@ milestone.
 | | |
 |---|---|
 | **9 modules** | Python Core → Engineering habits → Problem solving → Web & FastAPI → PostgreSQL → Async architecture → Delivery & security → AI in the backend → Portfolio & job search |
-| **91 lessons, 321 steps** | Theory broken into small steps, each with a micro-exercise |
-| **189 practice tasks** | Business-framed tasks with acceptance criteria and starter code |
-| **330 progressive hints** | Hint 1 → 2 → 3, so help is given without spoiling the solution |
-| **139 quiz questions, 58 interview questions** | Module quizzes, a diagnostic quiz and an interview-prep bank with hidden model answers |
+| **96 lessons, 340 steps** | Theory in small steps, with code examples and micro-exercises |
+| **195 practice tasks** | Business-framed tasks with acceptance criteria and starter code |
+| **329 progressive task hints** | Hint 1 → 2 → 3, so help is given without spoiling the solution |
+| **145 authored quiz questions, 58 interview questions** | Module quizzes, a diagnostic quiz and an interview-prep bank with hidden model answers |
 
 Content lives in versioned YAML (`apps/api/app/content/`), is validated by scripts,
 and is synced into the database on start, so lessons can be reviewed and changed
@@ -78,25 +81,35 @@ through pull requests like code.
 
 ### 🤖 AI that is useful *and* accountable
 
-- **Context-aware AI mentor.** The mentor sees what the learner is looking at: the
-  current lesson step, the task statement, their code and its output. Answers are
+- **Context-aware AI mentor.** The learner can explicitly attach relevant lesson/task context
+  and choose what to include in a request. When a model is configured, answers are
   grounded in the course itself through **retrieval-augmented generation** over the
   knowledge base, using multilingual `e5-small` embeddings and `pgvector` cosine
-  search, with a transparent lexical fallback when embeddings are unavailable.
-- **Bring your own model.** Works with any OpenAI-compatible endpoint (hosted or
-  local) with an ordered model fallback chain. The key stays in the browser and in
-  request headers only; it is never stored in the database or logs. Private network
+  search, with a lexical fallback when embeddings are unavailable. Without a configured model,
+  the mentor clearly labels rule-based guidance.
+- **Bring your own model.** Supports configured OpenAI-compatible endpoints, subject to endpoint policy.
+  The key stays in active browser-session memory; it is not persisted in browser storage,
+  the database or logs. Private network
   endpoints are blocked in production to prevent SSRF.
 - **Rubric-bound AI grading of open answers.** Short answers are graded against the
   author's rubric criterion by criterion (`met / partial / missed`). For every
   criterion marked as met, the model has to **quote the exact part of the learner's
-  answer** that proves it, so grades cannot be hallucinated. The answer is treated as
-  untrusted data to resist prompt injection, and a calibration harness checks the
-  grader against labelled examples.
+  answer** supporting the criterion. A quote is evidence, not a guarantee of perfect
+  judgement; the grader is checked against labelled examples. AI requests involving
+  learner answers require explicit consent.
 - **Questions from your own notes.** Learners keep private Markdown notes. On
   request, the AI drafts recall questions and topic quizzes from them; the learner
   reviews and approves every draft before it goes into their rotation. Editing or
   deleting a note pauses the questions derived from it.
+
+### AI-assisted development practice
+
+The signed-in AI Workbench (`/ai-workbench`), Debugging Lab (`/debugging-lab`),
+review-readiness board (`/review-readiness`) and parallel-agent planner (`/agent-plan`)
+help learners define scoped tasks, make claims explicit, record checks and prepare
+handoffs. They do not certify a change as safe to ship. The curriculum covers model
+comparison, minimal context, release evidence, rollback and mixed-client compatibility.
+See the [agent task brief guide](docs/guides/ai-agent-task-brief.md).
 
 ### 🧠 Personalised, evidence-based review
 
@@ -112,8 +125,10 @@ through pull requests like code.
   measures whether knowledge carries over, without shifting the daily schedule.
 - **Honest metrics.** Independent accuracy counts only first attempts made without a
   hint or revealed answer. "No data" is shown as no data, never as zero or 100%.
-- **Readiness score.** Combines practice, quizzes, retention and interview prep
-  into one job-readiness indicator with a per-module breakdown.
+- **Evidence and progress reports.** Explore independently verified attempts, observed
+  review priorities and descriptive revisit comparisons. Rule-based summaries and
+  optional evidence-grounded AI reports distinguish missing evidence; neither course
+  completion nor a report certifies job readiness.
 
 ### 🧪 Safe code execution
 
@@ -126,8 +141,9 @@ failure, not as a wrong answer.
 
 - Modular monolith: FastAPI + async SQLAlchemy 2 + Alembic, Next.js 16 App Router +
   React 19 + Tailwind 4 + CodeMirror 6.
-- **160+ automated backend tests** (pytest), Playwright end-to-end specs for the
-  review flow, Ruff and strict TypeScript.
+- Automated backend tests (pytest), Playwright end-to-end specs, Ruff and strict
+  TypeScript. See [AGENTS.md](AGENTS.md) for local checks; build, pilot and deployment
+  must be verified separately.
 - Production guard rails: the API refuses to start in `production` with default
   secrets, demo login or private AI endpoints enabled.
 - Features are written spec-first: see [`specs/`](specs) for the specification, research,
@@ -142,22 +158,29 @@ flowchart LR
     A --> DB[(PostgreSQL + pgvector<br/>or SQLite for local use)]
     A --> S[Isolated Python sandbox<br/>no network, no secrets]
     A --> L[Any OpenAI-compatible LLM<br/>hosted or local]
-    C[YAML curriculum<br/>+ review bank] -->|validated & synced| A
+    C[YAML curriculum] -->|validated & synced| A
+    R[Canonical review bank] -->|explicit publication| A
 ```
 
 More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Project status
 
-Career Path is at **v0.1 alpha**. The full loop (learn, practise, review, get
-graded, track progress) works locally. What is not done yet:
+Career Path is in **alpha**. The local learning loop is implemented; review and
+model features depend on configuration. Current limits:
 
-- The evidence-based review bank is published for **Python Core lessons 1–9**; the
-  other modules are drafted and waiting for editorial review and a learner pilot.
+- The canonical review bank covers **91 of 96 lessons** (278 objectives, 559 items).
+  Only 55 YAML items for Python Core 1–9 are marked `published`; publication into a
+  database is separate. AI lessons 10–14 have [15 objectives and 30 proposed items](docs/review-drafts/ai-backend.yaml)
+  in a non-runtime editorial draft, unavailable until independently reviewed and published.
 - The new review workflow is behind the `RETENTION_ENABLED` flag (off by default).
-- Learner-facing progress reports are still rule-based; LLM-written reports are planned.
-- No hosted public instance yet. You run it locally or with Docker Compose.
-- The interface and content are Ukrainian-only for now.
+- Rule-based reports and optional configured-model reports grounded in the evidence log
+  are available; learner-pilot and model-quality validation remain open.
+- No hosted public instance or public learner pilot is announced here. Use the local
+  installation or Docker Compose.
+- The interface offers Ukrainian and English; the authored curriculum source is
+  Ukrainian. English lesson/statement/assessment translations remain editorial drafts;
+  runtime falls back to source unless independently reviewed.
 
 ## Where it's going
 
