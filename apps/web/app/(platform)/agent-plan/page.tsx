@@ -37,9 +37,9 @@ export default function AgentPlanPage() {
     }
   }
   const field = "mt-1 w-full min-w-0 rounded-lg border border-stone-300 p-2 text-sm";
-  return <main className="mx-auto max-w-5xl space-y-5 min-w-0">
+  return <section aria-labelledby="agent-plan-title" className="mx-auto max-w-5xl space-y-5 min-w-0">
     <header className="rounded-2xl bg-indigo-50 border border-indigo-200 p-5">
-      <h1 className="text-3xl font-bold">{t("Coordinate AI agents", "Координуйте AI-агентів")}</h1>
+      <h1 id="agent-plan-title" className="text-3xl font-bold">{t("Coordinate AI agents", "Координуйте AI-агентів")}</h1>
       <p className="mt-2 text-stone-700">{t("Split a real task into independent work packets. Check explicit scope conflicts and dependencies before giving the work to separate agents.", "Розділіть реальну задачу на незалежні пакети. Перевірте явні конфлікти зон та залежності до передачі роботи окремим агентам.")}</p>
       <p className="mt-2 text-sm text-stone-600">{t("Local planning only: no agents are launched, nothing is sent or counted as verified. Do not enter secrets or private data.", "Лише локальне планування: агенти не запускаються, дані не надсилаються й не зараховуються як перевірені. Не вводьте секрети чи приватні дані.")}</p>
       <Link className="mt-3 inline-block underline text-indigo-700" href="/ai-workbench">{t("Back to AI workbench", "До майстерні AI")}</Link>
@@ -70,5 +70,5 @@ export default function AgentPlanPage() {
       <button type="button" disabled={!handoff} onClick={copy} className="rounded-lg bg-indigo-700 text-white px-4 min-h-11 disabled:opacity-50">{t("Copy proposed handoff", "Скопіювати запропоновану передачу")}</button>
       <p role="status" className="text-sm">{receipt}</p>
     </section>
-  </main>;
+  </section>;
 }
