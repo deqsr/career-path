@@ -7,6 +7,7 @@ import * as React from "react";
 import { api } from "@/lib/api";
 import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { confirmsNoteSave } from "@/components/notes/confirmNoteSave";
+import { installNoteNavigationGuard } from "@/components/notes/noteNavigationGuard";
 import { NoteDetail } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -130,6 +131,15 @@ export default function NotesPage() {
   const editorFingerprint = JSON.stringify([selectedNoteId, title, contentMarkdown, nodeId, tags, isPinned]);
   const latestEditor = React.useRef({ fingerprint: editorFingerprint, protectDraft });
   React.useLayoutEffect(() => { latestEditor.current = { fingerprint: editorFingerprint, protectDraft }; }, [editorFingerprint, protectDraft]);
+  React.useLayoutEffect(() => {
+    if (!protectDraft) return;
+    return installNoteNavigationGuard(
+      () => latestEditor.current.protectDraft && isCurrentAuthSession(sessionEpoch),
+      () => window.confirm(locale === "en"
+        ? "Current note changes are not confirmed. Leave without saving? Select Cancel to stay and save or export."
+        : "Зміни нотатки не підтверджено. Залишити без збереження? Натисніть «Скасувати», щоб залишитися та зберегти або експортувати."),
+    );
+  }, [protectDraft, sessionEpoch, locale]);
   const transitionBlocked = () => latestEditor.current.protectDraft || manualSaveLock.current || Boolean(autoSaveRequestRef.current) || Boolean(autoSaveTimerRef.current) || createLock.current || deleteLock.current || listLock.current;
   const populateEditor = React.useCallback((note: NoteDetail) => {
     setTitle(note.title || "");
