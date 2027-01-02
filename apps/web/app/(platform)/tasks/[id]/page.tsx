@@ -139,6 +139,8 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
 
   // Execution state
   const [isRunning, setIsRunning] = React.useState(false);
+  const progressAction = React.useRef(false);
+  const [isSavingRun, setIsSavingRun] = React.useState(false);
   const [output, setOutput] = React.useState<TaskRunSnapshot | null>(null);
 
   // Hints state
@@ -251,7 +253,8 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   }, [fetchTask]);
 
   const handleRunCode = async () => {
-    if (!sessionCurrent() || isTaskOffline() || isRunning) return;
+    if (!sessionCurrent() || isTaskOffline() || progressAction.current) return;
+    progressAction.current = true;
     setActionFailure(null);
     setIsRunning(true);
     setOutput(null);
@@ -276,9 +279,20 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
       if (task && (res.status === "success" || isCodeFailure)) {
         if (!sessionCurrent()) return;
         if (isTaskOffline()) setActionFailure("progress");
-        else api.updateTask(task.id, "in_progress", undefined, code).catch(() => setActionFailure("progress"));
+        else {
+          setIsSavingRun(true);
+          try {
+            const saved = await api.updateTask(task.id, "in_progress", undefined, code);
+            if (sessionCurrent() && (saved.task_id !== task.id || !["in_progress", "completed"].includes(saved.status))) {
+              setActionFailure("progress");
+            }
+          } catch {
+            if (sessionCurrent()) setActionFailure("progress");
+          }
+        }
       }
     } catch {
+      if (!sessionCurrent()) return;
       setOutput({
         stdout: "",
         stderr: tr("Не вдалося отримати результат середовища виконання. Це технічний збій, а не помилка вашого рішення.", "Could not obtain a runner result. This is a technical failure, not a failure of your solution."),
@@ -286,6 +300,8 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
         executedCode: code,
       });
     } finally {
+      progressAction.current = false;
+      setIsSavingRun(false);
       setIsRunning(false);
     }
   };
@@ -342,12 +358,14 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   };
 
   const handleCompleteTask = async () => {
-    if (!task || !sessionCurrent() || isTaskOffline() || isSubmittingRating) return;
+    if (!task || !sessionCurrent() || isTaskOffline() || progressAction.current) return;
+    progressAction.current = true;
     setActionFailure(null);
     setIsSubmittingRating(true);
     try {
-      await api.updateTask(task.id, "completed", rating, code);
+      const saved = await api.updateTask(task.id, "completed", rating, code);
       if (!sessionCurrent()) return;
+      if (saved.task_id !== task.id || saved.status !== "completed") { setActionFailure("completion"); return; }
       setRetainedLocal(false);
       setIsModalOpen(false);
       setIsCelebrationOpen(true);
@@ -355,6 +373,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     } catch {
       setActionFailure("completion");
     } finally {
+      progressAction.current = false;
       setIsSubmittingRating(false);
     }
   };
@@ -456,8 +475,8 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
             {tr("Спитати ШІ", "Ask AI")}
           </Button>
           <Button
-            disabled={offline}
-            onClick={() => { if (sessionCurrent() && !isTaskOffline()) { modalTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setIsModalOpen(true); } }}
+            disabled={offline || isRunning || isSubmittingRating}
+            onClick={() => { if (sessionCurrent() && !isTaskOffline() && !progressAction.current) { modalTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setIsModalOpen(true); } }}
             variant={isCompleted ? "secondary" : "primary"}
             className={isCompleted ? "border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 min-h-11" : "bg-emerald-600 hover:bg-emerald-500 text-white min-h-11"}
           >
@@ -757,11 +776,11 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                 <Button
                   size="sm"
                   onClick={handleRunCode}
-                  disabled={isRunning || offline}
+                  disabled={isRunning || isSubmittingRating || offline}
                   className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium h-auto min-h-11 max-w-full whitespace-normal py-2 px-3 text-xs"
                 >
                   <Play className="w-3.5 h-3.5 mr-1 fill-current" />
-                  {isRunning ? tr("Виконання...", "Running...") : tr("Запустити код", "Run code")}
+                  {isSavingRun ? tr("Збереження...", "Saving...") : isRunning ? tr("Виконання...", "Running...") : tr("Запустити код", "Run code")}
                 </Button>
               </div>
             </div>
@@ -803,7 +822,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                 )}
               </div>
 
-            <p role="status" aria-atomic="true" className="sr-only">{isRunning ? tr("Виконуємо код…", "Running code…") : output?.status === "runner_unavailable" ? tr("Середовище не повернуло результат.", "Runner returned no result.") : output ? tr("Вивід запуску доступний.", "Run output available.") : ""}</p>
+            <p role="status" aria-atomic="true" className="sr-only">{isSavingRun ? tr("Зберігаємо результат…", "Saving run result…") : isRunning ? tr("Виконуємо код…", "Running code…") : output?.status === "runner_unavailable" ? tr("Середовище не повернуло результат.", "Runner returned no result.") : output ? tr("Вивід запуску доступний.", "Run output available.") : ""}</p>
             {output ? (
                 <div tabIndex={0} role="region" aria-label={tr("Вивід термінала", "Terminal output")} className="min-w-0 max-w-full space-y-1.5 max-h-48 overflow-auto focus-visible:ring-2 focus-visible:ring-indigo-300">
                   {output.stdout && (
@@ -823,7 +842,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               )}
 
               {/* Success feedback banner */}
-              {output && !isCompleted && output.exit_code === 0 && output.status === "success" && !output.stderr?.trim() && (
+              {output && code === output.executedCode && !isCompleted && output.exit_code === 0 && output.status === "success" && !output.stderr?.trim() && (
                 <div className="mt-3 p-3 bg-emerald-900/50 border border-emerald-600/50 rounded-xl text-xs text-emerald-200 flex flex-wrap items-center justify-between gap-3 motion-safe:animate-in motion-safe:fade-in">
                   <div className="flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -834,8 +853,8 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                   </div>
                   <button
                     type="button"
-                    disabled={offline}
-                    onClick={() => { if (sessionCurrent() && !isTaskOffline()) { modalTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setIsModalOpen(true); } }}
+                    disabled={offline || isRunning || isSubmittingRating}
+                    onClick={() => { if (sessionCurrent() && !isTaskOffline() && !progressAction.current) { modalTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setIsModalOpen(true); } }}
                     className="min-h-11 max-w-full px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                   >
                     {tr("Завершити ✓", "Mark complete ✓")}
@@ -935,7 +954,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
             </Button>
             <Button
               onClick={handleCompleteTask}
-              disabled={isSubmittingRating || offline}
+              disabled={isSubmittingRating || isRunning || offline}
               className="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
             >
               {isSubmittingRating ? tr("Збереження...", "Saving...") : tr("Підтвердити та запланувати", "Confirm and schedule")}
