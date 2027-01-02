@@ -343,7 +343,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ step_data: stepData }),
     }),
-  getTask: (id: string) => request<TaskDetail>(`/tasks/${id}`),
+  getTask: (id: string, locale?: "uk" | "en") =>
+    request<TaskDetail & { task_text_locale?: string }>(`/tasks/${id}${locale ? `?locale=${encodeURIComponent(locale)}` : ""}`),
   getSubmissionReviewPreview: (taskId: string) =>
     request<SubmissionReviewPreview>(`/tasks/${encodeURIComponent(taskId)}/submission-review/preview`),
   requestSubmissionReview: (taskId: string, previewDigest: string, connection: RetentionAIConnection) =>
