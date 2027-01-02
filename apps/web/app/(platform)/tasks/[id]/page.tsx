@@ -51,6 +51,7 @@ import { resolveTaskDraft } from "./resolveTaskDraft";
 import { RunnerInputReceiptCard } from "./RunnerInputReceipt";
 import { TaskRunReceiptExport } from "./TaskRunReceiptExport";
 import { TaskRunSaveRecovery } from "./TaskRunSaveRecovery";
+import { TaskRunnerRecovery } from "./TaskRunnerRecovery";
 import type { UnconfirmedRunSave } from "./runSaveSnapshotUtils";
 import { TaskStdoutPractice } from "./TaskStdoutPractice";
 import { captureStdoutExpectation, MAX_EXPECTED_STDOUT, type StdoutExpectation } from "./stdoutPracticeUtils";
@@ -242,6 +243,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   const [showSolution, setShowSolution] = React.useState(false);
   const [isCopiedSolution, setIsCopiedSolution] = React.useState(false);
   const editorHost = React.useRef<HTMLDivElement>(null);
+  const terminalHost = React.useRef<HTMLDivElement>(null);
   const ratingHost = React.useRef<HTMLDivElement>(null);
   const celebrationHost = React.useRef<HTMLDivElement>(null);
   const modalTrigger = React.useRef<HTMLElement | null>(null);
@@ -978,7 +980,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               sessionCurrent={sessionCurrent} onRecord={recordStdoutExpectation} onClear={clearStdoutExpectation} />
 
             {/* Console Output Terminal */}
-            <div className="bg-[#18181b] border-t border-stone-800 p-4 font-mono text-xs">
+            <div ref={terminalHost} tabIndex={-1} className="bg-[#18181b] border-t border-stone-800 p-4 font-mono text-xs focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-300">
               <div className="flex flex-wrap items-center justify-between gap-2 text-stone-400 mb-2">
                 <div className="flex items-center gap-2">
                   <Terminal className="w-4 h-4" />
@@ -998,7 +1000,19 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               </div>
 
             <p role="status" aria-atomic="true" className="sr-only">{isSavingRun ? tr("Зберігаємо результат…", "Saving run result…") : isRunning ? tr("Виконуємо код…", "Running code…") : output?.status === "runner_unavailable" ? tr("Середовище не повернуло результат.", "Runner returned no result.") : output ? tr("Вивід запуску доступний.", "Run output available.") : ""}</p>
-            {output ? (
+            {output?.status === "runner_unavailable" ? (
+                <TaskRunnerRecovery run={output} earlierRevision={code !== output.executedCode}
+                  locale={locale} offline={offline} busy={isRunning || isSubmittingRating}
+                  lessonId={task.target_lesson_id} moduleId={task.node_id}
+                  onRetry={() => {
+                    if (!sessionCurrent() || isTaskOffline() || runDisabled || progressAction.current || latestEditorCode.current !== code) return;
+                    terminalHost.current?.focus();
+                    void handleRunCode();
+                  }} onNavigate={event => {
+                    if (!sessionCurrent() || isTaskOffline()) event.preventDefault();
+                    else guardTaskNavigation(event);
+                  }} />
+              ) : output ? (
                 <div tabIndex={0} role="region" aria-label={tr("Вивід термінала", "Terminal output")} className="min-w-0 max-w-full space-y-1.5 max-h-48 overflow-auto focus-visible:ring-2 focus-visible:ring-indigo-300">
                   {output.stdout && (
                     <pre className="text-emerald-300 whitespace-pre-wrap [overflow-wrap:anywhere]">{output.stdout}</pre>
@@ -1019,7 +1033,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               {output && <div className="mt-3">
                 {isRunnerInputReceipt(output) ? <div className="space-y-2">
                   <RunnerInputReceiptCard receipt={output} code={code} stdin="" locale={locale} />
-                  <TaskRunReceiptExport
+                  {output.status !== "runner_unavailable" && <TaskRunReceiptExport
                     run={output}
                     currentCode={code}
                     taskId={task.id}
@@ -1027,7 +1041,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                     busy={isRunning}
                     sessionCurrent={sessionCurrent}
                     editorStillCurrent={() => latestEditorCode.current === code && !progressAction.current}
-                  />
+                  />}
                 </div>
                   : <p className="text-stone-400 text-xs" role="status">{tr("Точна ідентифікація вводу недоступна для цієї відповіді.", "Exact input identity is unavailable for this response.")}</p>}
               </div>}
@@ -1066,7 +1080,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
             </div>
           </Card>
 
-          {output && (output.status !== "success" || (output.exit_code ?? 0) !== 0) && (
+          {output && output.status !== "runner_unavailable" && (output.status !== "success" || (output.exit_code ?? 0) !== 0) && (
             <TaskRunCoach
               run={output}
               editedSinceRun={code !== output.executedCode}
