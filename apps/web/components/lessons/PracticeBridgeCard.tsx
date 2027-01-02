@@ -4,98 +4,79 @@ import { useTranslation } from "@/lib/i18n";
 
 import * as React from "react";
 import Link from "next/link";
-import { Clock, ArrowRight, CheckCircle2, Sparkles, BookOpen, Code2, Lock, AlertCircle } from "lucide-react";
+import { Clock, ArrowRight, CheckCircle2, BookOpen, Code2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Badge } from "@/components/ui/Badge";
+import { api } from "@/lib/api";
+import { isLessonOffline } from "./connection";
+import { projectPracticeBridgeSnapshot, type PracticeBridgeSnapshot } from "./practiceBridgeSnapshot";
 import { RecommendedPracticeTask } from "@/lib/types";
 
 interface PracticeBridgeCardProps {
   tasks: RecommendedPracticeTask[];
   isLessonCompleted: boolean;
-  lessonTitle: string;
-  lessonId?: string;
+  moduleId: string;
+  offline: boolean;
+  sessionCurrent: () => boolean;
 }
 
 function PracticeBridgeCardComponent({
   tasks,
   isLessonCompleted,
-  lessonTitle,
-  lessonId,
+  moduleId,
+  offline,
+  sessionCurrent,
 }: PracticeBridgeCardProps) {
   const { locale } = useTranslation();
   const tr = React.useCallback((uk: string, en: string) => locale === "en" ? en : uk, [locale]);
-  // Track completed lessons from localStorage
-  const [completedLessonIds, setCompletedLessonIds] = React.useState<string[]>([]);
+  const [retry, setRetry] = React.useState(0);
+  const taskIdsKey = JSON.stringify([...new Set(tasks.map(task => task.id))].sort());
+  const lessonIdsKey = JSON.stringify([...new Set(tasks.flatMap(task => (task.prerequisites || []).map(p => p.lesson_id)))].sort());
+  // The module response is the authoritative account-scoped task access and
+  // lesson completion view. Its raw response is never retained in this card.
+  const check = React.useMemo(() => ({
+    moduleId, taskIds: JSON.parse(taskIdsKey) as string[], lessonIds: JSON.parse(lessonIdsKey) as string[],
+    isLessonCompleted, offline, retry, sessionCurrent,
+  }), [moduleId, taskIdsKey, lessonIdsKey, isLessonCompleted, offline, retry, sessionCurrent]);
+  const [loaded, setLoaded] = React.useState<{ check: typeof check; snapshot: PracticeBridgeSnapshot | null } | null>(null);
 
   React.useEffect(() => {
-    const completed: string[] = [];
-    (tasks || []).forEach((t) => {
-      (t.prerequisites || []).forEach((p) => {
-        try {
-          const saved = localStorage.getItem(`cp_lesson_progression_${p.lesson_id}`);
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            if (parsed.isCompleted && !completed.includes(p.lesson_id)) {
-              completed.push(p.lesson_id);
-            }
-          }
-        } catch {
-          // ignore
+    let active = true;
+    const invalidate = () => {
+      active = false;
+      if (check.sessionCurrent()) setLoaded({ check, snapshot: null });
+    };
+    window.addEventListener("offline", invalidate);
+    void Promise.resolve().then(async () => {
+      if (!active || check.offline || isLessonOffline() || !check.sessionCurrent() || !check.taskIds.length) return;
+      try {
+        const response = await api.getModule(encodeURIComponent(check.moduleId));
+        if (active && check.sessionCurrent() && !isLessonOffline()) {
+          setLoaded({ check, snapshot: projectPracticeBridgeSnapshot(response, check.moduleId, check.taskIds, check.lessonIds) });
         }
-      });
+      } catch {
+        if (active && check.sessionCurrent() && !isLessonOffline()) setLoaded({ check, snapshot: null });
+      }
     });
-    setCompletedLessonIds(completed);
-  }, [tasks, isLessonCompleted]);
+    return () => { active = false; window.removeEventListener("offline", invalidate); };
+  }, [check]);
 
-  // Evaluate task readiness honestly
-  const evaluatedTasks = React.useMemo(() => {
-    return (tasks || []).map((task) => {
-      const prereqs = task.prerequisites || [];
-      const evaluatedPrereqs = prereqs.map((p) => {
-        const isCurrentLesson = lessonId ? p.lesson_id === lessonId : false;
-        let isDone = false;
-        let statusLabel = "";
+  const checked = loaded?.check === check ? loaded : null;
+  const snapshot = !offline && !isLessonOffline() && sessionCurrent() ? checked?.snapshot : null;
+  const evaluatedTasks = tasks.map(task => {
+    const receipt = snapshot?.tasks.get(task.id);
+    const evaluatedPrereqs = (task.prerequisites || []).map(p => ({
+      ...p, completion: snapshot?.lessons.get(p.lesson_id),
+    }));
+    const completedCount = evaluatedPrereqs.filter(p => p.completion === true).length;
+    const unknownCount = evaluatedPrereqs.filter(p => p.completion === undefined).length;
+    return {
+      ...task, evaluatedPrereqs, completedCount, unknownCount, totalCount: evaluatedPrereqs.length,
+      access: receipt?.unlocked ?? null, isTaskDone: receipt?.status === "completed",
+    };
+  });
+  const doneTasksCount = evaluatedTasks.filter(t => t.isTaskDone).length;
 
-        if (isCurrentLesson) {
-          isDone = isLessonCompleted;
-          statusLabel = isLessonCompleted
-            ? tr("Урок завершено", "Lesson completed")
-            : tr("Вивчається в цьому уроці (завершіть крок)", "Covered in this lesson (finish first)");
-        } else {
-          isDone = completedLessonIds.includes(p.lesson_id);
-          statusLabel = isDone
-            ? tr("Завершено раніше", "Previously completed")
-            : tr(`Потрібно вивчити: ${p.lesson_title || p.topic}`, `Study required: ${p.lesson_title || p.topic}`);
-        }
-
-        return {
-          ...p,
-          isDone,
-          isCurrentLesson,
-          statusLabel,
-        };
-      });
-
-      const completedCount = evaluatedPrereqs.filter((p) => p.isDone).length;
-      const totalCount = evaluatedPrereqs.length;
-      const isFullyUnlocked = isLessonCompleted && (totalCount > 0 ? completedCount === totalCount : true);
-      const isTaskDone = Boolean(task.is_completed || task.status === "completed");
-
-      return {
-        ...task,
-        evaluatedPrereqs,
-        completedCount,
-        totalCount,
-        isFullyUnlocked,
-        isTaskDone,
-      };
-    });
-  }, [tasks, completedLessonIds, isLessonCompleted, lessonId, tr]);
-
-  const allTasksFullyUnlocked = isLessonCompleted && evaluatedTasks.length > 0 && evaluatedTasks.every((t) => t.isFullyUnlocked);
-  const doneTasksCount = evaluatedTasks.filter((t) => t.isTaskDone).length;
-
-  if (!tasks || tasks.length === 0) return null;
+  if (!tasks.length || !sessionCurrent()) return null;
 
   return (
     <div className="bg-gradient-to-br from-indigo-950 via-slate-900 to-stone-950 text-white p-6 sm:p-8 rounded-2xl shadow-xl border border-indigo-800/40 space-y-6">
@@ -103,24 +84,14 @@ function PracticeBridgeCardComponent({
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-amber-400 shrink-0">
-            {allTasksFullyUnlocked ? (
-              <Sparkles className="w-5 h-5 text-amber-400" />
-            ) : (
-              <BookOpen className="w-5 h-5 text-indigo-300" />
-            )}
+            <BookOpen className="w-5 h-5 text-indigo-300" />
           </div>
           <div>
             <h3 className="text-lg sm:text-xl font-bold tracking-tight text-white">
-              {allTasksFullyUnlocked
-                ? tr("🎯 Урок завершено! Практика розблокована", "🎯 Lesson complete! Practice is unlocked")
-                : tr("Практичні завдання цього уроку", "Practice tasks for this lesson")}
+              {tr("Практичні завдання цього уроку", "Practice tasks for this lesson")}
             </h3>
             <p className="text-xs sm:text-sm text-indigo-200 mt-0.5 leading-relaxed">
-              {allTasksFullyUnlocked
-                ? tr(`Урок «${lessonTitle}» завершено; переходьте до практики:`, `Lesson “${lessonTitle}” is complete; continue to practice:`)
-                : isLessonCompleted
-                ? tr("Для деяких завдань потрібні додаткові теми, що вивчаються у наступних уроках:", "Some tasks require additional topics covered in later lessons:")
-                : tr("Завершіть вивчення всіх кроків поточного уроку (теорію та мікрозадачі), щоб закріпити навички на практиці:", "Complete the lesson steps (theory and exercises) to practise the skills:")}
+              {tr("Стан доступу до завдання й завершення пов’язаних уроків перевіряються окремо. Це не доказ знань.", "Task access and linked lesson completion are checked separately. Neither is proof of mastery.")}
             </p>
           </div>
         </div>
@@ -132,23 +103,21 @@ function PracticeBridgeCardComponent({
               {tr(`Виконано: ${doneTasksCount} з ${evaluatedTasks.length}`, `Completed: ${doneTasksCount} of ${evaluatedTasks.length}`)}
             </span>
           )}
-          {allTasksFullyUnlocked ? (
-            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5 shrink-0">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              {tr("100% готовність до практики", "Practice prerequisites met")}
-            </span>
-          ) : !isLessonCompleted ? (
-            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 flex items-center gap-1.5 shrink-0">
-              <Lock className="w-3.5 h-3.5 text-indigo-400" />
-              {tr("Вивчається в уроці", "Covered in lesson")}
-            </span>
-          ) : (
-            <span className="text-xs font-semibold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1.5 shrink-0">
-              <Lock className="w-3.5 h-3.5 text-amber-400" />
-              {tr("Потрібні додаткові теми", "Additional topics required")}
-            </span>
-          )}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 text-xs text-indigo-200">
+        <p role="status">
+          {offline ? tr("Немає зв’язку; стан доступу й уроків не підтверджено.", "Offline; access and lesson status are unconfirmed.")
+            : !checked ? tr("Перевіряємо поточний стан модуля…", "Checking current module status…")
+              : snapshot ? tr("Стан на момент останньої перевірки модуля. Відсутні дані не підтверджено.", "Status from the latest module check. Missing entries are unconfirmed.")
+                : tr("Не вдалося підтвердити стан модуля. Доступні попередні перегляди задач.", "Module status could not be confirmed. Task previews are available.")}
+        </p>
+        <Button type="button" variant="secondary" size="sm" disabled={offline || !checked} onClick={() => {
+          if (checked && !isLessonOffline() && sessionCurrent()) setRetry(value => value + 1);
+        }} className="h-auto min-h-11 max-w-full whitespace-normal py-2">
+          {tr("Перевірити стан", "Recheck status")}
+        </Button>
       </div>
 
       {/* Tasks Grid */}
@@ -159,7 +128,7 @@ function PracticeBridgeCardComponent({
             className={`p-5 rounded-xl border transition-all flex flex-col justify-between space-y-4 ${
               task.isTaskDone
                 ? "bg-emerald-950/25 border-emerald-500/40 hover:border-emerald-400/60 shadow-xs"
-                : task.isFullyUnlocked
+                : task.access === true
                 ? "bg-white/5 border-emerald-500/30 hover:border-emerald-400/50"
                 : "bg-white/[0.03] border-white/10 hover:border-white/20"
             }`}
@@ -183,19 +152,19 @@ function PracticeBridgeCardComponent({
                   {task.isTaskDone ? (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-200 border border-emerald-400/50 flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                      {tr("Виконано ✓ (+50 XP)", "Completed ✓ (+50 XP)")}
+                      {tr("Позначено виконаним ✓", "Marked complete ✓")}
                     </span>
-                  ) : task.isFullyUnlocked ? (
+                  ) : task.access === true ? (
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                       {tr("Розблоковано ✓", "Unlocked ✓")}
                     </span>
-                  ) : !isLessonCompleted ? (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
-                      {tr("Очікує завершення уроку 🔒", "Awaiting lesson completion 🔒")}
+                  ) : task.access === false ? (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                      {tr("Доступ закрито", "Access locked")}
                     </span>
                   ) : (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                      {tr(`Заблоковано 🔒 (${task.completedCount}/${task.totalCount})`, `Locked 🔒 (${task.completedCount}/${task.totalCount})`)}
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-stone-300 border border-white/15">
+                      {tr("Доступ не підтверджено", "Access unconfirmed")}
                     </span>
                   )}
                 </div>
@@ -215,7 +184,8 @@ function PracticeBridgeCardComponent({
                 <div className="text-[11px] font-bold text-indigo-300 uppercase tracking-wider flex items-center justify-between">
                   <span>{tr("Необхідні теми для задачі:", "Prerequisites for this task:")}</span>
                   <span className="text-stone-400 font-normal">
-                    {tr(`${task.completedCount} з ${task.totalCount} завершено`, `${task.completedCount} of ${task.totalCount} completed`)}
+                    {tr(`${task.completedCount} з ${task.totalCount} позначено завершеними`, `${task.completedCount} of ${task.totalCount} marked complete`)}
+                    {task.unknownCount > 0 && tr(` · Не підтверджено: ${task.unknownCount}`, ` · Unconfirmed: ${task.unknownCount}`)}
                   </span>
                 </div>
 
@@ -224,29 +194,31 @@ function PracticeBridgeCardComponent({
                     <div
                       key={pIdx}
                       className={`text-xs p-2 rounded-lg border flex flex-col gap-0.5 ${
-                        prereq.isDone
+                        prereq.completion === true
                           ? "bg-emerald-950/40 border-emerald-800/60 text-emerald-200"
                           : "bg-white/5 border-white/10 text-stone-300"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
                         <div className="flex items-center gap-1.5 font-semibold">
-                          {prereq.isDone ? (
+                          {prereq.completion === true ? (
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                           ) : (
-                            <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                            <BookOpen className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                           )}
                           <span className="break-words">{prereq.topic}</span>
                         </div>
 
                         <span
                           className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
-                            prereq.isDone
+                            prereq.completion === true
                               ? "bg-emerald-500/20 text-emerald-300"
                               : "bg-amber-500/20 text-amber-300"
                           }`}
                         >
-                          {prereq.isDone ? tr("Завершено ✓", "Completed ✓") : tr("Потрібно 🔒", "Required 🔒")}
+                          {prereq.completion === true ? tr("Позначено завершеним ✓", "Marked complete ✓")
+                            : prereq.completion === false ? tr("Не позначено завершеним", "Not marked complete")
+                              : tr("Не підтверджено", "Unconfirmed")}
                         </span>
                       </div>
 
@@ -254,7 +226,7 @@ function PracticeBridgeCardComponent({
                         {prereq.what_to_know ? (
                           <span>💡 {prereq.what_to_know}</span>
                         ) : (
-                          <span>{prereq.statusLabel}</span>
+                          <span>{prereq.lesson_title || prereq.topic}</span>
                         )}
                       </div>
                     </div>
@@ -269,35 +241,30 @@ function PracticeBridgeCardComponent({
                 <Button
                   size="sm"
                   className={`w-full font-semibold text-xs flex items-center justify-center gap-1.5 transition-all ${
-                    task.isTaskDone
+                    task.isTaskDone && task.access === true
                       ? "bg-emerald-700/80 hover:bg-emerald-600 text-white shadow-sm border border-emerald-500/40"
-                      : task.isFullyUnlocked
+                      : task.access === true
                       ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"
                       : "bg-white/10 hover:bg-white/20 text-stone-200 border border-white/15"
                   }`}
                 >
-                  {task.isTaskDone ? (
+                  {task.isTaskDone && task.access === true ? (
                     <>
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-300" />
                       <span>{tr("Переглянути розв'язок / Повторити", "Review solution / practice")}</span>
                       <ArrowRight className="w-3.5 h-3.5 ml-1 text-emerald-300" />
                     </>
-                  ) : task.isFullyUnlocked ? (
+                  ) : task.access === true ? (
                     <>
                       <Code2 className="w-3.5 h-3.5" />
                       <span>{tr("Розпочати виконання", "Start task")}</span>
                       <ArrowRight className="w-3.5 h-3.5 ml-1" />
                     </>
-                  ) : !isLessonCompleted ? (
-                    <>
-                      <Lock className="w-3.5 h-3.5 text-indigo-300" />
-                      <span>{tr("Відкриється після завершення уроку", "Unlocks after lesson completion")}</span>
-                    </>
                   ) : (
-                    <>
-                      <Lock className="w-3.5 h-3.5 text-amber-400" />
-                      <span>{tr("Переглянути задачу (потрібні інші теми)", "Preview task (other topics required)")}</span>
-                    </>
+                      <>
+                        <Lock className="w-3.5 h-3.5 text-amber-400" />
+                        <span>{task.access === false ? tr("Переглянути задачу (доступ закрито)", "Preview task (access locked)") : tr("Переглянути задачу (доступ не підтверджено)", "Preview task (access unconfirmed)")}</span>
+                      </>
                   )}
                 </Button>
               </Link>

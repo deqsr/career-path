@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { projectPracticeBridgeSnapshot } from "../components/lessons/practiceBridgeSnapshot";
 import { readLessonDraftCache } from "../components/lessons/lessonDraftCache";
 import { firstIncompleteStep, LessonRunFence, resolveLessonDraftCode, hasConfirmedLessonCompletion } from "../components/lessons/progressionGuards";
 
@@ -88,4 +89,59 @@ test("lesson draft cache recovers valid entries independently and rejects invali
   expect(readLessonDraftCache(() => '{"userCode":null,"starterCode":{"0":"kept"},"attempts":{"0":0}}')).toEqual({
     unreadable: true, cache: { userCode: {}, starterCode: { 0: "kept" }, theoryRead: {}, microTaskPassed: {}, attempts: { 0: 0 } },
   });
+});
+
+test("practice bridge projects authoritative task access separately from linked lesson completion", () => {
+  const raw = {
+    id: "module",
+    tasks: [
+      { id: "open", status: "in_progress", is_unlocked: true, starter_code: "PRIVATE" },
+      { id: "locked", status: "not_started", is_unlocked: false },
+      { id: "done", status: "completed", is_unlocked: true },
+      { id: "unrelated", status: "completed", is_unlocked: true },
+    ],
+    lessons: [
+      { id: "completed", is_completed: true, step_data: "PRIVATE" },
+      { id: "unfinished", is_completed: false },
+      { id: "unrelated", is_completed: true },
+    ],
+  };
+  expect(projectPracticeBridgeSnapshot(raw, "module", ["open", "locked", "done"], ["completed", "unfinished", "missing"])).toEqual({
+    tasks: new Map([
+      ["open", { status: "in_progress", unlocked: true }],
+      ["locked", { status: "not_started", unlocked: false }],
+      ["done", { status: "completed", unlocked: true }],
+    ]),
+    lessons: new Map([["completed", true], ["unfinished", false]]),
+  });
+  expect(projectPracticeBridgeSnapshot(raw, "module", ["open"], ["missing"])).toEqual({
+    tasks: new Map([["open", { status: "in_progress", unlocked: true }]]), lessons: new Map(),
+  });
+});
+
+test("practice bridge leaves wrong modules, malformed or ambiguous rows unconfirmed", () => {
+  const raw = {
+    id: "module",
+    tasks: [
+      { id: "bad", status: "not_started", is_unlocked: "true" },
+      { id: "badStatus", status: "unknown", is_unlocked: true },
+      { id: "contradiction", status: "completed", is_unlocked: false },
+      { id: "dup", status: "not_started", is_unlocked: false },
+      { id: "dup", status: "in_progress", is_unlocked: true },
+      { id: "valid", status: "not_started", is_unlocked: false },
+    ],
+    lessons: [
+      { id: "bad", is_completed: "true" }, { id: "dup", is_completed: true },
+      { id: "dup", is_completed: false }, { id: "valid", is_completed: true },
+    ],
+  };
+  const taskIds = ["bad", "badStatus", "contradiction", "dup", "valid", "missing"];
+  const lessonIds = ["bad", "dup", "valid", "missing"];
+  expect(projectPracticeBridgeSnapshot(raw, "module", taskIds, lessonIds)).toEqual({
+    tasks: new Map([["valid", { status: "not_started", unlocked: false }]]),
+    lessons: new Map([["valid", true]]),
+  });
+  for (const invalid of [null, {}, [], false, { ...raw, id: "wrong" }, { ...raw, tasks: null }, { ...raw, lessons: {} }]) {
+    expect(projectPracticeBridgeSnapshot(invalid, "module", taskIds, lessonIds)).toBeNull();
+  }
 });
