@@ -51,6 +51,7 @@ type Message = {
 
 type ExplanationStyle = "" | "example" | "steps" | "conceptual";
 type ResponseLanguage = "" | "app" | "en" | "uk";
+type SendRecovery = "none" | "needs-history" | "messages" | "empty" | "history-unavailable";
 
 function connectionFieldsReady(settings: { apiBaseUrl: string; model: string; apiKey: string; fallbacks: string }): boolean {
   try {
@@ -101,7 +102,8 @@ function MentorChatContent() {
   const [reindexMsg, setReindexMsg] = React.useState<number | "error" | null>(null);
   const [historyFailed, setHistoryFailed] = React.useState(false);
   const [historyLoading, setHistoryLoading] = React.useState(false);
-  const [sendFailed, setSendFailed] = React.useState(false);
+  const [sendRecovery, setSendRecovery] = React.useState<SendRecovery>("none");
+  const sendFailed = sendRecovery !== "none";
   const [comparisonRevision, setComparisonRevision] = React.useState(0);
   const [historySearchOpen, setHistorySearchOpen] = React.useState(false);
   const [historySearch, setHistorySearch] = React.useState(emptyLoadedHistorySearch);
@@ -121,30 +123,40 @@ function MentorChatContent() {
     if (container) container.scrollTo({ top: container.scrollHeight, behavior });
   }, []);
 
-  const loadHistory = React.useCallback(() => {
+  const loadHistory = React.useCallback((recoveringSend = false) => {
     if (isMentorOffline()) { setHistoryFailed(true); return; }
     if (sendLock.current || historyLock.current) return;
     historyLock.current = true;
+    if (recoveringSend) setSendRecovery("needs-history");
     resetHistorySearch();
     setHistoryLoading(true);
     setHistoryFailed(false);
     api.mentorHistory()
       .then((data) => {
-        if (data.messages && data.messages.length > 0) {
+        if (!Array.isArray(data.messages) || data.messages.some(message => !message ||
+          (message.role !== "user" && message.role !== "assistant") || typeof message.content !== "string" ||
+          (message.model != null && typeof message.model !== "string") ||
+          (message.timestamp != null && typeof message.timestamp !== "string"))) {
+          throw new Error("Invalid mentor history");
+        }
+        if (data.messages.length > 0) {
           const loaded: Message[] = data.messages.map((m, idx) => ({
             id: `hist-${idx}`,
             sender: m.role === "user" ? "user" : "mentor",
             content: m.content,
-            model: m.model,
+            model: m.model ?? undefined,
             timestamp: m.timestamp ?? "",
           }));
           resetHistorySearch();
           setMessages(loaded);
           setComparisonRevision(revision => revision + 1);
         }
+        // A history response is useful for manual inspection, not an exact send receipt.
+        if (recoveringSend) setSendRecovery(data.messages.length > 0 ? "messages" : "empty");
       })
       .catch(() => {
         setHistoryFailed(true);
+        if (recoveringSend) setSendRecovery("history-unavailable");
       })
       .finally(() => {
         historyLock.current = false;
@@ -174,11 +186,10 @@ function MentorChatContent() {
   if (includeCode && hasCode) parts.push(`\`\`\`python\n${codeSnippet}\n\`\`\``);
   const outgoing = parts.filter(Boolean).join("\n\n");
   const tooLong = Array.from(outgoing).length > 8_000;
-  const canSend = !offline && !historyLoading && !isLoading && !tooLong && modelSelectionValid && !!(input.trim() || (includeCode && hasCode));
+  const canSend = !sendFailed && !offline && !historyLoading && !isLoading && !tooLong && modelSelectionValid && !!(input.trim() || (includeCode && hasCode));
 
   const handleSend = async () => {
     if (!canSend || sendLock.current || historyLock.current || isMentorOffline()) return;
-    setSendFailed(false);
     sendLock.current = true;
     const requestedLocale = responseLanguage === "app" || (!configured && !responseLanguage) ? locale : responseLanguage;
     const requestedModel = configured ? nextModel || undefined : undefined;
@@ -252,7 +263,7 @@ function MentorChatContent() {
       setNextModel("");
     } catch {
       // No response was confirmed. Keep the draft; the server may still have received it.
-      setSendFailed(true);
+      setSendRecovery("needs-history");
     } finally {
       sendLock.current = false;
       setIsLoading(false);
@@ -356,7 +367,7 @@ function MentorChatContent() {
           <Button
             variant="ghost"
             size="sm"
-            disabled={isLoading || historyLoading}
+            disabled={isLoading || historyLoading || sendFailed}
             onClick={() => {
               isInitialScrollDoneRef.current = false;
               setTutorMode("mentor");
@@ -392,10 +403,9 @@ function MentorChatContent() {
         {english ? "Your browser reports no connection. Draft, selections and open history stay in this tab. Sending, history refresh and indexing are paused; reconnect and retry manually. Nothing is queued or resubmitted automatically."
           : "Браузер повідомляє про відсутність з’єднання. Чернетка, параметри й відкрита історія залишаються в цій вкладці. Надсилання, оновлення історії та індексацію призупинено. Після відновлення зв’язку повторіть дію вручну; автоматичного надсилання немає."}
       </p>}
-      {(historyFailed || sendFailed) && <div role="status" className="py-2 text-xs text-stone-600">
-        {historyFailed ? (english ? "Previous messages could not be loaded." : "Не вдалося завантажити попередні повідомлення.") :
-          (english ? "Check server history before retrying an unconfirmed send." : "Перевірте історію сервера перед повтором непідтвердженого запиту.")}
-        <button type="button" disabled={offline || historyLoading || isLoading} onClick={loadHistory} className="ml-2 font-semibold text-indigo-800 underline disabled:opacity-50">
+      {historyFailed && !sendFailed && <div role="status" className="py-2 text-xs text-stone-600">
+        {english ? "Previous messages could not be loaded." : "Не вдалося завантажити попередні повідомлення."}
+        <button type="button" disabled={offline || historyLoading || isLoading} onClick={() => loadHistory()} className="ml-2 font-semibold text-indigo-800 underline disabled:opacity-50">
           {historyLoading ? (english ? "Loading…" : "Завантаження…") : (english ? "Reload history" : "Оновити історію")}
         </button>
       </div>}
@@ -704,10 +714,25 @@ function MentorChatContent() {
             <Send className="w-4 h-4" />
           </Button>
         </form>
-        {sendFailed && <p role="alert" className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
-          {english ? "No mentor response was confirmed. Your draft and selections remain. Check connectivity and model settings; the server may already have received the request. Review history before retrying manually."
-            : "Відповідь наставника не підтверджено. Чернетка та параметри збережені у формі. Перевірте зв’язок і налаштування моделі; сервер міг уже отримати запит. Перед ручним повтором перевірте історію."}
-        </p>}
+        {sendFailed && <div className="mt-2 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+          <p role="alert">{english
+            ? "No mentor response was confirmed. Your draft and selections remain. Sending is paused: the first request may already have reached the server. Check history before deciding whether another send is necessary."
+            : "Відповідь наставника не підтверджено. Чернетка та параметри залишилися у формі. Надсилання призупинено: перший запит міг уже надійти на сервер. Перевірте історію, перш ніж вирішувати, чи потрібно надсилати ще раз."}</p>
+          {sendRecovery !== "needs-history" && <p role="status">{sendRecovery === "messages"
+            ? (english ? "Server history loaded. Use Read latest message to inspect it. History has no exact receipt for this request; it may still complete." : "Історію завантажено. Скористайтеся «Читати останнє повідомлення», щоб переглянути її. В історії немає точного підтвердження цього запиту; він ще може завершитися.")
+            : sendRecovery === "empty"
+              ? (english ? "The server returned no history messages; the local view is unchanged. This does not prove the first request failed." : "Сервер не повернув повідомлень історії; локальний вигляд не змінено. Це не доводить, що перший запит не виконався.")
+              : (english ? "History could not be checked. The first request may still complete." : "Не вдалося перевірити історію. Перший запит ще може завершитися.")}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={offline || historyLoading || isLoading} onClick={() => loadHistory(true)} className="min-h-11 rounded-lg border border-amber-300 bg-white px-3 font-semibold disabled:opacity-50">
+              {historyLoading ? (english ? "Checking history…" : "Перевіряємо історію…") : (english ? "Check server history" : "Перевірити історію сервера")}
+            </button>
+            {sendRecovery !== "needs-history" && <button type="button" disabled={historyLoading || isLoading} onClick={() => setSendRecovery("none")} className="min-h-11 rounded-lg border border-amber-300 bg-white px-3 font-semibold disabled:opacity-50">
+              {english ? "Acknowledge duplicate risk and enable Send" : "Підтвердити ризик повтору й дозволити надсилання"}
+            </button>}
+          </div>
+          <p className="text-xs">{english ? "Acknowledging the risk does not send anything or clear your draft. A later explicit Send can duplicate the request; nothing is retried automatically." : "Підтвердження ризику нічого не надсилає й не очищає чернетку. Подальше явне надсилання може повторити запит; автоматичних повторів немає."}</p>
+        </div>}
         {tooLong ? (
           <p role="alert" className="mt-1 text-xs text-rose-700">
             {english ? "Over 8,000 characters. Shorten the instruction, context or code before sending." : "Понад 8 000 символів. Скороти інструкцію, контекст або код перед надсиланням."}
