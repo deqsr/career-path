@@ -83,8 +83,8 @@ async def get_task(
     # Resolve sibling tasks for navigation
     sibling_tasks = list(
         (
-            await session.scalars(
-                select(LearningTask)
+            await session.execute(
+                select(LearningTask.id, LearningTask.title)
                 .where(
                     LearningTask.target_lesson_id == target_lesson_id
                     if target_lesson_id
@@ -261,8 +261,8 @@ async def set_task_progress(
 
     sibling_tasks = list(
         (
-            await session.scalars(
-                select(LearningTask)
+            await session.execute(
+                select(LearningTask.id, LearningTask.title)
                 .where(
                     LearningTask.target_lesson_id == target_lesson_id
                     if target_lesson_id
