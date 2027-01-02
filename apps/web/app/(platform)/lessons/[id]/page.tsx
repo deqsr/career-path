@@ -26,6 +26,7 @@ export default function LessonPage() {
   const id = params.id as string;
 
   const { locale } = useTranslation();
+  const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   const [localized, setLocalized] = React.useState<LessonDetail | null>(null);
   const [localeStatus, setLocaleStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [lesson, setLesson] = React.useState<LessonDetail | null>(null);
@@ -119,9 +120,9 @@ export default function LessonPage() {
   if (!lesson || lesson.id !== id) {
     return (
       <div className="p-12 text-center max-w-xl mx-auto space-y-4">
-        <p className="text-stone-600">Урок не знайдено або він недоступний.</p>
+        <p className="text-stone-600">{tr("Урок не знайдено або він недоступний.", "Lesson not found or unavailable.")}</p>
         <Link href="/roadmap">
-          <Button variant="secondary">До карти знань</Button>
+          <Button variant="secondary">{tr("До карти знань", "View roadmap")}</Button>
         </Link>
       </div>
     );
@@ -135,11 +136,11 @@ export default function LessonPage() {
           href={`/modules/${lesson.node_id}`}
           className="inline-flex items-center text-sm font-medium text-stone-600 hover:text-stone-900 transition-colors"
         >
-          <ArrowLeft className="w-4 h-4 mr-1.5" /> До списку уроків модуля
+          <ArrowLeft className="w-4 h-4 mr-1.5" /> {tr("До списку уроків модуля", "Back to module lessons")}
         </Link>
         <Link
           href={`/mentor?prompt=${encodeURIComponent(
-            `Поясни детальніше тему уроку: ${translated?.title ?? lesson.title}`
+            tr(`Поясни детальніше тему уроку: ${translated?.title ?? lesson.title}`, `Explain the lesson topic: ${translated?.title ?? lesson.title}`)
           )}`}
         >
           <Button
@@ -148,7 +149,7 @@ export default function LessonPage() {
             className="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 font-medium"
           >
             <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
-            Запитати наставника про урок
+            {tr("Запитати наставника про урок", "Ask mentor about the lesson")}
           </Button>
         </Link>
       </div>
@@ -156,12 +157,12 @@ export default function LessonPage() {
       {/* Lesson Meta Banner */}
       <div className="bg-white p-6 sm:p-8 rounded-2xl border border-stone-200 shadow-xs">
         <div className="flex flex-wrap items-center gap-2 mb-3">
-          <Badge variant="info">Теоретичний модуль</Badge>
+          <Badge variant="info">{tr("Теоретичний модуль", "Theory module")}</Badge>
           <span className="rounded-lg bg-stone-100 px-3 py-1 text-xs font-medium text-stone-700" role="status">{localeLabel}</span>
           {progression.isCompleted && (
             <Badge variant="success">
               <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-              Пройдено 100%
+              {tr("Пройдено 100%", "100% completed")}
             </Badge>
           )}
         </div>
@@ -176,9 +177,9 @@ export default function LessonPage() {
           <div className="mt-6 pt-6 border-t border-stone-100 space-y-2">
             <div className="flex items-center justify-between text-xs font-semibold text-stone-500">
               <span>
-                Крок {currentStep + 1} з {totalSteps}
+                {tr(`Крок ${currentStep + 1} з ${totalSteps}`, `Step ${currentStep + 1} of ${totalSteps}`)}
               </span>
-              <span>Опрацьовано: {progressPercent}%</span>
+              <span>{tr(`Опрацьовано: ${progressPercent}%`, `Completed: ${progressPercent}%`)}</span>
             </div>
             <ProgressBar progress={progressPercent} />
           </div>
@@ -277,10 +278,10 @@ export default function LessonPage() {
         isOpen={progression.isResetModalOpen}
         onClose={progression.closeResetModal}
         onConfirm={progression.confirmResetCode}
-        title="Скинути код кроку?"
-        description="Ваш поточний код буде замінено на стартовий шаблон цієї мікрозадачі."
-        confirmText="Скинути код"
-        cancelText="Скасувати"
+        title={tr("Скинути код кроку?", "Reset step code?")}
+        description={tr("Ваш поточний код буде замінено на стартовий шаблон цієї мікрозадачі.", "Your current code will be replaced with the starter template for this exercise.")}
+        confirmText={tr("Скинути код", "Reset code")}
+        cancelText={tr("Скасувати", "Cancel")}
         variant="warning"
         iconType="reset"
       />

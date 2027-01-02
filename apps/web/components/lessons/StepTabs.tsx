@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+
 import * as React from "react";
 import { CheckCircle2, Lock, AlertCircle } from "lucide-react";
 import { LessonStep } from "@/lib/types";
@@ -21,6 +23,8 @@ function StepTabsComponent({
   isStepLocked,
   onSelectStep,
 }: StepTabsProps) {
+  const { locale } = useTranslation();
+  const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   return (
     <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
       {steps.map((step, idx) => {
@@ -56,11 +60,11 @@ function StepTabsComponent({
             onClick={() => onSelectStep(idx)}
             title={
               locked
-                ? "Цей крок заблоковано. Спочатку повністю завершіть попередній крок (прочитайте теорію та виконайте мікрозадачу)."
+                ? tr("Цей крок заблоковано. Спочатку повністю завершіть попередній крок (прочитайте теорію та виконайте мікрозадачу).", "This step is locked. Complete the previous theory and exercise first.")
                 : isPartial
-                ? "Теорію прочитано, але мікрозадачу ще не виконано."
+                ? tr("Теорію прочитано, але мікрозадачу ще не виконано.", "Theory read; exercise not complete.")
                 : isCompleted
-                ? "Крок успішно завершено!"
+                ? tr("Крок успішно завершено!", "Step completed!")
                 : undefined
             }
             className={buttonClasses}
@@ -84,7 +88,7 @@ function StepTabsComponent({
                     ? "bg-amber-500 text-white"
                     : "bg-amber-200 text-amber-900"
                 }`}
-                title="Частково пройдено (потрібно вирішити мікрозадачу)"
+                title={tr("Частково пройдено (потрібно вирішити мікрозадачу)", "Partially complete (exercise remaining)")}
               >
                 <AlertCircle className="w-2.5 h-2.5" />
                 50%
