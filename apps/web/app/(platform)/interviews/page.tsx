@@ -65,6 +65,7 @@ type SimulatorState = {
     timeLeft: number;
     deadline: number | null;
     isFinished: boolean;
+    pausedBecauseHidden?: boolean;
   };
 };
 
@@ -248,7 +249,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
       const cur = prev[id];
       if (!cur || cur.isFinished) return prev;
       const timeLeft = cur.deadline === null ? cur.timeLeft : secondsRemaining(cur.deadline);
-      return { ...prev, [id]: { ...cur, timeLeft, isFinished: !timeLeft,
+      return { ...prev, [id]: { ...cur, timeLeft, isFinished: !timeLeft, pausedBecauseHidden: false,
         deadline: cur.deadline === null && timeLeft ? Date.now() + timeLeft * 1000 : null } };
     });
   };
@@ -286,13 +287,13 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
     } finally { pending.current.delete(id); }
   };
 
-  const filteredQuestions = questions.filter((q) => {
+  const filteredQuestions = React.useMemo(() => questions.filter((q) => {
     const matchesSearch =
       q.question.toLowerCase().includes(search.toLowerCase()) ||
       q.model_answer.toLowerCase().includes(search.toLowerCase()) ||
       q.category.toLowerCase().includes(search.toLowerCase());
     return matchesSearch;
-  });
+  }), [questions, search]);
 
   const draftCount = Object.values(drafts).filter(Boolean).length;
   const visibleDrafts = filteredQuestions.filter(q => Object.hasOwn(drafts, q.id) && !!drafts[q.id]);
@@ -351,7 +352,29 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
   const runningTimer = Object.values(simulators).some(sim => sim.deadline !== null);
   const canDraw = !isLoading && loadedSelection && unseenIds.length > 0 && !runningTimer
     && (!blindId || (!!blindSimulator?.isFinished && saveStatus[blindId] !== "saving"));
-  const visibleQuestions = blindId ? questions.filter(q => q.id === blindId) : filteredQuestions;
+  const visibleQuestions = React.useMemo(() => blindId ? questions.filter(q => q.id === blindId) : filteredQuestions,
+    [blindId, questions, filteredQuestions]);
+  const visibleQuestionIds = React.useMemo(() => new Set(visibleQuestions.map(q => q.id)), [visibleQuestions]);
+
+  // A filtered-out question has no timer controls. Freeze its actual remaining
+  // time when it disappears, without ending the attempt or resuming it later.
+  React.useLayoutEffect(() => {
+    setSimulators(prev => {
+      let next = prev;
+      for (const [id, sim] of Object.entries(prev)) {
+        if (sim.deadline === null || visibleQuestionIds.has(id)) continue;
+        const remaining = secondsRemaining(sim.deadline);
+        if (next === prev) next = { ...prev };
+        next[id] = { ...sim, timeLeft: remaining, deadline: null, isFinished: remaining === 0, pausedBecauseHidden: remaining > 0 };
+      }
+      return next;
+    });
+  }, [visibleQuestionIds]);
+  const hiddenRounds = Object.entries(simulators)
+    .filter(([id, sim]) => !visibleQuestionIds.has(id) && !sim.isFinished &&
+      (sim.pausedBecauseHidden || sim.timeLeft < ROUND_SECONDS || sim.deadline !== null))
+    .map(([id]) => id);
+  const loadedHiddenRounds = hiddenRounds.filter(id => questions.some(q => q.id === id));
 
   const drawBlindQuestion = () => {
     if (!isCurrentAuthSession(epoch) || !canDraw || (blindId && pending.current.has(blindId))) return;
@@ -455,6 +478,25 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
           ))}
         </div>
       </div>}
+
+      {!blindId && hiddenRounds.length > 0 && <section aria-label={tr("Призупинені раунди поза результатами", "Paused rounds outside results")} className="min-w-0 rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
+        <p role="status" className="text-sm font-semibold text-amber-950">
+          {tr("Незавершені раунди поза результатами:", "Unfinished rounds outside results:")} {hiddenRounds.length}.
+        </p>
+        <p className="text-xs text-amber-950">{tr("Коли запитання приховано фільтром, його таймер призупиняється. Поверни запитання й натисни «Продовжити», щоб відновити відлік. Час і чернетка залишаються на цьому візиті.", "When a question is hidden by a filter, its timer is paused. Bring the question back and select Resume to continue counting down. Its remaining time and draft stay available this visit.")}</p>
+        <div className="flex flex-wrap gap-2">
+          {search && loadedHiddenRounds.length > 0 && <Button type="button" variant="secondary" className="min-h-11 h-auto max-w-full whitespace-normal py-2" onClick={() => { if (isCurrentAuthSession(epoch)) setSearch(""); }}>
+            {tr("Показати призупинені раунди в завантажених запитаннях", "Show paused rounds in loaded questions")}
+          </Button>}
+          {(selectedCategory !== "all" || selectedGrade !== "all") && !offline && <Button type="button" variant="secondary" disabled={isLoading} className="min-h-11 h-auto max-w-full whitespace-normal py-2" onClick={findAllQuestions}>
+            {tr("Знайти призупинені раунди в усіх темах", "Find paused rounds across all topics")}
+          </Button>}
+        </div>
+        {loadedHiddenRounds.length < hiddenRounds.length && <p className="text-xs text-amber-950">
+          {offline ? tr("Невідображені запитання можна знову завантажити після відновлення зв'язку.", "Unloaded questions can be requested again after reconnecting.")
+            : tr("Деякі запитання не завантажені. Повернися до всіх тем або онови запитання.", "Some questions are not loaded. Return to all topics or refresh questions.")}
+        </p>}
+      </section>}
 
       {!blindId && <DraftRecovery locale={locale} count={draftCount} questions={visibleDrafts.map(({ id, question }) => ({ id, question }))}
         loading={isLoading} offline={offline}
