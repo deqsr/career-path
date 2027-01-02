@@ -22,6 +22,7 @@ from app.db.models import (
     SessionStep,
     UserLessonProgress,
 )
+from app.services.review_catalog import is_current_published_item
 
 
 async def start_quiz(db: AsyncSession, user_id: str, module_id: str) -> dict:
@@ -56,13 +57,10 @@ async def create_quiz(db: AsyncSession, user_id: str,
         CatalogLessonPublication.editorial_status == "published",
         ReviewItemVersion.kind == "choice",
         ReviewItemVersion.owner_user_id.is_(None),
-        ReviewItemVersion.publication_status == "published",
+        is_current_published_item(),
     ).order_by(ReviewItemVersion.item_id, ReviewItemVersion.version.desc()))).all())
     rng = random.SystemRandom()
-    latest_by_item: dict[str, tuple[ReviewItemVersion, str, str, str]] = {}
-    for item, item_module_id, lesson_id, lesson_title in rows:
-        latest_by_item.setdefault(item.item_id, (item, item_module_id, lesson_id, lesson_title))
-    candidates = list(latest_by_item.values())
+    candidates = rows
     rng.shuffle(candidates)
     chosen: list[tuple[ReviewItemVersion, str, str, str]] = []
     used_objectives: set[str] = set()
