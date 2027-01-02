@@ -884,12 +884,12 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                 {output && output.status !== "runner_unavailable" && (
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                      output.exit_code === 0 || output.status === "success"
-                        ? "bg-emerald-900/60 text-emerald-400"
-                        : "bg-rose-900/60 text-rose-400"
+                      typeof output.exit_code !== "number" ? "bg-stone-800 text-stone-300"
+                        : output.exit_code === 0 ? "bg-emerald-900/60 text-emerald-400"
+                          : "bg-rose-900/60 text-rose-400"
                     }`}
                   >
-                    Exit code: {output.exit_code ?? (output.status === "success" ? 0 : 1)}
+                    {typeof output.exit_code === "number" ? `${tr("Код виходу", "Exit code")}: ${output.exit_code}` : tr("Код виходу не отримано", "No exit code reported")}
                   </span>
                 )}
               </div>
