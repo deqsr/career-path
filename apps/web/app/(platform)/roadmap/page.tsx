@@ -30,32 +30,63 @@ export default function RoadmapPage() {
   const { locale } = useTranslation();
   const english = locale === "en";
   const [diagnosticOpen, setDiagnosticOpen] = React.useState(false);
+  const [diagnosticUnknown, setDiagnosticUnknown] = React.useState(false);
   const [nodes, setNodes] = React.useState<RoadmapNode[]>([]);
   const [xpProfile, setXpProfile] = React.useState<XPProfile | null>(null);
   const [expandedNodes, setExpandedNodes] = React.useState<Record<string, boolean>>({});
   const [isLoading, setIsLoading] = React.useState(true);
+  const [nodesLoaded, setNodesLoaded] = React.useState(false);
+  const [nodesFailed, setNodesFailed] = React.useState(false);
+  const [xpFailed, setXpFailed] = React.useState(false);
+  const [offline, setOffline] = React.useState(false);
+  const [revision, setRevision] = React.useState(0);
+  const epoch = React.useRef(0);
+  const autoExpanded = React.useRef(false);
 
   React.useEffect(() => {
-    Promise.all([
-      api.roadmap().catch(() => ({ nodes: [] })),
-      api.xpProfile().catch(() => null),
-    ])
-      .then(([roadmapData, xpData]) => {
-        const loadedNodes = roadmapData.nodes || [];
-        setNodes(loadedNodes);
-        setXpProfile(xpData);
-
-        // Auto-expand the active node by default
-        const activeNode = loadedNodes.find(
-          (n) => n.unlocked && (n.task_count === 0 || n.completed_tasks < n.task_count)
-        );
-        if (activeNode) {
-          setExpandedNodes({ [activeNode.id]: true });
-        }
-      })
-      .catch(console.error)
-      .finally(() => setIsLoading(false));
+    const onOffline = () => {
+      epoch.current += 1;
+      setOffline(true); setNodesFailed(true); setXpFailed(true); setIsLoading(false);
+    };
+    const onOnline = () => setOffline(false);
+    if (navigator.onLine === false) onOffline();
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
   }, []);
+  React.useEffect(() => {
+    if (navigator.onLine === false) {
+      setNodesFailed(true); setXpFailed(true); setIsLoading(false);
+      return;
+    }
+    let active = true;
+    const requestEpoch = ++epoch.current;
+    const valid = () => active && requestEpoch === epoch.current;
+    setIsLoading(true);
+    Promise.allSettled([
+      api.roadmap().then(data => {
+        if (!valid()) return;
+        setNodes(data.nodes); setNodesLoaded(true); setNodesFailed(false);
+        if (!autoExpanded.current) {
+          autoExpanded.current = true;
+          const activeNode = data.nodes.find(n => n.unlocked && (n.task_count === 0 || n.completed_tasks < n.task_count));
+          if (activeNode) setExpandedNodes({ [activeNode.id]: true });
+        }
+      }).catch(() => { if (valid()) setNodesFailed(true); }),
+      api.xpProfile().then(data => {
+        if (valid()) { setXpProfile(data); setXpFailed(false); }
+      }).catch(() => { if (valid()) setXpFailed(true); }),
+    ]).finally(() => { if (valid()) setIsLoading(false); });
+    return () => { active = false; };
+  }, [revision]);
+
+  const refresh = () => {
+    if (offline || navigator.onLine === false || isLoading || diagnosticOpen) return;
+    setIsLoading(true); setRevision(value => value + 1);
+  };
 
   const toggleExpand = (nodeId: string) => {
     setExpandedNodes((prev) => ({
@@ -64,7 +95,7 @@ export default function RoadmapPage() {
     }));
   };
 
-  if (isLoading) {
+  if (isLoading && !nodesLoaded && revision === 0) {
     return (
       <div className="max-w-4xl mx-auto space-y-6 animate-pulse">
         <div className="h-28 bg-stone-200/60 rounded-2xl" />
@@ -102,24 +133,30 @@ export default function RoadmapPage() {
         </p>
       </div>
 
-      <AdaptiveNextStep />
+      {(offline || nodesFailed || xpFailed || isLoading) && <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {offline ? (english ? "Offline. Previously loaded curriculum and progress stay visible; freshness is unconfirmed. Reconnect and retry manually." : "Немає з’єднання. Раніше завантажені курс і прогрес залишаються видимими; актуальність не підтверджено. Після відновлення зв’язку повторіть вручну.") : isLoading ? (english ? "Refreshing curriculum and progress. Previous figures are not yet confirmed fresh." : "Оновлюємо курс і прогрес. Актуальність попередніх показників ще не підтверджено.") : (english ? "Could not refresh all data. Previously loaded figures are not confirmed fresh." : "Не вдалося оновити всі дані. Актуальність попередніх показників не підтверджено.")}
+        <button type="button" disabled={offline || isLoading || diagnosticOpen} onClick={refresh} className="ml-2 font-semibold underline disabled:opacity-50">{english ? "Retry loading" : "Повторити завантаження"}</button>
+      </div>}
+      <AdaptiveNextStep offline={offline} />
 
       {nodes.some(n => n.unlocked) && (
         <section className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-5">
           <h2 className="font-semibold text-stone-900">{english ? "Not sure which module to start with?" : "Не знаєте, з якого модуля почати?"}</h2>
           <p className="mt-1 text-sm text-stone-600">{english ? "Check the fundamentals and choose where to practice reviewing code, including AI-generated solutions." : "Перевірте базу й оберіть, де потренувати перевірку коду, зокрема рішень ШІ."}</p>
-          <button type="button" className="mt-3 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white" onClick={() => setDiagnosticOpen(true)}>{english ? "Take the diagnostic" : "Пройти діагностику"}</button>
+          {diagnosticUnknown && <p role="status" className="mt-2 text-sm text-amber-800">{english ? "A diagnostic submission has an unknown outcome. No new diagnostic in this open page; do not resubmit without checking." : "Результат попередньої діагностики невідомий. У цій відкритій сторінці нова діагностика недоступна; не надсилайте повторно без перевірки."}</p>}
+          <button type="button" className="mt-3 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={offline || nodesFailed || isLoading || diagnosticUnknown} onClick={() => { if (navigator.onLine !== false) setDiagnosticOpen(true); }}>{english ? "Take the diagnostic" : "Пройти діагностику"}</button>
         </section>
       )}
-      {diagnosticOpen && <Diagnostic nodes={nodes} onClose={() => setDiagnosticOpen(false)} />}
+      {diagnosticOpen && <Diagnostic nodes={nodes} offline={offline} onSubmissionUnknown={() => setDiagnosticUnknown(true)} onClose={() => setDiagnosticOpen(false)} />}
 
       {/* Gamification & Global Progress Dashboard */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
         <div className="md:col-span-7">
-          <XPBar profile={xpProfile} />
+          {xpProfile ? <XPBar profile={xpProfile} /> : <p className="rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-600">{english ? "XP data unavailable." : "Дані XP недоступні."}</p>}
+          {xpProfile && (offline || xpFailed || isLoading) && <p className="mt-1 text-xs text-amber-800">{english ? "Previous XP snapshot." : "Попередній знімок XP."}</p>}
         </div>
 
-        <div className="md:col-span-5 p-5 bg-white border border-stone-200 rounded-2xl shadow-xs flex flex-col justify-between">
+        {nodesLoaded ? <div className="md:col-span-5 p-5 bg-white border border-stone-200 rounded-2xl shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex justify-between items-center text-xs text-stone-500 mb-1">
               <span className="font-semibold uppercase tracking-wider text-stone-700">{english ? "Overall progress" : "Загальний прогрес"}</span>
@@ -151,7 +188,7 @@ export default function RoadmapPage() {
               <div className="text-[11px] text-stone-500">{english ? "course hours" : "годин курсу"}</div>
             </div>
           </div>
-        </div>
+        </div> : <p className="md:col-span-5 rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-600">{english ? "Curriculum and progress unavailable; no zero progress inferred." : "Курс і прогрес недоступні; нульовий прогрес не припускається."}</p>}
       </div>
 
       {/* Clean Vertical Timeline Layout */}

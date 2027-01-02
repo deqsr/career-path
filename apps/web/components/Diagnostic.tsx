@@ -7,12 +7,12 @@ import { api } from "@/lib/api";
 import { useTranslation } from "@/lib/i18n";
 import type { DiagnosticQuestion, RoadmapNode } from "@/lib/types";
 
-type Props = { nodes: RoadmapNode[]; onClose: () => void };
+type Props = { nodes: RoadmapNode[]; onClose: () => void; offline?: boolean; onSubmissionUnknown?: () => void };
 type Result = Awaited<ReturnType<typeof api.submitDiagnostic>>;
 const primary = "rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white disabled:opacity-50";
 const secondary = "rounded-lg border border-stone-300 px-4 py-2 text-stone-700";
 
-export function Diagnostic({ nodes, onClose }: Props) {
+export function Diagnostic({ nodes, onClose, offline = false, onSubmissionUnknown }: Props) {
   const { locale } = useTranslation();
   const english = locale === "en";
   const [bank, setBank] = useState<DiagnosticQuestion[] | null>(null);
@@ -24,11 +24,25 @@ export function Diagnostic({ nodes, onClose }: Props) {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
+  const [unknownResult, setUnknownResult] = useState(false);
+  const [loadPending, setLoadPending] = useState(true);
+  const loadEpoch = useRef(0);
+  const bankLoaded = useRef(false);
+  useEffect(() => {
+    const onOffline = () => { loadEpoch.current += 1; setLoadPending(false); if (!bankLoaded.current) setError(value => value || "load"); };
+    window.addEventListener("offline", onOffline);
+    return () => window.removeEventListener("offline", onOffline);
+  }, []);
 
   useEffect(() => {
+    if (navigator.onLine === false) { setError("load"); setLoadPending(false); return; }
     let active = true;
-    api.diagnostic().then(({ questions }) => { if (active) setBank(questions); })
-      .catch(() => { if (active) setError("load"); });
+    const epoch = ++loadEpoch.current;
+    const valid = () => active && epoch === loadEpoch.current;
+    setLoadPending(true);
+    api.diagnostic().then(({ questions }) => { if (valid()) { bankLoaded.current = true; setBank(questions); setError(""); } })
+      .catch(() => { if (valid()) setError("load"); })
+      .finally(() => { if (valid()) setLoadPending(false); });
     return () => { active = false; };
   }, [retry]);
 
@@ -47,7 +61,7 @@ export function Diagnostic({ nodes, onClose }: Props) {
     ?? ranked.find(r => r.node.completed_tasks < r.node.task_count) ?? ranked[0];
 
   async function submit() {
-    if (submittingRef.current || !questions.length || questions.some(q => answers[q.id] === undefined)) return;
+    if (offline || navigator.onLine === false || unknownResult || submittingRef.current || !questions.length || questions.some(q => answers[q.id] === undefined)) return;
     submittingRef.current = true;
     setSubmitting(true);
     setError("");
@@ -56,7 +70,7 @@ export function Diagnostic({ nodes, onClose }: Props) {
         question_id: q.id, selected_index: answers[q.id],
       }))));
     } catch {
-      setError("result");
+      setError("result"); setUnknownResult(true); onSubmissionUnknown?.();
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -64,11 +78,14 @@ export function Diagnostic({ nodes, onClose }: Props) {
   }
 
   return (
-    <Modal isOpen onClose={onClose} title={english ? "Where to start?" : "З чого почати?"}>
+    <Modal isOpen onClose={() => { if (!submittingRef.current) onClose(); }} title={english ? "Where to start?" : "З чого почати?"}>
       <div className="space-y-4">
+        {submitting && <p role="status" className="text-sm text-stone-600">{english ? "Waiting for the submission outcome; keep this dialog open." : "Очікуємо результат надсилання; залиште вікно відкритим."}</p>}
+        {offline && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{english ? "Offline. Your answers stay in this open dialog; continue locally, submit only after reconnecting. If a previous submission is in flight its outcome is not yet known." : "Немає з’єднання. Відповіді залишаються у відкритому вікні; продовжуйте локально, надсилайте лише після відновлення зв’язку. Якщо запит уже надіслано, його результат ще невідомий."}</p>}
+        {unknownResult && <p role="alert" className="text-sm text-amber-900">{english ? "Submission outcome is unknown; it may already have been saved. No automatic or repeated submission from this open roadmap. Your local answers remain available." : "Результат надсилання невідомий; можливо, його вже збережено. Автоматичного чи повторного надсилання з цієї відкритої карти не буде. Локальні відповіді залишаються доступними."}</p>}
         {error && <p role="alert" className="text-sm text-rose-700">{error === "load" ? (english ? "Could not load questions." : "Не вдалося завантажити запитання.") : (english ? "Could not obtain the result. Your answers remain on screen." : "Не вдалося отримати результат. Ваші відповіді залишилися на екрані.")}</p>}
         {!bank ? (error
-          ? <button className={secondary} onClick={() => { setError(""); setRetry(r => r + 1); }}>{english ? "Try again" : "Спробувати ще раз"}</button>
+          ? <button className={secondary} disabled={offline || loadPending} onClick={() => { if (navigator.onLine === false) return; setError(""); setRetry(r => r + 1); }}>{english ? "Try again" : "Спробувати ще раз"}</button>
           : <p role="status">{english ? "Loading questions…" : "Завантажуємо запитання…"}</p>
         ) : !modules.length ? (
           <p>{english ? "No diagnostic questions are available for unlocked modules yet. You can continue on the roadmap." : "Для доступних модулів ще немає діагностичних запитань. Ви можете продовжити за дорожньою картою."}</p>
@@ -101,7 +118,7 @@ export function Diagnostic({ nodes, onClose }: Props) {
             <p className="text-sm text-stone-600" aria-live="polite">
               {choice.find(n => n.id === current.node_id)?.title} · {english ? `Question ${step + 1} of ${questions.length}` : `Запитання ${step + 1} з ${questions.length}`}
             </p>
-            <fieldset className="space-y-2" disabled={submitting} key={current.id}>
+            <fieldset className="space-y-2" disabled={submitting || unknownResult} key={current.id}>
               <legend className="mb-2 font-semibold">{current.prompt}</legend>
               {current.options.map((option, index) =>
                 <label key={index} className="flex cursor-pointer gap-3 rounded-lg border border-stone-200 p-3">
@@ -113,11 +130,11 @@ export function Diagnostic({ nodes, onClose }: Props) {
             </fieldset>
             <div className="flex flex-wrap justify-between gap-2">
               <button className={secondary} disabled={submitting} onClick={() => {
-                setError("");
+                if (!unknownResult) setError("");
                 if (step > 0) setStep(step - 1);
                 else setScope(null);
               }}>{english ? "Back" : "Назад"}</button>
-              <button className={primary} disabled={answers[current.id] === undefined || submitting} onClick={() => {
+              <button className={primary} disabled={answers[current.id] === undefined || submitting || (step === questions.length - 1 && (offline || unknownResult))} onClick={() => {
                 if (step < questions.length - 1) setStep(step + 1);
                 else void submit();
               }}>{submitting ? (english ? "Checking…" : "Перевіряємо…") : step < questions.length - 1 ? (english ? "Next" : "Далі") : (english ? "See recommendation" : "Побачити рекомендацію")}</button>
