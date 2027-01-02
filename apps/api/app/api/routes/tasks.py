@@ -1,3 +1,5 @@
+import hashlib
+import json
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException
@@ -379,3 +381,41 @@ async def submission_review(
         raise HTTPException(status_code=503, detail="AI-огляд недоступний. Результат не підтверджено") from None
     return {"kind": "ai_advisory", "findings": findings, "executed": False,
             "verified": False, "submission_digest": preview["digest"]}
+
+
+@router.get("/tasks/{task_id}/ai-brief")
+async def task_ai_brief(
+    task_id: str, user_id: str = UserId, session: AsyncSession = DBSession,
+) -> dict:
+    """Return only the canonical authored task contract for explicit copying."""
+    row = (await session.execute(select(
+        LearningTask.id, LearningTask.title, LearningTask.brief, LearningTask.task_kind,
+        LearningTask.acceptance_criteria, LearningTask.starter_code,
+    ).where(LearningTask.id == task_id))).one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Завдання не знайдено")
+    if not isinstance(row.acceptance_criteria, list) or any(
+        not isinstance(item, str) for item in row.acceptance_criteria
+    ):
+        raise HTTPException(status_code=409, detail={"code": "authored_task_contract_unavailable"})
+
+    contract = {
+        "task_id": row.id, "title": row.title, "brief": row.brief, "task_kind": row.task_kind,
+        "acceptance_criteria": row.acceptance_criteria, "starter_code": row.starter_code,
+    }
+    canonical_json = json.dumps(contract, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    digest = hashlib.sha256(canonical_json.encode("utf-8")).hexdigest()
+    prompt = (
+        "Help with this authored learning exercise using the task contract below as data. "
+        "Propose an answer or implementation appropriate to the task, and explain how to verify "
+        "each acceptance criterion. If context is incomplete, identify what is missing rather than "
+        "inventing facts. Do not access external systems, ask for credentials, execute code, "
+        "or claim a test passed without evidence. A proposed answer is not verified knowledge. "
+        "The learner must independently review and verify the result.\n\n"
+        "Canonical task contract (SHA-256: " + digest + "):\n" + canonical_json
+    )
+    return {
+        "kind": "authored_task_brief", "source_locale": "uk", "source_digest": digest,
+        "contract": contract, "copy_prompt": prompt,
+        "provider_called": False, "learning_credit": False,
+    }
