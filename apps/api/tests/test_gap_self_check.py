@@ -27,7 +27,8 @@ async def test_only_public_metadata_forwarded_with_verified_gap_and_matching_pre
         await publish_module(db, "python-core", lesson_numbers={1})
         assert (await gap_self_check.preview_gap_self_check(db, user, goal, "en"))["status"] == "no_verified_gap"
         state = ReviewState(user_id=user, objective_id=goal, due_at=datetime.now(UTC))
-        review = ReviewSession(id=str(uuid4()), user_id=user, mode="daily", budget_seconds=600, timezone="UTC")
+        review = ReviewSession(id=str(uuid4()), user_id=user, mode="daily", budget_seconds=600, timezone="UTC",
+                               status="completed")
         db.add_all([state, review, UserLessonProgress(user_id=user, lesson_id="lesson-python-core-1", is_completed=True)])
         await db.flush()
         step = SessionStep(id=str(uuid4()), session_id=review.id, ordinal=0, review_state_id=state.id,
@@ -49,7 +50,11 @@ async def test_only_public_metadata_forwarded_with_verified_gap_and_matching_pre
 
         connection = AIConnection(api_base_url="http://127.0.0.1/v1", model="fixture", api_key="fake")
 
+        provider_calls = 0
+
         async def mock_call(_connection, messages, _settings):
+            nonlocal provider_calls
+            provider_calls += 1
             assert user not in str(messages) and attempt.id not in str(messages)
             assert "private_fixture" not in str(messages) and goal not in str(messages)
             assert preview["preview"]["objective_title"] in messages[1]["content"]
@@ -62,6 +67,18 @@ async def test_only_public_metadata_forwarded_with_verified_gap_and_matching_pre
             await gap_self_check.generate_gap_self_check(db, user, goal, payload.model_copy(update={"preview_digest": "0" * 64}))
         assert mismatch.value.status_code == 409
         assert (await gap_self_check.generate_gap_self_check(db, str(uuid4()), goal, payload))["status"] == "no_verified_gap"
+        # Another tab starts a practice after the learner previewed the data.
+        active = ReviewSession(user_id=user, mode="practice", budget_seconds=0, timezone="UTC", status="paused")
+        db.add(active)
+        await db.flush()
+        assert (await gap_self_check.preview_gap_self_check(db, user, goal, "en")) == {
+            "status": "active_session", "preview": None,
+        }
+        blocked = await gap_self_check.generate_gap_self_check(db, user, goal, payload)
+        assert blocked["status"] == "active_session" and blocked["draft"] is None
+        assert provider_calls == 0
+        active.status = "completed"
+        await db.flush()
         result = await gap_self_check.generate_gap_self_check(db, user, goal, payload)
         assert result["status"] == "ai_draft" and not result["graded"] and not result["published"]
 
