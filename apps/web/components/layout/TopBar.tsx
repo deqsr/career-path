@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { Menu, Bell } from "lucide-react";
+import { Menu } from "lucide-react";
+import { DISCOVERY_ITEMS } from "./navigationDiscovery";
 import { useTranslation } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/messages";
 
@@ -28,11 +29,13 @@ const PATH_TITLES: Record<string, MessageKey> = {
 
 export function TopBar({ onMenuClick, menuOpen = false }: TopBarProps) {
   const pathname = usePathname();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   
   // Basic breadcrumb generation
   const getTitle = () => {
     if (PATH_TITLES[pathname]) return t(PATH_TITLES[pathname]);
+    const discovered = DISCOVERY_ITEMS.find(item => pathname === item.href || pathname.startsWith(item.href + "/"));
+    if (discovered) return discovered[locale];
     if (pathname.startsWith("/modules/")) return t("nav.module");
     if (pathname.startsWith("/lessons/")) return t("nav.lesson");
     if (pathname.startsWith("/tasks/")) return t("nav.task");
@@ -60,12 +63,7 @@ export function TopBar({ onMenuClick, menuOpen = false }: TopBarProps) {
         <div className="flex min-w-0 flex-1 items-center">
           <h1 className="min-w-0 [overflow-wrap:anywhere] text-base sm:text-xl font-semibold leading-tight text-stone-900">{getTitle()}</h1>
         </div>
-        <div className="flex shrink-0 items-center gap-x-4 lg:gap-x-6">
-          <button type="button" className="-m-2.5 p-2.5 text-stone-400 hover:text-stone-500">
-            <span className="sr-only">{t("nav.notifications")}</span>
-            <Bell className="h-6 w-6" aria-hidden="true" />
-          </button>
-        </div>
+
       </div>
     </header>
   );
