@@ -164,8 +164,11 @@ async def test_metrics_separate_delayed_retry_and_transfer() -> None:
                                        criteria_results=[], evaluated_at=when))
         await db.commit()
         evaluation_selects = []
+        metric_selects = []
 
         def record_evaluation_select(_connection, _cursor, statement, _parameters, _context, _executemany):
+            if statement.lstrip().lower().startswith("select"):
+                metric_selects.append(statement.lower())
             if "from retention_evaluations" in statement.lower():
                 evaluation_selects.append(statement)
 
@@ -175,6 +178,8 @@ async def test_metrics_separate_delayed_retry_and_transfer() -> None:
         finally:
             event.remove(engine.sync_engine, "before_cursor_execute", record_evaluation_select)
         assert len(evaluation_selects) <= 1
+        assert not any("retention_attempts.answer_payload" in sql for sql in metric_selects)
+        assert not any("retention_evaluations.criteria_results" in sql for sql in metric_selects)
     assert result["sample_count"] == 3
     assert result["accuracy_sample_count"] == 2
     assert result["verified_independent"] == 2
