@@ -245,9 +245,9 @@ export const api = {
   getModelReviewBenchmarkCases: () => request<{ cases: { case_id: string; requirement: string; code: string; rubric: { id: string; description: string }[]; limitations: string }[] }>("/ai/review-benchmark/cases"),
   getModelReviewBenchmark: () => request<{ case_id: string; requirement: string; code: string; rubric: { id: string; description: string }[]; limitations: string }>("/ai/review-benchmark"),
   runModelReviewBenchmark: (connection: RetentionAIConnection, caseId?: string) =>
-    request<{ case_id: string; checks: { id: string; description: string; met: boolean }[]; met_count: number; check_count: number; executed: boolean; limitations: string }>(caseId ? `/ai/review-benchmark?case_id=${encodeURIComponent(caseId)}` : "/ai/review-benchmark", { method: "POST", body: JSON.stringify(connection) }),
+    request<{ case_id: string; checks: { id: string; description: string; met: boolean }[]; met_count: number; check_count: number; executed: boolean; limitations: string; server_elapsed_ms?: number }>(caseId ? `/ai/review-benchmark?case_id=${encodeURIComponent(caseId)}` : "/ai/review-benchmark", { method: "POST", body: JSON.stringify(connection) }),
   preflightAIConnection: (connection: RetentionAIConnection) =>
-    request<{ status: "ok"; capability: "json_completion"; model_selection: "primary" }>("/ai/connection/preflight", { method: "POST", body: JSON.stringify(connection) }),
+    request<{ status: "ok"; capability: "json_completion"; model_selection: "primary"; server_elapsed_ms?: number }>("/ai/connection/preflight", { method: "POST", body: JSON.stringify(connection) }),
   mentor: (payload: Record<string, unknown>) =>
     request<{ content: string; model: string }>("/mentor/message", { method: "POST", body: JSON.stringify(payload) }),
   mentorHistory: () =>

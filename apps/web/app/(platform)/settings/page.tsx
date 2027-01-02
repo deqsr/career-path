@@ -11,6 +11,7 @@ import { LanguageSelector } from "@/components/ui/LanguageSelector";
 import { api } from "@/lib/api";
 import { classifyModelFailure, modelFailureMessage, type ModelFailure } from "./modelTestFailure";
 import { ModelBenchmark } from "./ModelBenchmark";
+import { ModelTestElapsed } from "./ModelTestElapsed";
 
 type ModelDraft = { apiBaseUrl: string; model: string; apiKey: string; fallbacks: string };
 
@@ -46,7 +47,7 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
   ].filter(Boolean);
   const valid = check.endpointValid && check.modelValid && check.keyValid && check.fallbackValid;
   const [testing, setTesting] = React.useState(false);
-  const [result, setResult] = React.useState<{ revision: number; status: "ok" | ModelFailure } | null>(null);
+  const [result, setResult] = React.useState<{ revision: number; status: "ok" | ModelFailure; elapsed?: number } | null>(null);
   const locked = React.useRef(false);
   const visibleResult = result?.revision === revision ? result.status : null;
 
@@ -63,8 +64,9 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
         api_key: draft.apiKey,
         fallback_models: [],
       });
-      setResult({ revision: testedRevision, status: response.status === "ok" &&
-        response.capability === "json_completion" && response.model_selection === "primary" ? "ok" : "unconfirmed" });
+      const ok = response.status === "ok" && response.capability === "json_completion" && response.model_selection === "primary";
+      setResult(ok ? { revision: testedRevision, status: "ok", elapsed: response.server_elapsed_ms }
+        : { revision: testedRevision, status: "unconfirmed" });
     } catch (failure: unknown) {
       // Never display upstream errors or the actual connection payload.
       setResult({ revision: testedRevision, status: classifyModelFailure(failure) });
@@ -89,7 +91,10 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
         </Button>
         <div role="status" className="text-sm leading-relaxed">
           {testing ? <p className="text-stone-600">{label("Waiting for the connection check…", "Очікуємо перевірки підключення…")}</p> :
-            visibleResult === "ok" ? <p className="font-semibold text-emerald-800">{label("Primary model returned the required JSON. This is not a quality score.", "Основна модель повернула потрібний JSON. Це не оцінка якості.")}</p> :
+            visibleResult === "ok" ? <>
+              <p className="font-semibold text-emerald-800">{label("Primary model returned the required JSON. This is not a quality score.", "Основна модель повернула потрібний JSON. Це не оцінка якості.")}</p>
+              <ModelTestElapsed elapsed={result?.elapsed} english={english} />
+            </> :
             visibleResult ? <p className="text-amber-900">{modelFailureMessage(visibleResult, english)}</p> :
             <p className="text-stone-600">{label("Current settings are untested.", "Поточні налаштування не перевірено.")}</p>}
         </div>
