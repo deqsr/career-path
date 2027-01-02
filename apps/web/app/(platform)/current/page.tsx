@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { reviewedCurrentModuleText } from "./reviewedModuleText";
 import { isCurrentOffline, useCurrentOffline } from "./connection";
 import { useTranslation } from "@/lib/i18n";
 import { RoadmapNode, LearningTask, Lesson } from "@/lib/types";
@@ -43,6 +44,9 @@ export default function CurrentModulePage() {
   const offline = useCurrentOffline();
   const copy = (uk: string, en: string) => locale === "en" ? en : uk;
   const [node, setNode] = React.useState<RoadmapNode | null>(null);
+  const [moduleDisplay, setModuleDisplay] = React.useState<{
+    source: RoadmapNode; text: ReturnType<typeof reviewedCurrentModuleText>; failed: boolean;
+  } | null>(null);
   const [activeModuleNumber, setActiveModuleNumber] = React.useState(1);
   const [moduleCount, setModuleCount] = React.useState(0);
   const [error, setError] = React.useState(false);
@@ -103,6 +107,20 @@ export default function CurrentModulePage() {
     return () => { cancelled = true; };
   }, [retry]);
 
+  // Select the current module from canonical progress first. Locale changes
+  // fetch only that module's optional display text, not the whole learning path.
+  React.useEffect(() => {
+    if (!node || locale !== "en" || isCurrentOffline()) return;
+    let cancelled = false;
+    setModuleDisplay(null);
+    api.getModule(node.id, locale).then(detail => {
+      if (!cancelled) setModuleDisplay({ source: node, text: reviewedCurrentModuleText(node, detail, locale), failed: false });
+    }).catch(() => {
+      if (!cancelled) setModuleDisplay({ source: node, text: null, failed: true });
+    });
+    return () => { cancelled = true; };
+  }, [node, locale]);
+
   const refresh = () => {
     if (isCurrentOffline() || isLoading) return;
     retryFocus.current = true;
@@ -142,6 +160,8 @@ export default function CurrentModulePage() {
     );
   }
 
+  const activeDisplay = locale === "en" && moduleDisplay?.source === node ? moduleDisplay : null;
+  const moduleText = activeDisplay?.text;
   const tasks = node.tasks || [];
   const lessons = node.lessons || [];
   const completedTasksCount = tasks.filter((t) => t.status === "completed").length;
@@ -180,11 +200,20 @@ export default function CurrentModulePage() {
         </div>
 
         <h1 id="current-page-title" tabIndex={-1} className="[overflow-wrap:anywhere] text-2xl sm:text-3xl font-bold text-stone-900 tracking-tight mb-2 focus-visible:ring-2 focus-visible:ring-indigo-500">
-          {node.title}
+          {moduleText?.title ?? node.title}
         </h1>
         <p className="text-stone-600 [overflow-wrap:anywhere] text-sm sm:text-base max-w-3xl leading-relaxed mb-6">
-          {node.summary}
+          {moduleText?.summary ?? node.summary}
         </p>
+        {locale === "en" && (
+          <p role="status" className="mb-4 text-xs text-stone-600">
+            {moduleText ? "Reviewed English module title and summary. Lesson and task titles below remain source text."
+              : offline ? "Ukrainian module source shown offline."
+              : !activeDisplay ? "Ukrainian source shown while checking English module text."
+              : activeDisplay.failed ? "Could not load English module text; showing Ukrainian source. Refresh to retry."
+              : "Reviewed English module text unavailable; showing Ukrainian source."}
+          </p>
+        )}
 
         <div className="space-y-2.5 mb-6 max-w-xl">
           <div className="flex flex-wrap justify-between items-center gap-2 text-xs font-semibold text-stone-700">
