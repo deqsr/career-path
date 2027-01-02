@@ -103,7 +103,7 @@ create a socket, start a host runner or use the legacy start scripts.
    This is an owner-only local preview, not a production build. For different
    ports, change the environment preflight and both launch commands together.
    Verify actual listeners are restricted to loopback, database socket/port is
-   private, no runner or other public services were started, API `/health` and
+   private, no runner or other public services were started, API `/health` and web
    `/register` respond, and the named published course slice is seeded. An HTTP
    health response alone proves neither login nor reviews. Use a fresh local
    browser profile, not a profile containing another account or provider key.
