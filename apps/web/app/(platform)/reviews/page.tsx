@@ -27,6 +27,7 @@ export default function ReviewsPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [conflictAnswer, setConflictAnswer] = React.useState<RetentionAnswer | null>(null);
   const keyRef = React.useRef<string | null>(null);
+  const leavingSummaryRef = React.useRef(false);
   const stepStartedRef = React.useRef<number>(0);
   const lastStepIdRef = React.useRef<string | null>(null);
   const hydrateMentor = useMentorStore((state) => state.hydrate);
@@ -100,6 +101,37 @@ export default function ReviewsPage() {
       setSnapshot(current);
     } catch (failure) { await handleError(failure, sessionId); }
     finally { setBusy(false); }
+  };
+  const leaveSummary = async (practice: boolean) => {
+    if (snapshot?.status !== "completed" || busy || leavingSummaryRef.current) return;
+    leavingSummaryRef.current = true;
+    setBusy(true); setError(null);
+    try {
+      const fresh = await api.retentionHome();
+      let next: RetentionSnapshot | null = null;
+      if (practice) {
+        if (fresh.active_practice_session_id) {
+          next = await api.getRetentionSession(fresh.active_practice_session_id);
+          if (next.status === "paused")
+            next = await api.changeRetentionSession(next.id, "resume", next.version);
+        } else {
+          next = await api.startRetentionPractice();
+        }
+      }
+      // Do not discard the finished session when fetching the next one fails.
+      // Start a new UI lifecycle only after the server confirms the new state.
+      setHome(fresh);
+      setAnswer(null);
+      setFeedback(null);
+      setLastStep(null);
+      setConflictAnswer(null);
+      setQuiz(null);
+      setQuizAnswers({});
+      lastStepIdRef.current = null;
+      keyRef.current = null;
+      setSnapshot(next);
+    } catch (failure) { await handleError(failure); }
+    finally { leavingSummaryRef.current = false; setBusy(false); }
   };
   const openHistory = async () => {
     if (!home?.recent_completed_session_id) return;
@@ -297,7 +329,7 @@ export default function ReviewsPage() {
       {snapshot && feedback && (
         <div className="space-y-4">
           {lastStep && <p className="text-sm font-semibold text-stone-700">{lastStep.source_label}</p>}
-          <ReviewFeedback result={feedback} busy={busy} onNext={() => setFeedback(null)} onSelfCheck={selfCheck} onRecheck={recheck}
+          <ReviewFeedback key={feedback.attempt_id} result={feedback} busy={busy} onNext={() => setFeedback(null)} onSelfCheck={selfCheck} onRecheck={recheck}
             onDispute={dispute} onReevaluate={reevaluate} onEffortChange={setReviewedEffort} />
         </div>
       )}
@@ -327,6 +359,27 @@ export default function ReviewsPage() {
       )}
       {snapshot?.status === "completed" && !snapshot.summary &&
         <p className="rounded-xl bg-white p-5 text-stone-600">Сесію завершено. Підсумок можна переглянути в історії.</p>}
+      {snapshot?.status === "completed" && !feedback && (
+        <section className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 sm:p-6">
+          <h2 className="text-lg font-bold text-indigo-950">Що далі?</h2>
+          <p className="mt-2 text-sm text-stone-700">
+            Спробуйте застосувати знання на іншому прикладі: передбачте поведінку коду, знайдіть крайовий випадок або перевірте припущення.
+            Вільна практика не переносить дату планового повторення і не дає XP.
+          </p>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            {snapshot.mode === "daily" && (
+              <button type="button" disabled={busy} onClick={() => void leaveSummary(true)}
+                className="rounded-xl bg-indigo-700 px-4 py-3 font-semibold text-white disabled:opacity-50">
+                Перевірити на іншому прикладі
+              </button>
+            )}
+            <button type="button" disabled={busy} onClick={() => void leaveSummary(false)}
+              className="rounded-xl border border-indigo-200 bg-white px-4 py-3 font-semibold text-indigo-900 disabled:opacity-50">
+              До повторень
+            </button>
+          </div>
+        </section>
+      )}
     </main>
   );
 }
