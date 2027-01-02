@@ -409,7 +409,7 @@ export default function ReviewsPage() {
   if (loading) return <p className="p-6 text-stone-600" role="status">{t("Завантажуємо повторення…", "Loading reviews…")}</p>;
   if (legacy) return <><p className="rounded-xl bg-stone-100 p-3 text-sm text-stone-600">{t("Картки й авторські відповіді показано мовою оригіналу; оцінка пригадування є самооцінкою.", "Cards and authored reference answers stay in their source language; recall ratings are self-assessments.")}</p><LegacyReviewsPage /></>;
   return (
-    <main className="mx-auto w-full min-w-0 max-w-4xl space-y-5 pb-12">
+    <section aria-label={t("Повторення", "Reviews")} className="mx-auto w-full min-w-0 max-w-4xl space-y-5 pb-12">
       <p id="review-home-anchor" tabIndex={-1} className="text-xs text-stone-500 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Запитання, відповіді й матеріали банку показано мовою оригіналу.", "Questions, reference answers, feedback and authored bank content are shown in their source language (usually Ukrainian).")}</p>
       {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
         {t("Браузер повідомляє, що немає з’єднання. Введені відповіді залишаються в цій відкритій вкладці; не оновлюйте сторінку. Після відновлення з’єднання повторіть потрібну дію вручну. Автоматичного повторного надсилання немає; стан уже відправлених запитів може бути невідомим.", "Your browser reports no connection. Answers stay in this open tab; do not reload. When connectivity returns, retry the action yourself. There is no automatic retry; previously sent requests may have an unknown outcome.")}
@@ -539,6 +539,6 @@ export default function ReviewsPage() {
           </div>
         </section>
       )}
-    </main>
+    </section>
   );
 }
