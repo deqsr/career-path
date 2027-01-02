@@ -159,7 +159,7 @@ export default function DashboardPage() {
         <h2 id="today-title" className="mt-3 max-w-4xl text-2xl font-semibold leading-tight [overflow-wrap:anywhere] sm:text-3xl">{nextTitle}</h2>
         {reviewDue && <p className="mt-2 text-sm text-text-secondary tabular-nums">{t("На повторення:", "Due for review:")} {dueCount} {retentionStatus === "ready" ? t("навчальних цілей", "objectives") : t("карток", "flashcards")}</p>}
         {firstTask && !reviewDue && <p className="mt-2 text-sm text-text-secondary">{t("Орієнтовно:", "Estimated:")} ~{firstTask.minutes} {t("хв", "min")}</p>}
-        {dailyPlan?.why && <p className="mt-3 max-w-3xl text-sm leading-relaxed text-text-secondary [overflow-wrap:anywhere]">{dailyPlan.why}</p>}
+        {dailyPlan?.why && <p className="mt-3 max-w-3xl text-sm leading-relaxed text-text-secondary [overflow-wrap:anywhere]">{t("Контекст плану:", "Plan context:")} {dailyPlan.why}</p>}
         {dashboard?.next_action && dashboard.next_action !== nextTitle && <p className="mt-3 text-sm leading-relaxed text-text-secondary [overflow-wrap:anywhere]">{t("Рекомендація сервера:", "Server recommendation:")} {dashboard.next_action}</p>}
         {stale && (reviewDue || firstTask || dashboard) && <p className="mt-3 text-sm font-medium text-amber-900">{t("Раніше завантажено · свіжість не підтверджено", "Previously loaded · freshness unconfirmed")}</p>}
         <div className="mt-5 flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
