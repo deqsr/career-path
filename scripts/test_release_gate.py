@@ -27,9 +27,10 @@ class ReleaseGateTests(unittest.TestCase):
         pure, unknown = gate.classify_specs({
             "apps/web/tests/api-auth-transport.spec.ts",
             "apps/web/tests/retention.spec.ts", "apps/web/tests/new.spec.ts",
+            "apps/web/tests/server.test.mjs",
         })
         self.assertEqual(pure, ["api-auth-transport.spec.ts"])
-        self.assertEqual(unknown, ["new.spec.ts"])
+        self.assertEqual(unknown, ["new.spec.ts", "server.test.mjs"])
 
     def test_environment_is_whitelist_not_parent_environment(self):
         with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {
@@ -42,6 +43,9 @@ class ReleaseGateTests(unittest.TestCase):
             self.assertEqual(env["DATABASE_URL"], "sqlite+aiosqlite:///:memory:")
             self.assertEqual(env["HOME"], str(root / "home"))
             self.assertEqual(env["TMPDIR"], str(root / "tmp"))
+            self.assertNotEqual(env["npm_config_userconfig"], env["npm_config_globalconfig"])
+            for key in ("npm_config_userconfig", "npm_config_globalconfig"):
+                self.assertEqual(Path(env[key]).read_text(), "")
             for key in ("AI_KEY", "JWT_SECRET", "HTTP_PROXY", "NEXT_DIST_DIR"):
                 self.assertNotIn(key, env)
 
