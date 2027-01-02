@@ -8,7 +8,7 @@ const copy = {
   uk: {
     title: "Що хочеш зробити зараз?",
     intro: "Обери ціль. Це доступні робочі процеси, а не персональний прогноз навичок.",
-    workbench: "Перевірити зміни від AI",
+    workbench: "Сформулювати задачу для AI",
     workbenchText: "Майстерня: сформулюй вимогу, запит і незалежний список перевірок.",
     debug: "Знайти причину бага",
     debugText: "Три навчальні інциденти: обери причину, перевір експеримент, поясни спостереження.",
@@ -17,11 +17,15 @@ const copy = {
     gap: "Перевірити прогалину в знаннях",
     gapText: "Повторення: незалежна практика та доступні нові приклади на основі доказів.",
     action: "Відкрити",
+    next: "Уже маєш зміни від AI?",
+    review: "Перевірити твердження й докази",
+    impact: "Простежити вплив змін",
+    coordinate: "Розподілити роботу між агентами",
   },
   en: {
     title: "What do you want to do now?",
     intro: "Choose your goal. These are available workflows, not a personalized skill prediction.",
-    workbench: "Review an AI-generated change",
+    workbench: "Define a task for AI",
     workbenchText: "Workbench: write a requirement, prompts and an independent verification checklist.",
     debug: "Find the cause of a bug",
     debugText: "Three practice incidents: choose a cause, test an experiment and explain what you observe.",
@@ -30,6 +34,10 @@ const copy = {
     gap: "Investigate a knowledge gap",
     gapText: "Reviews: independent practice and fresh examples when supported by evidence.",
     action: "Open",
+    next: "Already have changes from AI?",
+    review: "Review claims and evidence",
+    impact: "Trace change impact",
+    coordinate: "Coordinate multiple agents",
   },
 } as const;
 
@@ -58,6 +66,10 @@ export function AiToolkit() {
             <span className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-700">{t.action}<ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" /></span>
           </Link>
         ))}
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stone-200 pt-3 text-sm">
+        <p className="font-semibold text-stone-800">{t.next}</p>
+        {([{ href: "/review-readiness", label: t.review }, { href: "/change-impact", label: t.impact }, { href: "/agent-plan", label: t.coordinate }]).map(link => <Link key={link.href} href={link.href} className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-600">{link.label}</Link>)}
       </div>
     </section>
   );

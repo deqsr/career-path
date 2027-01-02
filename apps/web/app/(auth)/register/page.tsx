@@ -82,6 +82,9 @@ export default function RegisterPage() {
         <Link replace href="/roadmap" className="min-h-11 rounded-lg border border-stone-300 px-4 py-3 text-center focus-visible:ring-2 focus-visible:ring-indigo-500 text-sm font-semibold text-stone-800">
           {english ? "Explore the roadmap" : "Переглянути дорожню карту"}
         </Link>
+        <Link replace href="/change-impact" className="min-h-11 rounded-lg border border-indigo-300 px-4 py-3 text-center focus-visible:ring-2 focus-visible:ring-indigo-500 text-sm font-semibold text-indigo-800">
+          {english ? "Practise reviewing an AI change (no model needed)" : "Практикувати огляд змін AI (модель не потрібна)"}
+        </Link>
         <Link replace href="/dashboard" className="min-h-11 px-4 py-2 text-center text-sm text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">
           {english ? "Go to dashboard" : "До панелі прогресу"}
         </Link>
