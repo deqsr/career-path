@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAuthStore } from "@/lib/store";
+import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { isLessonOffline } from "./connection";
 
-export type DraftOwner = { id: string; token: string };
-type Identity = { token: string; state: "verified" | "transient" | "changed"; owner: DraftOwner | null };
+export type DraftOwner = { id: string; token: string; epoch: number };
+type Identity = { token: string; epoch: number; state: "verified" | "transient" | "changed"; owner: DraftOwner | null };
 const authTokenKey = "career-path-auth-token";
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -22,15 +22,12 @@ export function tokenSubject(token: string): string | null {
   } catch { return null; }
 }
 
-export function matchesSession(token: string): boolean {
-  try {
-    const auth = useAuthStore.getState();
-    return auth.isAuthenticated && auth.token === token && localStorage.getItem(authTokenKey) === token;
-  } catch { return false; }
+export function matchesSession(token: string, epoch: number): boolean {
+  return isCurrentAuthSession(epoch) && useAuthStore.getState().token === token;
 }
 
 export function lessonDraftKey(owner: DraftOwner | null, lessonId: string): string | null {
-  if (!owner || !matchesSession(owner.token)) return null;
+  if (!owner || !matchesSession(owner.token, owner.epoch)) return null;
   return "cp_lesson_v2:" + encodeURIComponent(owner.id) + ":" + encodeURIComponent(lessonId);
 }
 
@@ -38,20 +35,21 @@ export function useLessonDraftIdentity() {
   // PlatformLayout mounts children only after auth hydration.
   const token = useAuthStore(state => state.token);
   const authenticated = useAuthStore(state => state.isAuthenticated);
+  const epoch = useAuthStore(state => state.sessionEpoch);
   const [identity, setIdentity] = useState<Identity | null>(null);
   useEffect(() => {
     if (!authenticated || !token) return;
     let active = true;
     let revoked = false;
     const controller = new AbortController();
-    const changed = () => { revoked = true; if (active) setIdentity({ token, state: "changed", owner: null }); };
-    const transient = () => { if (active && !revoked) setIdentity({ token, state: "transient", owner: null }); };
+    const changed = () => { revoked = true; if (active) setIdentity({ token, epoch, state: "changed", owner: null }); };
+    const transient = () => { if (active && !revoked) setIdentity({ token, epoch, state: "transient", owner: null }); };
     const onStorage = (event: StorageEvent) => {
-      if ((event.key === authTokenKey || event.key === null) && !matchesSession(token)) changed();
+      if ((event.key === authTokenKey || event.key === "career-path-auth-email" || event.key === null) && !matchesSession(token, epoch)) changed();
     };
     window.addEventListener("storage", onStorage);
     const subject = tokenSubject(token);
-    if (!matchesSession(token)) changed();
+    if (!matchesSession(token, epoch)) changed();
     else if (!subject || isLessonOffline()) transient();
     else {
       // #215 is a strict, read-only identity endpoint. Do not use /profile
@@ -61,19 +59,19 @@ export function useLessonDraftIdentity() {
         cache: "no-store", signal: controller.signal,
       }).then(async response => {
         if (!active || revoked) return;
-        if (!matchesSession(token) || response.status === 401) { changed(); return; }
+        if (!matchesSession(token, epoch) || response.status === 401) { changed(); return; }
         if (!response.ok) { transient(); return; }
         const identity: unknown = await response.json();
         if (!active || revoked) return;
-        if (!matchesSession(token) || (identity as { user_id?: unknown } | null)?.user_id !== subject) { changed(); return; }
-        setIdentity({ token, state: "verified", owner: { id: subject, token } });
+        if (!matchesSession(token, epoch) || (identity as { user_id?: unknown } | null)?.user_id !== subject) { changed(); return; }
+        setIdentity({ token, epoch, state: "verified", owner: { id: subject, token, epoch } });
       }).catch(() => {
         if (!active || revoked) return;
-        if (matchesSession(token)) transient(); else changed();
+        if (matchesSession(token, epoch)) transient(); else changed();
       });
     }
     return () => { active = false; controller.abort(); window.removeEventListener("storage", onStorage); };
-  }, [authenticated, token]);
-  if (!authenticated || !token || identity?.token !== token) return null;
+  }, [authenticated, token, epoch]);
+  if (!authenticated || !token || identity?.token !== token || identity?.epoch !== epoch || !matchesSession(token, epoch)) return null;
   return identity;
 }
