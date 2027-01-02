@@ -7,6 +7,7 @@ from app.services.analytics import calculate_readiness, module_progress, weekly_
 from app.services.code_check_status import code_check_status
 from app.services.delayed_recall import delayed_recall
 from app.services.learner_model import objective_mastery
+from app.services.revisit_comparison import objective_revisit_comparison
 
 router = APIRouter(tags=["analytics"])
 
@@ -51,3 +52,11 @@ async def get_delayed_recall(user_id: str = UserId, session: AsyncSession = DBSe
     if not get_settings().retention_enabled:
         raise HTTPException(status_code=404, detail="Доказове повторення вимкнено")
     return await delayed_recall(session, user_id)
+
+
+@router.get("/analytics/revisit-comparison")
+async def get_revisit_comparison(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    """Private same-item observations, not mastery or a causal learning effect."""
+    if not get_settings().retention_enabled:
+        raise HTTPException(status_code=404, detail="Доказове повторення вимкнено")
+    return await objective_revisit_comparison(session, user_id)
