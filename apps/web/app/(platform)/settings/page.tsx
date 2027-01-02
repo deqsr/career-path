@@ -77,19 +77,19 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
   }
 
   return (
-    <section className="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-4" aria-labelledby="model-readiness">
+    <section className="min-w-0 space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-4" aria-labelledby="model-readiness">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="model-readiness" className="font-semibold text-stone-900">{label("Model setup checklist", "Готовність налаштування моделей")}</h3>
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${valid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{valid ? label("Fields valid", "Поля коректні") : label("Review fields", "Перевір поля")}</span>
       </div>
       <p className="text-xs leading-relaxed text-stone-500">{label("The checklist validates fields locally. Only the test below sends a small request to the provider.", "Список перевіряє поля локально. Лише тест нижче надсилає короткий запит провайдеру.")}</p>
-      <div className="space-y-2 rounded-lg border border-stone-200 bg-white p-3">
+      <div className="min-w-0 space-y-2 rounded-lg border border-stone-200 bg-white p-3">
         <h4 className="text-sm font-semibold">{label("Test the selected primary model", "Перевірити обрану основну модель")}</h4>
         <p className="text-xs leading-relaxed text-stone-600">{label("Uses the entered key and a tiny fixed JSON prompt via the server. No learner code, notes or fallback models. This may use provider quota. It tests JSON completion only, not quality or reliability.", "Сервер використовує введений ключ і короткий фіксований JSON-запит. Без коду, нотаток чи резервних моделей. Це може використати ліміт провайдера. Перевіряється лише JSON-відповідь, а не якість чи надійність.")}</p>
-        <Button type="button" variant="secondary" onClick={testPrimary} disabled={testing || !valid}>
+        <Button type="button" variant="secondary" className="h-auto min-h-11 max-w-full whitespace-normal py-2" onClick={testPrimary} disabled={testing || !valid}>
           {testing ? label("Testing…", "Перевіряємо…") : label("Test primary model", "Перевірити основну модель")}
         </Button>
-        <div role="status" className="text-sm leading-relaxed">
+        <div role="status" aria-atomic="true" className="text-sm leading-relaxed">
           {testing ? <p className="text-stone-600">{label("Waiting for the connection check…", "Очікуємо перевірки підключення…")}</p> :
             visibleResult === "ok" ? <>
               <p className="font-semibold text-emerald-800">{label("Primary model returned the required JSON. This is not a quality score.", "Основна модель повернула потрібний JSON. Це не оцінка якості.")}</p>
@@ -138,13 +138,13 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-8 max-w-3xl mx-auto">
+    <div className="w-full min-w-0 max-w-3xl space-y-8 mx-auto">
       <div>
         <h1 className="text-2xl font-bold text-stone-900">{t("nav.settings")}</h1>
         <p className="text-stone-600 mt-1">{t("settings.description")}</p>
       </div>
 
-      <Card className="p-6 space-y-2">
+      <Card className="min-w-0 p-3 sm:p-6 space-y-2">
         <LanguageSelector />
         <p className="text-sm text-stone-500">{t("language.hint")}</p>
       </Card>
@@ -154,11 +154,11 @@ export default function SettingsPage() {
         <h2 className="text-lg font-semibold text-stone-900 flex items-center gap-2 mb-4">
           <User className="w-5 h-5 text-stone-400" /> {t("settings.account")}
         </h2>
-        <Card className="p-6">
+        <Card className="min-w-0 p-3 sm:p-6">
           <div className="space-y-4">
             <div>
-              <label className="text-sm font-medium text-stone-500">{t("settings.email")}</label>
-              <p className="text-stone-900 font-medium mt-1">{email}</p>
+              <p className="text-sm font-medium text-stone-500">{t("settings.email")}</p>
+              <p className="break-all text-stone-900 font-medium mt-1">{email}</p>
             </div>
           </div>
         </Card>
@@ -169,7 +169,7 @@ export default function SettingsPage() {
         <h2 className="text-lg font-semibold text-stone-900 flex items-center gap-2 mb-4">
           <Bot className="w-5 h-5 text-indigo-500" /> {t("settings.mentor")}
         </h2>
-        <Card className="p-6">
+        <Card className="min-w-0 p-3 sm:p-6">
           <form onSubmit={handleSaveMentor} className="space-y-5">
             <div className="bg-indigo-50 text-indigo-800 p-4 rounded-lg text-sm mb-6 flex gap-3">
               <Server className="w-5 h-5 shrink-0" />
@@ -180,6 +180,7 @@ export default function SettingsPage() {
 
             <Input
               label="API Base URL"
+              aria-label="API Base URL"
               value={mentorSettings.apiBaseUrl}
               onChange={(e) => editSettings("apiBaseUrl", e.target.value)}
               placeholder="http://localhost:20128/v1"
@@ -187,6 +188,7 @@ export default function SettingsPage() {
             
             <Input
               label={t("settings.model")}
+              aria-label={t("settings.model")}
               value={mentorSettings.model}
               onChange={(e) => editSettings("model", e.target.value)}
               placeholder="auto/claude-opus"
@@ -194,6 +196,7 @@ export default function SettingsPage() {
             
             <Input
               label={t("settings.key")}
+              aria-label={t("settings.key")}
               type="password"
               value={mentorSettings.apiKey}
               onChange={(e) => editSettings("apiKey", e.target.value)}
@@ -203,6 +206,7 @@ export default function SettingsPage() {
 
             <Input
               label={t("settings.fallbacks")}
+              aria-label={t("settings.fallbacks")}
               value={mentorSettings.fallbacks}
               onChange={(e) => editSettings("fallbacks", e.target.value)}
               placeholder="auto/claude-sonnet,auto/gpt-4o"
@@ -210,12 +214,12 @@ export default function SettingsPage() {
 
             <ModelReadiness draft={mentorSettings} english={locale === "en"} revision={settingsRevision} />
 
-            <div className="pt-4 flex items-center gap-4 border-t border-stone-100">
-              <Button type="submit">
+            <div className="pt-4 flex flex-wrap items-center gap-4 border-t border-stone-100">
+              <Button type="submit" className="h-auto min-h-11 max-w-full whitespace-normal py-2">
                 <Save className="w-4 h-4 mr-2" />
                 {t("settings.save")}
               </Button>
-              {isSaved && <span className="text-sm text-emerald-600 font-medium">{t("settings.saved")}</span>}
+              <span role="status" className="text-sm text-emerald-600 font-medium">{isSaved ? t("settings.saved") : ""}</span>
             </div>
           </form>
         </Card>

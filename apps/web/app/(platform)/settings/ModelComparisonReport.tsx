@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { modelFailureMessage, type ModelFailure } from "./modelTestFailure";
 
@@ -28,8 +28,19 @@ export function ModelComparisonReport({ cases, models, entries, revision, busy, 
   const t = (en: string, uk: string) => english ? en : uk;
   const [report, setReport] = useState<{ revision: number; text: string } | null>(null);
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "unavailable">("idle");
+  const reportField = useRef<HTMLTextAreaElement>(null);
+  const copyButton = useRef<HTMLButtonElement>(null);
+  const pendingFocus = useRef(false);
+  const copyVersion = useRef(0);
   const visible = entries.filter(entry => entry.revision === revision);
   const text = report?.revision === revision ? report.text : null;
+
+  useEffect(() => {
+    if (text !== null && pendingFocus.current) {
+      pendingFocus.current = false;
+      reportField.current?.focus();
+    }
+  }, [text]);
 
   function prepareReport() {
     const lines = [
@@ -74,34 +85,43 @@ export function ModelComparisonReport({ cases, models, entries, revision, busy, 
         lines.push("  " + t("Measured server time: ", "Виміряний серверний час: ") + time);
       });
     });
+    pendingFocus.current = true;
+    copyVersion.current += 1;
     setReport({ revision, text: lines.join("\n") });
     setCopyStatus("idle");
+    if (text !== null) { pendingFocus.current = false; reportField.current?.focus(); }
   }
 
   async function copy() {
     if (text === null) return;
+    const version = ++copyVersion.current;
     try {
       await navigator.clipboard.writeText(text);
-      setCopyStatus("copied");
+      if (version === copyVersion.current) setCopyStatus("copied");
     } catch {
+      if (version !== copyVersion.current || !reportField.current) return;
+      if (document.activeElement === copyButton.current || document.activeElement === document.body) {
+        reportField.current.focus();
+        reportField.current.select();
+      }
       setCopyStatus("unavailable");
     }
   }
 
-  return <div className="space-y-3 rounded-lg border border-stone-200 p-3">
+  return <div className="min-w-0 space-y-3 rounded-lg border border-stone-200 p-3">
     <h5 className="font-semibold text-sm">{t("Comparison report", "Звіт порівняння")}</h5>
     <p className="text-xs text-stone-600">{t("Prepare an editable snapshot from this configuration. Model 1 is the primary model; later numbers follow the configured order. Model IDs, keys, URLs, provider text and learner data are excluded by default.", "Підготуй редагований знімок поточної конфігурації. Модель 1 — основна; наступні номери відповідають налаштованому порядку. ID моделей, ключі, адреси, відповіді провайдера й дані учня не включаються за замовчуванням.")}</p>
-    <Button type="button" variant="secondary" size="sm" disabled={busy || visible.length === 0} onClick={prepareReport}>
+    <Button type="button" variant="secondary" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={busy || visible.length === 0} onClick={prepareReport}>
       {t("Prepare report", "Підготувати звіт")}
     </Button>
     {text !== null && <>
       <label className="block text-sm font-medium">{t("Editable report snapshot", "Редагований знімок звіту")}
-        <textarea className="mt-1 block w-full rounded-md border border-stone-300 p-2 font-mono text-xs" rows={10} value={text}
-          onChange={event => { setReport({ revision, text: event.target.value }); setCopyStatus("idle"); }} />
+        <textarea ref={reportField} className="mt-1 block w-full min-w-0 max-w-full resize-y rounded-md border border-stone-300 p-2 font-mono text-xs focus-visible:ring-2 focus-visible:ring-indigo-500" rows={10} value={text}
+          onChange={event => { copyVersion.current += 1; setReport({ revision, text: event.target.value }); setCopyStatus("idle"); }} />
       </label>
       <p className="text-xs text-stone-500">{t("Review before copying. Prepare a new report to include later test results.", "Перевір перед копіюванням. Для нових результатів підготуй звіт ще раз.")}</p>
-      <Button type="button" size="sm" onClick={copy}>{t("Copy report", "Скопіювати звіт")}</Button>
-      <p className="text-xs text-stone-600" role="status">{copyStatus === "copied" ? t("Copied.", "Скопійовано.") : copyStatus === "unavailable" ? t("Clipboard unavailable; select the text and copy it manually.", "Буфер обміну недоступний; виділи й скопіюй текст вручну.") : ""}</p>
+      <Button type="button" size="sm" ref={copyButton} className="h-auto min-h-11 max-w-full whitespace-normal py-2" onClick={copy}>{t("Copy report", "Скопіювати звіт")}</Button>
+      <p className="text-xs text-stone-600" role="status" aria-atomic="true">{copyStatus === "copied" ? t("Copied.", "Скопійовано.") : copyStatus === "unavailable" ? t("Clipboard unavailable; select the text and copy it manually.", "Буфер обміну недоступний; виділи й скопіюй текст вручну.") : ""}</p>
     </>}
   </div>;
 }
