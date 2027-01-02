@@ -278,14 +278,14 @@ export function NoteVisualCanvas({
   };
 
   return (
-    <div className="space-y-4 p-4 sm:p-6">
+    <div className="min-w-0 space-y-4 p-3 sm:p-6">
       {/* Sleek, Compact Top Toolbar (Single-line, minimal, no bulky frames) */}
-      <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-md py-1.5 px-2.5 rounded-xl border border-stone-200/70 shadow-2xs flex items-center justify-between gap-1 overflow-x-auto">
-        <div className="flex items-center gap-1 shrink-0">
+      <div role="group" aria-label={t("Додати блок нотатки", "Add note block")} className="relative lg:sticky lg:top-0 z-10 min-w-0 bg-white/95 backdrop-blur-md py-1.5 px-2 rounded-xl border border-stone-200/70 shadow-2xs flex flex-wrap items-start justify-between gap-1">
+        <div className="flex min-w-0 flex-wrap items-start gap-1">
           <button
             type="button"
             onClick={() => addParagraph()}
-            className="px-2 py-1 text-xs text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+            className="min-h-11 min-w-0 px-2 py-1 text-xs text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
             title={t("Додати текст (Tab для відступу)", "Add text (Tab to indent)")}
           >
             <AlignLeft className="w-3.5 h-3.5 text-stone-500" />
@@ -298,7 +298,7 @@ export function NoteVisualCanvas({
               <button
                 type="button"
                 onClick={() => addHeading(2)}
-                className="px-2 py-1 text-xs text-stone-600 hover:text-stone-900 flex items-center gap-1 cursor-pointer"
+                className="min-h-11 min-w-0 px-2 py-1 text-xs text-stone-600 hover:text-stone-900 flex items-center gap-1 cursor-pointer"
                 title={t("Додати заголовок (H1-H4)", "Add heading (H1–H4)")}
               >
                 <Heading className="w-3.5 h-3.5 text-stone-500" />
@@ -311,7 +311,8 @@ export function NoteVisualCanvas({
                   setHeadingMenuOpen((prev) => !prev);
                   setListMenuOpen(false);
                 }}
-                className="px-1 py-1 text-stone-400 hover:text-stone-700 cursor-pointer"
+                className="min-h-11 min-w-11 px-1 py-1 text-stone-500 hover:text-stone-700 cursor-pointer"
+                aria-expanded={headingMenuOpen}
                 title={t("Обрати рівень заголовка (H1-H4)", "Choose heading level (H1–H4)")}
               >
                 <ChevronDown className="w-3 h-3" />
@@ -320,7 +321,7 @@ export function NoteVisualCanvas({
 
             {headingMenuOpen && (
               <div
-                className="absolute top-full left-0 mt-1 z-30 flex items-center gap-0.5 bg-stone-900/95 backdrop-blur-md text-white rounded-lg shadow-xl px-1.5 py-1 border border-stone-800 animate-in fade-in duration-100"
+                className="mt-1 flex flex-wrap items-center gap-0.5 bg-stone-900/95 backdrop-blur-md text-white rounded-lg shadow-xl px-1.5 py-1 border border-stone-800 animate-in fade-in duration-100"
                 onMouseDown={(e) => e.preventDefault()}
               >
                 {([1, 2, 3, 4] as const).map((lvl) => (
@@ -331,7 +332,7 @@ export function NoteVisualCanvas({
                       addHeading(lvl);
                       setHeadingMenuOpen(false);
                     }}
-                    className="px-2 py-0.5 rounded text-xs font-bold text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
+                    className="min-h-11 min-w-11 px-2 py-0.5 rounded text-xs font-bold text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
                   >
                     H{lvl}
                   </button>
@@ -343,7 +344,7 @@ export function NoteVisualCanvas({
           <button
             type="button"
             onClick={() => addCallout()}
-            className="px-2 py-1 text-xs text-indigo-700 hover:text-indigo-900 hover:bg-indigo-50 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+            className="min-h-11 min-w-0 px-2 py-1 text-xs text-indigo-700 hover:text-indigo-900 hover:bg-indigo-50 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
             title={t("Додати виділений інсайт", "Add highlighted insight")}
           >
             <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
@@ -353,7 +354,7 @@ export function NoteVisualCanvas({
           <button
             type="button"
             onClick={() => addTable()}
-            className="px-2 py-1 text-xs text-purple-700 hover:text-purple-900 hover:bg-purple-50 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+            className="min-h-11 min-w-0 px-2 py-1 text-xs text-purple-700 hover:text-purple-900 hover:bg-purple-50 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
             title={t("Додати таблицю", "Add table")}
           >
             <Table className="w-3.5 h-3.5 text-purple-600" />
@@ -363,7 +364,7 @@ export function NoteVisualCanvas({
           <button
             type="button"
             onClick={() => addCode()}
-            className="px-2 py-1 text-xs text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+            className="min-h-11 min-w-0 px-2 py-1 text-xs text-emerald-700 hover:text-emerald-900 hover:bg-emerald-50 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
             title={t("Додати блок коду", "Add code block")}
           >
             <Code2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -376,7 +377,7 @@ export function NoteVisualCanvas({
               <button
                 type="button"
                 onClick={() => addList("bullet")}
-                className="px-2 py-1 text-xs text-stone-600 hover:text-stone-900 flex items-center gap-1 cursor-pointer"
+                className="min-h-11 min-w-0 px-2 py-1 text-xs text-stone-600 hover:text-stone-900 flex items-center gap-1 cursor-pointer"
                 title={t("Додати список (маркований)", "Add bullet list")}
               >
                 <List className="w-3.5 h-3.5 text-stone-500" />
@@ -389,7 +390,8 @@ export function NoteVisualCanvas({
                   setListMenuOpen((prev) => !prev);
                   setHeadingMenuOpen(false);
                 }}
-                className="px-1 py-1 text-stone-400 hover:text-stone-700 cursor-pointer"
+                className="min-h-11 min-w-11 px-1 py-1 text-stone-500 hover:text-stone-700 cursor-pointer"
+                aria-expanded={listMenuOpen}
                 title={t("Обрати стиль списку", "Choose list style")}
               >
                 <ChevronDown className="w-3 h-3" />
@@ -398,7 +400,7 @@ export function NoteVisualCanvas({
 
             {listMenuOpen && (
               <div
-                className="absolute top-full left-0 mt-1 z-30 flex items-center gap-1 bg-stone-900/95 backdrop-blur-md text-white rounded-lg shadow-xl px-2 py-1 border border-stone-800 animate-in fade-in duration-100"
+                className="mt-1 flex flex-wrap items-center gap-1 bg-stone-900/95 backdrop-blur-md text-white rounded-lg shadow-xl px-2 py-1 border border-stone-800 animate-in fade-in duration-100"
                 onMouseDown={(e) => e.preventDefault()}
               >
                 <button
@@ -407,7 +409,7 @@ export function NoteVisualCanvas({
                     addList("bullet");
                     setListMenuOpen(false);
                   }}
-                  className="p-1 rounded text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
+                  className="min-h-11 min-w-11 flex items-center justify-center p-1 rounded text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
                   title={t("Маркований (•)", "Bulleted (•)")}
                 >
                   <List className="w-3.5 h-3.5" />
@@ -418,7 +420,7 @@ export function NoteVisualCanvas({
                     addList("numbered");
                     setListMenuOpen(false);
                   }}
-                  className="p-1 rounded text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
+                  className="min-h-11 min-w-11 flex items-center justify-center p-1 rounded text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
                   title={t("Нумерований (1.)", "Numbered (1.)")}
                 >
                   <ListOrdered className="w-3.5 h-3.5" />
@@ -429,7 +431,7 @@ export function NoteVisualCanvas({
                     addList("dash");
                     setListMenuOpen(false);
                   }}
-                  className="p-1 rounded text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
+                  className="min-h-11 min-w-11 flex items-center justify-center p-1 rounded text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
                   title={t("Дефіс (—)", "Dash (—)")}
                 >
                   <Minus className="w-3.5 h-3.5" />
@@ -440,7 +442,7 @@ export function NoteVisualCanvas({
                     addList("todo");
                     setListMenuOpen(false);
                   }}
-                  className="p-1 rounded text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
+                  className="min-h-11 min-w-11 flex items-center justify-center p-1 rounded text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
                   title={t("Чек-лист (завдання)", "Checklist (tasks)")}
                 >
                   <CheckSquare className="w-3.5 h-3.5" />
@@ -452,7 +454,7 @@ export function NoteVisualCanvas({
           <button
             type="button"
             onClick={() => addList("todo")}
-            className="px-2 py-1 text-xs text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+            className="min-h-11 min-w-0 px-2 py-1 text-xs text-stone-600 hover:text-stone-900 hover:bg-stone-100 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
             title={t("Додати чек-лист (завдання)", "Add checklist (tasks)")}
           >
             <CheckSquare className="w-3.5 h-3.5 text-stone-500" />
@@ -461,11 +463,11 @@ export function NoteVisualCanvas({
         </div>
 
         {onOpenTemplates && (
-          <div className="flex items-center shrink-0 pl-1 border-l border-stone-200">
+          <div className="flex items-center min-w-0 pl-1">
             <button
               type="button"
               onClick={onOpenTemplates}
-              className="px-2.5 py-1 text-xs font-semibold text-amber-800 bg-amber-50/80 hover:bg-amber-100 rounded-lg flex items-center gap-1 transition-colors cursor-pointer border border-amber-200/60"
+              className="min-h-11 px-2.5 py-1 text-xs font-semibold text-amber-800 bg-amber-50/80 hover:bg-amber-100 rounded-lg flex items-center gap-1 transition-colors cursor-pointer border border-amber-200/60"
               title={t("Вибрати готовий інженерний шаблон", "Choose an engineering template")}
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
@@ -475,44 +477,21 @@ export function NoteVisualCanvas({
         )}
       </div>
 
+      <p className="text-xs text-stone-500">{t("Tab у коді, таблицях та списках зберігає звичні дії редактора. Escape переводить фокус до дій поточного блоку.", "Tab keeps editor shortcuts in code, tables and lists. Escape moves focus to the current block actions.")}</p>
       {/* Blocks List (Natural document flow without clunky nested boxes) */}
       <div className="space-y-3 pt-1">
         {blocks.map((block, idx) => (
           <div
             key={block.id}
             data-block-id={block.id}
-            className="group relative rounded-lg py-1 px-1 transition-colors hover:bg-stone-50/50"
+            onKeyDownCapture={event => {
+              if (event.key === "Escape" && (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) {
+                event.preventDefault();
+                event.currentTarget.querySelector<HTMLButtonElement>("[data-block-actions] button:not(:disabled)")?.focus();
+              }
+            }}
+            className="group min-w-0 relative rounded-lg py-1 px-1 transition-colors hover:bg-stone-50/50"
           >
-            {/* Subtle Block Hover Actions (Top-right corner, non-intrusive) */}
-            <div className="absolute right-1 top-1 opacity-0 group-hover:opacity-100 transition-opacity bg-white/95 border border-stone-200 shadow-2xs rounded-lg px-1 py-0.5 flex items-center gap-0.5 z-10">
-              <button
-                type="button"
-                onClick={() => handleMoveBlock(idx, "up")}
-                disabled={idx === 0}
-                className="p-1 text-stone-400 hover:text-stone-700 disabled:opacity-20 cursor-pointer"
-                title={t("Перемістити вище", "Move up")}
-              >
-                <ArrowUp className="w-3 h-3" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleMoveBlock(idx, "down")}
-                disabled={idx === blocks.length - 1}
-                className="p-1 text-stone-400 hover:text-stone-700 disabled:opacity-20 cursor-pointer"
-                title={t("Перемістити нижче", "Move down")}
-              >
-                <ArrowDown className="w-3 h-3" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDeleteBlock(block.id)}
-                className="p-1 text-stone-400 hover:text-rose-600 cursor-pointer"
-                title={t("Видалити цей блок (також можна клавішею Backspace коли блок порожній)", "Delete this block (also Backspace when empty)")}
-              >
-                <Trash2 className="w-3 h-3" />
-              </button>
-            </div>
-
             {/* Block Renderers */}
             <div>
               {block.type === "heading" && (
@@ -567,6 +546,36 @@ export function NoteVisualCanvas({
                 />
               )}
             </div>
+            {/* Subtle Block Hover Actions (Top-right corner, non-intrusive) */}
+            <div data-block-actions role="group" aria-label={t("Дії блоку", "Block actions")} className="mt-1 flex items-center gap-1 justify-end">
+              <button
+                type="button"
+                onClick={() => handleMoveBlock(idx, "up")}
+                disabled={idx === 0}
+                className="min-h-11 min-w-11 flex items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-indigo-500 text-stone-500 hover:text-stone-700 disabled:opacity-20 cursor-pointer"
+                title={t("Перемістити вище", "Move up")}
+              >
+                <ArrowUp className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleMoveBlock(idx, "down")}
+                disabled={idx === blocks.length - 1}
+                className="min-h-11 min-w-11 flex items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-indigo-500 text-stone-500 hover:text-stone-700 disabled:opacity-20 cursor-pointer"
+                title={t("Перемістити нижче", "Move down")}
+              >
+                <ArrowDown className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteBlock(block.id)}
+                className="min-h-11 min-w-11 flex items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-indigo-500 text-stone-500 hover:text-rose-600 cursor-pointer"
+                title={t("Видалити цей блок (також можна клавішею Backspace коли блок порожній)", "Delete this block (also Backspace when empty)")}
+              >
+                <Trash2 className="w-3 h-3" />
+              </button>
+            </div>
+
           </div>
         ))}
       </div>
@@ -668,8 +677,8 @@ function HeadingBlockEditor({
         onChange={(e) => onChange({ ...block, text: e.target.value })}
         onKeyDown={handleKeyDown}
         placeholder={t("Заголовок розділу...", "Section heading...")}
-        style={{ outline: "none", boxShadow: "none" }}
-        className={`w-full bg-transparent border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-300 font-extrabold text-stone-900 ${
+        
+        className={`w-full bg-transparent border-none outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 placeholder-stone-300 font-extrabold text-stone-900 ${
           block.level === 1
             ? "text-2xl sm:text-3xl"
             : block.level === 2
@@ -744,8 +753,8 @@ function ParagraphBlockEditor({
           : t("Напишіть текст...", "Write text...")
       }
       rows={1}
-      style={{ outline: "none", boxShadow: "none" }}
-      className="w-full bg-transparent text-sm sm:text-base text-stone-800 border-none outline-none focus:outline-none ring-0 focus:ring-0 resize-none leading-relaxed placeholder-stone-400/80 overflow-hidden font-normal"
+      
+      className="w-full bg-transparent text-sm sm:text-base text-stone-800 border-none outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 resize-none leading-relaxed placeholder-stone-400/80 overflow-hidden font-normal"
     />
   );
 }
@@ -810,8 +819,8 @@ function CalloutBlockEditor({
         onChange={(e) => onChange({ ...block, title: e.target.value })}
         onKeyDown={(e) => handleKeyDown(e, "title")}
         placeholder={t("Суть рішення:", "Core idea:")}
-        style={{ outline: "none", boxShadow: "none" }}
-        className="font-bold italic text-indigo-950 text-sm sm:text-base bg-transparent border-none outline-none focus:outline-none ring-0 focus:ring-0 w-full placeholder-indigo-400/70"
+        
+        className="font-bold italic text-indigo-950 text-sm sm:text-base bg-transparent border-none outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 w-full placeholder-indigo-400/70"
       />
 
       <textarea
@@ -821,8 +830,8 @@ function CalloutBlockEditor({
         onKeyDown={(e) => handleKeyDown(e, "text")}
         placeholder={t("Коротко сформулюйте концепцію в одному реченні...", "Summarize the idea in one sentence...")}
         rows={1}
-        style={{ outline: "none", boxShadow: "none" }}
-        className="w-full bg-transparent text-xs sm:text-sm text-indigo-900 font-normal leading-relaxed border-none outline-none focus:outline-none ring-0 focus:ring-0 resize-none placeholder-indigo-300 overflow-hidden"
+        
+        className="w-full bg-transparent text-xs sm:text-sm text-indigo-900 font-normal leading-relaxed border-none outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 resize-none placeholder-indigo-300 overflow-hidden"
       />
     </div>
   );
@@ -902,6 +911,7 @@ function TableBlockEditor({
     }
 
     if (e.key === "Tab") {
+      if (isHeader && cIdx === 0 && e.shiftKey) return;
       e.preventDefault();
       const colCount = block.headers.length;
       const rowCount = block.rows.length;
@@ -955,13 +965,14 @@ function TableBlockEditor({
                   <th key={cIdx} className="p-2.5 border-r border-stone-200 last:border-r-0">
                     <input
                       id={`th-${block.id}-${cIdx}`}
+                      aria-label={t(`Заголовок колонки ${cIdx + 1}`, `Column ${cIdx + 1} heading`)}
                       type="text"
                       value={h}
                       onChange={(e) => handleHeaderChange(cIdx, e.target.value)}
                       onKeyDown={(e) => handleKeyDown(e, true, 0, cIdx)}
                       placeholder={getHeaderPlaceholder(cIdx)}
-                      style={{ outline: "none", boxShadow: "none" }}
-                      className="w-full bg-transparent font-bold text-stone-900 border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-400"
+                      
+                      className="w-full bg-transparent font-bold text-stone-900 border-none outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 placeholder-stone-400"
                     />
                   </th>
                 ))}
@@ -980,13 +991,14 @@ function TableBlockEditor({
                     >
                       <input
                         id={`td-${block.id}-${rIdx}-${cIdx}`}
+                        aria-label={t(`Рядок ${rIdx + 1}, колонка ${cIdx + 1}`, `Row ${rIdx + 1}, column ${cIdx + 1}`)}
                         type="text"
                         value={row[cIdx] || ""}
                         onChange={(e) => handleCellChange(rIdx, cIdx, e.target.value)}
                         onKeyDown={(e) => handleKeyDown(e, false, rIdx, cIdx)}
                         placeholder={t("Введіть значення...", "Enter a value...")}
-                        style={{ outline: "none", boxShadow: "none" }}
-                        className="w-full bg-transparent text-stone-800 border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-300"
+                        
+                        className="w-full bg-transparent text-stone-800 border-none outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 placeholder-stone-300"
                       />
                     </td>
                   ))}
@@ -1052,12 +1064,19 @@ function CodeBlockEditor({
 }) {
   const { locale } = useTranslation();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
-  const [copied, setCopied] = React.useState(false);
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(block.code);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+  const [copyReceipt, setCopyReceipt] = React.useState<{ code: string; status: "copied" | "manual" } | null>(null);
+  const copyState = copyReceipt?.code === block.code ? copyReceipt.status : null;
+  const copied = copyState === "copied";
+  const codeRef = React.useRef<HTMLTextAreaElement>(null);
+  const copyButton = React.useRef<HTMLButtonElement>(null);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(block.code);
+      setCopyReceipt({ code: block.code, status: "copied" });
+    } catch {
+      setCopyReceipt({ code: block.code, status: "manual" });
+      if (document.activeElement === copyButton.current || document.activeElement === document.body) { codeRef.current?.focus(); codeRef.current?.select(); }
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1081,7 +1100,7 @@ function CodeBlockEditor({
   return (
     <div className="bg-[#18181b] rounded-xl border border-stone-800 shadow-md overflow-hidden">
       {/* Mac Terminal Header */}
-      <div className="flex items-center justify-between px-3 py-2 bg-[#202023] border-b border-stone-800">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#202023] border-b border-stone-800">
         <div className="flex items-center gap-2.5">
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
@@ -1092,9 +1111,10 @@ function CodeBlockEditor({
           <div className="flex items-center gap-1 text-stone-400 font-mono text-[11px]">
             <span className="text-stone-500">&gt;_</span>
             <select
+              aria-label={t("Мова коду", "Code language")}
               value={block.language}
               onChange={(e) => onChange({ ...block, language: e.target.value })}
-              className="bg-transparent text-stone-300 font-mono text-[11px] uppercase font-bold focus:outline-none cursor-pointer"
+              className="min-h-11 bg-transparent text-stone-300 font-mono text-[11px] uppercase font-bold focus:outline-none cursor-pointer"
             >
               <option value="python" className="bg-[#202023] text-white">PYTHON</option>
               <option value="bash" className="bg-[#202023] text-white">BASH</option>
@@ -1109,8 +1129,9 @@ function CodeBlockEditor({
 
         <button
           type="button"
+          ref={copyButton}
           onClick={handleCopy}
-          className="flex items-center gap-1 text-[11px] text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+          className="min-h-11 flex items-center gap-1 text-[11px] text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
         >
           {copied ? (
             <>
@@ -1126,15 +1147,18 @@ function CodeBlockEditor({
         </button>
       </div>
 
+      <p role="status" className="px-3 text-xs text-stone-300">{copyState === "manual" ? t("Буфер недоступний. Виділіть код і скопіюйте вручну.", "Clipboard unavailable. Select and copy code manually.") : copied ? t("Код скопійовано.", "Code copied.") : ""}</p>
       <textarea
+        ref={codeRef}
+        aria-label={t("Блок коду", "Code block")}
         id={`input-${block.id}`}
         value={block.code}
         onChange={(e) => onChange({ ...block, code: e.target.value })}
         onKeyDown={handleKeyDown}
         rows={Math.max(3, (block.code ? block.code.split("\n").length : 0) + 1)}
         placeholder={t("# Введіть або вставте код тут (Tab для відступу)...", "# Enter or paste code here (Tab to indent)...")}
-        style={{ outline: "none", boxShadow: "none" }}
-        className="w-full p-3 font-mono text-xs text-emerald-300 bg-transparent border-none outline-none focus:outline-none ring-0 focus:ring-0 resize-y leading-relaxed placeholder-stone-600"
+        
+        className="w-full p-3 font-mono text-xs text-emerald-300 bg-transparent border-none outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 resize-y leading-relaxed placeholder-stone-600"
       />
     </div>
   );
@@ -1364,7 +1388,7 @@ function ListBlockEditor({
             type="button"
             onClick={() => handleIndent(focusedIdx, -1)}
             disabled={(block.items[focusedIdx]?.level || 0) === 0}
-            className="p-1 rounded text-stone-300 hover:text-white disabled:opacity-20 cursor-pointer"
+            className="min-h-11 min-w-11 flex items-center justify-center p-1 rounded text-stone-300 hover:text-white disabled:opacity-20 cursor-pointer"
             title={t("Зменшити відступ (Shift+Tab)", "Outdent (Shift+Tab)")}
           >
             <Outdent className="w-3.5 h-3.5" />
@@ -1374,7 +1398,7 @@ function ListBlockEditor({
             type="button"
             onClick={() => handleIndent(focusedIdx, 1)}
             disabled={(block.items[focusedIdx]?.level || 0) >= 2}
-            className="p-1 rounded text-stone-300 hover:text-white disabled:opacity-20 cursor-pointer"
+            className="min-h-11 min-w-11 flex items-center justify-center p-1 rounded text-stone-300 hover:text-white disabled:opacity-20 cursor-pointer"
             title={t("Збільшити відступ (Tab)", "Indent (Tab)")}
           >
             <Indent className="w-3.5 h-3.5" />
@@ -1437,8 +1461,8 @@ function ListBlockEditor({
                     ? t("Завдання (Enter для наступного, Tab для відступу)...", "Task (Enter for next, Tab to indent)...")
                     : t("Пункт списку (Enter для наступного, Tab для відступу)...", "List item (Enter for next, Tab to indent)...")
                 }
-                style={{ outline: "none", boxShadow: "none" }}
-                className={`w-full bg-transparent text-xs sm:text-sm border-none outline-none focus:outline-none ring-0 focus:ring-0 placeholder-stone-300 ${
+                
+                className={`w-full bg-transparent text-xs sm:text-sm border-none outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 placeholder-stone-300 ${
                   block.style === "todo" && item.checked
                     ? "line-through text-stone-400"
                     : "text-stone-800"
