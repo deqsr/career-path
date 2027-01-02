@@ -166,13 +166,21 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     if (!host) return;
     const label = () => {
       const editor = host.querySelector<HTMLElement>(".cm-content");
-      editor?.setAttribute("aria-label", locale === "en" ? "Python code editor" : "Редактор Python-коду");
-      editor?.setAttribute("aria-describedby", "task-editor-keyboard-help");
-      return Boolean(editor);
+      if (!editor) return;
+      const name = locale === "en" ? "Python code editor" : "Редактор Python-коду";
+      if (editor.getAttribute("aria-label") !== name) editor.setAttribute("aria-label", name);
+      if (editor.getAttribute("aria-describedby") !== "task-editor-keyboard-help") {
+        editor.setAttribute("aria-describedby", "task-editor-keyboard-help");
+      }
     };
-    if (label()) return;
-    const observer = new MutationObserver(() => { if (label()) observer.disconnect(); });
-    observer.observe(host, { childList: true, subtree: true });
+    // CodeMirror can refresh its content DOM attributes after mounting or
+    // editing. Keep the task-local keyboard help connected to that textbox.
+    const observer = new MutationObserver(label);
+    observer.observe(host, {
+      childList: true, subtree: true, attributes: true,
+      attributeFilter: ["aria-label", "aria-describedby"],
+    });
+    label();
     return () => observer.disconnect();
   }, [task?.id, locale, isLoading]);
   React.useEffect(() => {
@@ -252,8 +260,9 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     fetchTask();
   }, [fetchTask]);
 
+  const runDisabled = isRunning || isSubmittingRating || offline;
   const handleRunCode = async () => {
-    if (!sessionCurrent() || isTaskOffline() || progressAction.current) return;
+    if (runDisabled || !sessionCurrent() || isTaskOffline() || progressAction.current) return;
     progressAction.current = true;
     setActionFailure(null);
     setIsRunning(true);
@@ -304,6 +313,26 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
       setIsSavingRun(false);
       setIsRunning(false);
     }
+  };
+
+  // CodeMirror already uses Mod+Enter to insert a blank line. Reserve the
+  // shifted chord only within the actual editor, without a document listener.
+  const handleEditorRunShortcut = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented || event.nativeEvent.isComposing ||
+        event.key !== "Enter" || !event.shiftKey || event.altKey ||
+        event.ctrlKey === event.metaKey) return;
+    const content = event.target instanceof HTMLElement
+      ? event.target.closest<HTMLElement>(".cm-content") : null;
+    if (!content || !editorHost.current?.contains(content) ||
+        document.activeElement !== content || content.closest("[inert]") ||
+        isModalOpen || isCelebrationOpen || isResetConfirmOpen || isAiDrawerOpen) return;
+    // A busy or unavailable runner must not turn the reserved chord into an
+    // editor mutation, nor can holding the chord trigger another run.
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.repeat || runDisabled || progressAction.current ||
+        !sessionCurrent() || isTaskOffline()) return;
+    void handleRunCode();
   };
 
   const handleGetHint = async () => {
@@ -776,7 +805,8 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                 <Button
                   size="sm"
                   onClick={handleRunCode}
-                  disabled={isRunning || isSubmittingRating || offline}
+                  disabled={runDisabled}
+                  aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter"
                   className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium h-auto min-h-11 max-w-full whitespace-normal py-2 px-3 text-xs"
                 >
                   <Play className="w-3.5 h-3.5 mr-1 fill-current" />
@@ -787,8 +817,13 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
 
             {retainedLocal && <p role="status" className="border-b border-amber-700/40 bg-amber-950/40 px-3 py-2 text-sm text-amber-100">{tr("Локальну чернетку збережено: шаблон або рішення на сервері відрізняється. Перевірте свої зміни перед надсиланням; скидання поверне поточний стартовий шаблон.", "Your local draft was kept because the starter or server solution differs. Review your changes before submitting; Reset restores the current starter template.")}</p>}
             {/* CodeMirror Workspace */}
-            <p id="task-editor-keyboard-help" className="px-3 pt-2 text-xs text-stone-300">{tr("Tab додає відступ. Щоб вийти з редактора клавіатурою, натисніть Escape, потім Tab.", "Tab indents. To leave the editor by keyboard, press Escape, then Tab.")}</p>
-            <div ref={editorHost} className="min-w-0 p-1">
+            <p id="task-editor-keyboard-help" className="px-3 pt-2 text-xs text-stone-300">
+              {tr("Tab додає відступ. Щоб вийти з редактора клавіатурою, натисніть Escape, потім Tab.", "Tab indents. To leave the editor by keyboard, press Escape, then Tab.")}{" "}
+              {tr("Запустити код із редактора:", "Run code from the editor:")}{" "}
+              <kbd className="font-semibold text-emerald-200">Ctrl+Shift+Enter</kbd>{" / "}
+              <kbd className="font-semibold text-emerald-200">Cmd+Shift+Enter</kbd>{" (Mac)."}
+            </p>
+            <div ref={editorHost} onKeyDownCapture={handleEditorRunShortcut} className="min-w-0 p-1">
               <CodeEditor
                 value={code}
                 onChange={handleCodeChange}
