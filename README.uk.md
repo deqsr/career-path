@@ -164,7 +164,9 @@ bash scripts/local_preview.sh --status
 ```
 
 Це лише базова перевірка готовності сервісів, не тест реєстрації, збереження даних,
-виконання коду учня чи AI. Ctrl+C зупиняє foreground-процес. Звичайний
+виконання коду учня чи AI. Почніть [з головної сторінки](http://localhost:3000/)
+і пройдіть [першу практику без ключа моделі](docs/SELF_HOSTING.md#first-learning-session-no-model-key-needed).
+Ctrl+C зупиняє foreground-процес. Звичайний
 `docker-compose.yml` запускає dev-сервери й відкриває порти хоста: це не публічний реліз.
 
 ### Варіант 2: Локальний запуск для розробки (без перевірки ізоляції runner)
@@ -174,18 +176,20 @@ bash scripts/local_preview.sh --status
 cd apps/api
 uv sync --all-extras
 uv run alembic upgrade head
-uv run uvicorn app.main:app --reload --port 8000
+uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 #### 2. Frontend (Next.js, в іншому терміналі з кореня)
 ```bash
 cd apps/web
 npm install
-npm run dev
+npm exec --offline -- next dev --webpack --hostname 127.0.0.1 --port 3000
 ```
 
-Ці команди не запускають ізольований runner. Старі `start.sh` (macOS/Linux) та
-`start.bat` (Windows) можуть виконувати Git fetch/pull і повідомляють про запуск,
+Ці команди обмежують обидва сервіси loopback-адресою й не запускають ізольований
+runner. Не замінюйте web-команду на звичайну `npm run dev`: вона прив’язується
+до всіх мережевих інтерфейсів хоста для контейнерної розробки. Старі
+`start.sh` (macOS/Linux) та `start.bat` (Windows) можуть виконувати Git fetch/pull і повідомляють про запуск,
 а не підтверджену готовність. Shell-скрипт може запустити host-runner, якщо є готове
 віртуальне середовище API; Windows-скрипт runner не запускає. Не використовуйте ці
 скрипти як межу ізоляції або відтворювану перевірку релізу.
