@@ -34,6 +34,7 @@ import { TaskPrerequisitesCard } from "@/components/tasks/TaskPrerequisitesCard"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { SubmissionReview } from "@/components/tasks/SubmissionReview";
+import { TaskAIBrief } from "@/components/tasks/TaskAIBrief";
 import { TaskCodeDiff } from "@/components/tasks/TaskCodeDiff";
 import { TaskRunCoach, type TaskRunSnapshot } from "@/components/tasks/TaskRunCoach";
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
@@ -577,6 +578,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               </Button>
             )}
             <TaskBrief title={statement.title} brief={statement.brief} actualLocale={statement.actualLocale} />
+            <TaskAIBrief authored={{ task_id: task.id, title: task.title, brief: task.brief, task_kind: task.task_kind, acceptance_criteria: task.acceptance_criteria, starter_code: task.starter_code }} offline={offline} sessionCurrent={sessionCurrent} />
 
             {/* Prerequisites & Required Competencies */}
             {task.prerequisites && task.prerequisites.length > 0 && (
