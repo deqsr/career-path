@@ -132,8 +132,9 @@ See the [agent task brief guide](docs/guides/ai-agent-task-brief.md).
 
 ### 🧪 Safe code execution
 
-Learner code runs in a **separate sandbox service** that has no secrets, no network and
-no Docker socket. The API never executes learner code itself. New code checks use
+In the Docker preview, learner code runs in a **separate sandbox service** with no
+network or Docker socket and no learner/provider secrets. The legacy host runner is
+not an isolation boundary. The API never executes learner code itself. New code checks use
 server-side tests; if the sandbox is unavailable, that is recorded as a technical
 failure, not as a wrong answer.
 
@@ -200,30 +201,51 @@ This is the beginning. Highlights from the [roadmap](ROADMAP.md):
 
 ## Quick start
 
-**Docker (recommended)**
+**Private local Docker preview (recommended)**
+
+Use Docker Compose 2.24.4+, Bash and Python 3. From the repository root:
 
 ```bash
-cp .env.example .env
-docker compose up --build
+[ -f .env ] || cp .env.example .env
+bash scripts/local_preview.sh --check
+bash scripts/local_preview.sh --start
 ```
 
-Web app: <http://localhost:3000> · API docs: <http://localhost:8000/docs>
-
-**Local development** (macOS / Linux): `./start.sh` starts the sandbox, API and web
-app. On Windows, use `start.bat`. Manual setup:
+Review the development settings first. The check does not start or build anything;
+`--start` explicitly builds/runs the separate local preview. Register a local account at
+<http://localhost:3000/register>. Web and API ports are bound to loopback; the database
+has no published port and the Docker sandbox is network-disabled. In another terminal:
 
 ```bash
-# API
+bash scripts/local_preview.sh --status
+```
+
+This reports basic local readiness only, not signup, persistence, learner code or AI
+verification. Ctrl+C stops the foreground preview. The plain `docker-compose.yml`
+starts development servers and publishes host ports; it is **not** a public deployment.
+
+**Manual local development** (not isolated runner verification):
+
+```bash
+# API, in one terminal
 cd apps/api && uv sync --all-extras && uv run alembic upgrade head
 uv run uvicorn app.main:app --reload --port 8000
 
-# Web
+# Web, in another terminal from the repository root
 cd apps/web && npm install && npm run dev
 ```
 
-The API creates and seeds a local SQLite database (`apps/api/career.db`) on first start.
-To use the AI features, open **Settings** in the app and point it at any
-OpenAI-compatible endpoint.
+The API creates/seeds local SQLite (`apps/api/career.db` by default). These
+manual commands do not start an isolated runner. The legacy `start.sh` (macOS/Linux)
+and `start.bat` (Windows) may fetch and pull Git updates and only announce startup,
+not verified service health. The shell script may start a host runner when an existing
+API virtual environment is available; the Windows script does not start the runner.
+Do not use either script as an isolation boundary or as a reproducible release check.
+
+For AI features, configure an allowed OpenAI-compatible endpoint in Settings.
+See [Self-hosting](docs/SELF_HOSTING.md) and the
+[read-only production preflight](docs/production-preflight.md) before planning a release.
+No production Compose configuration or public deployment is supplied by this quick start.
 
 ## Contributing
 
