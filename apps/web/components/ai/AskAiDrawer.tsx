@@ -3,6 +3,7 @@
 import { createClientId } from "@/lib/ids";
 import * as React from "react";
 import { api } from "@/lib/api";
+import { useTranslation } from "@/lib/i18n";
 import {
   Sparkles,
   X,
@@ -35,6 +36,7 @@ interface Message {
   content: string;
   model?: string;
   timestamp: string;
+  localNotice?: "welcome" | "error";
 }
 
 interface AskAiDrawerProps {
@@ -44,6 +46,8 @@ interface AskAiDrawerProps {
 }
 
 export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
+  const { locale } = useTranslation();
+  const english = locale === "en";
   const [messages, setMessages] = React.useState<Message[]>([]);
   const [inputMessage, setInputMessage] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(false);
@@ -56,13 +60,13 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
   // Initialize with welcoming mentor message when opened
   React.useEffect(() => {
     if (isOpen && messages.length === 0) {
-      const topicName = context.stepTitle || context.taskTitle || "цього завдання";
       setMessages([
         {
           id: "welcome-1",
           role: "assistant",
-          content: `Привіт! Я твій **Senior Backend Mentor**. Я маю повний доступ до умови задачі, теорії та коду, який ти зараз пишеш у редакторі.\n\nЗапитай мене про архітектурний сенс концепції, чому виникає помилка, або як це працює в продакшні. Готових відповідей я не спойлерю, але допоможу тобі прийти до рішення самостійно! 💡`,
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          content: "",
+          localNotice: "welcome",
+          timestamp: new Date().toISOString(),
         },
       ]);
     }
@@ -134,7 +138,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
       id: createClientId("u"),
       role: "user",
       content: query,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      timestamp: new Date().toISOString(),
     };
 
     setMessages((prev) => [...prev, userMsg]);
@@ -158,7 +162,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
         role: "assistant",
         content: res.content,
         model: res.model,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, aiMsg]);
     } catch (err: unknown) {
@@ -168,8 +172,9 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
         {
           id: createClientId("err"),
           role: "assistant",
-          content: `⚠️ Не вдалося зв'язатися з наставником: ${error.message || "Спробуйте ще раз"}.`,
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          content: error.message || "",
+          localNotice: "error",
+          timestamp: new Date().toISOString(),
         },
       ]);
     } finally {
@@ -180,23 +185,23 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
   const quickPrompts = [
     {
       icon: Lightbulb,
-      label: "Для чого це в реальному бекенді?",
-      prompt: "Поясни простими словами, для чого ця концепція або задача потрібна в реальній розробці бекенду та як вона використовується в продакшні?",
+      label: english ? "Why does this matter in real backend work?" : "Для чого це в реальному бекенді?",
+      prompt: english ? "Explain in simple terms why this concept matters in backend engineering and how it is used in production." : "Поясни простими словами, для чого ця концепція або задача потрібна в реальній розробці бекенду та як вона використовується в продакшні?",
     },
     {
       icon: Bug,
-      label: "Чому мій код видає помилку?",
-      prompt: "Поглянь на мій поточний код та вивід терміналу. Де саме криється логічна або синтаксична помилка? Дай підказку до виправлення.",
+      label: english ? "Why does my code fail?" : "Чому мій код видає помилку?",
+      prompt: english ? "Review my current code and terminal output. Where might the logical or syntax error be? Give a hint for checking it; do not claim you ran the code." : "Поглянь на мій поточний код та вивід терміналу. Де саме криється логічна або синтаксична помилка? Дай підказку до виправлення.",
     },
     {
       icon: HelpCircle,
-      label: "Дай підказку до розв'язку",
-      prompt: "Підкажи концептуальний напрямок для розв'язання цієї задачі, але не пиши готовий код, щоб я розібрався сам.",
+      label: english ? "Give me a hint" : "Дай підказку до розв'язку",
+      prompt: english ? "Give me a conceptual direction for solving the task, but do not provide finished code; let me work it out." : "Підкажи концептуальний напрямок для розв'язання цієї задачі, але не пиши готовий код, щоб я розібрався сам.",
     },
     {
       icon: Cpu,
-      label: "Як це працює під капотом?",
-      prompt: "Поясни, як саме це реалізовано всередині Python (робота з пам'яттю, типами даних або протоколами)?",
+      label: english ? "How does this work under the hood?" : "Як це працює під капотом?",
+      prompt: english ? "Explain how this works internally in Python (memory, data types or protocols)." : "Поясни, як саме це реалізовано всередині Python (робота з пам'яттю, типами даних або протоколами)?",
     },
   ];
 
@@ -212,7 +217,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
 
       {/* Slide-over Drawer Panel */}
       <aside
-        aria-label="Панель ШІ-наставника"
+        aria-label={english ? "AI mentor drawer" : "Панель ШІ-наставника"}
         className="fixed right-0 top-0 bottom-0 z-50 w-full sm:max-w-md md:max-w-lg lg:max-w-xl bg-white shadow-2xl flex flex-col border-l border-stone-200 animate-in slide-in-from-right duration-250 ease-out"
       >
         {/* Header */}
@@ -224,14 +229,14 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <h3 className="font-bold text-stone-900 text-sm sm:text-base leading-tight">
-                  ШІ-Наставник
+                  {english ? "AI mentor" : "ШІ-Наставник"}
                 </h3>
                 <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
                   <Sparkles className="w-3 h-3 text-amber-500" /> Senior Backend
                 </span>
               </div>
               <p className="text-xs text-stone-500 truncate mt-0.5">
-                {context.stepTitle || context.taskTitle || "Консультація до матеріалу"}
+                {context.stepTitle || context.taskTitle || (english ? "Course assistance" : "Консультація до матеріалу")}
               </p>
             </div>
           </div>
@@ -240,7 +245,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
             type="button"
             onClick={onClose}
             className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 rounded-xl transition-colors cursor-pointer"
-            title="Закрити (Esc)"
+            title={english ? "Close (Esc)" : "Закрити (Esc)"}
           >
             <X className="w-5 h-5" />
           </button>
@@ -256,11 +261,11 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
             <div className="flex items-center gap-1.5 truncate">
               <FileCode2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
               <span className="truncate">
-                Контекст задачі та коду синхронізовано
+                {english ? "Review context included on send" : "Контекст для надсилання запитання"}
               </span>
             </div>
             <div className="flex items-center gap-1 text-[11px] text-indigo-600 shrink-0 ml-2">
-              <span>{showContextPreview ? "Приховати" : "Деталі"}</span>
+              <span>{showContextPreview ? (english ? "Hide" : "Приховати") : (english ? "Details" : "Деталі")}</span>
               {showContextPreview ? (
                 <ChevronUp className="w-3 h-3" />
               ) : (
@@ -273,21 +278,23 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
             <div className="mt-2.5 pt-2 border-t border-indigo-100 text-xs space-y-2 max-h-48 overflow-y-auto pr-1">
               {context.stepTitle && (
                 <div>
-                  <span className="font-bold text-stone-700">Крок уроку:</span>{" "}
+                  <span className="font-bold text-stone-700">{english ? "Lesson step:" : "Крок уроку:"}</span>{" "}
                   <span className="text-stone-600">{context.stepTitle}</span>
                 </div>
               )}
+              {context.taskTitle && <p><span className="font-bold text-stone-700">{english ? "Task:" : "Завдання:"}</span> {context.taskTitle}</p>}
+              {context.theoryContext && <p><span className="font-bold text-stone-700">{english ? "Lesson theory:" : "Теорія уроку:"}</span> {context.theoryContext}</p>}
               {context.taskPrompt && (
                 <div>
-                  <span className="font-bold text-stone-700">Умова:</span>{" "}
-                  <span className="text-stone-600 line-clamp-2">
+                  <span className="font-bold text-stone-700">{english ? "Requirement:" : "Умова:"}</span>{" "}
+                  <span className="text-stone-600">
                     {context.taskPrompt}
                   </span>
                 </div>
               )}
               {context.currentCode && (
                 <div>
-                  <span className="font-bold text-stone-700">Ваш код:</span>
+                  <span className="font-bold text-stone-700">{english ? "Your code:" : "Ваш код:"}</span>
                   <pre className="mt-1 p-2 bg-[#18181b] text-emerald-400 font-mono text-[11px] rounded-lg overflow-x-auto max-h-24">
                     {context.currentCode}
                   </pre>
@@ -295,7 +302,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
               )}
               {context.codeOutput && (
                 <div>
-                  <span className="font-bold text-rose-700">Останній вивід/помилка:</span>
+                  <span className="font-bold text-rose-700">{english ? "Latest output/error:" : "Останній вивід/помилка:"}</span>
                   <pre className="mt-1 p-2 bg-rose-50 text-rose-800 font-mono text-[11px] rounded-lg overflow-x-auto max-h-20 border border-rose-200">
                     {context.codeOutput}
                   </pre>
@@ -336,7 +343,14 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                 }`}
               >
                 <div className="whitespace-pre-wrap font-sans">
-                  {renderFormattedContent(m.content)}
+                  {renderFormattedContent(m.localNotice === "welcome"
+                    ? (english
+                      ? "**AI mentor** — ask about a concept, an error or how to verify a solution. The available task, lesson and code context is included when you send a question. Review the details before sending. Model replies may be wrong: verify them before accepting code."
+                      : "**ШІ-наставник** — запитай про поняття, помилку чи перевірку рішення. Доступний контекст задачі, уроку та коду додається під час надсилання. Перевір деталі перед надсиланням. Відповіді моделі можуть бути помилковими: перевіряй їх перед прийняттям коду.")
+                    : m.localNotice === "error"
+                      ? (english ? "⚠️ Could not contact the mentor. Try again." : "⚠️ Не вдалося зв’язатися з наставником. Спробуйте ще раз.")
+                        + (m.content ? "\n\n" + m.content : "")
+                      : m.content)}
                 </div>
 
                 <div
@@ -344,10 +358,11 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                     m.role === "user" ? "text-stone-400 justify-end" : "text-stone-400"
                   }`}
                 >
-                  <span>{m.timestamp}</span>
+                  <span>{new Date(m.timestamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}</span>
                   {m.model && (
                     <span className="text-[9px] bg-stone-200/70 text-stone-600 px-1.5 py-0.2 rounded font-mono">
-                      {m.model}
+                      {["mentor-pedagogical-engine", "rule-based-socratic", "rule-based-explanation"].includes(m.model)
+                        ? (english ? "Rule-based guidance (not AI)" : "Шаблонна підказка (не ШІ)") : m.model}
                     </span>
                   )}
                 </div>
@@ -363,7 +378,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
               </div>
               <div className="bg-stone-100 border border-stone-200 rounded-2xl rounded-tl-xs p-3.5 text-xs text-stone-600 flex items-center gap-2 shadow-2xs">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-600" />
-                <span>ШІ-Наставник аналізує код та контекст задачі...</span>
+                <span>{english ? "Waiting for the mentor response…" : "ШІ-Наставник аналізує код та контекст задачі..."}</span>
               </div>
             </div>
           )}
@@ -410,7 +425,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                   handleSendMessage();
                 }
               }}
-              placeholder="Поставте запитання наставнику (Enter для відправки)..."
+              placeholder={english ? "Ask the mentor (Enter to send)…" : "Поставте запитання наставнику (Enter для відправки)..."}
               disabled={isLoading}
               style={{ outline: "none", boxShadow: "none" }}
               className="flex-1 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs sm:text-sm text-stone-900 placeholder-stone-400 resize-none focus:border-indigo-500 focus:bg-white transition-colors"
@@ -420,13 +435,13 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
               type="submit"
               disabled={isLoading || !inputMessage.trim()}
               className="p-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl disabled:opacity-40 transition-colors cursor-pointer shadow-xs shrink-0"
-              title="Надіслати повідомлення"
+              title={english ? "Send message" : "Надіслати повідомлення"}
             >
               <Send className="w-4 h-4" />
             </button>
           </form>
           <div className="text-[10px] text-stone-400 mt-1.5 text-center">
-            ШІ-наставник підказує та навчає мислити, не розкриваючи повний розв&apos;язок передчасно.
+            {english ? "Treat mentor replies as guidance, not proof. Remove secrets and personal data before sending." : "Сприймай відповіді як підказки, а не докази. Прибери секрети та персональні дані перед надсиланням."}
           </div>
         </div>
       </aside>
