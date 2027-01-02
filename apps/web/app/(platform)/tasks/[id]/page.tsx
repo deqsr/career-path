@@ -42,6 +42,7 @@ import { Brain } from "lucide-react";
 import { matchesSession, taskDraftKey, useTaskDraftIdentity, type DraftOwner, type TaskDraftKind } from "./draftIdentity";
 import { isTaskOffline, useTaskOffline } from "@/components/tasks/connection";
 import { AskAiDrawer } from "@/components/ai/AskAiDrawer";
+import { useTaskStatement } from "./statementLocale";
 
 function WorkspaceKindBadge({ kind, english }: { kind?: string; english: boolean }) {
   if (!english) return <TaskKindBadge kind={kind} />;
@@ -50,9 +51,9 @@ function WorkspaceKindBadge({ kind, english }: { kind?: string; english: boolean
   return <Badge variant={kind === "thinking" ? "warning" : "neutral"}>{label}</Badge>;
 }
 
-const TaskBrief = React.memo(function TaskBrief({ title, brief }: { title: string; brief: string }) {
+const TaskBrief = React.memo(function TaskBrief({ title, brief, actualLocale }: { title: string; brief: string; actualLocale: string }) {
   return (
-    <div>
+    <div lang={actualLocale}>
       <h1 id="task-page-title" tabIndex={-1} className="[overflow-wrap:anywhere] text-xl font-bold text-stone-900 mb-2 focus-visible:ring-2 focus-visible:ring-indigo-500">{title}</h1>
       <div className="min-w-0 max-w-full overflow-x-auto [overflow-wrap:anywhere]"><MarkdownView content={brief} /></div>
     </div>
@@ -125,6 +126,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken }: { id: string; draftOwne
     try { localStorage.setItem(key, value); return true; } catch { return false; }
   }, [draftOwner, id, sessionCurrent]);
   const [task, setTask] = React.useState<TaskDetail | null>(null);
+  const statement = useTaskStatement(task, locale, sessionCurrent);
   const [code, setCode] = React.useState("");
   const [checkedCriteria, setCheckedCriteria] = React.useState<Record<number, boolean>>({});
   const [hints, setHints] = React.useState<{ hint_level: number; content: string }[]>([]);
@@ -537,7 +539,21 @@ function TaskWorkspace({ id, draftOwner, sessionToken }: { id: string; draftOwne
         {/* Left Column: Brief, Criteria & Hints */}
         <div className="min-w-0 lg:col-span-5 space-y-6">
           <Card className="min-w-0 p-3 sm:p-6 space-y-5">
-            <TaskBrief title={task.title} brief={task.brief} />
+            <p role="status" className="mb-3 text-xs font-medium text-stone-600">
+              {statement.actualLocale === "en"
+                ? tr("Назва й умова — перевірений англійський переклад; критерії, підказки й код залишаються оригінальними.", "Title and statement: reviewed English. Criteria, hints and code remain canonical.")
+                : locale === "en"
+                  ? statement.status === "loading"
+                    ? "Checking for reviewed English; displaying the Ukrainian source."
+                    : "Title and statement: Ukrainian source. Reviewed English has not been confirmed."
+                  : "Назва й умова — український оригінал."}
+            </p>
+            {locale === "en" && statement.actualLocale !== "en" && statement.status !== "loading" && (
+              <Button type="button" variant="secondary" size="sm" className="mb-3" disabled={offline} onClick={statement.retryStatement}>
+                {tr("Перевірити переклад", "Check translation")}
+              </Button>
+            )}
+            <TaskBrief title={statement.title} brief={statement.brief} actualLocale={statement.actualLocale} />
 
             {/* Prerequisites & Required Competencies */}
             {task.prerequisites && task.prerequisites.length > 0 && (
