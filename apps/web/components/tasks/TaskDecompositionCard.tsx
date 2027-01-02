@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+
 import { createClientId } from "@/lib/ids";
 import * as React from "react";
 import {
@@ -24,6 +26,8 @@ export const TaskDecompositionCard: React.FC<TaskDecompositionCardProps> = ({
   taskId,
   decompositionSteps = [],
 }) => {
+  const { locale } = useTranslation();
+  const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   const [revealedCount, setRevealedCount] = React.useState<number>(0);
   // HIDDEN BY DEFAULT per user requirement: "эти подсказки не должны сразу отображаться, только если юзер захочет посмотреть"
   const [isExpanded, setIsExpanded] = React.useState(false);
@@ -101,16 +105,16 @@ export const TaskDecompositionCard: React.FC<TaskDecompositionCardProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-stone-900">
-                Підказки до алгоритму (без коду)
+                {tr("Підказки до алгоритму (без коду)", "Algorithm hints (no code)")}
               </h3>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100/80 text-amber-900 border border-amber-200/80">
                 {revealedCount > 0
-                  ? `Відкрито ${revealedCount} з ${totalSteps}`
-                  : "Приховано за замовчуванням"}
+                  ? tr(`Відкрито ${revealedCount} з ${totalSteps}`, `Revealed ${revealedCount} of ${totalSteps}`)
+                  : tr("Приховано за замовчуванням", "Hidden by default")}
               </span>
             </div>
             <p className="text-[11px] text-stone-500 mt-0.5">
-              Покрокова логіка дій без готового коду. Відкривайте, тільки якщо застрягли з алгоритмом
+              {tr("Покрокова логіка дій без готового коду. Відкривайте, тільки якщо застрягли з алгоритмом", "Step-by-step reasoning without solution code. Reveal only if stuck.")}
             </p>
           </div>
         </div>
@@ -129,13 +133,13 @@ export const TaskDecompositionCard: React.FC<TaskDecompositionCardProps> = ({
             {isExpanded ? (
               <>
                 <EyeOff className="w-3.5 h-3.5 mr-1 text-amber-700" />
-                <span>Сховати підказки</span>
+                <span>{tr("Сховати підказки", "Hide hints")}</span>
                 <ChevronUp className="w-3.5 h-3.5 ml-1 text-stone-400" />
               </>
             ) : (
               <>
                 <Eye className="w-3.5 h-3.5 mr-1 text-amber-700" />
-                <span>Показати підказки</span>
+                <span>{tr("Показати підказки", "Show hints")}</span>
                 <ChevronDown className="w-3.5 h-3.5 ml-1 text-stone-400" />
               </>
             )}
@@ -148,7 +152,7 @@ export const TaskDecompositionCard: React.FC<TaskDecompositionCardProps> = ({
         <div className="p-4 sm:p-5 space-y-4 animate-in fade-in duration-200">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-1 border-b border-stone-100">
             <p className="text-xs text-stone-600">
-              Кожен клік відкриває рівно <strong>один наступний крок</strong> алгоритму, щоб не спойлерити весь розв&apos;язок.
+              {tr("Кожен клік відкриває рівно", "Each click reveals exactly")} <strong>{tr("один наступний крок", "one next step")}</strong> {tr("алгоритму, щоб не спойлерити весь розв'язок.", "so the full solution is not spoiled.")}
             </p>
 
             {revealedCount < totalSteps ? (
@@ -161,14 +165,14 @@ export const TaskDecompositionCard: React.FC<TaskDecompositionCardProps> = ({
                 <Sparkles className="w-3.5 h-3.5 mr-1.5" />
                 <span>
                   {revealedCount === 0
-                    ? `Відкрити крок 1 з ${totalSteps}`
-                    : `Відкрити наступний крок (${revealedCount + 1}/${totalSteps})`}
+                    ? tr(`Відкрити крок 1 з ${totalSteps}`, `Reveal step 1 of ${totalSteps}`)
+                    : tr(`Відкрити наступний крок (${revealedCount + 1}/${totalSteps})`, `Reveal next step (${revealedCount + 1}/${totalSteps})`)}
                 </span>
               </Button>
             ) : (
               <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                Всі кроки алгоритму відкрито
+                {tr("Всі кроки алгоритму відкрито", "All algorithm steps revealed")}
               </span>
             )}
           </div>
@@ -176,10 +180,10 @@ export const TaskDecompositionCard: React.FC<TaskDecompositionCardProps> = ({
           {revealedCount === 0 ? (
             <div className="p-4 bg-amber-50/40 rounded-xl border border-dashed border-amber-200 text-xs text-stone-600 leading-relaxed text-center space-y-2">
               <p className="font-semibold text-stone-800">
-                Підказки зараз приховані
+                {tr("Підказки зараз приховані", "Hints hidden")}
               </p>
               <p className="text-[11px] text-stone-500 max-w-md mx-auto">
-                Спробуйте спершу побудувати алгоритм самостійно у блоці вище. Якщо відчуваєте глухий кут — натисніть «Відкрити крок 1 з {totalSteps}».
+                {tr(`Спробуйте спершу побудувати алгоритм самостійно у блоці вище. Якщо відчуваєте глухий кут — натисніть «Відкрити крок 1 з ${totalSteps}».`, `Try planning the algorithm independently first. If stuck, reveal step 1 of ${totalSteps}.`)}
               </p>
               <div className="pt-1">
                 <Button
@@ -189,7 +193,7 @@ export const TaskDecompositionCard: React.FC<TaskDecompositionCardProps> = ({
                   className="bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs h-7 px-3 shadow-2xs cursor-pointer"
                 >
                   <Lightbulb className="w-3.5 h-3.5 mr-1" />
-                  <span>Відкрити перший крок алгоритму</span>
+                  <span>{tr("Відкрити перший крок алгоритму", "Reveal first algorithm step")}</span>
                 </Button>
               </div>
             </div>
@@ -202,7 +206,7 @@ export const TaskDecompositionCard: React.FC<TaskDecompositionCardProps> = ({
                 >
                   <div className="flex items-start gap-2.5 flex-1">
                     <span className="font-bold text-amber-900 bg-amber-100/90 px-1.5 py-0.5 rounded text-[10px] shrink-0 border border-amber-200 mt-0.5">
-                      Крок {idx + 1}
+                      {tr(`Крок ${idx + 1}`, `Step ${idx + 1}`)}
                     </span>
                     <span className="leading-relaxed text-stone-800">{stepText}</span>
                   </div>
@@ -211,11 +215,11 @@ export const TaskDecompositionCard: React.FC<TaskDecompositionCardProps> = ({
                     type="button"
                     onClick={() => handleCopyToUserTasks(stepText, idx)}
                     className="shrink-0 text-[11px] font-semibold text-indigo-700 bg-white border border-indigo-200 hover:bg-indigo-50 hover:border-indigo-300 px-2 py-1 rounded-lg transition-all flex items-center gap-1 shadow-2xs cursor-pointer"
-                    title="Скопіювати цей крок у ваш список підзадач"
+                    title={tr("Скопіювати цей крок у ваш список підзадач", "Copy this step into your subtasks")}
                   >
                     <ArrowDownToLine className="w-3 h-3" />
                     <span>
-                      {copiedStepIdx === idx ? "Додано ✓" : "+ У підзадачі"}
+                      {copiedStepIdx === idx ? tr("Додано ✓", "Added ✓") : tr("+ У підзадачі", "+ To subtasks")}
                     </span>
                   </button>
                 </div>

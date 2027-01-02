@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+
 import { createClientId } from "@/lib/ids";
 import * as React from "react";
 import {
@@ -31,6 +33,8 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
   taskId,
   referenceCriteria = [],
 }) => {
+  const { locale } = useTranslation();
+  const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   const [userTasks, setUserTasks] = React.useState<UserTaskItem[]>([]);
   const [showReference, setShowReference] = React.useState(false);
   const [lastSaved, setLastSaved] = React.useState(false);
@@ -161,7 +165,7 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-stone-900">
-                Мої підзадачі (План виконання)
+                {tr("Мої підзадачі (План виконання)", "My subtasks (implementation plan)")}
               </h3>
               {filledTasks.length > 0 && (
                 <span
@@ -171,12 +175,12 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
                       : "bg-indigo-50 text-indigo-700 border-indigo-200"
                   }`}
                 >
-                  {completedCount}/{filledTasks.length} виконано
+                  {tr(`${completedCount}/${filledTasks.length} виконано`, `${completedCount}/${filledTasks.length} complete`)}
                 </span>
               )}
             </div>
             <p className="text-[11px] text-stone-500 mt-0.5">
-              Сформулюйте алгоритм дій по пунктах і відзначайте галочками при реалізації в коді
+              {tr("Сформулюйте алгоритм дій по пунктах і відзначайте галочками при реалізації в коді", "Plan the algorithm step by step and check items as you implement them.")}
             </p>
           </div>
         </div>
@@ -191,7 +195,7 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
             className="text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100/90 border border-amber-300/80 h-7 px-2.5 shadow-2xs transition-all"
           >
             <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-600" />
-            <span>{showReference ? "Сховати еталонне ТЗ" : "Звірити з еталонним ТЗ"}</span>
+            <span>{showReference ? tr("Сховати еталонне ТЗ", "Hide reference requirements") : tr("Звірити з еталонним ТЗ", "Compare reference requirements")}</span>
             {showReference ? (
               <ChevronUp className="w-3.5 h-3.5 ml-1 text-stone-400" />
             ) : (
@@ -237,8 +241,8 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
                   className="shrink-0 text-stone-400 hover:text-emerald-600 disabled:opacity-30 cursor-pointer p-0.5 transition-colors"
                   title={
                     item.completed
-                      ? "Позначити як невиконане"
-                      : "Позначити галочкою як виконане"
+                      ? tr("Позначити як невиконане", "Mark incomplete")
+                      : tr("Позначити галочкою як виконане", "Mark complete")
                   }
                 >
                   {item.completed ? (
@@ -269,7 +273,7 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
                     value={item.text}
                     onChange={(e) => handleTextChange(item.id, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(e, idx)}
-                    placeholder={`Підзадача ${idx + 1}: наприклад, «Очистити вхідні дані від пробілів та привести до нижнього регістру»...`}
+                    placeholder={tr(`Підзадача ${idx + 1}: наприклад, «Очистити вхідні дані від пробілів та привести до нижнього регістру»...`, `Subtask ${idx + 1}: e.g. trim and lowercase input...`)}
                     className={`w-full text-xs bg-transparent border-none focus:outline-none focus:ring-0 p-0 leading-relaxed font-normal ${
                       item.completed
                         ? "line-through text-stone-400"
@@ -283,7 +287,7 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
                   type="button"
                   onClick={() => handleDelete(item.id)}
                   className="text-stone-300 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition-colors shrink-0 cursor-pointer"
-                  title="Видалити цю підзадачу"
+                  title={tr("Видалити цю підзадачу", "Delete this subtask")}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -300,38 +304,38 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
             className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-indigo-50 border border-transparent hover:border-indigo-100 transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-indigo-600" />
-            <span>+ Додати підзадачу</span>
+            <span>{tr("+ Додати підзадачу", "+ Add subtask")}</span>
           </button>
 
           <div className="flex items-center gap-3">
             {lastSaved && (
               <span className="text-[11px] text-emerald-600 font-medium flex items-center gap-1 animate-in fade-in">
-                <Check className="w-3 h-3" /> Збережено
+                <Check className="w-3 h-3" /> {tr("Збережено", "Saved")}
               </span>
             )}
             <span className="text-[11px] text-stone-400 font-normal">
-              Натисніть Enter для переходу до наступного пункту
+              {tr("Натисніть Enter для переходу до наступного пункту", "Press Enter to move to the next item")}
             </span>
           </div>
         </div>
 
-        {/* Reference DoD from Lead (Revealed upon clicking "Звірити з еталонним ТЗ") */}
+        {/* Reference requirements */}
         {showReference && referenceCriteria.length > 0 && (
           <div className="mt-3 p-4 bg-amber-50/70 rounded-xl border border-amber-300/80 space-y-3 animate-in fade-in duration-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-600" />
                 <h4 className="text-xs font-bold uppercase tracking-wider text-amber-950">
-                  Еталонне технічне завдання (ТЗ від Tech Lead)
+                  {tr("Еталонне технічне завдання (ТЗ від Tech Lead)", "Reference requirements (Tech Lead)")}
                 </h4>
               </div>
               <span className="text-[10px] font-semibold text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-200">
-                Зразок вимог
+                {tr("Зразок вимог", "Sample requirements")}
               </span>
             </div>
 
             <p className="text-[11px] text-stone-600 leading-relaxed">
-              Ось які технічні вимоги досвідчений бекенд-інженер сформулював би з розповіді замовника. Звірте свій план із цим списком:
+              {tr("Ось які технічні вимоги досвідчений бекенд-інженер сформулював би з розповіді замовника. Звірте свій план із цим списком:", "Compare your plan with these authored technical requirements:")}
             </p>
 
             <div className="space-y-2 pt-1">
@@ -345,7 +349,7 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
                   >
                     <div className="flex items-start gap-2 flex-1">
                       <span className="font-bold text-amber-900 bg-amber-100/90 px-1.5 py-0.5 rounded text-[10px] shrink-0 border border-amber-200 mt-0.5">
-                        Критерій #{idx + 1}
+                        {tr(`Критерій #${idx + 1}`, `Criterion #${idx + 1}`)}
                       </span>
                       <span className="leading-relaxed text-stone-800">{crit}</span>
                     </div>
@@ -359,10 +363,10 @@ export const StudentCriteriaManager: React.FC<StudentCriteriaManagerProps> = ({
                           ? "bg-stone-100 text-stone-400 border-stone-200 cursor-default"
                           : "bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50 hover:border-indigo-300 shadow-2xs"
                       }`}
-                      title={isAlreadyAdded ? "Вже додано до ваших підзадач" : "Скопіювати у ваші підзадачі"}
+                      title={isAlreadyAdded ? tr("Вже додано до ваших підзадач", "Already in your subtasks") : tr("Скопіювати у ваші підзадачі", "Copy into your subtasks")}
                     >
                       <ArrowDownToLine className="w-3 h-3" />
-                      <span>{isAlreadyAdded ? "У плані ✓" : "+ У мої підзадачі"}</span>
+                      <span>{isAlreadyAdded ? tr("У плані ✓", "In plan ✓") : tr("+ У мої підзадачі", "+ To my subtasks")}</span>
                     </button>
                   </div>
                 );
