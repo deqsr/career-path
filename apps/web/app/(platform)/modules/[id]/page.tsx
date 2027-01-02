@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { QuizFollowup } from "@/components/tasks/QuizFollowup";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import {
   BookOpen,
@@ -706,7 +707,7 @@ export default function ModulePage() {
                   return <div key={fb.item_id} className={`p-4 rounded-xl border text-sm ${fb.correct ? "bg-emerald-50/60 border-emerald-200" : "bg-rose-50/60 border-rose-200"}`}>
                     <div className="flex items-center gap-2 font-semibold mb-1">
                       <span className={fb.correct ? "text-emerald-700" : "text-rose-700"}>
-                        {fb.correct ? "✓ Правильно" : "✕ Неправильно"}
+                        {fb.correct ? "✓ Правильно" : fb.selected_option_id === null ? "Пропущено" : "✕ Неправильно"}
                       </span>
                     </div>
                     {question && <MarkdownView content={question.prompt_markdown} className="my-2 font-medium" />}
@@ -717,6 +718,8 @@ export default function ModulePage() {
                 })}
               </div>
 
+              <QuizFollowup result={quizResult} busy={quizLoading || quizSubmitting}
+                onRetry={() => void handleOpenQuiz("learning")} />
               <div className="pt-4">
                 <Button onClick={() => setQuizOpen(false)} className="w-full">
                   Завершити
