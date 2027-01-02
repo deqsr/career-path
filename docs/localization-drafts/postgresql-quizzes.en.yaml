@@ -1,0 +1,308 @@
+# EDITORIAL REVIEW ONLY. Not a runtime locale module or approved answer bank.
+# Option order and correct_index are immutable. Review translations and validate
+# every non-display source field before any runtime transcription.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: postgresql
+source_locale: uk
+target_locale: en
+quizzes:
+  - id: quiz-pg-1
+    source_quiz_position: 1
+    source_prompt: "Який тип даних найкраще підходить для зберігання неструктурованих логів у PostgreSQL?"
+    source_options:
+      - "VARCHAR"
+      - "JSONB"
+      - "XML"
+      - "TEXT"
+    source_correct_index: 1
+    source_explanation: "JSONB ідеально підходить для неструктурованих даних, він підтримує ефективний пошук та індексування ключових полів."
+    source_difficulty: 1
+    prompt: "Which data type is most suitable for storing logs with flexible structure in PostgreSQL?"
+    options:
+      - "VARCHAR"
+      - "JSONB"
+      - "XML"
+      - "TEXT"
+    correct_index: 1
+    explanation: "JSONB is particularly useful for logs represented as JSON with a flexible structure because it supports searching and indexing their fields. Plain-text logs may instead use TEXT."
+    quiz_translation_status: draft
+  - id: quiz-pg-2
+    source_quiz_position: 2
+    source_prompt: "Ви хочете знайти користувачів, чий email закінчується на '@gmail.com'. Який оператор використати?"
+    source_options:
+      - "WHERE email = '%@gmail.com'"
+      - "WHERE email MATCH '@gmail.com'"
+      - "WHERE email LIKE '%@gmail.com'"
+      - "WHERE email CONTAINS '@gmail.com'"
+    source_correct_index: 2
+    source_explanation: "Оператор LIKE з wildcard '%' шукає відповідності за маскою."
+    source_difficulty: 1
+    prompt: "You want to find users whose email ends in '@gmail.com'. Which condition should you use?"
+    options:
+      - "WHERE email = '%@gmail.com'"
+      - "WHERE email MATCH '@gmail.com'"
+      - "WHERE email LIKE '%@gmail.com'"
+      - "WHERE email CONTAINS '@gmail.com'"
+    correct_index: 2
+    explanation: "The LIKE operator with the '%' wildcard matches a pattern; the wildcard represents zero or more characters."
+    quiz_translation_status: draft
+  - id: quiz-pg-3
+    source_quiz_position: 3
+    source_prompt: "Що станеться, якщо зробити UPDATE без WHERE?"
+    source_options:
+      - "Помилка синтаксису"
+      - "Оновиться перший рядок"
+      - "Оновляться ВСІ рядки в таблиці"
+      - "Оновиться останній рядок"
+    source_correct_index: 2
+    source_explanation: "Без WHERE база застосує оновлення до кожного рядка таблиці, що часто є критичною помилкою на проді."
+    source_difficulty: 1
+    prompt: "What happens if you run UPDATE without WHERE?"
+    options:
+      - "Syntax error"
+      - "Only the first row is updated"
+      - "ALL rows in the table are updated"
+      - "Only the last row is updated"
+    correct_index: 2
+    explanation: "Without WHERE, the update applies to every row in the target table, which is often a critical mistake in production."
+    quiz_translation_status: draft
+  - id: quiz-pg-4
+    source_quiz_position: 4
+    source_prompt: "Який JOIN поверне записи з обох таблиць ТІЛЬКИ якщо є збіг за умовою?"
+    source_options:
+      - "LEFT JOIN"
+      - "RIGHT JOIN"
+      - "INNER JOIN"
+      - "CROSS JOIN"
+    source_correct_index: 2
+    source_explanation: "INNER JOIN фільтрує рядки, залишаючи лише ті, що задовольняють умову збігу в обох таблицях."
+    source_difficulty: 1
+    prompt: "Which JOIN returns records from both tables ONLY where the join condition matches?"
+    options:
+      - "LEFT JOIN"
+      - "RIGHT JOIN"
+      - "INNER JOIN"
+      - "CROSS JOIN"
+    correct_index: 2
+    explanation: "INNER JOIN retains only rows satisfying the join condition in both tables."
+    quiz_translation_status: draft
+  - id: quiz-pg-5
+    source_quiz_position: 5
+    source_prompt: "Яка структура даних найчастіше лежить в основі стандартних індексів у PostgreSQL?"
+    source_options:
+      - "Hash Table"
+      - "B-Tree"
+      - "Linked List"
+      - "Binary Heap"
+    source_correct_index: 1
+    source_explanation: "B-Tree (Balanced Tree) є стандартною структурою для індексів, вона забезпечує логарифмічний час пошуку."
+    source_difficulty: 2
+    prompt: "Which data structure is most commonly used for standard PostgreSQL indexes?"
+    options:
+      - "Hash Table"
+      - "B-Tree"
+      - "Linked List"
+      - "Binary Heap"
+    correct_index: 1
+    explanation: "B-tree is the default PostgreSQL index type. Its balanced tree structure enables efficient lookups, typically with logarithmic search depth."
+    quiz_translation_status: draft
+  - id: quiz-pg-6
+    source_quiz_position: 6
+    source_prompt: "Який інструмент показує реальний план виконання та тривалість запиту?"
+    source_options:
+      - "PROFILE QUERY"
+      - "EXPLAIN ANALYZE"
+      - "SHOW PLAN"
+      - "DEBUG SELECT"
+    source_correct_index: 1
+    source_explanation: "EXPLAIN ANALYZE виконує запит і повертає детальну статистику: використані індекси, час виконання кожного вузла."
+    source_difficulty: 2
+    prompt: "Which tool shows the actual execution plan and query timing?"
+    options:
+      - "PROFILE QUERY"
+      - "EXPLAIN ANALYZE"
+      - "SHOW PLAN"
+      - "DEBUG SELECT"
+    correct_index: 1
+    explanation: "EXPLAIN ANALYZE executes the query and reports detailed execution statistics, including index usage and node timings. It actually runs the statement, so be cautious with statements that modify data."
+    quiz_translation_status: draft
+  - id: quiz-pg-7
+    source_quiz_position: 7
+    source_prompt: "У чому головна відмінність між scalar() та select() у SQLAlchemy?"
+    source_options:
+      - "scalar() повертає лише перший результат як об'єкт"
+      - "scalar() швидший"
+      - "select() використовується лише для агрегацій"
+      - "Відмінностей немає"
+    source_correct_index: 0
+    source_explanation: "session.execute(select(...)).scalar() або .scalars().all() повертає безпосередньо ORM моделі, відкидаючи зайвий Tuple метаданих."
+    source_difficulty: 2
+    prompt: "What is the main difference between scalar() and select() in SQLAlchemy?"
+    options:
+      - "scalar() returns the first column of the first result row as a scalar value"
+      - "scalar() is faster"
+      - "select() is used only for aggregations"
+      - "There is no difference"
+    correct_index: 0
+    explanation: "select(...) constructs a SELECT statement. After session.execute(select(...)), scalar() returns the first column of the first row, while scalars().all() returns first-column values across all rows. Those values are ORM instances when the query selects the mapped model, rather than row wrappers."
+    quiz_translation_status: draft
+  - id: quiz-pg-8
+    source_quiz_position: 8
+    source_prompt: "Яку проблему вирішує alembic?"
+    source_options:
+      - "Валідація даних у FastAPI"
+      - "Генерація REST API з БД"
+      - "Керування міграціями схеми БД"
+      - "Оптимізація індексів"
+    source_correct_index: 2
+    source_explanation: "Alembic - це система керування міграціями (schema versioning) для SQLAlchemy."
+    source_difficulty: 1
+    prompt: "What problem does Alembic solve?"
+    options:
+      - "Data validation in FastAPI"
+      - "Generating a REST API from a database"
+      - "Managing database schema migrations"
+      - "Index optimization"
+    correct_index: 2
+    explanation: "Alembic is a migration tool for SQLAlchemy that provides database schema versioning."
+    quiz_translation_status: draft
+  - id: quiz-pg-9
+    source_quiz_position: 9
+    source_prompt: "Що означає 'A' у ACID?"
+    source_options:
+      - "Asynchronous"
+      - "Atomicity"
+      - "Availability"
+      - "Authentication"
+    source_correct_index: 1
+    source_explanation: "Atomicity (Атомарність) означає, що транзакція виконується повністю або не виконується взагалі."
+    source_difficulty: 1
+    prompt: "What does 'A' stand for in ACID?"
+    options:
+      - "Asynchronous"
+      - "Atomicity"
+      - "Availability"
+      - "Authentication"
+    correct_index: 1
+    explanation: "Atomicity means that a transaction is applied in full or not at all."
+    quiz_translation_status: draft
+  - id: quiz-pg-10
+    source_quiz_position: 10
+    source_prompt: "Чому OFFSET пагінація погано працює на великих даних (OFFSET 100000)?"
+    source_options:
+      - "БД повинна спочатку знайти і пропустити 100000 записів"
+      - "OFFSET обмежено до 1000"
+      - "Витрачає багато пам'яті клієнта"
+      - "Це міф, працює швидко"
+    source_correct_index: 0
+    source_explanation: "Щоб відкинути N записів, БД все одно має їх прочитати і відсортувати, що стає дуже повільним (O(N)). Альтернатива - Keyset pagination."
+    source_difficulty: 2
+    prompt: "Why does OFFSET pagination perform poorly on large datasets (for example, OFFSET 100000)?"
+    options:
+      - "The database must first find and skip 100000 records"
+      - "OFFSET is limited to 1000"
+      - "It consumes a lot of client memory"
+      - "That is a myth; it works quickly"
+    correct_index: 0
+    explanation: "To discard N rows, the database still needs to process the preceding rows according to the execution plan. The work grows with the offset and can become slow; keyset pagination is an alternative."
+    quiz_translation_status: draft
+  - id: quiz-pg-11
+    source_quiz_position: 11
+    source_prompt: "Яка основна перевага віконних функцій перед звичайними GROUP BY?"
+    source_options:
+      - "Вони виконуються швидше"
+      - "Вони не зменшують кількість рядків, дозволяючи бачити агреговані дані поруч з детальними"
+      - "Вони дозволяють змінювати дані під час виконання запиту"
+      - "Їх легше писати"
+    source_correct_index: 1
+    source_explanation: "Віконні функції зберігають оригінальні рядки, тоді як GROUP BY схлопує їх в один рядок на кожну групу."
+    source_difficulty: 2
+    prompt: "What is the main advantage of window functions over ordinary GROUP BY?"
+    options:
+      - "They execute faster"
+      - "They do not reduce the number of rows, so aggregate values can appear alongside detailed data"
+      - "They allow data to be modified during query execution"
+      - "They are easier to write"
+    correct_index: 1
+    explanation: "Window functions preserve the original result rows, whereas GROUP BY collapses rows into one row per group."
+    quiz_translation_status: draft
+  - id: quiz-pg-12
+    source_quiz_position: 12
+    source_prompt: "Для чого використовується PgBouncer?"
+    source_options:
+      - "Для створення бекапів бази даних"
+      - "Для реплікації даних між серверами"
+      - "Для зменшення накладних витрат на створення з'єднань шляхом їх перевикористання"
+      - "Для шифрування SQL трафіку"
+    source_correct_index: 2
+    source_explanation: "PgBouncer — це пулер з'єднань, який керує пулом і дозволяє ефективно використовувати обмежену кількість з'єднань до БД."
+    source_difficulty: 1
+    prompt: "What is PgBouncer used for?"
+    options:
+      - "Creating database backups"
+      - "Replicating data between servers"
+      - "Reducing connection-creation overhead by reusing connections"
+      - "Encrypting SQL traffic"
+    correct_index: 2
+    explanation: "PgBouncer is a connection pooler that manages a pool and helps use a limited number of database connections efficiently."
+    quiz_translation_status: draft
+  - id: quiz-pg-13
+    source_quiz_position: 13
+    source_prompt: "Що робить команда VACUUM?"
+    source_options:
+      - "Видаляє таблицю"
+      - "Очищує \"мертві\" рядки, створені в результаті UPDATE та DELETE"
+      - "Стискає дані на диску за допомогою архіватора"
+      - "Скасує транзакції"
+    source_correct_index: 1
+    source_explanation: "Через архітектуру MVCC у PostgreSQL мертві рядки залишаються у таблиці. VACUUM їх очищає."
+    source_difficulty: 2
+    prompt: "What does the VACUUM command do?"
+    options:
+      - "Deletes a table"
+      - "Cleans up dead row versions created by UPDATE and DELETE"
+      - "Compresses on-disk data with an archiver"
+      - "Cancels transactions"
+    correct_index: 1
+    explanation: "Under PostgreSQL's MVCC architecture, obsolete row versions remain after updates and deletes. VACUUM removes reclaimable dead tuples and allows their space to be reused."
+    quiz_translation_status: draft
+  - id: quiz-pg-14
+    source_quiz_position: 14
+    source_prompt: "Як отримати дані з попереднього рядка в результаті запиту?"
+    source_options:
+      - "PREVIOUS()"
+      - "LEAD()"
+      - "LAG()"
+      - "BACK()"
+    source_correct_index: 2
+    source_explanation: "Функція LAG() дозволяє звернутися до попереднього рядка відносно поточного у вікні."
+    source_difficulty: 1
+    prompt: "How can you obtain data from the preceding row in a query result?"
+    options:
+      - "PREVIOUS()"
+      - "LEAD()"
+      - "LAG()"
+      - "BACK()"
+    correct_index: 2
+    explanation: "LAG() accesses a preceding row relative to the current row within an ordered window."
+    quiz_translation_status: draft
+  - id: quiz-pg-15
+    source_quiz_position: 15
+    source_prompt: "Яке розширення PostgreSQL дозволяє знайти найповільніші запити в системі?"
+    source_options:
+      - "pg_slow_query"
+      - "pg_stat_statements"
+      - "pg_monitor"
+      - "pg_audit"
+    source_correct_index: 1
+    source_explanation: "pg_stat_statements збирає статистику виконання всіх SQL-запитів."
+    source_difficulty: 1
+    prompt: "Which PostgreSQL extension helps identify the slowest queries in a system?"
+    options:
+      - "pg_slow_query"
+      - "pg_stat_statements"
+      - "pg_monitor"
+      - "pg_audit"
+    correct_index: 1
+    explanation: "pg_stat_statements collects execution statistics for tracked SQL statements, which can help identify expensive queries."
+    quiz_translation_status: draft
