@@ -12,6 +12,7 @@ import { interviewDraftKey, useInterviewDraftIdentity } from "./draftIdentity";
 import { PracticeHandoff } from "./PracticeHandoff";
 import { AnswerReflection } from "./AnswerReflection";
 import { DraftRecovery } from "./DraftRecovery";
+import { RevisitQueue } from "./RevisitQueue";
 import { chooseBlindQuestion, unseenQuestionIds } from "./blindDrill";
 import type { InterviewQuestion } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
@@ -143,6 +144,9 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
   const [practicedData, setPracticedData] = React.useState<
     Record<string, { rating: number; done: boolean }>
   >({});
+  // The existing per-attempt result resets on retry; retain a separate,
+  // visit-only reminder for the learner's last acknowledged self-rating.
+  const [lastRatings, setLastRatings] = React.useState<Record<string, number>>({});
   const [isLoading, setIsLoading] = React.useState(true);
   const [simulators, setSimulators] = React.useState<SimulatorState>({});
   const [blindId, setBlindId] = React.useState<string | null>(null);
@@ -265,11 +269,15 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
     setAttemptedRating((prev) => ({ ...prev, [id]: rating }));
     setSaveStatus((prev) => ({ ...prev, [id]: "saving" }));
     try {
-      await api.practiceInterviewQuestion(id, {
+      const receipt = await api.practiceInterviewQuestion(id, {
         duration_seconds: ROUND_SECONDS - sim.timeLeft,
         self_rating: rating,
       });
       if (!isCurrentAuthSession(epoch)) return;
+      if (receipt.status !== "ok" || receipt.question_id !== id || receipt.self_rating !== rating) {
+        throw new Error("Unconfirmed self-rating");
+      }
+      setLastRatings(prev => ({ ...prev, [id]: rating }));
       setPracticedData((prev) => ({ ...prev, [id]: { rating, done: true } }));
       setSaveStatus((prev) => { const next = { ...prev }; delete next[id]; return next; });
     } catch {
@@ -304,12 +312,36 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
     setRevealedIds(prev => ({ ...prev, [id]: false }));
   };
 
-  const findAllDrafts = () => {
+  const findAllQuestions = () => {
     if (!isCurrentAuthSession(epoch) || isInterviewOffline()) return;
-    // Use the existing user-selected filter flow; no requests by draft ID.
+    // Use the existing user-selected filter flow; no requests by individual draft or rating ID.
     setSearch("");
     setSelectedCategory("all");
     setSelectedGrade("all");
+  };
+
+  const ratedCount = Object.keys(lastRatings).length;
+  const revisitCount = Object.values(lastRatings).filter(rating => rating <= 1).length;
+  const visibleRevisits = filteredQuestions
+    .filter(q => Object.hasOwn(lastRatings, q.id) && lastRatings[q.id] <= 1)
+    .map(q => ({
+      id: q.id,
+      question: q.question,
+      rating: lastRatings[q.id],
+      continuing: !!simulators[q.id] && (!simulators[q.id].isFinished || !practicedData[q.id]?.done),
+      busy: saveStatus[q.id] === "saving",
+    }))
+    .sort((a, b) => a.rating - b.rating);
+
+  const revisitQuestion = (id: string) => {
+    const target = visibleRevisits.find(q => q.id === id);
+    if (!target || !isCurrentAuthSession(epoch) || pending.current.has(id)) return;
+    if (target.continuing) {
+      const section = simulators[id]?.isFinished ? "reflection" : "answer";
+      document.getElementById(`${section}-${id}`)?.focus();
+      return;
+    }
+    startSimulator(id);
   };
 
   const unseenIds = unseenQuestionIds(filteredQuestions, { simulators, revealed: revealedIds, drafts });
@@ -426,8 +458,12 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
       {!blindId && <DraftRecovery locale={locale} count={draftCount} questions={visibleDrafts.map(({ id, question }) => ({ id, question }))}
         loading={isLoading} offline={offline}
         filtered={selectedCategory !== "all" || selectedGrade !== "all" || !!search} hasSearch={!!search}
-        onOpen={openDraft} onFindAll={findAllDrafts}
+        onOpen={openDraft} onFindAll={findAllQuestions}
         onClearSearch={() => { if (isCurrentAuthSession(epoch)) setSearch(""); }} />}
+
+      {!blindId && <RevisitQueue locale={locale} ratedCount={ratedCount} revisitCount={revisitCount}
+        questions={visibleRevisits} filtered={selectedCategory !== "all" || selectedGrade !== "all" || !!search}
+        offline={offline} loading={isLoading} onOpen={revisitQuestion} onFindAll={findAllQuestions} />}
 
       <Card className="p-4 sm:p-5 space-y-3 border-indigo-200 bg-indigo-50">
         <h2 ref={bankHeadingRef} tabIndex={-1} className="font-bold text-stone-900">{tr("Співбесіда наосліп", "Blind interview round")}</h2>
