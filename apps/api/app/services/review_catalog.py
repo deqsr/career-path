@@ -7,8 +7,9 @@ from pathlib import Path
 from uuid import uuid4
 
 import yaml
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.content.review_schema import validate_catalog
 from app.core.config import get_settings
@@ -24,6 +25,19 @@ from app.db.models import (
 REVIEW_DIR = Path(__file__).resolve().parents[1] / "content" / "review"
 
 
+def is_current_published_item():
+    """New selections use the newest published version, not an older eligible one."""
+    newer = aliased(ReviewItemVersion)
+    return and_(
+        ReviewItemVersion.publication_status == "published",
+        ~select(1).where(
+            newer.item_id == ReviewItemVersion.item_id,
+            newer.version > ReviewItemVersion.version,
+            newer.publication_status == "published",
+        ).exists(),
+    )
+
+
 async def available_objective_ids(session: AsyncSession, objective_ids: set[str],
                                   completed: set[str], *, code_enabled: bool) -> set[str]:
     """Return goals with at least one published item usable by this learner."""
@@ -35,7 +49,7 @@ async def available_objective_ids(session: AsyncSession, objective_ids: set[str]
         ReviewItemVersion.required_lesson_ids,
     ).where(
         ReviewItemVersion.objective_id.in_(objective_ids),
-        ReviewItemVersion.publication_status == "published",
+        is_current_published_item(),
     ))).all()
     return {objective_id for objective_id, kind, required in rows
             if (code_enabled or kind != "code") and set(required) <= completed}

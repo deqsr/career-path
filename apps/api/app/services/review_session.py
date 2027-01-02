@@ -39,7 +39,7 @@ from app.db.models import (
     SessionStep,
     UserLessonProgress,
 )
-from app.services.review_catalog import available_objective_ids, enrol_user
+from app.services.review_catalog import available_objective_ids, enrol_user, is_current_published_item
 from app.services.review_evaluation import EvaluationResult, evaluate_answer
 
 
@@ -148,7 +148,7 @@ async def retention_home(db: AsyncSession, user_id: str, now: datetime | None = 
         LearningObjective.owner_user_id.is_(None),
         ReviewItemVersion.kind == "choice",
         ReviewItemVersion.owner_user_id.is_(None),
-        ReviewItemVersion.publication_status == "published",
+        is_current_published_item(),
     ))).all() if completed & published_lessons else []
     quiz_modules: dict[str, set[str]] = {}
     for module_id, objective_id, objective_required, item_required in quiz_rows:
@@ -244,7 +244,7 @@ async def _eligible_items_for_context(
         ReviewItemVersion.kind, ReviewItemVersion.estimated_seconds,
     ).where(
         ReviewItemVersion.objective_id.in_(objective_ids),
-        ReviewItemVersion.publication_status == "published",
+        is_current_published_item(),
     ).order_by(ReviewItemVersion.item_id, ReviewItemVersion.version.desc()))).all()
     items_by_objective: dict[str, list] = {}
     for item in versions:
@@ -433,7 +433,7 @@ async def _append_eligible_retries(db: AsyncSession, session: ReviewSession,
         alternatives = list((await db.scalars(select(ReviewItemVersion).where(
             ReviewItemVersion.objective_id == item.objective_id,
             ReviewItemVersion.item_id != failed.item_id,
-            ReviewItemVersion.publication_status == "published",
+            is_current_published_item(),
         ).order_by(ReviewItemVersion.item_id, ReviewItemVersion.version.desc()))).all())
         alternative = next((candidate for candidate in alternatives
                             if candidate.item_id not in used_item_ids
