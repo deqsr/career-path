@@ -152,8 +152,23 @@ async def run_code(
                 json=body,
                 headers={"X-Sandbox-Token": get_settings().sandbox_shared_token},
             )
-            response.raise_for_status()
-            result = response.json()
+            result = None
+            if response.status_code == 422:
+                # The sandbox's own validation rejects syntax or disallowed
+                # imports before execution. Do not echo its raw diagnostic.
+                rejected = response.json()
+                detail = rejected.get("detail") if (
+                    isinstance(rejected, dict) and set(rejected) == {"detail"}
+                ) else None
+                if isinstance(detail, str) and detail.startswith("Синтаксична помилка: "):
+                    result = {"status": "error", "stdout": "", "exit_code": None,
+                              "stderr": "Код відхилено через синтаксичну помилку. Виконання не почалося."}
+                elif detail == "Цей модуль недоступний у навчальному sandbox.":
+                    result = {"status": "error", "stdout": "", "exit_code": None,
+                              "stderr": "Код не відповідає правилам навчального sandbox. Виконання не почалося."}
+            if result is None:
+                response.raise_for_status()
+                result = response.json()
             # The course UI expects "success"; the isolated runner calls the
             # same successful outcome "ok".
             if result.get("status") == "ok":
