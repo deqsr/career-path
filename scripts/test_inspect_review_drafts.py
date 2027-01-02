@@ -3,8 +3,10 @@ import unittest
 from collections import Counter
 from copy import deepcopy
 from pathlib import Path
+from types import SimpleNamespace
 
 from inspect_review_drafts import inspect_draft, read_mapping
+from validate_review_content import choice_position_report
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -81,6 +83,30 @@ class ReviewDraftInspectionTests(unittest.TestCase):
                     item["options"][1]["option_id"] = self.base["items"][0]["options"][1]["option_id"]
                 with self.assertRaises(ValueError):
                     self.inspect(data)
+
+
+class ChoicePositionReportTests(unittest.TestCase):
+    def test_separates_status_option_count_and_nonchoice_denominators(self):
+        def choice(status, size, position):
+            return SimpleNamespace(kind="choice", publication_status=status,
+                                   options=[SimpleNamespace(option_id=str(i)) for i in range(1, size + 1)],
+                                   correct_option_id=str(position))
+
+        items = [choice("validated", 3, 1), choice("published", 3, 2),
+                 choice("published", 3, 2), choice("published", 4, 4),
+                 SimpleNamespace(kind="short_answer", publication_status="published"),
+                 SimpleNamespace(kind="predict_output", publication_status="draft")]
+        original = deepcopy(items)
+        self.assertEqual(choice_position_report(items), [
+            "  draft: 1 authored items, 0 choice items",
+            "  published: 4 authored items, 3 choice items",
+            "    3 options: 2 choices; correct positions 1=0, 2=2, 3=0",
+            "    4 options: 1 choices; correct positions 1=0, 2=0, 3=0, 4=1",
+            "  validated: 1 authored items, 1 choice items",
+            "    3 options: 1 choices; correct positions 1=1, 2=0, 3=0",
+        ])
+        self.assertEqual(items, original)
+        self.assertEqual(choice_position_report([]), ["  No authored items in selected slice"])
 
 
 if __name__ == "__main__":
