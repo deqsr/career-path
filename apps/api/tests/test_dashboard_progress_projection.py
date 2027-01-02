@@ -82,8 +82,8 @@ async def test_dashboard_projects_owner_progress_and_preserves_response(monkeypa
             ]:
                 statements = []
 
-                def record(_conn, _cursor, sql, _params, _ctx, _many):
-                    statements.append(" ".join(sql.lower().split()))
+                def record(_conn, _cursor, sql, _params, _ctx, _many, captured=statements):
+                    captured.append(" ".join(sql.lower().split()))
 
                 event.listen(engine.sync_engine, "before_cursor_execute", record)
                 try:
