@@ -1,4 +1,4 @@
-"""Dashboard progress projection preserves the existing response and account semantics."""
+"""Dashboard separates recorded history from current authored completion."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -10,6 +10,7 @@ from app.api.routes.learning import dashboard
 from app.core.config import get_settings
 from app.db.base import Base
 from app.db.models import LearningTask, QuizAttempt, ReviewCard, RoadmapNode, UserTaskProgress
+from app.services.analytics import calculate_readiness
 
 
 @pytest.mark.asyncio
@@ -94,8 +95,8 @@ async def test_dashboard_projects_owner_progress_and_preserves_response(monkeypa
                 done = len(completed) + (1 if account == "owner" else 0)
                 quiz = None if canonical or not task_ids else (80 if account == "owner" else 40)
                 legacy_readiness = {
-                    ("owner", "partial"): 71,
-                    ("owner", "all"): 117,
+                    ("owner", "partial"): 47,
+                    ("owner", "all"): 94,
                     ("owner", "empty"): 0,
                     ("other", "partial"): 35,
                     ("other", "all"): 35,
@@ -103,6 +104,7 @@ async def test_dashboard_projects_owner_progress_and_preserves_response(monkeypa
                 }
                 assert result == {
                     "completed_tasks": done,
+                    "current_completed_tasks": len(completed),
                     "total_tasks": len(task_ids),
                     "readiness_percent": None if canonical else legacy_readiness[(account, scenario)],
                     "reviews_due": None if canonical else (1 if account == "owner" else 0),
@@ -123,5 +125,10 @@ async def test_dashboard_projects_owner_progress_and_preserves_response(monkeypa
                 assert not db.dirty and not db.new and not db.deleted
                 print(f"dashboard scenario={scenario} canonical={canonical} account={account} "
                       f"selects={len(statements)} progress_columns=2")
+                if not canonical:
+                    readiness = await calculate_readiness(account, db)
+                    expected_practice = round(len(completed) / len(task_ids) * 100) if task_ids else 0
+                    assert readiness["practice_percent"] == expected_practice
+                    assert not db.dirty and not db.new and not db.deleted
     finally:
         await engine.dispose()

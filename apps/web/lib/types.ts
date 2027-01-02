@@ -170,7 +170,10 @@ export type RoadmapNode = {
 };
 
 export type Dashboard = {
+  /** Recorded completed progress rows, including historical tasks. */
   completed_tasks: number;
+  /** Completed tasks among current authored tasks; absent on older servers. */
+  current_completed_tasks?: number;
   total_tasks: number;
   readiness_percent: number | null;
   reviews_due: number | null;
