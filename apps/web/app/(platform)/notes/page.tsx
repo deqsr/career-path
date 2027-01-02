@@ -71,8 +71,9 @@ export default function NotesPage() {
   const [showTemplatesModal, setShowTemplatesModal] = React.useState(false);
   const templateDialogRef = React.useRef<HTMLDivElement>(null);
   const templateTrigger = React.useRef<HTMLElement | null>(null);
+  const templateTarget = React.useRef<string | null>(null);
   React.useEffect(() => {
-    if (!showTemplatesModal) { templateTrigger.current?.focus(); templateTrigger.current = null; return; }
+    if (!showTemplatesModal) { templateTrigger.current?.focus(); templateTrigger.current = null; templateTarget.current = null; return; }
     const dialog = templateDialogRef.current;
     dialog?.focus();
     const onKey = (event: KeyboardEvent) => {
@@ -388,14 +389,29 @@ export default function NotesPage() {
   };
 
   const handleSelectTemplate = (tmpl: NoteTemplate) => {
+    const targetId = templateTarget.current;
+    if (!targetId || targetId !== selectedNoteId || targetId !== selectedNoteIdRef.current || !isCurrentAuthSession(sessionEpoch)) {
+      setShowTemplatesModal(false);
+      return;
+    }
+    const cleanTitle = stripLeadingEmoji(title).trim();
+    const defaultTitle = !cleanTitle || cleanTitle === "Нова нотатка" || cleanTitle === "New note";
+    // Applying a template edits the open document, not a new note. Protect
+    // existing saved AND unconfirmed text (and a meaningful blank-note title).
+    const replacesContent = contentMarkdown.length > 0 && contentMarkdown !== tmpl.content;
+    const resetsTitle = tmpl.id === "blank" && !defaultTitle;
+    if (replacesContent || resetsTitle) {
+      if (!window.confirm(t(
+        "Замінити вміст або назву поточної нотатки? Якщо автозбереження активне, зміни буде збережено автоматично. Щоб зберегти стару нотатку, скасуйте дію й спочатку створіть нову.",
+        "Replace the current note's content or title? If autosave is active, this change will be saved automatically. To keep this note, cancel and create a new note first.",
+      ))) return;
+      if (!isCurrentAuthSession(sessionEpoch) || templateTarget.current !== targetId || selectedNoteIdRef.current !== targetId) return;
+    }
     if (tmpl.id === "blank") {
       setTitle(t("📝 Нова нотатка", "📝 New note"));
       setContentMarkdown("");
     } else {
-      const cleanTitle = stripLeadingEmoji(title).trim();
-      if (!cleanTitle || (cleanTitle === "Нова нотатка" || cleanTitle === "New note")) {
-        setTitle(`${tmpl.icon} ${tmpl.title}`);
-      }
+      if (defaultTitle) setTitle(`${tmpl.icon} ${tmpl.title}`);
       setContentMarkdown(tmpl.content);
     }
     setShowTemplatesModal(false);
@@ -847,7 +863,12 @@ export default function NotesPage() {
               <NoteVisualCanvas
                 markdown={contentMarkdown}
                 onChangeMarkdown={setContentMarkdown}
-                onOpenTemplates={() => { templateTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setShowTemplatesModal(true); }}
+                onOpenTemplates={() => {
+                  if (!selectedNoteId || !isCurrentAuthSession(sessionEpoch)) return;
+                  templateTarget.current = selectedNoteId;
+                  templateTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+                  setShowTemplatesModal(true);
+                }}
               />
             </Card>
           ) : (
@@ -897,13 +918,11 @@ export default function NotesPage() {
               </button>
             </div>
 
-            <NoteTemplatesGallery
-              onSelectTemplate={handleSelectTemplate}
-              onStartBlank={() => {
-                setContentMarkdown("");
-                setShowTemplatesModal(false);
-              }}
-            />
+            <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{t(
+              "Шаблон застосовується до поточної нотатки. Щоб зберегти попередню нотатку окремо, спочатку створіть нову.",
+              "Templates apply to the current note. To keep the existing note separate, create a new note first.",
+            )}</p>
+            <NoteTemplatesGallery onSelectTemplate={handleSelectTemplate} />
           </div>
         </div>
       )}
