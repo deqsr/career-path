@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
+import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { useTranslation } from "@/lib/i18n";
 import { EvidenceSummaryExport } from "./EvidenceSummaryExport";
 
@@ -15,6 +16,7 @@ const accuracy = (skill: Skill) => skill.kind === "detail" ? skill.data.independ
 type Metrics = Awaited<ReturnType<typeof api.retentionMetrics>>;
 
 export default function EvidencePage() {
+  const sessionEpoch = useAuthStore(state => state.sessionEpoch);
   const { locale } = useTranslation();
   const english = locale === "en";
   const [skills, setSkills] = React.useState<Skill[] | null>(null);
@@ -49,14 +51,14 @@ export default function EvidencePage() {
   }, []);
 
   React.useEffect(() => {
-    if (navigator.onLine === false) {
+    if (!isCurrentAuthSession(sessionEpoch) || navigator.onLine === false) {
       setSkillsFailed(true); setMetricsFailed(true);
       setSkillsPending(false); setMetricsPending(false);
       return;
     }
     let current = true;
     const epoch = ++requestEpoch.current;
-    const valid = () => current && requestEpoch.current === epoch;
+    const valid = () => current && requestEpoch.current === epoch && isCurrentAuthSession(sessionEpoch);
     setSkillsPending(true); setMetricsPending(true);
     api.getDetailedLearnerEvidence().then(data => {
       if (valid()) {
@@ -84,7 +86,7 @@ export default function EvidencePage() {
     }).catch(() => { if (valid()) setMetricsFailed(true); })
       .finally(() => { if (valid()) setMetricsPending(false); });
     return () => { current = false; };
-  }, [revision]);
+  }, [revision, sessionEpoch]);
 
   const filtered = (skills ?? []).filter(skill =>
     (skill.data.objective_id + (skill.kind === "detail" ? " " + skill.data.title : "")).toLowerCase().includes(query.trim().toLowerCase()))
@@ -93,7 +95,7 @@ export default function EvidencePage() {
 
   const retry = (section: "overall" | "objectives") => {
     document.getElementById(`evidence-${section}`)?.focus();
-    if (offline || navigator.onLine === false || skillsPending || metricsPending) return;
+    if (!isCurrentAuthSession(sessionEpoch) || offline || navigator.onLine === false || skillsPending || metricsPending) return;
     setSkillsPending(true); setMetricsPending(true); setRevision(value => value + 1);
   };
 
