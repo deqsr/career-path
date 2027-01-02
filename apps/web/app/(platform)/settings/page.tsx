@@ -121,6 +121,7 @@ export default function SettingsPage() {
   const { t, locale } = useTranslation();
   const mentorStore = useMentorStore();
   const storageUnconfirmed = "storageCleanupUnconfirmed" in mentorStore && mentorStore.storageCleanupUnconfirmed === true;
+  const sessionOnly = "connectionFieldsSessionOnly" in mentorStore && mentorStore.connectionFieldsSessionOnly === true;
   
   const [mentorSettings, setMentorSettings] = React.useState({
     apiBaseUrl: mentorStore.apiBaseUrl,
@@ -229,6 +230,12 @@ export default function SettingsPage() {
                 : "Не вдалося підтвердити доступ до сховища браузера чи очищення старого ключа. Старий ключ не імпортовано. Повтори збереження, коли сховище доступне; якщо раніше зберігав ключ, перевір збережені налаштування наставника цього сайту."}
             </p>}
 
+            {sessionOnly && <p role="status" className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm text-stone-700">
+              {locale === "en"
+                ? "Some connection fields are not recognized as safe for browser persistence. They remain in this active tab only and are cleared on reload or login-session change, along with the key. Re-enter them when needed; restricted fields are excluded from new browser-storage writes."
+                : "Деякі поля підключення не розпізнано як безпечні для збереження у браузері. Вони залишаються лише в цій активній вкладці та очищуються після перезавантаження або зміни сеансу входу разом із ключем. Введи їх знову за потреби; обмежені поля не включаються до нових записів у сховище браузера."}
+            </p>}
+
             <ModelReadiness draft={mentorSettings} english={locale === "en"} revision={settingsRevision} />
 
             <div className="pt-4 flex flex-wrap items-center gap-4 border-t border-stone-100">
@@ -239,7 +246,9 @@ export default function SettingsPage() {
               <span role="status" className={`text-sm font-medium ${storageUnconfirmed ? "text-amber-900" : "text-emerald-600"}`}>
                 {isSaved ? (storageUnconfirmed
                   ? (locale === "en" ? "Applied in this tab; browser storage not confirmed." : "Застосовано у цій вкладці; збереження у браузері не підтверджено.")
-                  : (locale === "en" ? "Model settings saved; key kept only for this tab." : "Налаштування моделі збережено; ключ лише у цій вкладці.")) : ""}
+                  : sessionOnly
+                    ? (locale === "en" ? "Recognized settings saved; key and restricted fields are tab-only." : "Розпізнані налаштування збережено; ключ і обмежені поля лише у цій вкладці.")
+                    : (locale === "en" ? "Model settings saved; key kept only for this tab." : "Налаштування моделі збережено; ключ лише у цій вкладці.")) : ""}
               </span>
             </div>
           </form>
