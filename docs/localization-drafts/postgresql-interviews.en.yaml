@@ -1,0 +1,107 @@
+# EDITORIAL REVIEW ONLY. Not a runtime locale module or approved answer bank.
+# Source records, rubric cardinality/order and metadata are immutable.
+# STAR examples are illustrative, never learner evidence or personal credentials.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: postgresql
+source_locale: uk
+target_locale: en
+interview_questions:
+  - id: iq-pg-1
+    source_interview_position: 1
+    source_record: {"id":"iq-pg-1","category":"SQL Fundamentals","question":"Розкажіть про відмінності між INNER JOIN та LEFT JOIN. В яких випадках який обрати?","model_answer":"INNER JOIN залишає лише ті рядки, які мають збіг в обох таблицях. LEFT JOIN бере всі рядки з лівої (головної) таблиці, і приєднує до них дані з правої. Якщо збігу немає, поля з правої таблиці будуть NULL. LEFT JOIN часто використовується для агрегацій, де потрібно показати всі сутності, незалежно від наявності зв'язаних даних (наприклад, всі користувачі та кількість їхніх постів, включаючи тих, у кого 0 постів).","difficulty":1,"grade":"Junior","company_type":"Product","key_points":["INNER JOIN фільтрує неповні пари","LEFT JOIN зберігає всю ліву таблицю","NULL для порожніх зв'язків"],"red_flags":["Не розуміє концепції NULL у LEFT JOIN","Плутає ліву і праву таблиці"],"star_example":"В одному з пет-проєктів мені треба було вивести список всіх авторів блогу. Коли я використав INNER JOIN, автори без статей просто зникли зі списку. Я замінив його на LEFT JOIN і використав COALESCE для відображення '0 статей', що вирішило проблему."}
+    question: "Explain the difference between INNER JOIN and LEFT JOIN. When would you choose each?"
+    model_answer: "INNER JOIN retains only rows that match in both tables. LEFT JOIN keeps every row from the left (primary) table and attaches data from the right table. Where there is no match, the right-hand columns are NULL. LEFT JOIN is useful for aggregations that must include all entities even when related data is absent, such as all users and their post counts, including those with zero posts."
+    key_points:
+      - "INNER JOIN filters out unmatched rows"
+      - "LEFT JOIN preserves all rows from the left table"
+      - "NULL for missing matches"
+    red_flags:
+      - "Does not understand NULL in LEFT JOIN"
+      - "Confuses left and right tables"
+    star_example: "Illustrative STAR example, not a personal claim: A blog author list omitted authors without articles when using INNER JOIN. Replacing it with LEFT JOIN and using COALESCE to display '0 articles' resolved the issue."
+    interview_translation_status: draft
+  - id: iq-pg-2
+    source_interview_position: 2
+    source_record: {"id":"iq-pg-2","category":"Performance","question":"Що таке індекси? Як вони працюють та коли їх НЕ треба використовувати?","model_answer":"Індекс — це структура даних (зазвичай B-tree), яка прискорює пошук, дублюючи значення впорядкованим чином. Це як зміст у книзі. Вони потрібні для колонок, по яких іде фільтрація (WHERE), сортування або JOIN. Не варто додавати індекси на колонки, що часто оновлюються, на таблиці з дуже малим обсягом даних, або на колонки з низькою кардинальністю (наприклад, boolean поля type/gender, де індекс не відфільтрує достатню кількість даних). Кожен індекс сповільнює INSERT/UPDATE і займає місце.","difficulty":2,"grade":"Junior","company_type":"Outsource","key_points":["B-Tree логарифмічний пошук","Сповільнює запис (overhead)","Використовувати для WHERE/JOIN"],"red_flags":["Вважає, що індекси прискорюють все","Індексує кожну колонку 'про всяк випадок'"],"star_example":"На проєкті пошук по email користувача займав 2 секунди через Seq Scan. Після аналізу EXPLAIN ANALYZE я додав UNIQUE індекс на email, і час зменшився до мілісекунд. Водночас я не індексував колонку 'is_active', оскільки 95% юзерів були активними."}
+    question: "What are indexes? How do they work, and when should you NOT use them?"
+    model_answer: "An index is a data structure (often a B-tree) that improves lookups by maintaining an ordered representation of values, like a book's index. Indexes can help columns used in WHERE filters, sorting, or JOIN conditions. Consider whether an index is worthwhile on frequently updated columns, very small tables, or low-cardinality columns such as Boolean flags, where few rows may be excluded. Indexes consume storage and add INSERT/UPDATE overhead; test the actual workload rather than assuming an index is always beneficial."
+    key_points:
+      - "B-tree enables efficient logarithmic search depth"
+      - "Adds write overhead"
+      - "Consider WHERE/JOIN usage"
+    red_flags:
+      - "Assumes indexes speed up everything"
+      - "Indexes every column 'just in case'"
+    star_example: "Illustrative STAR example only: An email lookup took two seconds with a sequential scan. After inspecting EXPLAIN ANALYZE in an appropriate test environment, a UNIQUE index on email reduced the measured time to milliseconds in this example. The is_active field was not indexed because 95% of users were active. Actual performance depends on workload and plans."
+    interview_translation_status: draft
+  - id: iq-pg-3
+    source_interview_position: 3
+    source_record: {"id":"iq-pg-3","category":"ORM","question":"Що таке N+1 проблема в контексті ORM і як її вирішити у SQLAlchemy?","model_answer":"Проблема N+1 виникає, коли ви робите 1 запит для отримання N об'єктів (наприклад, 10 постів), а потім для КОЖНОГО об'єкта ORM робить додатковий запит, щоб підтягнути пов'язані дані (наприклад, автора посту). У результаті замість 1 запиту маємо 11 (1 + 10). У SQLAlchemy це вирішується за допомогою Eager Loading: використання методів selectinload() або joinedload() при формуванні основного запиту. Вони підтягують пов'язані дані відразу одним (або двома) великими запитами.","difficulty":2,"grade":"Junior","company_type":"Product","key_points":["Забагато дрібних запитів до БД","Використання Eager Loading","selectinload / joinedload"],"red_flags":["Не знає, що ORM робить запити під капотом","Ігнорує логи SQLAlchemy"],"star_example":"Я увімкнув 'echo=True' в SQLAlchemy і побачив, що при рендері списку зі 100 товарів база отримує 101 запит для підтягування категорій. Замінив на `options(selectinload(Product.category))` і зменшив кількість запитів до 2, значно прискоривши API."}
+    question: "What is the N+1 problem in an ORM, and how can you solve it in SQLAlchemy?"
+    model_answer: "The N+1 problem occurs when one query fetches N objects (for example, ten posts), and the ORM issues another query for EACH object to retrieve related data (such as its author). Instead of one query, this example performs eleven (1 + 10). SQLAlchemy offers eager loading through selectinload() or joinedload() when constructing the primary query. Depending on the relationship and batching, these load related data together in one or a small number of queries."
+    key_points:
+      - "Too many small database queries"
+      - "Use eager loading"
+      - "selectinload / joinedload"
+    red_flags:
+      - "Does not know that the ORM issues queries underneath"
+      - "Ignores SQLAlchemy logs"
+    star_example: "Illustrative STAR example only: Enabling `echo=True` in a controlled environment showed 101 queries while rendering 100 products and their categories. Switching to `options(selectinload(Product.category))` reduced this example to two queries and improved API performance. Avoid exposing private query data in logs."
+    interview_translation_status: draft
+  - id: iq-pg-4
+    source_interview_position: 4
+    source_record: {"id":"iq-pg-4","category":"Transactions","question":"Що таке ACID? Розкажіть коротко про кожну властивість.","model_answer":"ACID — це гарантії надійності транзакцій. Atomicity (Атомарність): транзакція виконується або вся, або нічого (якщо впала - rollback). Consistency (Консистентність): після транзакції дані валідні, constraints не порушені. Isolation (Ізольованість): паралельні транзакції не бачать проміжних станів одна одної (регулюється рівнями ізоляції). Durability (Надійність): якщо був commit, дані записані на диск і переживуть збій живлення.","difficulty":2,"grade":"Junior","company_type":"BigTech","key_points":["Атомарність","Консистентність","Ізольованість","Надійність (Durability)"],"red_flags":["Плутає ACID з принципами SOLID","Не може навести приклад атомарності (напр. переказ грошей)"],"star_example":"При реалізації оплати в інтернет-магазині я використовував транзакцію для списання коштів та створення замовлення. Це забезпечило Атомарність: якщо API платіжного шлюзу відпадало, база робила rollback, і ми не створювали замовлення без оплати."}
+    question: "What is ACID? Briefly explain each property."
+    model_answer: "ACID describes transaction reliability properties. Atomicity: either all transaction changes are applied or none are (rollback on failure). Consistency: valid transactions preserve database invariants and constraints. Isolation: concurrent transactions are separated according to the selected isolation level, limiting unwanted visibility and interference. Durability: committed changes survive failures under the database's configured durability guarantees."
+    key_points:
+      - "Atomicity"
+      - "Consistency"
+      - "Isolation"
+      - "Durability"
+    red_flags:
+      - "Confuses ACID with SOLID principles"
+      - "Cannot give an atomicity example, such as a funds transfer"
+    star_example: "Illustrative scenario: A checkout records funds movement and order creation together in a database transaction, rolling back database changes if an operation fails. External payment gateway effects are not made atomic by a database rollback; they need separate coordination and failure handling."
+    interview_translation_status: draft
+  - id: iq-pg-5
+    source_interview_position: 5
+    source_record: {"id":"iq-pg-5","category":"Migrations","question":"Як ви організовуєте процес міграцій БД у команді при одночасній розробці?","model_answer":"Міграції повинні бути частиною версіонування (git) і застосовуватися на CI/CD або при старті контейнера. Якщо два розробники створили міграції локально одночасно, Alembic видасть помилку розгалуження (multiple heads). Це вирішується командою `alembic merge heads` або перестворенням міграції, щоб вона посилалась на правильного батька. Важливо не правити файли міграцій після їхнього злиття в master-гілку, а створювати нові.","difficulty":2,"grade":"Middle","company_type":"Product","key_points":["Alembic heads","Merge / перегенерування","Незмінність міграцій в master"],"red_flags":["Правити старі міграції після релізу","Не знає про конфлікти міграцій"],"star_example":"У нас була ситуація, коли два PR додали міграції. При злитті в develop CI впав через 'Multiple head revisions'. Я зробив rebase своєї гілки, видалив свою стару міграцію і згенерував її наново поверх міграції колеги."}
+    question: "How do you organize database migrations in a team developing in parallel?"
+    model_answer: "Migrations belong in version control (Git) and should be applied through a controlled CI/CD or deployment process, or appropriately coordinated container startup. If two developers create migrations on the same parent concurrently, Alembic can report multiple heads. Resolve this by creating a merge revision (`alembic merge heads`) or, when an unpublished local migration can safely be regenerated, by making it reference the correct parent. Do not rewrite migrations already merged and applied; create a new migration instead."
+    key_points:
+      - "Alembic heads"
+      - "Merge or regenerate an unpublished migration"
+      - "Preserve migrations already shared/applied"
+    red_flags:
+      - "Edits old migrations after release"
+      - "Does not understand migration conflicts"
+    star_example: "Illustrative STAR example only: Two PRs added migrations, and CI reported 'Multiple head revisions' after integration. The developer rebased their own unpublished branch and regenerated their local migration on top of the colleague's migration. Shared/applied migration history remained untouched."
+    interview_translation_status: draft
+  - id: iq-pg-6
+    source_interview_position: 6
+    source_record: {"id":"iq-pg-6","category":"Analytics / CTE","question":"Розкажіть про віконні функції. Чим вони відрізняються від GROUP BY і які типові задачі вони вирішують?","model_answer":"Віконні функції дозволяють застосовувати агрегатні обчислення до певного \"вікна\" рядків, зберігаючи при цьому всі початкові рядки, на відміну від GROUP BY, який об'єднує рядки у групи. Найпопулярніші віконні функції - це ROW_NUMBER, RANK, LAG і LEAD. Вони ідеально підходять для ранжування, знаходження топ-N елементів у кожній категорії або обчислення різниці між поточним рядком і попереднім.","difficulty":3,"grade":"Middle","company_type":"Product","key_points":["Не схлопують рядки","OVER (PARTITION BY ... ORDER BY ...)","Використання для ранжування та ковзних середніх"],"red_flags":["Вважає, що віконні функції це те саме що і GROUP BY","Не знає про PARTITION BY"],"star_example":"У системі аналітики мені треба було виводити не тільки суму покупок клієнта за день, але й його попередню покупку для обчислення часу між замовленнями. Використання функції LAG() дозволило обчислити це за один прохід по даних без складних і повільних self-joins."}
+    question: "Explain window functions. How do they differ from GROUP BY, and what typical problems do they solve?"
+    model_answer: "Window functions calculate values over a window of rows while preserving the individual result rows, unlike GROUP BY, which combines rows into groups. Common window functions include ROW_NUMBER, RANK, LAG, and LEAD. They can support ranking, finding the top N items in each category, or comparing the current row with a preceding row."
+    key_points:
+      - "Do not collapse rows"
+      - "OVER (PARTITION BY ... ORDER BY ...)"
+      - "Useful for ranking and moving averages"
+    red_flags:
+      - "Thinks window functions are the same as GROUP BY"
+      - "Does not know PARTITION BY"
+    star_example: "Illustrative STAR example only: An analytics report needed both daily customer purchases and the preceding purchase to calculate time between orders. LAG() expressed the comparison without complex self-joins; the actual execution strategy depends on the plan."
+    interview_translation_status: draft
+  - id: iq-pg-7
+    source_interview_position: 7
+    source_record: {"id":"iq-pg-7","category":"Database Administration","question":"Як би ви вирішували проблему \"занадто багато з'єднань (too many connections)\" у PostgreSQL на продакшені?","model_answer":"Ця проблема типова для мікросервісів, оскільки кожне підключення до PostgreSQL створює новий процес і забирає пам'ять. По-перше, я б перевірив налаштування пулу на рівні додатку (SQLAlchemy pool_size). Якщо сервісів багато, необхідно поставити PgBouncer у режимі transaction pooling перед базою. Це дозволить мультиплексувати тисячі клієнтських з'єднань у кілька десятків фізичних з'єднань до БД. Також варто оптимізувати самі транзакції, щоб вони були максимально короткими.","difficulty":3,"grade":"Middle","company_type":"Outsource","key_points":["PgBouncer","Connection pooling на рівні ORM","Транзакційний режим пулінгу"],"red_flags":["Пропонує просто збільшити max_connections в postgresql.conf до тисяч","Не знає, що кожне з'єднання - це окремий процес"],"star_example":"На проєкті у нас було 20 pod-ів FastAPI, кожен мав пул на 100 з'єднань, що поклало базу помилками FATAL. Я зменшив пул на рівні додатку до 5, розгорнув PgBouncer, і ми змогли масштабувати API далі, споживаючи лише 50 реальних з'єднань бази."}
+    question: "How would you handle a 'too many connections' problem in production PostgreSQL?"
+    model_answer: "This can occur in microservices because PostgreSQL normally uses a backend process per connection, consuming memory. First inspect application pooling settings, such as SQLAlchemy pool_size, and measure actual connection demand. For many services, consider PgBouncer transaction pooling where compatible with the application's session behavior. This can multiplex many client connections onto fewer database connections. Keep transactions appropriately short."
+    key_points:
+      - "PgBouncer"
+      - "ORM-level connection pooling"
+      - "Transaction pooling mode"
+    red_flags:
+      - "Simply proposes setting max_connections to thousands"
+      - "Does not understand that a connection normally has a separate backend process"
+    star_example: "Illustrative STAR example only: Twenty FastAPI pods each had a pool of 100 connections; the database reported FATAL connection errors. Reducing each application pool to five and deploying PgBouncer allowed the example system to continue scaling while using 50 physical database connections. Measure actual limits rather than assuming these numbers apply elsewhere."
+    interview_translation_status: draft
