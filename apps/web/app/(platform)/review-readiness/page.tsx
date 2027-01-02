@@ -51,6 +51,17 @@ export default function ReviewReadinessPage() {
     setClaims(old => old.map(clearReviewData));
     resetCopy();
   };
+  const removeClaim = (claimId: number) => {
+    const current = claims.find(c => c.id === claimId);
+    if (!current || claims.length <= 1) return;
+    // This board is kept only in the tab. Do not silently discard a populated row.
+    if (claimValues(current).some(value => value.trim()) && !window.confirm(t(
+      "Remove this claim and discard its recorded check, expected result, observations, comparison and next action? This cannot be undone.",
+      "Видалити це твердження та відкинути записані перевірку, очікуваний результат, спостереження, порівняння й наступну дію? Це не можна скасувати.",
+    ))) return;
+    setClaims(old => old.length > 1 ? old.filter(c => c.id !== claimId) : old);
+    resetCopy();
+  };
   const labels: Record<Outcome, string> = {
     unrecorded: t("Not compared", "Не порівняно"),
     matches: t("I observed a match", "Я спостеріг збіг"),
@@ -123,7 +134,7 @@ export default function ReviewReadinessPage() {
         </label>
         <label className="block text-sm font-medium">{t("Next review action or blocker", "Наступна дія огляду або перешкода")}<textarea className={field} rows={2} maxLength={1000} value={c.next} onChange={e=>update(c.id,"next",e.target.value)} /></label>
         <p className={open(c)?"text-sm text-amber-800":"text-sm text-stone-600"}>{!complete(c)?t("Missing claim, check or expected result.", "Бракує твердження, перевірки або очікування."):open(c)?t("Still open: record or resolve the comparison.", "Питання відкрите: запишіть або вирішіть результат порівняння."):t("Self-reported match only; independent review still needed.", "Збіг за власним записом; незалежний огляд ще потрібен.")}</p>
-        {claims.length>1&&<button type="button" className="min-h-11 text-sm text-stone-700 underline" onClick={()=>{setClaims(old=>old.filter(x=>x.id!==c.id));resetCopy();}}>{t("Remove claim", "Видалити твердження")} {i+1}</button>}
+        {claims.length>1&&<button type="button" className="min-h-11 text-sm text-stone-700 underline" onClick={()=>removeClaim(c.id)}>{t("Remove claim", "Видалити твердження")} {i+1}</button>}
       </fieldset>)}
       <button type="button" disabled={claims.length>=6} onClick={()=>{const row=empty(id.current++);setClaims(old=>old.length<6?[...old,row]:old);resetCopy();}} className="min-h-11 rounded-lg border border-indigo-200 px-4 py-2 font-semibold text-indigo-700 disabled:opacity-50">{t("Add another claim (up to 6)", "Додати твердження (до 6)")}</button>
     </section>
