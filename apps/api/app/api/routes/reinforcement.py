@@ -24,6 +24,11 @@ class ReinforcementSubmitInput(BaseModel):
     code_or_answer: str
 
 
+def _utc(value: datetime) -> datetime:
+    # Completions are stored in UTC; SQLite may deserialize without tzinfo.
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
 @router.get("/available")
 async def get_available_reinforcement(
     user_id: str = UserId,
@@ -80,7 +85,7 @@ async def get_available_reinforcement(
             cooldown_remaining_hours = 0
             if last_progress and last_progress.completed_at:
                 cooldown_delta = (
-                    last_progress.completed_at + timedelta(days=task.cooldown_days) - now
+                    _utc(last_progress.completed_at) + timedelta(days=task.cooldown_days) - now
                 )
                 if cooldown_delta.total_seconds() > 0:
                     is_available = False
