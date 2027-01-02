@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useAuthStore, useMentorStore } from "@/lib/store";
+import { isCurrentAuthSession, useAuthStore, useMentorStore } from "@/lib/store";
+import { installNoteNavigationGuard } from "@/components/notes/noteNavigationGuard";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
@@ -144,6 +145,7 @@ function ConnectionUseStatus({ applied, pending, english, onRestore }: {
         {pending && <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-amber-950">
           <p className="font-semibold">{label("Unsaved connection edits", "Незбережені зміни підключення")}</p>
           <p className="mt-1 text-xs">{label("Tests below use the fields in this form. Other learning features still use the last applied settings until you select Save mentor settings.", "Тести нижче використовують поля цієї форми. Інші навчальні функції використовують останні застосовані налаштування, доки не вибереш «Зберегти налаштування наставника».")}</p>
+          <p className="mt-1 text-xs">{label("Unsaved edits are kept only while this form is open. Save or restore the fields before leaving. Signing out discards them.", "Незбережені зміни зберігаються лише в цій відкритій формі. Перед виходом збережи або віднови поля. Вихід з облікового запису відкидає ці зміни.")}</p>
         </div>}
       </div>
       {pending && <Button type="button" size="sm" variant="secondary" className="h-auto min-h-11 max-w-full whitespace-normal py-2" onClick={onRestore}>
@@ -154,7 +156,7 @@ function ConnectionUseStatus({ applied, pending, english, onRestore }: {
 }
 
 export default function SettingsPage() {
-  const { email } = useAuthStore();
+  const { email, sessionEpoch } = useAuthStore();
   const { t, locale } = useTranslation();
   const mentorStore = useMentorStore();
   const storageUnconfirmed = "storageCleanupUnconfirmed" in mentorStore && mentorStore.storageCleanupUnconfirmed === true;
@@ -175,6 +177,18 @@ export default function SettingsPage() {
   };
   const pendingConnectionEdits = (Object.keys(appliedSettings) as (keyof ModelDraft)[])
     .some(field => mentorSettings[field] !== appliedSettings[field]);
+
+  // Protect only this mounted form and current login generation. Never save
+  // the draft on navigation or block authentication/session invalidation.
+  React.useLayoutEffect(() => {
+    if (!pendingConnectionEdits) return;
+    return installNoteNavigationGuard(
+      () => isCurrentAuthSession(sessionEpoch),
+      () => window.confirm(locale === "en"
+        ? "You have unsaved connection edits. Leave and discard them? Select Cancel to stay and save or restore the fields."
+        : "Є незбережені зміни підключення. Залишити сторінку та відкинути їх? Натисни «Скасувати», щоб залишитися й зберегти або відновити поля."),
+    );
+  }, [pendingConnectionEdits, sessionEpoch, locale]);
 
   const [isSaved, setIsSaved] = React.useState(false);
   const [settingsRevision, setSettingsRevision] = React.useState(0);
