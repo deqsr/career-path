@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n";
+import { hasEphemeralHandoffData, useEphemeralHandoffGuard } from "@/hooks/useEphemeralHandoffGuard";
 
 type Outcome = "unrecorded" | "matches" | "differs" | "blocked";
 type Claim = { id: number; claim: string; check: string; expected: string; observed: string; outcome: Outcome; next: string };
 const empty = (id: number): Claim => ({ id, claim: "", check: "", expected: "", observed: "", outcome: "unrecorded", next: "" });
+const claimValues = (c: Claim) => [c.claim, c.check, c.expected, c.observed, c.outcome === "unrecorded" ? "" : c.outcome, c.next];
+const boardValues = (scope: string, claims: Claim[]) => [scope, ...claims.flatMap(c => { const values = claimValues(c); return values.some(value => value.trim()) ? values : []; })];
 
 export default function ReviewReadinessPage() {
   const { locale } = useTranslation();
@@ -14,6 +17,8 @@ export default function ReviewReadinessPage() {
   const [claims, setClaims] = useState<Claim[]>([empty(1)]);
   const [scope, setScope] = useState("");
   const [example, setExample] = useState(false);
+  const [exampleBaseline, setExampleBaseline] = useState<string[] | null>(null);
+  useEphemeralHandoffGuard(hasEphemeralHandoffData(boardValues(scope, claims), exampleBaseline));
   const id = useRef(2);
   const [copyStatus, setCopyStatus] = useState("");
   const revision = useRef(0);
@@ -59,18 +64,20 @@ export default function ReviewReadinessPage() {
   const loadExample = () => {
     if ((scope.trim() || claims.some(c => c.claim || c.check || c.expected || c.observed || c.next)) &&
       !window.confirm(t("Replace this board with a hypothetical example?", "Замінити дошку умовним навчальним прикладом?"))) return;
-    setExample(true); setScope(t("Hypothetical: order quantity validation", "Умовний приклад: перевірка кількості замовлення"));
-    setClaims([
+    const nextScope = t("Hypothetical: order quantity validation", "Умовний приклад: перевірка кількості замовлення");
+    const nextClaims: Claim[] = [
       { ...empty(id.current++), claim: t("The change rejects zero quantity.", "Зміна відхиляє нульову кількість."), check: t("Submit quantity 0 in a test environment.", "Надіслати кількість 0 у тестовому середовищі."), expected: t("Validation error, no order created.", "Помилка валідації, замовлення не створене.") },
       { ...empty(id.current++), claim: t("Existing valid orders still work.", "Наявні коректні замовлення працюють."), check: t("Repeat the normal quantity 1 scenario.", "Повторити звичайний сценарій з кількістю 1."), expected: t("One order created, correct total.", "Одне замовлення створене, сума правильна.") },
-    ]); resetCopy();
+    ];
+    setExampleBaseline(boardValues(nextScope, nextClaims));
+    setExample(true); setScope(nextScope); setClaims(nextClaims); resetCopy();
   };
   return <section aria-labelledby="review-readiness-title" className="mx-auto max-w-5xl min-w-0 space-y-6">
     <header className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 sm:p-6">
       <p className="text-xs font-semibold text-indigo-700 uppercase">{t("AI-first engineering · Review practice", "AI-орієнтована інженерія · Практика огляду")}</p>
       <h1 id="review-readiness-title" className="mt-2 text-3xl font-bold text-stone-900">{t("Can you defend this change?", "Чи можете ви обґрунтувати цю зміну?")}</h1>
       <p className="mt-2 text-stone-700">{t("Turn each AI or teammate claim into a concrete check, expected result and actual observation before handing off a PR.", "Перетворіть кожне твердження AI чи колеги на конкретну перевірку, очікуваний результат і фактичне спостереження перед передачею PR.")}</p>
-      <p className="mt-3 text-sm text-stone-600">{t("Local practice only. This board does not inspect code, run tests, call AI, save your entries or verify results. Use non-confidential summaries; never enter code, credentials, or sensitive data.", "Лише локальна практика. Дошка не аналізує код, не запускає тести, не викликає AI, не зберігає записи і не підтверджує результати. Використовуйте неконфіденційні описи; не вводьте код, ключі чи приватні дані.")}</p>
+      <p className="mt-3 text-sm text-stone-600">{t("Local practice only. This board does not inspect code, run tests, call AI, save your entries or verify results. Entries exist only in this tab; copy your work before leaving. Use non-confidential summaries; never enter code, credentials, or sensitive data.", "Лише локальна практика. Дошка не аналізує код, не запускає тести, не викликає AI, не зберігає записи і не підтверджує результати. Записи існують лише в цій вкладці; скопіюйте роботу перед виходом. Використовуйте неконфіденційні описи; не вводьте код, ключі чи приватні дані.")}</p>
       <Link href="/ai-workbench" className="mt-3 inline-block text-sm font-semibold text-indigo-700 underline">{t("Back to AI developer workbench", "До майстерні AI-розробника")}</Link>
     </header>
     <section className="min-w-0 space-y-4 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
@@ -78,7 +85,7 @@ export default function ReviewReadinessPage() {
         <h2 className="text-xl font-bold">{t("Claim → check → observation", "Твердження → перевірка → спостереження")}</h2>
         <button type="button" onClick={loadExample} className="min-h-11 rounded-lg border border-indigo-200 px-3 py-2 text-sm font-semibold text-indigo-700">{t("Try hypothetical example", "Спробувати умовний приклад")}</button>
       </div>
-      <button type="button" className="min-h-11 text-sm text-stone-700 underline" onClick={()=>{if(!window.confirm(t("Clear the local board?","Очистити локальну дошку?")))return;setExample(false);setScope("");setClaims([empty(id.current++)]);resetCopy();}}>{t("Start a blank board","Почати з порожньої дошки")}</button>
+      <button type="button" className="min-h-11 text-sm text-stone-700 underline" onClick={()=>{if(!window.confirm(t("Clear the local board?","Очистити локальну дошку?")))return;setExample(false);setExampleBaseline(null);setScope("");setClaims([empty(id.current++)]);resetCopy();}}>{t("Start a blank board","Почати з порожньої дошки")}</button>
       {example && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{t("Hypothetical example — no checks have been performed by the app.", "Умовний приклад — застосунок не виконав жодної перевірки.")}</p>}
       <label className="block text-sm font-semibold">{t("Change scope (non-confidential summary)", "Обсяг змін (неконфіденційний опис)")}<input className={field} value={scope} maxLength={200} onChange={e=>{setScope(e.target.value);setClaims(old=>old.map(c=>({...c,outcome:"unrecorded"})));resetCopy();}} /></label>
       {claims.map((c,i)=><fieldset key={c.id} className="min-w-0 space-y-3 rounded-xl border border-stone-200 p-3">
