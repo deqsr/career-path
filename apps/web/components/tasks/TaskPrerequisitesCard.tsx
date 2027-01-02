@@ -79,19 +79,19 @@ function TaskPrerequisitesCardComponent({ prerequisites, offline, sessionCurrent
   const checking = statuses.some(status => status === "checking");
 
   return (
-    <section aria-label={tr("Пов’язані підготовчі уроки", "Linked prerequisite lessons")} className="space-y-4 rounded-2xl border border-indigo-100 bg-white p-4 sm:p-5 shadow-2xs min-w-0 [overflow-wrap:anywhere]">
-      <div className="space-y-2 border-b border-stone-100 pb-3">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-stone-900">
+    <section aria-label={tr("Пов’язані підготовчі уроки", "Linked prerequisite lessons")} className="min-w-0 space-y-3 border-t border-border pt-4 [overflow-wrap:anywhere]">
+      <div className="space-y-2">
+        <h3 className="flex items-center gap-2 text-base font-semibold text-text-primary">
           <GraduationCap className="h-5 w-5 shrink-0 text-indigo-600" />
           {tr("Пов’язані підготовчі уроки", "Linked prerequisite lessons")}
         </h3>
-        <p role="status" aria-atomic="true" className="text-xs font-medium text-stone-700">
+        <p role="status" aria-atomic="true" className="text-[13px] font-medium text-text-secondary">
           {tr(`${completed} з ${prerequisites.length} тем: уроки позначено завершеними сервером.`, `${completed} of ${prerequisites.length} topics: linked lessons marked complete by the server.`)}
           {incomplete > 0 && ` ${tr(`Не завершено: ${incomplete}.`, `Not marked complete: ${incomplete}.`)}`}
           {unknown > 0 && ` ${tr(`Не підтверджено: ${unknown}.`, `Unconfirmed: ${unknown}.`)}`}
           {checking && ` ${tr("Перевіряємо інші уроки…", "Checking remaining lessons…")}`}
         </p>
-        <p className="text-xs text-stone-600">{tr("Це стан завершення пов’язаних уроків, а не підтвердження знань чи доступу до завдання. Якщо застрягли, перегляньте відповідну тему.", "This describes linked lesson completion, not proof of mastery or task access. If you get stuck, review the relevant topic.")}</p>
+        <p className="text-[13px] text-text-secondary">{tr("Це стан завершення пов’язаних уроків, а не підтвердження знань чи доступу до завдання. Якщо застрягли, перегляньте відповідну тему.", "This describes linked lesson completion, not proof of mastery or task access. If you get stuck, review the relevant topic.")}</p>
         {offline && <p className="text-xs text-amber-900">{tr("Браузер повідомляє про відсутність зв’язку; стан уроків не підтверджено.", "Your browser reports no connection; lesson status is unconfirmed.")}</p>}
         <Button type="button" size="sm" variant="secondary" disabled={offline || !check.ids.length} onClick={() => {
           if (sessionCurrent() && !isTaskOffline()) setRetry(value => value + 1);
@@ -108,7 +108,7 @@ function TaskPrerequisitesCardComponent({ prerequisites, offline, sessionCurrent
               : status === "checking" ? tr("Перевіряємо…", "Checking…")
                 : tr("Завершення не підтверджено", "Completion unconfirmed");
           return (
-            <article key={idx} aria-label={prereq.topic} className={`space-y-2 rounded-xl border p-3 text-xs ${status === "completed" ? "border-emerald-200 bg-emerald-50/40" : "border-stone-200 bg-stone-50/80"}`}>
+            <article key={idx} aria-label={prereq.topic} className={`space-y-2 rounded-md border p-3 text-sm ${status === "completed" ? "border-emerald-200 bg-emerald-50/40" : "border-stone-200 bg-stone-50/80"}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="flex items-start gap-2 font-semibold text-stone-900 min-w-0">
                   {status === "completed" ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" /> : <BookOpen className="h-4 w-4 shrink-0 text-stone-500" />}
@@ -116,11 +116,11 @@ function TaskPrerequisitesCardComponent({ prerequisites, offline, sessionCurrent
                 </p>
                 <span className={`rounded-md border px-2 py-1 font-semibold ${status === "completed" ? "border-emerald-200 bg-emerald-100 text-emerald-800" : status === "incomplete" ? "border-amber-200 bg-amber-50 text-amber-900" : "border-stone-200 bg-white text-stone-700"}`}>{label}</span>
               </div>
-              {prereq.what_to_know && <p className="rounded-lg border border-stone-100 bg-white p-2.5 text-stone-700 leading-relaxed"><strong>{tr("Що потрібно знати:", "What to know:")}</strong>{" "}{prereq.what_to_know}</p>}
+              {prereq.what_to_know && <p className="text-text-secondary leading-relaxed"><strong>{tr("Що потрібно знати:", "What to know:")}</strong>{" "}{prereq.what_to_know}</p>}
               {!offline && pathId !== null && <Link href={`/lessons/${pathId}`} prefetch={false} onNavigate={event => {
                 if (!sessionCurrent() || isTaskOffline()) event.preventDefault();
                 else onNavigate(event);
-              }} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 font-semibold text-indigo-700 hover:bg-indigo-100 focus-visible:ring-2 focus-visible:ring-indigo-500">
+              }} className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-md border border-control-border bg-surface-raised px-3 py-2 font-medium text-primary hover:bg-surface-alt focus-visible:ring-2 focus-visible:ring-indigo-500">
                 <BookOpen className="h-3.5 w-3.5 shrink-0" />
                 <span className="min-w-0 [overflow-wrap:anywhere]">{tr("Урок:", "Lesson:")} {prereq.lesson_title || tr("Перейти до уроку", "Open lesson")}</span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0" />
