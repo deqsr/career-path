@@ -76,7 +76,7 @@ function TheoryViewerComponent({
   };
 
   return (
-    <div id="theory-viewer-block" tabIndex={-1} role="region" aria-label={tr("Теоретичний блок", "Theory")} className="min-w-0 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-white p-3 sm:p-8 rounded-2xl border border-stone-200 shadow-xs space-y-6">
+    <div id="theory-viewer-block" tabIndex={-1} role="region" aria-label={tr("Теоретичний блок", "Theory")} className="scroll-mt-24 min-w-0 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-white p-3 sm:p-8 rounded-2xl border border-stone-200 shadow-xs space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-100">
         <div className="flex items-center gap-2">
           <BookOpen className="w-5 h-5 text-indigo-600" />
