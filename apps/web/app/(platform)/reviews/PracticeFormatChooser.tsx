@@ -4,16 +4,18 @@ import * as React from "react";
 import { api } from "@/lib/api";
 import { useTranslation } from "@/lib/i18n";
 import { isBrowserOffline } from "@/components/review/connection";
+import { SelectedPracticeChooser } from "./SelectedPracticeChooser";
 
 type Result = Awaited<ReturnType<typeof api.practiceFormats>>;
 type Format = Result["formats"][number];
 const formatKey = (format: Format) => `${format.kind}:${format.category}`;
 
-export function PracticeFormatChooser({ offline, busy, hasActivePractice, onStart, onResume }: {
+export function PracticeFormatChooser({ offline, busy, hasActivePractice, onStart, onStartSelected, onResume }: {
   offline: boolean;
   busy: boolean;
   hasActivePractice: boolean;
   onStart: (objectiveId: string) => Promise<void>;
+  onStartSelected: (objectiveIds: string[]) => Promise<void>;
   onResume: () => Promise<void>;
 }) {
   const { locale } = useTranslation();
@@ -133,6 +135,9 @@ export function PracticeFormatChooser({ offline, busy, hasActivePractice, onStar
           </p>
         </>
       )}
+      {!hasActivePractice && result && <SelectedPracticeChooser choices={result.formats.flatMap(item => item.choices)}
+        fresh={!freshnessUnconfirmed} busy={busy} hasActivePractice={hasActivePractice} locale={locale}
+        onStart={onStartSelected} />}
     </section>
   );
 }
