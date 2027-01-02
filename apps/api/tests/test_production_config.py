@@ -1,7 +1,9 @@
 import pytest
 from pydantic import ValidationError
 
-from app.core.config import Settings
+from app.core.config import LOCAL_DATABASE_URL, Settings
+
+PRODUCTION_DB_FIXTURE = "postgresql+asyncpg://synthetic:fixture-only@db.example.invalid:5432/prod"
 
 
 def test_insecure_defaults_are_rejected_in_production() -> None:
@@ -12,6 +14,7 @@ def test_insecure_defaults_are_rejected_in_production() -> None:
 def test_production_accepts_non_demo_safe_settings() -> None:
     settings = Settings(
         environment="production",
+        database_url=PRODUCTION_DB_FIXTURE,
         jwt_secret="a" * 48,
         sandbox_shared_token="b" * 48,
         allow_demo_user=False,
@@ -55,11 +58,11 @@ def test_production_rejects_short_whitespace_or_known_placeholder_secrets(field,
 
 
 def test_production_accepts_exact_minimum_and_development_defaults_remain_available():
-    settings = Settings(environment="production", jwt_secret="a" * 32,
+    settings = Settings(environment="production", database_url=PRODUCTION_DB_FIXTURE, jwt_secret="a" * 32,
                         sandbox_shared_token="b" * 32, allow_demo_user=False,
                         ai_allow_private_endpoints=False, _env_file=None)
     assert settings.environment == "production"
-    local = Settings(environment="development", jwt_secret="development-fixture",
+    local = Settings(environment="development", database_url=LOCAL_DATABASE_URL, jwt_secret="development-fixture",
                      sandbox_shared_token="local-development-sandbox-token", _env_file=None)
     assert local.environment == "development"
 
@@ -74,3 +77,24 @@ def test_settings_validation_message_does_not_render_secret_inputs():
     assert "JWT_SECRET" in rendered
     assert "private-synthetic-jwt-marker" not in rendered
     assert "private-synthetic-token-marker" not in rendered
+
+
+def test_default_database_is_postgresql_and_sqlite_requires_explicit_test_mode(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    assert Settings(environment="development", _env_file=None).database_url == LOCAL_DATABASE_URL
+    with pytest.raises(ValidationError, match="PostgreSQL"):
+        Settings(environment="development", database_url="sqlite+aiosqlite:///legacy.db", _env_file=None)
+    with pytest.raises(ValidationError, match="PostgreSQL"):
+        Settings(environment="production", database_url="sqlite+aiosqlite:///:memory:",
+                 jwt_secret="a" * 32, sandbox_shared_token="b" * 32, allow_demo_user=False,
+                 ai_allow_private_endpoints=False, _env_file=None)
+    assert Settings(environment="test", database_url="sqlite+aiosqlite:///:memory:",
+                    _env_file=None).database_url.startswith("sqlite+aiosqlite")
+
+
+def test_production_does_not_inherit_default_development_database(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with pytest.raises(ValidationError, match="default development database"):
+        Settings(environment="production", jwt_secret="a" * 32,
+                 sandbox_shared_token="b" * 32, allow_demo_user=False,
+                 ai_allow_private_endpoints=False, _env_file=None)

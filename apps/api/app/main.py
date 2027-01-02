@@ -29,21 +29,25 @@ from app.core.config import get_settings
 from app.core.validation_errors import request_validation_error
 from app.db.base import Base
 from app.db.ensure_schema import ensure_schema
+from app.db.schema_revision import require_current_migration
 from app.db.session import SessionLocal, engine
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     async with engine.begin() as conn:
-        # Retention schema is installed only by Alembic 0003, never as a side
-        # effect of opening the app against the user's existing career.db.
-        legacy_tables = [
-            table for table in Base.metadata.sorted_tables if not table.info.get("retention")
-        ]
-        await conn.run_sync(
-            lambda sync_conn: Base.metadata.create_all(sync_conn, tables=legacy_tables)
-        )
-        await conn.run_sync(ensure_schema)
+        if engine.dialect.name == "postgresql":
+            # Do not create or alter tables implicitly on runtime startup.
+            await conn.run_sync(require_current_migration)
+        else:
+            # Explicit disposable SQLite tests retain their existing fixture path.
+            legacy_tables = [
+                table for table in Base.metadata.sorted_tables if not table.info.get("retention")
+            ]
+            await conn.run_sync(
+                lambda sync_conn: Base.metadata.create_all(sync_conn, tables=legacy_tables)
+            )
+            await conn.run_sync(ensure_schema)
     async with SessionLocal() as session:
         await seed_if_empty(session)
     yield

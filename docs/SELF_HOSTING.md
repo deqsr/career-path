@@ -64,8 +64,8 @@ No key is required for these first steps.
 
 ## Development-only alternatives
 
-Plain `docker-compose.yml` uses development settings and publishes web/API/database
-ports on host interfaces. It is not suitable for public exposure. The private preview
+Plain `docker-compose.yml` uses development settings and publishes web/API ports
+on host interfaces and PostgreSQL on loopback. It is not suitable for public exposure. The private preview
 above uses a separate Compose project; do not confuse its readiness or storage with
 a plain Compose session.
 
@@ -81,11 +81,54 @@ host runner only when its API virtual environment already exists, and the Window
 script does not launch the runner. A startup message is not a readiness check.
 Do not use these scripts as an isolation boundary for untrusted code.
 
+## PostgreSQL database
+
+Runtime storage is PostgreSQL with pgvector (Compose uses PostgreSQL 16). The
+private preview provisions its own persistent database volume, and the API
+service runs `alembic upgrade head` before startup. Keep its project name and
+volume stable to retain accounts, notes and progress. Do not remove the volume
+unless intentionally discarding that database.
+
+For manual development:
+
+1. Provision a private PostgreSQL database and dedicated application role,
+   with the pgvector extension installed for your server version. Keep the
+   server on loopback or a private Unix socket; do not expose port 5432 to the
+   internet. An authorized database administrator may need to enable `vector`
+   in the intended database before the application-role migrations run.
+2. Review `apps/api/.env.example` and set `DATABASE_URL` in `apps/api/.env` or the
+   environment to the **intended database** using `postgresql+asyncpg://`.
+   The example is for development only; use your own credentials and
+   percent-encode reserved URL characters in them. Do not commit credentials or
+   copy an existing `.env` blindly across database installations.
+3. In `apps/api`, run `uv sync --all-extras`, `uv run alembic upgrade head`, then
+   `uv run alembic check`. The extension must expose `vector(384)` for knowledge
+   chunks. The API starts only with the shipped Alembic revision and no longer
+   creates/patches PostgreSQL tables on startup. Fix the database connection or
+   migration before launching `uvicorn` rather than falling back to SQLite.
+4. Start the loopback API/web as in the README. For a meaningful storage check,
+   register a local account, save lesson progress and a note, restart both
+   services, then sign back into the same account and verify the saved data.
+   `/health` and an Alembic revision alone do not establish persistence.
+
+### Existing SQLite data
+
+An old `apps/api/career.db` may contain private accounts, notes and progress.
+Keep the original intact and create a verified backup; changing `DATABASE_URL`
+will not transfer its data. Use a separate migration/transfer rehearsal on a
+copy into an empty, migrated PostgreSQL database, confirm counts, relationships,
+account login and progress, and only then deliberately switch the application to
+that database. Avoid starting the new API on a partially imported database. Never
+commit database files, dumps or secrets. The legacy migration/export utilities
+remain separate from ordinary runtime, and automated tests explicitly use
+disposable SQLite with `ENVIRONMENT=test`.
+
 ## Planning a production deployment (not supplied)
 
 | Variable | Value |
 |---|---|
 | `ENVIRONMENT` | `production` |
+| `DATABASE_URL` | private PostgreSQL + pgvector using an async driver |
 | `JWT_SECRET` | random, at least 32 characters (`openssl rand -hex 32`) |
 | `SANDBOX_SHARED_TOKEN` | random (`openssl rand -hex 32`) |
 | `ALLOW_DEMO_USER` | `false` |

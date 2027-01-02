@@ -35,6 +35,7 @@ def main() -> None:
         database = Path(directory) / "e2e.db"
         url = f"sqlite+aiosqlite:///{database.as_posix()}"
         os.environ["DATABASE_URL"] = url
+        os.environ["ENVIRONMENT"] = "test"
         os.environ["RETENTION_ENABLED"] = "true"
         os.environ["RETENTION_CODE_ENABLED"] = "true"
         os.environ["SANDBOX_URL"] = "http://127.0.0.1:1"  # deterministic runner outage

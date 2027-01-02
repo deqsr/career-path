@@ -17,7 +17,7 @@ def request_with_header(value: str | None) -> Request:
 
 def fixture_settings(environment: str = "development", demo: bool = True) -> Settings:
     return Settings(
-        environment=environment, allow_demo_user=demo, jwt_secret=FIXTURE_SECRET,
+        environment=environment, database_url="postgresql+asyncpg://synthetic:fixture-only@db.example.invalid:5432/test", allow_demo_user=demo, jwt_secret=FIXTURE_SECRET,
         sandbox_shared_token="mock-only-sandbox-credential-123456", ai_allow_private_endpoints=False,
     )
 
