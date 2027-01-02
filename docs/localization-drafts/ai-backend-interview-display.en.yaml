@@ -1,0 +1,131 @@
+# EDITORIAL REVIEW ONLY. Not runtime locale content or a scoring change.
+# Preserve source IDs, order, category/grade/company_type/difficulty (including
+# missing fields), and every key-point/red-flag position. Review all display
+# translations before any runtime transcription. Never mark generated text reviewed.
+# STAR examples are teaching scenarios, not proof of learner experience. Use
+# only one's own truthful evidence in interviews; timings/results are illustrative.
+# Provider examples are scoped to lesson contracts, not current product specs or pricing. RAG/cache require authorized current data and tool proposals require server-side authorization. Do not imply guarantees.
+source_commit: "7786df4853b0f86f8a62434e713b6292918761af"
+module_id: ai-backend
+source_locale: uk
+target_locale: en
+interview_questions:
+  - id: "iq-ai-1"
+    source_interview_position: 1
+    source_category: "AI / LLM"
+    source_question: "Поясніть, що таке RAG і чому він краще за Fine-tuning для роботи з внутрішніми документами?"
+    source_model_answer: "RAG (Retrieval-Augmented Generation) — це процес, коли перед відправкою запиту до LLM, система шукає релевантну інформацію в базі даних (наприклад, через векторний пошук) і додає її в промпт. Він кращий за Fine-tuning тим, що: 1) не потребує дорогих ресурсів на тренування; 2) дозволяє працювати з даними в реальному часі (якщо документ оновився в БД, RAG одразу це врахує); 3) вирішує проблему галюцинацій, оскільки модель спирається на надані факти, і можна вказати джерело (citation)."
+    source_difficulty: 2
+    source_grade: "Junior"
+    source_company_type: "Product / Outsource"
+    source_key_points: ["Пошук контексту перед запитом","Відсутність витрат на тренування","Оновлення даних в реальному часі","Зменшення галюцинацій"]
+    source_red_flags: ["Плутає RAG з тренуванням моделі","Вважає, що векторна БД сама генерує відповідь"]
+    source_star_example: "Situation: Потрібно було зробити чат-бота для служби підтримки. Task: Бот мав відповідати за нашою документацією, яка змінювалась щодня. Action: Замість дотренування моделі, я налаштував RAG: розбив документацію на чанки, зберіг ембедінги в pgvector і додавав топ-3 знайдених шматків у контекст. Result: Бот відповідав точно, а документація оновлювалась автоматично без додаткових витрат на ML."
+    question: "Explain retrieval-augmented generation (RAG). Why might it be preferable to fine-tuning for internal documents?"
+    model_answer: "RAG retrieves relevant authorized information, for example through vector search, before sending a request to the model, then includes it as context. Unlike fine-tuning, it does not require training the model itself. It can reflect updated documents when the retrieval index is kept current, and can improve grounding and provide citations. It does not eliminate hallucinations; retrieval quality, permissions and verification still matter."
+    key_points: ["Retrieve relevant context before the model request","No model-training step required","Updated information when the index is current","Reduce ungrounded answers"]
+    red_flags: ["Confuses RAG with model training","Believes the vector database generates the answer itself"]
+    star_example: "Illustrative scenario: a support chatbot needs documentation that changes daily. Instead of fine-tuning, the team chunks authorized documents, stores embeddings in pgvector and adds three relevant retrieved chunks to the request. The team would assess grounding and update behavior using controlled examples; the source example reports improved answers without additional model training."
+    interview_translation_status: "draft"
+  - id: "iq-ai-2"
+    source_interview_position: 2
+    source_category: "AI / Architecture"
+    source_question: "Як працює стрімінг (streaming) у контексті LLM? Чому це важливо?"
+    source_model_answer: "Стрімінг — це отримання токенів відповіді по мірі їх генерації моделлю, замість очікування повного тексту. У бекенді це реалізується через асинхронні запити до провайдера, а на клієнт передається через Server-Sent Events (SSE) або WebSockets. Це критично важливо для UX: генерація відповіді на 1000 токенів може тривати 20-30 секунд. Без стрімінгу користувач весь час дивитиметься на лоадер, а зі стрімінгом — почне читати відповідь вже через секунду."
+    source_difficulty: 2
+    source_grade: "Junior"
+    source_company_type: "Product"
+    source_key_points: ["Генерація по токенах","Server-Sent Events (SSE)","Покращення User Experience","Зменшення відчутної затримки (Time to First Token)"]
+    source_red_flags: ["Не знає протоколів стрімінгу","Вважає, що стрімінг пришвидшує саму генерацію (вона залишається такою ж)"]
+    source_star_example: "Situation: Інтерфейс чат-бота здавався дуже повільним (20 секунд на відповідь). Task: Покращити UX без зміни моделі. Action: Я переписав ендпоінт FastAPI з використанням StreamingResponse, відправляючи дані по протоколу SSE, а фронтенд підписався на ці події. Result: Час до першого символу на екрані зменшився до 1 секунди."
+    question: "How does streaming work for LLM responses, and why is it important?"
+    model_answer: "Streaming delivers incremental output as it becomes available instead of waiting for the entire response. A backend can receive an incremental provider response asynchronously and relay it through SSE or WebSockets. This improves perceived latency because the user can begin reading before generation is finished. The source's example timings illustrate the distinction, not guaranteed speed."
+    key_points: ["Incremental token or text delivery","Server-Sent Events (SSE)","Improve user experience","Reduce perceived latency / time to first token"]
+    red_flags: ["Does not know streaming protocols","Thinks streaming necessarily speeds up total generation"]
+    star_example: "Illustrative scenario: a chatbot took 20 seconds to produce a response. The team relayed incremental output using FastAPI StreamingResponse and SSE. In the source example, time to first displayed character fell to one second; actual timing depends on the system."
+    interview_translation_status: "draft"
+  - id: "iq-ai-3"
+    source_interview_position: 3
+    source_category: "AI / Database"
+    source_question: "Що таке ембедінги і як працює векторний пошук?"
+    source_model_answer: "Ембедінги — це представлення тексту у вигляді масиву чисел (вектора), який відображає його семантичний зміст. Векторний пошук працює за принципом порівняння математичної відстані між цими векторами (найчастіше — косинусної подібності). Якщо вектори близько один до одного у багатовимірному просторі, значить тексти мають схожий зміст. Це дозволяє знаходити відповіді не за точним співпадінням слів, а за контекстом."
+    source_difficulty: 2
+    source_grade: "Junior"
+    source_company_type: "All"
+    source_key_points: ["Вектор (масив чисел)","Семантичний (смисловий) зміст","Косинусна подібність / відстань","Не залежить від ключових слів"]
+    source_red_flags: ["Плутає ембедінги з токенами","Не розуміє концепції математичної відстані"]
+    source_star_example: "Situation: Потрібен був пошук по базі товарів, де запити користувачів часто не містили точних назв ('теплий одяг для зими'). Task: Покращити результати пошуку. Action: Я використав OpenAI Embedding API для опису товарів, зберіг їх у pgvector, і при пошуку порівнював вектор запиту з векторами товарів. Result: Пошук почав знаходити пуховики навіть без слова 'теплий' у назві."
+    question: "What are embeddings, and how does vector search work?"
+    model_answer: "Embeddings represent text as numeric vectors intended to capture semantic properties. Vector search compares vectors using a distance or similarity measure, commonly cosine similarity. Nearby vectors can represent related concepts, enabling retrieval by meaning rather than exact word matches. Similarity is evidence of relatedness, not proof that two texts mean the same thing."
+    key_points: ["Numeric vector","Semantic representation","Cosine similarity or distance","Does not require exact keyword matches"]
+    red_flags: ["Confuses embeddings with tokens","Does not understand mathematical distance"]
+    star_example: "Illustrative scenario: product searches often use descriptions such as 'warm winter clothing' rather than exact names. The team stores product embeddings and compares query embeddings with product vectors in pgvector. The search can retrieve winter jackets lacking the exact word 'warm'."
+    interview_translation_status: "draft"
+  - id: "iq-ai-4"
+    source_interview_position: 4
+    source_category: "AI / Agents"
+    source_question: "Як працює Function Calling (Tools)? Опишіть життєвий цикл запиту."
+    source_model_answer: "Function calling — це можливість моделі сигналізувати бекенду, що для відповіді їй потрібно викликати певну функцію. Життєвий цикл: 1) Бекенд відправляє запит разом із JSON-описом доступних функцій (Tools). 2) Модель відповідає не текстом, а повідомленням типу `tool_calls` з назвою функції та JSON-аргументами. 3) Бекенд парсить цей JSON, виконує локальну функцію у своєму коді. 4) Бекенд відправляє результат виконання назад моделі (з role='tool'). 5) Модель аналізує результат і генерує остаточну відповідь користувачу."
+    source_difficulty: 3
+    source_grade: "Junior+"
+    source_company_type: "Product"
+    source_key_points: ["JSON-опис функцій","Модель не виконує код сама, це робить бекенд","Повернення результату моделі через повідомлення tool","Зациклений процес (Agent loop)"]
+    source_red_flags: ["Вважає, що OpenAI виконує код на своїх серверах","Забуває про повернення результату моделі"]
+    source_star_example: "Situation: Потрібно було додати можливість чат-боту перевіряти статус замовлення. Task: Дати LLM доступ до бази даних. Action: Я описав tool `get_order_status`, який приймав ID. Коли модель повертала виклик цієї функції, я робив SQL-запит в базу і повертав моделі рядок 'Статус: Відправлено'. Result: Бот зміг надавати актуальні дані користувачам у формі природної розмови."
+    question: "How does function calling (tools) work? Describe the request lifecycle."
+    model_answer: "In the lesson's client-side tool workflow, the backend sends the request with descriptions of allowed functions. A model can propose a call, such as a tool_calls message with a function name and arguments. The backend parses and validates the arguments and checks authorization. Only an allowed operation is executed. Its permitted result is returned using the example's tool message, and the model can use it to continue or formulate a response. Tool proposals are not permission to act."
+    key_points: ["JSON descriptions of callable functions","The backend, not the model, executes local code after authorization","Return the permitted result to the model through a tool message","Iterative agent loop"]
+    red_flags: ["Assumes the provider runs an application's local function","Forgets to return a necessary tool result to the model"]
+    star_example: "Illustrative scenario: a chatbot needs order status. The application defines an allowed get_order_status operation, verifies the caller's authorization for the specific order, and returns only permitted status data. The chatbot can explain the result in conversation without exposing unrelated records."
+    interview_translation_status: "draft"
+  - id: "iq-ai-5"
+    source_interview_position: 5
+    source_category: "AI / Prompting"
+    source_question: "Що таке System Prompt і як вимусити модель завжди повертати валідний JSON?"
+    source_model_answer: "System prompt — це інструкція для моделі (role='system'), яка задає її поведінку, обмеження та формат відповіді. Щоб змусити модель завжди повертати валідний JSON, потрібно зробити дві речі: 1) Явно попросити про це в системному промпті і надати бажану структуру. 2) Використати налаштування API `response_format={'type': 'json_object'}` (JSON Mode) або передати Pydantic схему через інструмент Structured Outputs (в нових API). Це гарантує, що модель не додасть зайвого тексту на кшталт 'Ось ваш JSON:'."
+    source_difficulty: 1
+    source_grade: "Junior"
+    source_company_type: "All"
+    source_key_points: ["role='system'","Явна інструкція повернути JSON","Використання response_format (JSON Mode)","Structured outputs (Pydantic)"]
+    source_red_flags: ["Надія тільки на промпт без використання спеціальних форматів API","Використання регулярних виразів (RegEx) для парсингу замість JSON Mode"]
+    source_star_example: "Situation: Бот мав витягувати з тексту імена клієнтів і зберігати в БД. Task: Отримати надійні дані без текстового сміття. Action: Я написав Pydantic модель `ClientInfo` і використав метод `.parse()` з OpenAI API, передавши її в `response_format`. Result: Сервіс працює стабільно і відразу отримує типізовані Python-об'єкти без необхідності вручну парсити рядки."
+    question: "What is a system prompt, and how can an application request structured JSON reliably?"
+    model_answer: "A system prompt describes intended behavior, constraints and format in the role-based lesson example. Explicitly requesting JSON and describing the format helps. Where supported, the example API's response_format JSON Mode or a supported Structured Outputs schema can constrain the result. The application must still handle errors, refusals and incomplete output and validate the resulting data. No prompt alone can guarantee every response is valid."
+    key_points: ["System role in the taught example","Explicit request for JSON","JSON Mode response_format example where supported","Structured Outputs with Pydantic in the example"]
+    red_flags: ["Relies solely on prompt wording without considering supported structured formats","Uses regex extraction in place of structured output and JSON validation"]
+    star_example: "Illustrative scenario: a service needs structured sample client records. It defines a ClientInfo Pydantic model and uses the lesson's schema-based parse example. The application validates the output and handles incomplete or invalid results; actual provider support depends on the endpoint."
+    interview_translation_status: "draft"
+  - id: "iq-ai-6"
+    source_interview_position: 6
+    source_category: "AI / Security"
+    source_question: "Яким чином ви захистите свій AI-сервіс від Prompt Injection (Ін'єкцій промптів)?"
+    source_model_answer: "По-перше, я б обмежив систему чіткими інструкціями у системному промпті, вказавши моделі відмовлятися від будь-яких прохань змінити її роль. По-друге, в критичних юзкейсах можна пропускати вхідний текст через спеціальну меншу модель для класифікації його як 'безпечний' / 'небезпечний' (або Moderation API). По-третє, найголовніше — не давати агенту інструментів (tools), які можуть модифікувати базу даних (наприклад, DROP або DELETE) без додаткової авторизації з боку людини."
+    source_difficulty: 2
+    source_grade: "Junior"
+    source_company_type: "Product"
+    source_key_points: ["Системні обмеження","Валідація/модерація вхідного тексту","Обмеження прав інструментів (tools)"]
+    source_red_flags: ["Заперечує існування проблеми","Вірить, що одного правила у промпті завжди достатньо для 100% захисту"]
+    source_star_example: "Situation: Користувачі могли спілкуватись з нашим ботом, який мав доступ до створення записів у БД. Task: Унеможливити створення фейкових даних через злам. Action: Я додав суворий System Prompt, але також на бекенді обмежив Tools: створив окремого користувача БД тільки з правами INSERT і додав валідацію через Pydantic перед виконанням. Result: Навіть при успішному обході промпту, бекенд відкидав невірні команди."
+    question: "How would you protect an AI service against prompt injection?"
+    model_answer: "Treat untrusted inputs as data and define clear system instructions, but do not rely on the prompt as the security boundary. Input validation and moderation or classification may help identify problematic content, but are not sufficient security controls. Enforce least privilege, server-side authorization, scoped access and explicit approval for consequential tool actions. Reject invalid or unauthorized requests regardless of model output."
+    key_points: ["System-level constraints","Validate and, where appropriate, moderate input","Restrict tool permissions"]
+    red_flags: ["Denies that prompt injection is a problem","Believes one prompt rule guarantees complete protection"]
+    star_example: "Illustrative scenario: a bot can create database records. The team adds prompt guidance but enforces narrowly scoped database credentials and schema validation in the backend. Server-side checks reject invalid or unauthorized operations independently of the model."
+    interview_translation_status: "draft"
+  - id: "iq-ai-7"
+    source_interview_position: 7
+    source_category: "AI / Architecture"
+    source_question: "Що таке Semantic Caching і коли його варто застосовувати?"
+    source_model_answer: "Семантичне кешування — це техніка збереження відповідей моделі на основі ембедінгів їхніх промптів. На відміну від класичного Redis, який шукає точний збіг рядків, Semantic Cache шукає запити з математично схожим значенням (використовуючи векторний пошук). Його варто застосовувати, коли багато користувачів задають подібні питання, наприклад, у FAQ ботах. Це радикально зменшує latency (замість секунд відповідь йде мілісекунди) та знижує витрати на API ключі, адже ми не викликаємо провайдера."
+    source_difficulty: 3
+    source_grade: "Middle"
+    source_company_type: "Product"
+    source_key_points: ["Кешування на основі ембедінгів","Векторний пошук у Redis або pgvector","Зменшення витрат і latency"]
+    source_red_flags: ["Вважає, що це звичайне кешування як у HTTP","Не згадує ембедінги"]
+    source_star_example: "Situation: Після запуску кампанії наш бот перевантажили, витрати на OpenAI зросли в 5 разів, але більшість питала одне й те саме: 'Скільки коштує доставка?'. Task: Зменшити кости. Action: Я додав GPTCache, використовуючи pgvector для перевірки, чи хтось питав щось схоже на 95%. Result: 60% запитів почали обслуговуватись з кешу, витрати впали до норми, а швидкість відповіді стала миттєвою."
+    question: "What is semantic caching, and when might it be useful?"
+    model_answer: "Semantic caching stores responses with representations of their prompts and retrieves suitable cached entries for semantically similar requests. Unlike exact string matching, it can use vector search. It can be useful for repeated FAQ-style questions, potentially reducing cost and latency by avoiding provider calls on eligible hits. Reuse must be scoped by permissions, context, configuration and freshness, and similarity alone does not establish equivalence."
+    key_points: ["Embedding-based caching","Vector search using Redis or pgvector","Potential cost and latency reduction"]
+    red_flags: ["Treats it as ordinary HTTP caching","Does not mention embeddings"]
+    star_example: "Illustrative scenario: a campaign produced many repeated delivery-cost questions and increased model expense. The team evaluated semantic caching using pgvector. The source example describes a 95% similarity threshold and 60% eligible cache hits; those numbers are hypothetical teaching values, not recommended defaults or guaranteed savings."
+    interview_translation_status: "draft"
