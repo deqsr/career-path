@@ -77,7 +77,11 @@ export default function LandingPage() {
     }
   }, [isHydrated, isAuthenticated, router]);
 
-  if (!isHydrated || isAuthenticated) return null;
+  // Public marketing and the local demo can paint before browser-only auth
+  // restoration. The same public markup renders during SSR and hydration.
+  if (isHydrated && isAuthenticated) {
+    return <main className="min-h-screen bg-stone-50 p-6"><p role="status" className="text-sm text-stone-600">{locale === "en" ? "Opening your dashboard…" : "Відкриваємо вашу панель…"}</p></main>;
+  }
 
   return (
     <div className="min-h-screen bg-stone-50 flex flex-col">
