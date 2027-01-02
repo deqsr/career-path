@@ -1,0 +1,59 @@
+# EDITORIAL REVIEW ONLY. This is not a runtime locale module.
+# Task display translations are not yet covered by #170's lesson preview.
+# Before transcribing into the locale YAML, extend validation to permit ONLY
+# task title, brief and independent task_translation_status differences, while
+# checking complete ordered IDs and every other canonical task field exactly.
+# Never mark generated text reviewed without a separate human review.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: python-core
+source_locale: uk
+target_locale: en
+tasks:
+  - id: py-task-calculator
+    source_task_position: 1
+    target_lesson_id: lesson-python-core-1
+    source_title: "Розрахунок вартості замовлення з податками та знижкою"
+    source_brief: "У системі електронної комерції надходять параметри замовлення клієнта.\nПочаткові дані вже збережені у змінних:\n- item_price = 120.0 (вартість однієї одиниці товару)\n- quantity = 3 (кількість одиниць товару)\n- discount_percent = 10 (відсоток знижки на замовлення)\n- tax_rate = 0.20 (ставка ПДВ: 20%)\n\nВаше завдання:\n1. Визначте базову вартість замовлених товарів до знижки та збережіть у subtotal.\n2. Визначте грошовий розмір знижки, що надається покупцеві, та збережіть у discount_amount.\n3. Визначте вартість товарів після вирахування знижки, яка підлягає оподаткуванню, та збережіть у taxable_amount.\n4. Визначте величину податку на додану вартість для оподатковуваної суми та збережіть у tax_amount.\n5. Розрахуйте фінальну суму замовлення до сплати покупцем з урахуванням вартості товарів після знижки та нарахованого податку, зберігши результат у final_total.\n6. Виведіть final_total у консоль."
+    title: "Calculate order cost with tax and discount"
+    brief: "An e-commerce system receives the parameters for a customer's order.\nThe initial values are already stored in variables:\n- item_price = 120.0 (price per unit)\n- quantity = 3 (number of units)\n- discount_percent = 10 (order discount percentage)\n- tax_rate = 0.20 (VAT rate: 20%)\n\nYour task:\n1. Calculate the base cost of the ordered items before the discount and store it in subtotal.\n2. Calculate the monetary value of the customer's discount and store it in discount_amount.\n3. Calculate the taxable cost after subtracting the discount and store it in taxable_amount.\n4. Calculate the value-added tax on that amount and store it in tax_amount.\n5. Calculate the final amount payable after discount and tax, storing it in final_total.\n6. Print final_total to the console."
+    task_translation_status: draft
+  - id: py-task-server-uptime
+    source_task_position: 2
+    target_lesson_id: lesson-python-core-1
+    source_title: "Розрахунок часу безвідмовної роботи сервера"
+    source_brief: "Моніторинг інфраструктури повертає час безперервної роботи бекенд-вузла (uptime) у днях, годинах та хвилинах.\nПочаткові змінні:\n- uptime_days = 4\n- uptime_hours = 18\n- uptime_minutes = 35\n\nВаше завдання:\n1. Обчисліть повну кількість секунд, яку сумарно відпрацював сервер за вказаний період, та збережіть результат у total_seconds.\n2. Обчисліть, скільки повних годин минуло за весь цей період, зберігши підсумок у total_full_hours як ціле число.\n3. Знайдіть залишок хвилин після виділення повних годин та збережіть у remaining_minutes.\n4. Виведіть total_seconds у консоль."
+    title: "Calculate server uptime"
+    brief: "Infrastructure monitoring reports the backend node's continuous uptime in days, hours and minutes.\nInitial variables:\n- uptime_days = 4\n- uptime_hours = 18\n- uptime_minutes = 35\n\nYour task:\n1. Calculate the total number of seconds the server has been running over this period and store it in total_seconds.\n2. Calculate the number of complete hours elapsed over the entire period and store it as an integer in total_full_hours.\n3. Find the remaining minutes after extracting the complete hours and store them in remaining_minutes.\n4. Print total_seconds to the console."
+    task_translation_status: draft
+  - id: py-task-username-validator
+    source_task_position: 3
+    target_lesson_id: lesson-python-core-2
+    source_title: "Очищення та валідація контактних даних користувача"
+    source_brief: "Під час реєстрації користувача сервер отримує сирі текстові дані з форми.\nПочаткові змінні:\n- raw_email = '   Alex.Petrov@Company.COM \\n\\t'\n- raw_phone = '+38 (050) 123-45-67'\n\nВаше завдання:\n1. Очистіть raw_email від небажаних пробільних символів на початку та в кінці й уніфікуйте регістр символів до нижнього. Збережіть результат у clean_email.\n2. Виділіть ім'я користувача username з clean_email, взявши текстову частину, яка передує символу домену.\n3. Очистіть номер телефону raw_phone від усіх службових символів форматування (знака плюса, дужок, дефісів та пробілів), залишивши суто цифровий рядок, та збережіть результат у digits_only_phone.\n4. Виведіть clean_email, username та digits_only_phone у консоль."
+    title: "Clean and validate user contact details"
+    brief: "During user registration, the server receives raw text from a form.\nInitial variables:\n- raw_email = '   Alex.Petrov@Company.COM \\n\\t'\n- raw_phone = '+38 (050) 123-45-67'\n\nYour task:\n1. Remove unwanted leading and trailing whitespace from raw_email and convert it to lowercase. Store the result in clean_email.\n2. Extract username from clean_email using the text before the @ separator.\n3. Remove formatting characters from raw_phone (the plus sign, parentheses, hyphens and spaces), leaving only a string of digits. Store it in digits_only_phone.\n4. Print clean_email, username and digits_only_phone to the console.\n\nUse the supplied example data, not real user contact information."
+    task_translation_status: draft
+  - id: py-task-str-slugify
+    source_task_position: 4
+    target_lesson_id: lesson-python-core-2
+    source_title: "Генерація URL-ідентифікатора (слагу) для статті блогу"
+    source_brief: "При публікації статті блогу бекенд генерує людинозрозумілий URL-фрагмент (slug) із заголовка.\nПочаткова змінна:\n- raw_title = '   AsyncIO Architecture in Python 3.14: Full Guide!   '\n\nВаше завдання:\n1. Приберіть зайві початкові та кінцеві пробіли у raw_title та зведіть текст до нижнього регістру.\n2. Видаліть знаки оклику '!' та двокрапки ':'.\n3. Замініть усі одинарні пробіли між словами на дефіси '-'.\n4. Замініть можливі подвійні дефіси '--' на одинарний дефіс '-'.\n5. Збережіть фінальний рядок у змінну clean_slug та виведіть її в консоль."
+    title: "Generate a blog article URL slug"
+    brief: "When publishing a blog article, the backend generates a human-readable URL fragment (slug) from its title.\nInitial variable:\n- raw_title = '   AsyncIO Architecture in Python 3.14: Full Guide!   '\n\nYour task:\n1. Remove leading and trailing whitespace from raw_title and convert the text to lowercase.\n2. Remove exclamation marks '!' and colons ':'.\n3. Replace individual spaces between words with hyphens '-'.\n4. Replace any double hyphens '--' with a single hyphen '-'.\n5. Store the final string in clean_slug and print it to the console."
+    task_translation_status: draft
+  - id: py-task-str-card-mask
+    source_task_position: 5
+    target_lesson_id: lesson-python-core-2
+    source_title: "Маскування номера банківської картки для квитанції"
+    source_brief: "Відповідно до стандарту безпеки PCI DSS у платіжних квитанціях заборонено показувати повний номер картки.\nПочаткова змінна:\n- card_number = \"4111222233334444\"\n\nВаше завдання:\n1. За допомогою зрізів рядків витягніть перші 6 цифр картки (BIN банку).\n2. Витягніть останні 4 цифри картки та збережіть їх окремо у змінну last_four.\n3. Сформуйте замаскований рядок masked_card, у якому між першими 6 та останніми 4 цифрами знаходиться рівно 6 зірочок '******'.\n4. Сформуйте рядок повідомлення receipt_msg у форматі f-string: 'Card: <masked_card> (ending in <last_four>)'.\n5. Виведіть receipt_msg у консоль."
+    title: "Mask a card number for a receipt"
+    brief: "Payment receipts should not expose full payment-card numbers. This exercise uses a fixed illustrative masking format, not a claim of production PCI DSS compliance.\nInitial variable:\n- card_number = \"4111222233334444\"\n\nYour task:\n1. Use string slicing to extract the first six digits (the exercise's BIN prefix).\n2. Extract the last four digits and store them separately in last_four.\n3. Build masked_card with exactly six asterisks '******' between the first six and last four digits.\n4. Build receipt_msg using an f-string in the format 'Card: <masked_card> (ending in <last_four>)'.\n5. Print receipt_msg to the console.\n\nUse only the supplied sample; do not process actual payment-card numbers in this exercise."
+    task_translation_status: draft
+  - id: py-task-str-log-parser
+    source_task_position: 6
+    target_lesson_id: lesson-python-core-2
+    source_title: "Парсинг структурованого запису веб-сервера"
+    source_brief: "Сервер фіксує кожен вхідний запит у стандартному форматі логу.\nПочаткова змінна:\n- raw_log = \"2026-09-26 | GET | /api/v1/users/profile | 200 | 142ms\"\n\nВаше завдання:\n1. Розбийте рядок логу на окремі сегменти за роздільником ' | '.\n2. Збережіть HTTP-метод у змінну http_method (наприклад, 'GET').\n3. Збережіть шлях ендпоінта у змінну endpoint_path.\n4. Збережіть статус-код як рядок у status_code_str.\n5. Збережіть тривалість запиту без текстового суфікса 'ms' у змінну duration_ms_str (лише числове значення у вигляді рядка).\n6. Виведіть http_method, endpoint_path, status_code_str та duration_ms_str у консоль."
+    title: "Parse a structured web server log entry"
+    brief: "A server records incoming requests in a consistent log format.\nInitial variable:\n- raw_log = \"2026-09-26 | GET | /api/v1/users/profile | 200 | 142ms\"\n\nYour task:\n1. Split the log string into separate segments using the delimiter ' | '.\n2. Store the HTTP method in http_method (for example, 'GET').\n3. Store the endpoint path in endpoint_path.\n4. Store the status code as a string in status_code_str.\n5. Store the request duration without the textual 'ms' suffix in duration_ms_str (only the numerical value as a string).\n6. Print http_method, endpoint_path, status_code_str and duration_ms_str to the console."
+    task_translation_status: draft
