@@ -119,7 +119,12 @@ export default function ProfilePage() {
       (entry.evaluator_type === "hybrid" && ["Докази + AI-питання", "Докази + AI-план"].includes(entry.evaluator_name))
     );
   const isCurrentFormat = Boolean(report && isEvidenceReport(report));
-  const nextStep = isCurrentFormat ? report?.action_plan[0]?.desc : null;
+  // Opening history changes the report being inspected, not the latest
+  // evidence snapshot. Legacy summaries may contain unverified readiness claims.
+  const latestReport = profile?.latest_evaluation;
+  const latestSnapshot = latestReport && isEvidenceReport(latestReport) ? latestReport : null;
+  const nextStep = latestSnapshot?.action_plan[0]?.desc;
+  const viewingEarlierReport = Boolean(report && report.id !== latestReport?.id);
   return (
     <section aria-labelledby="profile-page-title" className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-12">
       {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">{t("Браузер повідомляє про відсутність з’єднання. Завантажені звіти й докази та локальна чернетка Markdown залишаються тут. Нові мережеві запити потребують зв’язку; повторіть вручну після відновлення. Нічого не надсилається автоматично.", "Your browser reports no connection. Loaded reports, evidence and the local Markdown draft remain here. New network requests need connectivity; retry manually when connected. Nothing is resubmitted automatically.")}</p>}
@@ -128,7 +133,10 @@ export default function ProfilePage() {
         <h1 id="profile-page-title" className="mt-4 max-w-3xl [overflow-wrap:anywhere] text-2xl font-bold tracking-tight sm:text-4xl">
           {busy && !profile ? t("Завантажуємо профіль…", "Loading profile…") : nextStep || t("Що я можу перевірити без підказки?", "What can I verify without hints?")}
         </h1>
-        <p className="mt-3 [overflow-wrap:anywhere] text-indigo-100">{report?.summary || t("Почніть з однієї самостійної відповіді. Звіт покаже, що вдалося і який приклад перевірити далі.", "Start with one independent answer. The report shows what worked and a next example to verify.")}</p>
+        {latestSnapshot && <p className="mt-3 text-xs font-medium text-indigo-200">
+          {t("Останній доказовий зріз", "Latest evidence snapshot")} · {new Date(latestSnapshot.created_at).toLocaleDateString(locale === "en" ? "en-US" : "uk-UA")}. {t("Це збережений звіт, не оцінка в реальному часі.", "This is a saved report, not a live assessment.")}
+        </p>}
+        <p className="mt-3 [overflow-wrap:anywhere] text-indigo-100">{latestSnapshot?.summary || t("Почніть з однієї самостійної відповіді. Звіт покаже, що вдалося і який приклад перевірити далі.", "Start with one independent answer. The report shows what worked and a next example to verify.")}</p>
         <Link href="/reviews" className="mt-5 inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-amber-300 px-4 py-2 font-semibold text-indigo-950 focus-visible:ring-2 focus-visible:ring-white">{t("До повторення", "Start review")} <ArrowRight size={16} className="shrink-0" aria-hidden="true" /></Link>
       </section>
       {error && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-rose-900">{locale === "en" ? localError[error] ?? error : error} {<button type="button" disabled={offline || busy} onClick={refresh} className="ml-2 min-h-11 underline focus-visible:ring-2 focus-visible:ring-rose-700 disabled:opacity-50">{profile ? t("Оновити історію", "Refresh history") : t("Повторити", "Retry")}</button>}</div>}
@@ -165,6 +173,7 @@ export default function ProfilePage() {
         </Card>
         <p role="status" aria-atomic="true" className="text-sm text-stone-600">{busy ? t("Завантажуємо звіт…", "Loading report…") : reportStatus === "generated" ? t("Звіт сформовано.", "Report generated.") : reportStatus === "opened" ? t("Звіт відкрито.", "Report opened.") : ""}</p>
         {report && <Card className="min-w-0 space-y-3 [overflow-wrap:anywhere] p-3 sm:p-5">
+          {viewingEarlierReport && <p className="text-sm font-medium text-stone-600">{t("Переглядається попередній звіт. Він не замінює останній зріз у заголовку профілю.", "Viewing an earlier report. It does not replace the latest snapshot in the profile header.")}</p>}
           {isCurrentFormat && <p className="text-xs text-stone-500">{t("Звіт показано мовою оригіналу.", "Generated reports and authored topic names are shown in their source language.")}</p>}
           <div className="text-sm text-stone-500">{new Date(report.created_at).toLocaleDateString(locale === "en" ? "en-US" : "uk-UA")} · {isCurrentFormat ? report.evaluator_name : t("Архівний прогрес", "Archived progress")}</div>
           <h2 ref={reportHeading} tabIndex={-1} className="text-xl font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{isCurrentFormat ? report.version_title : t("Архівний звіт про прогрес", "Archived progress report")}</h2>
