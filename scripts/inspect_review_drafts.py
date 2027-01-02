@@ -46,6 +46,7 @@ def inspect_draft(canonical, draft, module_id, known_lesson_ids):
 
     lesson_counts = Counter()
     item_counts = Counter()
+    choice_positions = Counter()
     families = {}
     base_families = {item.variant_family_id for item in base.items}
     option_ids = {option.option_id for item in base.items for option in item.options or []}
@@ -71,7 +72,9 @@ def inspect_draft(canonical, draft, module_id, known_lesson_ids):
         family_owner = families.setdefault(item.variant_family_id, objective.id)
         if family_owner != objective.id or item.variant_family_id in base_families:
             raise ValueError("draft variant family shared by distinct or existing objectives")
-        for option in item.options or []:
+        for position, option in enumerate(item.options or [], 1):
+            if item.kind == "choice" and option.option_id == item.correct_option_id:
+                choice_positions[position] += 1
             if option.option_id in option_ids:
                 raise ValueError(f"duplicate or existing option ID {option.option_id}")
             option_ids.add(option.option_id)
@@ -87,6 +90,7 @@ def inspect_draft(canonical, draft, module_id, known_lesson_ids):
     return {
         "module": module_id, "lessons": dict(lesson_counts),
         "objectives": len(candidate.objectives), "draft_items": len(candidate.items),
+        "choice_correct_positions": dict(sorted(choice_positions.items())),
         "canonical_items": len(base.items),
         "canonical_published": sum(item.publication_status == "published" for item in base.items),
     }
@@ -123,6 +127,12 @@ def main():
         print(f"{lesson_id}: {count} proposed objectives")
     print(f"{result['objectives']} proposed objectives, {result['draft_items']} draft items; "
           f"canonical bank {result['canonical_items']} items ({result['canonical_published']} published).")
+    positions = result["choice_correct_positions"]
+    if positions:
+        print("Draft choice correct-answer positions (1-based): " +
+              ", ".join(f"{position}={count}" for position, count in positions.items()))
+        if len(positions) == 1 and sum(positions.values()) > 1:
+            print("Editorial advisory: every choice answer is in the same position. Review answer ordering; this is not a structural approval.")
     print("Draft structure checked; human editorial review and publication are still required. No files or DB changed.")
     return 0
 
