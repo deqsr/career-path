@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/store";
 import { Code2, Target, Brain, ArrowRight, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
+import { REVIEW_DEMO_SIGNUP_HREF } from "@/lib/reviewSignupIntent";
 import { PublicLanguageChoice } from "./PublicLanguageChoice";
 
 const copy = {
@@ -49,7 +50,7 @@ function RetryReview() {
         <div role="status" aria-atomic="true" className="mt-3 text-sm leading-relaxed">{decision === "revise" ? <p className="text-emerald-200">{t.right}</p> : decision === "accept" ? <p className="text-amber-200">{t.wrong}</p> : null}</div>
         {decision && <div className="mt-4 space-y-2 border-t border-stone-700 pt-4">
           <p className="text-sm text-stone-300">{decision === "revise" ? t.nextRight : t.nextWrong}</p>
-          <Link href="/register" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-white px-4 text-center text-sm font-bold text-stone-950 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+          <Link href={REVIEW_DEMO_SIGNUP_HREF} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-white px-4 text-center text-sm font-bold text-stone-950 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
             {decision === "revise" ? t.continueRight : t.continueWrong}<ArrowRight className="size-4 shrink-0" aria-hidden="true" />
           </Link>
         </div>}

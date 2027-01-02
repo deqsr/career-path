@@ -8,6 +8,7 @@ import { CredentialFields } from "../CredentialFields";
 import { Button } from "@/components/ui/Button";
 import { isAuthOffline, useAuthOffline } from "../connection";
 import { useTranslation } from "@/lib/i18n";
+import { isReviewDemoSignup, welcomePaths } from "@/lib/reviewSignupIntent";
 
 export default function RegisterPage() {
   const { t, locale } = useTranslation();
@@ -20,6 +21,7 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState("");
   const [registered, setRegistered] = React.useState(false);
+  const [demoArrival, setDemoArrival] = React.useState(false);
   const submitting = React.useRef(false);
   const [passwordInvalid, setPasswordInvalid] = React.useState(false);
   const passwordRef = React.useRef<HTMLInputElement>(null);
@@ -49,9 +51,11 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
+      const reviewIntent = isReviewDemoSignup(window.location.search);
       const { access_token } = await api.register(email, password);
       setAuth(access_token, email);
       setPassword("");
+      setDemoArrival(reviewIntent);
       setRegistered(true);
     } catch (err: unknown) {
       setError(isAuthOffline() ? (english ? "Registration was not confirmed. The server may have received it. Reconnect and try signing in before retrying registration." : "Реєстрацію не підтверджено. Сервер міг отримати запит. Відновіть з’єднання й спробуйте увійти перед повторною реєстрацією.") : err instanceof Error ? err.message : t("auth.register.error"));
@@ -68,26 +72,31 @@ export default function RegisterPage() {
           {english ? "Account created" : "Обліковий запис створено"}
         </p>
         <h2 id="welcome-title" ref={welcomeRef} tabIndex={-1} className="focus-visible:ring-2 focus-visible:ring-indigo-500 text-2xl font-bold text-stone-900">
-          {english ? "Make your first step" : "Зробіть перший крок"}
+          {demoArrival ? (english ? "Continue your AI review practice" : "Продовжіть практику рев’ю AI") : (english ? "Make your first step" : "Зробіть перший крок")}
         </h2>
         <p className="text-sm text-stone-600">
-          {english ? "Start with the current module, or explore the map if you already have experience. Learn to reason about, review and verify code, including code produced with AI."
-            : "Почніть із поточного модуля або перегляньте карту, якщо вже маєте досвід. Вчіться розуміти, перевіряти та обґрунтовувати код, зокрема створений ШІ."}
+          {demoArrival
+            ? (english ? "Continue from a synthetic review example to tracing how a change affects the code around it. No AI model connection is needed. You can also start the regular curriculum."
+              : "Перейдіть від навчального прикладу рев’ю до аналізу впливу змін на пов’язаний код. Підключення AI-моделі не потрібне. Ви також можете почати звичайний курс.")
+            : (english ? "Start with the current module, or explore the map if you already have experience. Learn to reason about, review and verify code, including code produced with AI."
+              : "Почніть із поточного модуля або перегляньте карту, якщо вже маєте досвід. Вчіться розуміти, перевіряти та обґрунтовувати код, зокрема створений ШІ.")}
         </p>
       </div>
       <div className="flex flex-col gap-2">
-        <Link replace href="/current" className="min-h-11 rounded-lg bg-indigo-700 px-4 py-3 text-center focus-visible:ring-2 focus-visible:ring-indigo-500 text-sm font-semibold text-white">
-          {english ? "Start learning" : "Почати навчання"}
-        </Link>
-        <Link replace href="/roadmap" className="min-h-11 rounded-lg border border-stone-300 px-4 py-3 text-center focus-visible:ring-2 focus-visible:ring-indigo-500 text-sm font-semibold text-stone-800">
-          {english ? "Explore the roadmap" : "Переглянути дорожню карту"}
-        </Link>
-        <Link replace href="/change-impact" className="min-h-11 rounded-lg border border-indigo-300 px-4 py-3 text-center focus-visible:ring-2 focus-visible:ring-indigo-500 text-sm font-semibold text-indigo-800">
-          {english ? "Practise reviewing an AI change (no model needed)" : "Практикувати огляд змін AI (модель не потрібна)"}
-        </Link>
-        <Link replace href="/dashboard" className="min-h-11 px-4 py-2 text-center text-sm text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">
-          {english ? "Go to dashboard" : "До панелі прогресу"}
-        </Link>
+        {welcomePaths(demoArrival).map((path, index) => {
+          const primary = index === 0;
+          const label = path === "/current" ? (english ? "Start learning" : "Почати навчання")
+            : path === "/roadmap" ? (english ? "Explore the roadmap" : "Переглянути дорожню карту")
+            : path === "/change-impact" ? (english ? "Practise reviewing an AI change (no model needed)" : "Практикувати огляд змін AI (модель не потрібна)")
+            : (english ? "Go to dashboard" : "До панелі прогресу");
+          return <Link key={path} replace href={path} className={primary
+            ? "min-h-11 rounded-lg bg-indigo-700 px-4 py-3 text-center focus-visible:ring-2 focus-visible:ring-indigo-500 text-sm font-semibold text-white"
+            : path === "/dashboard" ? "min-h-11 px-4 py-2 text-center text-sm text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500"
+            : path === "/change-impact" ? "min-h-11 rounded-lg border border-indigo-300 px-4 py-3 text-center focus-visible:ring-2 focus-visible:ring-indigo-500 text-sm font-semibold text-indigo-800"
+            : "min-h-11 rounded-lg border border-stone-300 px-4 py-3 text-center focus-visible:ring-2 focus-visible:ring-indigo-500 text-sm font-semibold text-stone-800"}>
+            {label}
+          </Link>;
+        })}
       </div>
       <div className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm text-stone-700">
         <p>{english ? "AI setup is optional. You can read lessons and start practice now. Configure your own model only when you want AI assistance."
