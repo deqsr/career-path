@@ -83,6 +83,9 @@ async def _fixture(with_progress: bool):
                 ])
             await db.commit()
 
+        # Read through a fresh session so SQLite timestamps must deserialize,
+        # rather than retaining timezone-aware seed objects in the identity map.
+        async with sessions() as db:
             # Within each node the current route deliberately has no ORDER BY.
             # Record the same per-node read order independently of the measured route.
             order = []
