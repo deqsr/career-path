@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PURE_WEB_SPECS = frozenset({
     "agent-plan.spec.ts", "ai-verification-path-access.spec.ts", "api-auth-transport.spec.ts",
     "benchmark-receipts.spec.ts",
-    "change-impact.spec.ts", "current-reviewed-module.spec.ts",
+    "change-impact.spec.ts", "current-reviewed-module.spec.ts", "dashboard-practice-receipt.spec.ts",
     "debugging-attempt-comparison.spec.ts",
     "ephemeral-handoff-guard.spec.ts", "lesson-progression-guards.spec.ts",
     "navigation-discovery.spec.ts", "note-recall-source-transport.spec.ts",
