@@ -1,0 +1,127 @@
+name: Isolated sandbox smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/isolated-sandbox-smoke.yml'
+      - 'apps/sandbox/**'
+      - 'docker-compose.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox-smoke:
+    # No fork code, external services, real learner submissions or deployment.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Build and check isolated sandbox (synthetic fixtures only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export COMPOSE_PROJECT_NAME=career-ci-sandbox
+          # Fresh ephemeral CI checkout, never a working or participant environment.
+          test ! -e .env && test ! -L .env
+          : > .env
+          export SANDBOX_SHARED_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+          cleanup() {
+            docker compose down --volumes --remove-orphans >/dev/null 2>&1 || true
+            rm -f .env
+          }
+          trap cleanup EXIT
+          docker version
+          docker compose version
+          # Build may fetch the existing image/dependencies. Execution uses the
+          # checked-in network-disabled service only: no API, DB or web service.
+          docker compose up --build --no-deps --wait --wait-timeout 90 sandbox
+          container_id="$(docker compose ps -q sandbox)"
+          test -n "$container_id"
+          # Only pass/fail metadata is emitted, not the resolved environment.
+          docker inspect "$container_id" | python3 -c '
+          import json, sys
+          info = json.load(sys.stdin)[0]
+          host = info["HostConfig"]
+          assert info["State"]["Health"]["Status"] == "healthy"
+          assert host["NetworkMode"] == "none"
+          assert host["ReadonlyRootfs"] and not host["Privileged"]
+          assert "ALL" in {v.upper() for v in (host["CapDrop"] or [])}
+          assert not host.get("CapAdd")
+          assert set(host["SecurityOpt"] or []) & {"no-new-privileges:true", "no-new-privileges"}
+          assert not host.get("PortBindings") and not host.get("PublishAllPorts")
+          assert host.get("PidMode", "") != "host"
+          assert host.get("PidsLimit") == 64
+          assert host.get("Memory") == 256 * 1024 * 1024
+          assert host.get("NanoCpus") == 500_000_000
+          tmp = set(host["Tmpfs"]["/tmp"].split(","))
+          assert {"rw", "noexec", "nosuid"} <= tmp
+          assert tmp & {"size=32m", "size=33554432"}
+          mounts = {(m["Type"], m["Destination"]) for m in info["Mounts"]}
+          assert ("volume", "/run/sandbox") in mounts
+          assert mounts <= {("volume", "/run/sandbox"), ("tmpfs", "/tmp")}
+          assert info["Config"]["User"] == "runner"
+          print("PASS: actual container isolation and resource declarations")
+          '
+          docker compose exec -T sandbox python -B - <<'PY'
+          import http.client
+          import json
+          import os
+          import socket
+
+          # Trusted synthetic client runs as the container user. Learner code is
+          # never executed on this CI host; only two benign authored examples go
+          # through the actual isolated service. No network or published ports.
+          assert os.getuid() == 10001
+
+          class UnixHTTPConnection(http.client.HTTPConnection):
+              def connect(self):
+                  self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                  self.sock.settimeout(self.timeout)
+                  self.sock.connect("/run/sandbox/sandbox.sock")
+
+          def request(path, payload=None, token=True, expected_status=200):
+              connection = UnixHTTPConnection("localhost", timeout=10)
+              headers = {}
+              data = None
+              if payload is not None:
+                  headers["Content-Type"] = "application/json"
+                  data = json.dumps(payload)
+              if token:
+                  headers["X-Sandbox-Token"] = os.environ["SANDBOX_SHARED_TOKEN"]
+              try:
+                  connection.request("GET" if payload is None else "POST", path, body=data, headers=headers)
+                  response = connection.getresponse()
+                  assert response.status == expected_status, (path, response.status)
+                  return json.loads(response.read())
+              finally:
+                  connection.close()
+
+          assert request("/health", token=False) == {"status": "ok"}
+          sample = {"code": "print(6 * 7)", "stdin": ""}
+          request("/run", sample, token=False, expected_status=401)
+          result = request("/run", sample)
+          assert result["status"] == "ok" and result["stdout"] == "42\n" and result["exit_code"] == 0
+          payload = {
+              "code": "def add(x, y):\n    return x + y\n",
+              "function_name": "add",
+              "cases": [{"label": "small", "args": [2, 3], "expected": 5}],
+              "request_id": "ci-authored-correct",
+              "runtime_version": "3.12",
+          }
+          correct = request("/check", payload)
+          assert correct["status"] == "passed" and correct["passed_count"] == 1 and correct["total_count"] == 1
+          wrong = request("/check", {
+              **payload, "code": "def add(x, y):\n    return x - y\n",
+              "request_id": "ci-authored-incorrect",
+          })
+          assert wrong["status"] == "failed" and wrong["passed_count"] == 0 and wrong["total_count"] == 1
+          print("PASS: non-root UDS health, token rejection, actual run, correct and incorrect checks")
+          PY
+          echo "Scoped synthetic sandbox smoke only; not a security certification or pilot launch."
