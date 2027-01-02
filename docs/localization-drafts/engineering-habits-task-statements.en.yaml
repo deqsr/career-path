@@ -1,0 +1,133 @@
+# EDITORIAL REVIEW ONLY. This is not a runtime locale module.
+# Before transcribing into locale YAML, extend validation to permit ONLY task
+# title, brief and independent task_translation_status differences, while
+# checking complete ordered IDs and every other canonical task field exactly.
+# Never mark generated text reviewed without a separate human review.
+# Editorial follow-up: task-habits-13 requests five issues and its criteria
+# mention N+1, but the shown starter has no explicit loop/database query.
+# Keep the original requirements here; review that canonical exercise separately.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: engineering-habits
+source_locale: uk
+target_locale: en
+tasks:
+  - id: task-habits-1
+    source_task_position: 1
+    target_lesson_id: lesson-habits-1
+    source_title: "Налаштування pyproject.toml"
+    source_brief: "Створіть pyproject.toml з налаштуваннями проекту та Ruff."
+    title: "Configure pyproject.toml"
+    brief: "Create a pyproject.toml file with project and Ruff settings."
+    task_translation_status: draft
+  - id: task-habits-2
+    source_task_position: 2
+    target_lesson_id: lesson-habits-1
+    source_title: "Налаштування pre-commit"
+    source_brief: "Створіть файл .pre-commit-config.yaml для автоматичної перевірки Ruff."
+    title: "Configure pre-commit"
+    brief: "Create a .pre-commit-config.yaml file for automatic Ruff checks."
+    task_translation_status: draft
+  - id: task-habits-3
+    source_task_position: 3
+    target_lesson_id: lesson-habits-1
+    source_title: "Створення .gitignore"
+    source_brief: "Напишіть правильний .gitignore для Python бекенд-проекту."
+    title: "Create a .gitignore file"
+    brief: "Write an appropriate .gitignore file for a Python backend project."
+    task_translation_status: draft
+  - id: task-habits-4
+    source_task_position: 4
+    target_lesson_id: lesson-habits-2
+    source_title: "Функція для тестів"
+    source_brief: "Реалізуйте просту функцію валідації email, яку ми будемо тестувати далі."
+    title: "Write a function for testing"
+    brief: "Implement a simple email validation function that will be tested in later tasks."
+    task_translation_status: draft
+  - id: task-habits-5
+    source_task_position: 5
+    target_lesson_id: lesson-habits-5
+    source_title: "Перші тести з pytest"
+    source_brief: "Напишіть тести для функції is_valid_email."
+    title: "Write your first pytest tests"
+    brief: "Write tests for the is_valid_email function."
+    task_translation_status: draft
+  - id: task-habits-6
+    source_task_position: 6
+    target_lesson_id: lesson-habits-5
+    source_title: "Параметризація тестів"
+    source_brief: "Перепишіть тести з попереднього завдання використовуючи @pytest.mark.parametrize."
+    title: "Parametrize tests"
+    brief: "Rewrite the tests from the previous task using @pytest.mark.parametrize."
+    task_translation_status: draft
+  - id: task-habits-7
+    source_task_position: 7
+    target_lesson_id: lesson-habits-6
+    source_title: "Створення Фікстури"
+    source_brief: "Створіть pytest фікстуру, яка повертає тестового користувача."
+    title: "Create a fixture"
+    brief: "Create a pytest fixture that returns a test user."
+    task_translation_status: draft
+  - id: task-habits-8
+    source_task_position: 8
+    target_lesson_id: lesson-habits-6
+    source_title: "Асинхронний тест"
+    source_brief: "Напишіть асинхронний тест для функції."
+    title: "Write an asynchronous test"
+    brief: "Write an asynchronous test for the supplied function."
+    task_translation_status: draft
+  - id: task-habits-9
+    source_task_position: 9
+    target_lesson_id: lesson-habits-6
+    source_title: "Використання Mock"
+    source_brief: "Замокайте зовнішній API виклик."
+    title: "Use mocks"
+    brief: "Mock an external API call."
+    task_translation_status: draft
+  - id: task-habits-10
+    source_task_position: 10
+    target_lesson_id: lesson-habits-7
+    source_title: "Створення GitHub Actions Workflow"
+    source_brief: "Напишіть YAML файл для запуску тестів у CI."
+    title: "Create a GitHub Actions workflow"
+    brief: "Write a YAML file to run tests in CI."
+    task_translation_status: draft
+  - id: task-habits-11
+    source_task_position: 11
+    target_lesson_id: lesson-habits-9
+    source_title: "Документування коду"
+    source_brief: "Додайте Google Style docstrings до наданих функцій."
+    title: "Document code"
+    brief: "Add Google Style docstrings to the supplied functions."
+    task_translation_status: draft
+  - id: task-habits-12
+    source_task_position: 12
+    target_lesson_id: lesson-habits-9
+    source_title: "Типізація та mypy"
+    source_brief: "Додайте type hints до функцій та забезпечте проходження mypy."
+    title: "Type annotations and mypy"
+    brief: "Add type hints to the functions and ensure they pass mypy checks."
+    task_translation_status: draft
+  - id: task-habits-13
+    source_task_position: 13
+    target_lesson_id: lesson-habits-8
+    source_title: "Code Review симуляція"
+    source_brief: "Знайдіть 5 критичних помилок у запропонованому коді (рефакторинг)."
+    title: "Code review simulation"
+    brief: "Find five critical issues in the supplied code (refactoring)."
+    task_translation_status: draft
+  - id: task-habits-14
+    source_task_position: 14
+    target_lesson_id: lesson-habits-9
+    source_title: "Застосування DRY"
+    source_brief: "Відрефакторте дубльований код, створивши спільні функції."
+    title: "Apply DRY"
+    brief: "Refactor duplicated code by creating shared functions."
+    task_translation_status: draft
+  - id: task-habits-15
+    source_task_position: 15
+    target_lesson_id: lesson-habits-9
+    source_title: "Project Setup з нуля"
+    source_brief: "Створіть pyproject.toml, .pre-commit-config.yaml та .gitignore."
+    title: "Set up a project from scratch"
+    brief: "Create pyproject.toml, .pre-commit-config.yaml, and .gitignore."
+    task_translation_status: draft
