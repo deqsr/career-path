@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { PracticePanel } from "@/components/review/PracticePanel";
 import type { ReviewAiConsent } from "@/components/review/aiConsent";
 import type { RetentionAnswer, RetentionStep } from "@/lib/types";
+import { currentDeparture, decideDeparture, type DepartureAction, type PendingDeparture } from "./departureGuard";
 
 export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDontRemember, onSkip, busy, offline = false, aiModel, aiEndpoint, aiFallback, onSubmitAI }: {
   sessionId: string; step: RetentionStep; answer: RetentionAnswer | null;
@@ -23,8 +24,8 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
   const valid = answer?.kind === "choice" ? !!answer.option_id :
     answer?.kind === "predict_output" && "no_output" in answer ? answer.no_output === true :
       text.trim().length > 0;
-  const [pendingDeparture, setPendingDeparture] = useState<{ stepId: string; action: "skip" | "dont_remember" } | null>(null);
-  const departure = pendingDeparture?.stepId === step.id ? pendingDeparture.action : null;
+  const [pendingDeparture, setPendingDeparture] = useState<PendingDeparture | null>(null);
+  const departure = currentDeparture(pendingDeparture, step.id);
   const keepEditingRef = useRef<HTMLButtonElement>(null);
   const checkRef = useRef<HTMLButtonElement>(null);
   const returnToAnswer = useRef(false);
@@ -37,27 +38,23 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
     }
   }, [departure, step.id]);
 
+  const transitionDeparture = (event: Parameters<typeof decideDeparture>[2]) => {
+    const result = decideDeparture(pendingDeparture, { stepId: step.id, hasAnswer: valid, busy, offline }, event);
+    if (result.pending !== pendingDeparture) setPendingDeparture(result.pending);
+    if (result.dispatch === "skip") onSkip();
+    else if (result.dispatch === "dont_remember") onDontRemember();
+  };
   const changeAnswer = (value: RetentionAnswer | null) => {
     // An edit invalidates any previous decision to leave the answer.
-    setPendingDeparture(null);
+    transitionDeparture({ kind: "clear" });
     onChange(value);
   };
-  const requestDeparture = (action: "skip" | "dont_remember") => {
-    if (busy || offline || departure) return;
-    if (valid) setPendingDeparture({ stepId: step.id, action });
-    else if (action === "skip") onSkip();
-    else onDontRemember();
-  };
+  const requestDeparture = (action: DepartureAction) => transitionDeparture({ kind: "request", action });
   const cancelDeparture = () => {
     returnToAnswer.current = true;
-    setPendingDeparture(null);
+    transitionDeparture({ kind: "clear" });
   };
-  const confirmDeparture = () => {
-    if (!departure || busy || offline) return;
-    setPendingDeparture(null);
-    if (departure === "skip") onSkip();
-    else onDontRemember();
-  };
+  const confirmDeparture = () => transitionDeparture({ kind: "confirm" });
 
   return (
     <div className="min-w-0 space-y-5">
