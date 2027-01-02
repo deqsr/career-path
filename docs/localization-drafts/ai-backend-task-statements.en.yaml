@@ -3,8 +3,8 @@
 # validation before insertion into the locale YAML; #170 checks lessons only.
 # Preserve complete ordered source IDs and every non-prose task field exactly;
 # only title, brief and independent task_translation_status may differ.
-# The source is the proposed AI Backend curriculum including lessons 10–12.
-source_commit: "7786df4853b0f86f8a62434e713b6292918761af"
+# The source is the proposed AI Backend curriculum including lessons 10–13.
+source_commit: "bbbb824dcf86e9b5905b85f3cc7f6d5f42938987"
 module_id: ai-backend
 source_locale: uk
 target_locale: en
@@ -152,4 +152,12 @@ tasks:
     source_brief: "Функція with_priority(items) має повернути новий список рядків,\nдодавши \"urgent\" на початок. Навіть кілька викликів із тим самим\nitems не повинні змінювати початковий список. Запропонований\nкод використовує insert на вхідному списку. Побудуй відтворення:\nзбережи початковий список, виклич функцію двічі, порівняй результати\nй оригінал. Виправ функцію, а в поясненні назви причину та справді\nвиконані перевірки. Не використовуй реальні дані чи зовнішні API.\n"
     title: "Reproduce unexpected list mutation"
     brief: "with_priority(items) must return a new list of strings with \"urgent\" at the beginning. Repeated calls with the same items must not mutate the original list.\nThe supplied candidate uses insert on the input list. Reproduce the issue: retain the initial list, call the function twice and compare results and the original list.\nRepair the function and explain the cause and checks actually performed. Do not use real data or external APIs."
+    task_translation_status: draft
+  - id: task-ai-19
+    source_task_position: 19
+    target_lesson_id: lesson-ai-13
+    source_title: "Перевірка готовності вигаданого AI-релізу"
+    source_brief: "Реалізуй release_holds(candidate, receipts, rollback_ready) для\nнавчальної функції без зовнішніх викликів. receipts — словник\nз ключами \"contract\" та \"integration\" (один або обидва можуть\nбути відсутні). Кожен запис має commit і status. Поверни список\nпричин утриматися від релізу у фіксованому порядку: contract,\nintegration, rollback. Для кожної перевірки запиши \"<gate>:missing\",\n\"<gate>:wrong_commit\" або \"<gate>:not_passed\", якщо доказ відсутній,\nверсія не збігається або статус не PASS. Для однієї перевірки\nпотрібна тільки перша відповідна причина. Якщо rollback_ready не True,\nдодай \"rollback:not_ready\". Порожній список означає лише задоволений\nнавчальний контракт, а не дозвіл на реальне розгортання.\nНе змінюй вхідні дані. Поясни, чому старий PASS не прийнятний.\n"
+    title: "Check readiness of a fictional AI release"
+    brief: "Implement release_holds(candidate, receipts, rollback_ready) as a local toy function with no external calls. receipts is a dictionary with keys \"contract\" and \"integration\" (either or both may be absent). Each record has commit and status. Return hold reasons in fixed order: contract, integration, rollback. For a gate, return \"<gate>:missing\", \"<gate>:wrong_commit\", or \"<gate>:not_passed\" when evidence is absent, the revision does not match, or status is not PASS. Use only the first matching reason per gate. If rollback_ready is not True, append \"rollback:not_ready\". An empty list satisfies this bounded exercise only; it is not permission for an actual deployment. Do not mutate inputs. Explain why an old PASS is insufficient."
     task_translation_status: draft
