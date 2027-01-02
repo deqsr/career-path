@@ -31,6 +31,21 @@ from app.services.profile_report import (
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
+VERIFIED_REPORT_TITLE = "Звіт за перевіреними спробами"
+LEGACY_TITLE = "Архівний звіт про прогрес"
+LEGACY_LABEL = "Історичний прогрес, не доказ знань"
+LEGACY_SUMMARY = (
+    "Цей звіт створено до доказових оцінок. Його збережено в історії, "
+    "але попередні оцінки та висновки не є перевіреними доказами знань."
+)
+
+
+def _is_verified_format(ev: StudentEvaluation) -> bool:
+    return ev.version_title == VERIFIED_REPORT_TITLE and (
+        (ev.evaluator_type == "rules" and ev.evaluator_name == "За перевіреними даними")
+        or (ev.evaluator_type == "hybrid" and ev.evaluator_name in ("Докази + AI-питання", "Докази + AI-план"))
+    )
+
 
 @router.get("", response_model=ProfileResponse)
 async def get_profile(
@@ -87,16 +102,17 @@ async def get_profile(
     )
     evaluations = list((await session.scalars(eval_stmt)).all())
 
-    latest_evaluation = _detail(evaluations[0]) if evaluations else None
+    latest = next((ev for ev in evaluations if _is_verified_format(ev)), None)
+    latest_evaluation = _detail(latest) if latest else None
 
     history = [
         EvaluationSummary(
             id=e.id,
-            version_title=e.version_title,
-            evaluator_name=e.evaluator_name,
-            evaluator_type=e.evaluator_type,
-            overall_score=None if e.current_level_label == NO_DATA else e.overall_score,
-            current_level_label=e.current_level_label,
+            version_title=e.version_title if _is_verified_format(e) else LEGACY_TITLE,
+            evaluator_name=e.evaluator_name if _is_verified_format(e) else LEGACY_TITLE,
+            evaluator_type=e.evaluator_type if _is_verified_format(e) else "legacy_progress",
+            overall_score=e.overall_score if _is_verified_format(e) and e.current_level_label != NO_DATA else None,
+            current_level_label=e.current_level_label if _is_verified_format(e) else LEGACY_LABEL,
             created_at=e.created_at or datetime.utcnow(),
         )
         for e in evaluations
@@ -127,6 +143,15 @@ async def get_evaluation_by_id(
 
 
 def _detail(ev: StudentEvaluation) -> EvaluationDetail:
+    if not _is_verified_format(ev):
+        # Keep the row, ownership, date and history access, but do not expose
+        # heuristic completion scores or old inferred mastery as evidence.
+        return EvaluationDetail(
+            id=ev.id, user_id=ev.user_id, evaluator_type="legacy_progress",
+            evaluator_name=LEGACY_TITLE, version_title=LEGACY_TITLE,
+            overall_score=None, current_level_label=LEGACY_LABEL,
+            summary=LEGACY_SUMMARY, created_at=ev.created_at or datetime.utcnow(),
+        )
     return EvaluationDetail(
         id=ev.id,
         user_id=ev.user_id,
@@ -190,7 +215,7 @@ async def generate_evaluation(
     evaluation = StudentEvaluation(
         user_id=user_id, evaluator_type="hybrid" if question else "rules",
         evaluator_name="Докази + AI-план" if narrative else ("Докази + AI-питання" if question else "За перевіреними даними"),
-        version_title="Звіт за перевіреними спробами",
+        version_title=VERIFIED_REPORT_TITLE,
         # The legacy, non-null database column is never exposed as a measured zero for no data.
         overall_score=round(10 * correct / len(evidence), 1) if evidence else 0,
         current_level_label=label, summary=summary, radar_competencies=[],
