@@ -74,9 +74,15 @@ class ReleaseGateTests(unittest.TestCase):
                     self.assertEqual(gate.main(["--run", *args]), 2)
                 self.assertIn("Exact commit: abc123", output.getvalue())
                 self.assertIn("SKIP browser E2E", output.getvalue())
+                self.assertIn("SKIP frontend offline Webpack build", output.getvalue())
                 self.assertIn("unclassified frontend specs", output.getvalue())
                 self.assertNotIn("PASS", output.getvalue())
                 self.assertEqual(sorted(p.name for p in base.iterdir()), ["modules", "python"])
+
+    def test_offline_build_is_explicit_not_default_turbopack(self):
+        self.assertEqual(gate.OFFLINE_BUILD_ARGS, ("run", "build", "--", "--webpack"))
+        self.assertIn(gate.OFFLINE_BUILD, gate.STEPS)
+        self.assertNotIn("frontend build", gate.STEPS)
 
     def test_nonlinux_execution_never_falls_back(self):
         with patch.object(gate.sys, "platform", "darwin"), self.assertRaisesRegex(
