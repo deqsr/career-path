@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+
 import { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -31,61 +33,67 @@ export function portfolioEvidence(report: EvaluationDetail): Receipt[] {
 
 const md = (text: string) => text.replace(/[\\*_[\]#|]/g, char => "\\" + char);
 
-export function makePortfolioMarkdown(report: EvaluationDetail, includeRefs: boolean): string {
+export function makePortfolioMarkdown(report: EvaluationDetail, includeRefs: boolean, locale: "uk" | "en" = "uk"): string {
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
+  const resultEn: Record<string, string> = { "правильно": "correct", "частково правильно": "partially correct", "неправильно": "incorrect" };
   const receipts = portfolioEvidence(report);
   const date = new Date(report.created_at);
   const dated = Number.isNaN(date.getTime()) ? "" : ` · ${date.toISOString().slice(0, 10)}`;
   const strengths = receipts.filter(item => item.result === "правильно");
   const gaps = receipts.filter(item => item.result !== "правильно");
   const rows = (items: Receipt[]) => items.length
-    ? items.map(item => `- ${md(item.topic)} — ${item.result}${item.criteria ? `; критерії: ${md(item.criteria)}` : ""}${includeRefs ? ` (спроба ${md(item.id)})` : ""}`).join("\n")
-    : "- Немає даних у цьому зрізі.";
+    ? items.map(item => `- ${md(item.topic)} — ${locale === "en" ? resultEn[item.result] ?? item.result : item.result}${item.criteria ? `; ${t("критерії", "criteria")}: ${md(item.criteria)}` : ""}${includeRefs ? ` (${t("спроба", "attempt")} ${md(item.id)})` : ""}`).join("\n")
+    : t("- Немає даних у цьому зрізі.", "- No observations in this snapshot.");
   const focus = gaps[0] ?? strengths[0];
   return [
-    "# Навчальне портфоліо · Career Path" + dated,
-    "Вибрані перевірені самостійні спроби з навчального звіту. Це приклади спостережуваних відповідей, не сертифікація і не оцінка готовності до роботи.",
-    "## Що вдалося\n" + rows(strengths),
-    "## Що потребує перевірки\n" + rows(gaps),
-    "## Наступний експеримент\n" + (focus
-      ? `- Тема: ${md(focus.topic)}.\n- Сформулювати критерії приймання для нового прикладу.\n- Без підказок передбачити результат, потім перевірити його виконанням.\n- Записати очікуване, фактичне та що потрібно виправити.`
-      : "- Даних недостатньо; спочатку виконати перевірене повторення без підказки."),
-    "Цей файл створено учнем для перегляду та обміну. Він не підтверджує авторство, досвід роботи чи особу.",
+    t("# Навчальне портфоліо · Career Path", "# Learning portfolio · Career Path") + dated,
+    t("Вибрані перевірені самостійні спроби з навчального звіту. Це приклади спостережуваних відповідей, не сертифікація і не оцінка готовності до роботи.", "Selected independently verified attempts from the learning report. These are observed responses, not certification or a job-readiness rating. Topic names remain in their original language."),
+    t("## Що вдалося\n", "## What worked\n") + rows(strengths),
+    t("## Що потребує перевірки\n", "## What needs verification\n") + rows(gaps),
+    t("## Наступний експеримент\n", "## Next experiment\n") + (focus
+      ? t(`- Тема: ${md(focus.topic)}.\n- Сформулювати критерії приймання для нового прикладу.\n- Без підказок передбачити результат, потім перевірити його виконанням.\n- Записати очікуване, фактичне та що потрібно виправити.`, `- Topic: ${md(focus.topic)}.\n- Define acceptance criteria for a new example.\n- Predict the result without hints, then verify it by executing the example.\n- Record the expected and observed results and what remains to fix.`)
+      : t("- Даних недостатньо; спочатку виконати перевірене повторення без підказки.", "- Insufficient evidence; complete a verified review without hints first.")),
+    t("Цей файл створено учнем для перегляду та обміну. Він не підтверджує авторство, досвід роботи чи особу.", "This file is learner-created for review and sharing. It does not verify authorship, work experience or identity."),
   ].join("\n\n") + "\n";
 }
 
 export function PortfolioEvidenceExport({ report }: { report: EvaluationDetail }) {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const [includeRefs, setIncludeRefs] = useState(false);
-  const [draft, setDraft] = useState(() => makePortfolioMarkdown(report, false));
-  const [status, setStatus] = useState("");
+  const [editedDraft, setDraft] = useState<string | null>(null);
+  const draft = editedDraft ?? makePortfolioMarkdown(report, false, locale);
+  const [status, setStatus] = useState<"" | "updated" | "copied" | "failed">("");
   const generate = () => {
-    setDraft(makePortfolioMarkdown(report, includeRefs));
-    setStatus("Чернетку оновлено.");
+    setDraft(makePortfolioMarkdown(report, includeRefs, locale));
+    setStatus("updated");
   };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(draft);
-      setStatus("Скопійовано. Файл нікуди не надіслано.");
+      setStatus("copied");
     } catch {
-      setStatus("Не вдалося скопіювати. Виділи текст у полі й скопіюй вручну.");
+      setStatus("failed");
     }
   };
   if (portfolioEvidence(report).length === 0) return null;
   return (
     <Card className="space-y-4 p-5">
-      <h2 className="text-xl font-semibold">Портфоліо: докази навичок</h2>
-      <p className="text-sm text-stone-600">Підготуй короткий Markdown-звіт для співбесіди або власного портфоліо. За замовчуванням він не містить ідентифікаторів, приватних нотаток, відповідей або коду. Переглянь і зміни текст перед публікацією.</p>
+      <h2 className="text-xl font-semibold">{t("Портфоліо: докази навичок", "Portfolio: evidence of skills")}</h2>
+      <p className="text-sm text-stone-600">{t("Підготуй короткий Markdown-звіт для співбесіди або власного портфоліо. За замовчуванням він не містить ідентифікаторів, приватних нотаток, відповідей або коду. Переглянь і зміни текст перед публікацією.", "Prepare a short Markdown report for an interview or personal portfolio. By default it contains no identifiers, private notes, answers or code. Review and edit before sharing.")}</p>
+      <p className="text-xs text-stone-500">{t("Назви тем залишаються мовою оригіналу. Онови чернетку для нової мови; відредагований текст не змінюється автоматично.", "Topic names remain in the original language. Regenerate for a new language; edited text never changes automatically.")}</p>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" checked={includeRefs} onChange={event => setIncludeRefs(event.target.checked)} />
-        <span>Додати внутрішні посилання-ідентифікатори спроб (не публічні URL). Застосуй через «Оновити чернетку».</span>
+        <span>{t("Додати внутрішні посилання-ідентифікатори спроб (не публічні URL). Застосуй через «Оновити чернетку».", "Include internal attempt IDs (not public URLs). Apply using Regenerate draft.")}</span>
       </label>
-      <label className="block text-sm font-medium">Текст для обміну (можна редагувати)
+      <label className="block text-sm font-medium">{t("Текст для обміну (можна редагувати)", "Shareable text (editable)")}
         <textarea rows={12} value={draft} onChange={event => setDraft(event.target.value)} className="mt-2 block w-full rounded-xl border border-stone-300 p-3 font-mono text-sm" />
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={copy} disabled={!draft.trim()}>Скопіювати Markdown</Button>
-        <Button variant="secondary" onClick={generate}>Оновити чернетку</Button>
+        <Button onClick={copy} disabled={!draft.trim()}>{t("Скопіювати Markdown", "Copy Markdown")}</Button>
+        <Button variant="secondary" onClick={() => { if (editedDraft !== null && !window.confirm(t("Замінити відредагований текст новою чернеткою?", "Replace your edited text with a fresh draft?"))) return; generate(); }}>{t("Оновити чернетку", "Regenerate draft")}</Button>
       </div>
-      <p className="text-xs text-stone-500" role="status">{status || "Редагування стосується лише експортованої чернетки. Звіт і показники залишаються без змін."}</p>
+      <p className="text-xs text-stone-500" role="status">{status === "updated" ? t("Чернетку оновлено.", "Draft regenerated.") : status === "copied" ? t("Скопійовано. Файл нікуди не надіслано.", "Copied. Nothing was sent.") : status === "failed" ? t("Не вдалося скопіювати. Виділи текст у полі й скопіюй вручну.", "Could not copy. Select and copy the text manually.") : t("Редагування стосується лише експортованої чернетки. Звіт і показники залишаються без змін.", "Edits affect the export draft only, not the report or metrics.")}</p>
     </Card>
   );
 }
