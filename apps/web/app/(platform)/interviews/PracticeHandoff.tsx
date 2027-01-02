@@ -85,15 +85,15 @@ export function PracticeHandoff({ epoch, locale, question, answer, review }: Han
     : status === "failed" ? tr("Не вдалося завантажити файл. Чернетка не змінена.", "Could not download the file. Your draft is unchanged.")
     : status === "empty" ? tr("Спочатку введіть відповідь.", "Enter an answer first.") : "";
   return (
-    <div className="min-w-0 rounded-lg border border-stone-200 bg-white p-3 space-y-2">
-      <p className="text-xs font-semibold text-stone-900">{tr("Заберіть відповідь із собою", "Take your answer with you")}</p>
-      <p id={helpId} className="text-xs text-stone-600">
+    <div className="min-w-0 space-y-2 border-t border-border pt-3">
+      <p className="text-sm font-semibold text-text-primary">{tr("Заберіть відповідь із собою", "Take your answer with you")}</p>
+      <p id={helpId} className="text-[13px] leading-relaxed text-text-secondary">
         {tr("Лише поточне запитання й ваша чернетка. Нічого не надсилається до ШІ чи на сервер. Файл залишається на вашому пристрої після виходу; не діліться ним, якщо відповідь містить приватні дані.",
           "Only this question and your draft. Nothing is sent to AI or the server. The file remains on your device after sign-out; do not share it if your answer contains private information.")}
       </p>
       {!!review?.length && (
-        <label className="flex min-h-11 items-center gap-2 text-xs text-stone-700">
-          <input type="checkbox" checked={includeReview} className="size-5 accent-indigo-600"
+        <label className="flex min-h-11 items-center gap-2 text-sm text-text-secondary">
+          <input type="checkbox" checked={includeReview} className="size-5 shrink-0 accent-primary"
             onChange={e => { setIncludeReview(e.target.checked); setStatus(null); }} />
           {tr("Додати мої позначки самооцінки (не підтверджують навичку)", "Include my self-review marks (not verified skill)")}
         </label>
@@ -102,10 +102,10 @@ export function PracticeHandoff({ epoch, locale, question, answer, review }: Han
         onClick={() => setStatus(downloadPracticeHandoff(epoch, {
           locale, question, answer, review: includeReview ? review : undefined,
         }))}
-        className="min-h-11 rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">
+        className="min-h-11 rounded-md border border-control-border bg-surface-raised px-3 py-2 text-[13px] font-semibold text-primary-ink hover:bg-primary-soft focus-visible:ring-2 focus-visible:ring-primary-focus disabled:opacity-50">
         {tr("Завантажити чернетку (.md)", "Download draft (.md)")}
       </button>
-      <p role="status" className="text-xs text-stone-600">{message}</p>
+      <p role="status" className="text-[13px] leading-relaxed text-text-secondary">{message}</p>
     </div>
   );
 }
