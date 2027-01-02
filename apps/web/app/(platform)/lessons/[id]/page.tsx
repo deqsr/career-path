@@ -289,6 +289,7 @@ function LessonWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: s
             onNext={() => { if (isCurrentStepCompleted && currentStep + 1 < totalSteps) stepFocus.current = true; progression.goToNextStep(); }}
             onCompleteLesson={handleCompleteLesson}
             isCompleting={progression.isCompleting}
+            isRunnerBusy={progression.isRunningCode}
             offline={offline}
           />
         </div>
