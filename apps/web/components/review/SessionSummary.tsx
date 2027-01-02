@@ -77,7 +77,7 @@ export function SessionSummary({
           {t("Сесію повторення завершено!", "Review session complete!")}
         </h2>
         <p className="text-sm text-stone-600 leading-relaxed max-w-md mx-auto">
-          {t("Активне пригадування зміцнило ментальні моделі та захистило вивчені знання від кривої забування Еббінгауза.", "Recall practice helps expose what you remember; this is not proof of lasting mastery.")}
+          {t("Практика пригадування показує, що ви пам’ятаєте. Це не доказ тривалого засвоєння.", "Recall practice helps expose what you remember; this is not proof of lasting mastery.")}
         </p>
       </div>
 
@@ -89,7 +89,7 @@ export function SessionSummary({
         </div>
         <div className="space-y-1 border-x border-stone-200">
           <div className="text-2xl font-black text-emerald-600">{accuracyPercent ?? 0}%</div>
-          <div className="text-xs text-stone-500 font-medium">{t("Точність recall", "Recall accuracy")}</div>
+          <div className="text-xs text-stone-500 font-medium">{t("Самооцінка пригадування", "Self-rated recall")}</div>
         </div>
         <div className="space-y-1">
           <div className="text-2xl font-black text-amber-600">+{xpEarned ?? 0}</div>
