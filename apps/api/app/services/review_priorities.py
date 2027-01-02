@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import Iterable, Mapping
+from datetime import UTC, datetime
 
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -172,10 +173,12 @@ async def review_priorities(
             RetentionAttempt.hinted.is_(False),
             RetentionAttempt.revealed_before_answer.is_(False),
             SessionStep.retry_of_step_id.is_(None),
-            RetentionAttempt.evaluation_status.in_(GRADED_STATUSES),
+            RetentionAttempt.evaluation_status == RetentionEvaluation.status,
             RetentionEvaluation.method.in_(VERIFIABLE_METHODS),
             RetentionEvaluation.status.in_(GRADED_STATUSES),
             RetentionEvaluation.rubric_version == ReviewItemVersion.version,
+            RetentionEvaluation.evaluated_at >= RetentionAttempt.submitted_at,
+            RetentionEvaluation.evaluated_at <= datetime.now(UTC),
         )
     )
     if objective_id is not None:
