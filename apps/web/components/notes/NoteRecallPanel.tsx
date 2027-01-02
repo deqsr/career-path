@@ -12,6 +12,7 @@ import type { NoteRecallDraft } from "@/lib/types";
 import { isCurrentAuthSession, useAuthStore, useMentorStore } from "@/lib/store";
 import { confirmsRecallSave, confirmsRecallPublish } from "./recallReceipts";
 import { NoteAIConsent } from "./NoteAIConsent";
+import { NoteSourceFinder } from "./NoteSourceFinder";
 import { useNoteAIPreview } from "./noteAIPreview";
 
 const emptyRubric = (): RecallCriterion[] => [{ criterion_id: "core", description: "" }];
@@ -180,6 +181,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
         onPreview={gate.prepare} onConsent={gate.check} onSend={generate}
         sendLabel={t("Підтвердити й створити чернетки", "Consent and generate drafts")}
       />
+      {isOpen && <NoteSourceFinder source={noteContent} scope={noteId ?? ""} sessionEpoch={sessionEpoch} />}
       <NoteRecallEditor sourceExcerpt={(noteContent || "").slice(0, 500)} prompt={prompt}
         reference={reference} rubric={rubric} editing={Boolean(editing)} busy={busy || loadingDrafts} offline={offline}
         onPromptChange={setPrompt} onReferenceChange={setReference} onRubricChange={setRubric}
