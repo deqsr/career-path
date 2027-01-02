@@ -9,8 +9,9 @@ from app.api.schemas.notes import (
     NoteInput,
     NoteQuizQuestion,
     NoteQuizResponse,
-    NoteRecallDraftInput,
     NoteRecallGenerateInput,
+    NoteRecallManualInput,
+    NoteRecallPublishInput,
     NoteRecallReconcileInput,
     NoteTopicQuizInput,
     NoteUpdateInput,
@@ -23,6 +24,7 @@ from app.services.note_recall import (
     create_manual_draft,
     edit_draft,
     generate_drafts,
+    lock_owned_note,
     note_revision,
     preview_recall_source,
     publish_draft,
@@ -127,7 +129,7 @@ async def update_note(
     user_id: str = Depends(current_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    note = await session.get(Note, note_id)
+    note = await lock_owned_note(session, user_id, note_id)
     if not note or note.user_id != user_id:
         raise HTTPException(status_code=404, detail="Нотатку не знайдено")
     previous_revision = note_revision(note)
@@ -168,7 +170,7 @@ async def delete_note(
     user_id: str = Depends(current_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    note = await session.get(Note, note_id)
+    note = await lock_owned_note(session, user_id, note_id)
     if not note or note.user_id != user_id:
         raise HTTPException(status_code=404, detail="Нотатку не знайдено")
     if await retention_schema_available(session):
@@ -197,7 +199,7 @@ async def list_recall_drafts(note_id: str, user_id: str = Depends(current_user_i
 
 
 @router.post("/{note_id}/recall-drafts/manual")
-async def post_manual_recall_draft(note_id: str, payload: NoteRecallDraftInput,
+async def post_manual_recall_draft(note_id: str, payload: NoteRecallManualInput,
                                     user_id: str = Depends(current_user_id),
                                     session: AsyncSession = Depends(get_session)) -> dict:
     _require_retention()
@@ -222,7 +224,7 @@ async def post_generate_recall_drafts(note_id: str, payload: NoteRecallGenerateI
 
 
 @router.put("/recall-drafts/{draft_id}")
-async def put_recall_draft(draft_id: str, payload: NoteRecallDraftInput,
+async def put_recall_draft(draft_id: str, payload: NoteRecallManualInput,
                            user_id: str = Depends(current_user_id),
                            session: AsyncSession = Depends(get_session)) -> dict:
     _require_retention()
@@ -230,11 +232,12 @@ async def put_recall_draft(draft_id: str, payload: NoteRecallDraftInput,
 
 
 @router.post("/recall-drafts/{draft_id}/publish")
-async def post_publish_recall_draft(draft_id: str,
+async def post_publish_recall_draft(draft_id: str, payload: NoteRecallPublishInput | None = None,
                                      user_id: str = Depends(current_user_id),
                                      session: AsyncSession = Depends(get_session)) -> dict:
     _require_retention()
-    return await publish_draft(session, user_id, draft_id)
+    return await publish_draft(session, user_id, draft_id,
+                               expected_revision=payload.source_revision if payload else None)
 
 
 @router.post("/{note_id}/recall-items/{item_id}/reconcile")

@@ -9,8 +9,13 @@ from fastapi import HTTPException
 from pydantic import Field
 from sqlalchemy import func, inspect, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.selectable import ScalarSelect
 
-from app.api.schemas.notes import NoteRecallDraftInput, NoteRecallReconcileInput
+from app.api.schemas.notes import (
+    NoteRecallDraftInput,
+    NoteRecallManualInput,
+    NoteRecallReconcileInput,
+)
 from app.api.schemas.retention import AIConnection
 from app.core.config import get_settings
 from app.db.models import (
@@ -72,11 +77,52 @@ async def owned_note(db: AsyncSession, user_id: str, note_id: str) -> Note:
     return note
 
 
+async def lock_owned_note(db: AsyncSession, user_id: str, note_id: str | ScalarSelect) -> Note | None:
+    """Serialize note mutations and revision-bound recall writes on their source.
+
+    PostgreSQL holds a row lock; SQLite has no FOR UPDATE, so an owner-scoped
+    no-op update acquires its write transaction without changing updated_at.
+    The refreshed source is read only after acquisition (never from a stale ORM
+    identity). Every caller keeps the lock until its commit or rollback.
+    """
+    if db.get_bind().dialect.name == "sqlite":
+        await db.execute(update(Note).where(Note.id == note_id, Note.user_id == user_id)
+                         .values(updated_at=Note.updated_at).execution_options(synchronize_session=False))
+    return await db.scalar(select(Note).where(Note.id == note_id, Note.user_id == user_id)
+                           .execution_options(populate_existing=True).with_for_update())
+
+
+async def lock_draft_source(db: AsyncSession, user_id: str, draft_id: str) -> tuple[NoteRecallDraft, Note | None]:
+    # Lock source first, then read the current owned draft; note edit/delete and
+    # reconciliation acquire locks in the same order. Do not lock a draft then
+    # wait for its note (the reverse order can deadlock on PostgreSQL).
+    note_id = select(NoteRecallDraft.note_id).where(
+        NoteRecallDraft.id == draft_id, NoteRecallDraft.owner_user_id == user_id,
+    ).scalar_subquery()
+    note = await lock_owned_note(db, user_id, note_id)
+    draft = await db.scalar(select(NoteRecallDraft).where(
+        NoteRecallDraft.id == draft_id, NoteRecallDraft.owner_user_id == user_id,
+    ).execution_options(populate_existing=True).with_for_update())
+    if draft is None:
+        raise HTTPException(status_code=404, detail={"code": "draft_not_found"})
+    return draft, note if note is not None and note.id == draft.note_id else None
+
+
+def require_source_revision(note: Note, expected: str | None) -> str:
+    current = note_revision(note)
+    if expected is not None and expected != current:
+        raise HTTPException(status_code=409, detail={"code": "source_changed"})
+    return current
+
+
 async def create_manual_draft(db: AsyncSession, user_id: str, note_id: str,
-                              payload: NoteRecallDraftInput) -> dict:
-    note = await owned_note(db, user_id, note_id)
+                              payload: NoteRecallManualInput) -> dict:
+    note = await lock_owned_note(db, user_id, note_id)
+    if note is None:
+        raise HTTPException(status_code=404, detail={"code": "note_not_found"})
+    revision = require_source_revision(note, payload.source_revision)
     draft = NoteRecallDraft(owner_user_id=user_id, note_id=note.id,
-                            source_revision=note_revision(note), source_hash=note_revision(note),
+                            source_revision=revision, source_hash=revision,
                             source_excerpt=note.content_markdown[:500],
                             prompt=payload.prompt.strip(), reference=payload.reference.strip(),
                             rubric=payload.rubric, status="draft")
@@ -143,9 +189,7 @@ async def generate_drafts(db: AsyncSession, user_id: str, note_id: str, count: i
     except (GatewayUnavailable, ValueError, KeyError, TypeError):
         raise HTTPException(status_code=503, detail={"code": "generation_unavailable", "retryable": True}) from None
     # A concurrent edit invalidates the generated questions before any are saved.
-    current = await db.scalar(select(Note).where(
-        Note.id == note_id, Note.user_id == user_id,
-    ).execution_options(populate_existing=True).with_for_update())
+    current = await lock_owned_note(db, user_id, note_id)
     if current is None or note_revision(current) != source_revision:
         raise HTTPException(status_code=409, detail={"code": "source_changed"})
     drafts = []
@@ -162,17 +206,17 @@ async def generate_drafts(db: AsyncSession, user_id: str, note_id: str, count: i
 
 
 async def edit_draft(db: AsyncSession, user_id: str, draft_id: str,
-                     payload: NoteRecallDraftInput) -> dict:
-    draft = await db.get(NoteRecallDraft, draft_id)
-    if draft is None or draft.owner_user_id != user_id:
-        raise HTTPException(status_code=404, detail={"code": "draft_not_found"})
+                     payload: NoteRecallManualInput) -> dict:
+    draft, note = await lock_draft_source(db, user_id, draft_id)
     if draft.status not in ("draft", "stale"):
         raise HTTPException(status_code=409, detail={"code": "draft_not_editable"})
-    note = await owned_note(db, user_id, draft.note_id)
+    if note is None:
+        raise HTTPException(status_code=404, detail={"code": "note_not_found"})
+    revision = require_source_revision(note, payload.source_revision)
     draft.prompt = payload.prompt.strip()
     draft.reference = payload.reference.strip()
     draft.rubric = payload.rubric
-    draft.source_revision = note_revision(note)
+    draft.source_revision = revision
     draft.source_hash = draft.source_revision
     draft.source_excerpt = note.content_markdown[:500]
     draft.status = "draft"
@@ -182,9 +226,10 @@ async def edit_draft(db: AsyncSession, user_id: str, draft_id: str,
 
 async def reconcile_item(db: AsyncSession, user_id: str, note_id: str, item_id: str,
                          payload: NoteRecallReconcileInput) -> dict:
-    note = await owned_note(db, user_id, note_id)
-    if note_revision(note) != payload.source_revision:
-        raise HTTPException(status_code=409, detail={"code": "source_changed"})
+    note = await lock_owned_note(db, user_id, note_id)
+    if note is None:
+        raise HTTPException(status_code=404, detail={"code": "note_not_found"})
+    require_source_revision(note, payload.source_revision)
     if not item_id.startswith("note:"):
         raise HTTPException(status_code=404, detail={"code": "item_not_found"})
     draft = await db.get(NoteRecallDraft, item_id.removeprefix("note:"))
@@ -210,21 +255,21 @@ async def reconcile_item(db: AsyncSession, user_id: str, note_id: str, item_id: 
              status="draft").returning(NoteRecallDraft.id))
     if claimed is None:
         raise HTTPException(status_code=409, detail={"code": "item_not_stale"})
-    await db.refresh(note, with_for_update=True)
-    if note_revision(note) != payload.source_revision:
-        raise HTTPException(status_code=409, detail={"code": "source_changed"})
     await db.refresh(draft)
-    result = await publish_draft(db, user_id, draft.id)
+    result = await publish_draft(db, user_id, draft.id, expected_revision=payload.source_revision)
     return {**result, "item_id": item_id, "version": item.version + 1}
 
 
-async def publish_draft(db: AsyncSession, user_id: str, draft_id: str) -> dict:
-    draft = await db.get(NoteRecallDraft, draft_id)
-    if draft is None or draft.owner_user_id != user_id:
-        raise HTTPException(status_code=404, detail={"code": "draft_not_found"})
+async def publish_draft(db: AsyncSession, user_id: str, draft_id: str, *, expected_revision: str | None = None) -> dict:
+    draft, note = await lock_draft_source(db, user_id, draft_id)
+    if note is not None and expected_revision is not None:
+        require_source_revision(note, expected_revision)
+        if draft.source_revision != expected_revision:
+            raise HTTPException(status_code=409, detail={"code": "source_changed"})
     if draft.status != "draft":
         raise HTTPException(status_code=409, detail={"code": "draft_not_publishable"})
-    note = await owned_note(db, user_id, draft.note_id)
+    if note is None:
+        raise HTTPException(status_code=404, detail={"code": "note_not_found"})
     if note_revision(note) != draft.source_revision:
         draft.status = "stale"
         await db.commit()

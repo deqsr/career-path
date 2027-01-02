@@ -7,7 +7,7 @@ import * as React from "react";
 import { Modal } from "@/components/ui/Modal";
 import { NoteRecallDrafts } from "@/components/notes/NoteRecallDrafts";
 import { NoteRecallEditor, type RecallCriterion } from "@/components/notes/NoteRecallEditor";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import type { NoteRecallDraft } from "@/lib/types";
 import { isCurrentAuthSession, useAuthStore, useMentorStore } from "@/lib/store";
 import { confirmsRecallSave, confirmsRecallPublish, recallEditorFingerprint } from "./recallReceipts";
@@ -152,8 +152,8 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
       rubric: rubric.map(entry => ({ criterion_id: entry.criterion_id, description: entry.description.trim() })) };
     try {
       const draft = editing
-        ? await api.editNoteRecallDraft(editing, snapshot.prompt, snapshot.reference, snapshot.rubric)
-        : await api.createNoteRecallDraft(noteId, snapshot.prompt, snapshot.reference, snapshot.rubric);
+        ? await api.editNoteRecallDraft(editing, snapshot.prompt, snapshot.reference, snapshot.rubric, snapshot.sourceRevision)
+        : await api.createNoteRecallDraft(noteId, snapshot.prompt, snapshot.reference, snapshot.rubric, snapshot.sourceRevision);
       if (!isCurrentOperation(request)) return;
       if (!confirmsRecallSave(draft, snapshot)) {
         // Manual save may have raced a note edit in another tab. Keep the form,
@@ -180,7 +180,14 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
         setEditing(draft.id);
         setNotice(true);
       }
-    } catch { if (isCurrentOperation(request)) setError(t("Збереження питання не підтверджено. Чернетка залишилася у формі; оновіть список перед повтором.", "Question save was not confirmed. Your draft remains in the form; reload the list before retrying.")); }
+    } catch (failure) {
+      if (isCurrentOperation(request)) {
+        if (failure instanceof ApiError && failure.code === "source_changed") {
+          setLoadedSourceRevision(null);
+          setError(t("Джерело змінилося до збереження. Чернетка залишилася у формі; оновіть нотатку й питання.", "The source changed before saving. Your draft remains in the form; refresh the note and questions."));
+        } else setError(t("Збереження питання не підтверджено. Чернетка залишилася у формі; оновіть список перед повтором.", "Question save was not confirmed. Your draft remains in the form; reload the list before retrying."));
+      }
+    }
     finally { endOperation(request); }
   };
 
@@ -205,11 +212,18 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     const request = beginOperation("publish");
     if (!request) return;
     try {
-      const receipt = await api.publishNoteRecallDraft(draftId);
+      const receipt = await api.publishNoteRecallDraft(draftId, loadedSourceRevision);
       if (!isCurrentOperation(request)) return;
       if (!confirmsRecallPublish(receipt, draftId)) throw new Error("Recall publish not confirmed");
       setDrafts((current) => current.map((item) => item.id === draftId ? { ...item, status: "published" } : item));
-    } catch { if (isCurrentOperation(request)) setError(t("Додавання в повторення не підтверджено. Оновіть список перед повтором.", "Adding to review was not confirmed. Reload the list before retrying.")); }
+    } catch (failure) {
+      if (isCurrentOperation(request)) {
+        if (failure instanceof ApiError && failure.code === "source_changed") {
+          setLoadedSourceRevision(null);
+          setError(t("Джерело змінилося до підтвердження. Оновіть нотатку й перевірте питання ще раз.", "The source changed before confirmation. Refresh the note and check the question again."));
+        } else setError(t("Додавання в повторення не підтверджено. Оновіть список перед повтором.", "Adding to review was not confirmed. Reload the list before retrying."));
+      }
+    }
     finally { endOperation(request); }
   };
 
