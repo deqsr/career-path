@@ -1,0 +1,906 @@
+# EDITORIAL DRAFT ONLY. Never loaded by runtime review publication.
+# All proposed items require independent human editorial review.
+module_id: ai-backend
+catalog_revision: 1
+objectives:
+- id: ai-10-contract-evidence
+  lesson_id: lesson-ai-10
+  title: Вимагати доказ виконання контракту AI-патчем
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-10
+- id: ai-10-bounded-scope
+  lesson_id: lesson-ai-10
+  title: Обмежувати AI-патч вимогою та дозволеною областю
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-10
+- id: ai-10-check-limits
+  lesson_id: lesson-ai-10
+  title: Описувати фактичні перевірки й межі висновку
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-10
+- id: ai-11-context-evidence
+  lesson_id: lesson-ai-11
+  title: Відрізняти мінімальний підтверджений контекст від відсутнього або непогодженого
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-11
+- id: ai-11-model-constraints
+  lesson_id: lesson-ai-11
+  title: Обирати AI-кандидат за контрактом і заданими межами
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-11
+- id: ai-11-handoff-uncertainty
+  lesson_id: lesson-ai-11
+  title: Розрізняти перевірені факти та припущення при передачі задачі
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-11
+- id: ai-12-repro-regression
+  lesson_id: lesson-ai-12
+  title: Ізолювати мінімальне відтворення та перевірити старий контракт
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-12
+- id: ai-12-isolate-cause
+  lesson_id: lesson-ai-12
+  title: Відрізняти відтворення причини від неперевіреної гіпотези
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-12
+- id: ai-12-safe-repro-context
+  lesson_id: lesson-ai-12
+  title: Збирати достатнє синтетичне відтворення без приватного контексту
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-12
+- id: ai-13-release-evidence
+  lesson_id: lesson-ai-13
+  title: Прив’язувати рішення про реліз до актуальних перевірок і порівнянних метрик
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-13
+- id: ai-13-matched-metrics
+  lesson_id: lesson-ai-13
+  title: Вимірювати оптимізацію за зіставних умов без завищених висновків
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-13
+- id: ai-13-stop-and-rollback
+  lesson_id: lesson-ai-13
+  title: Визначати умову зупинки та доказ готовності до відкату
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-13
+- id: ai-14-client-compatibility
+  lesson_id: lesson-ai-14
+  title: Перевіряти сумісність і суперечності старого та нового API контракту
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-14
+- id: ai-14-explicit-values
+  lesson_id: lesson-ai-14
+  title: Розрізняти відсутність, false та невалідний тип у сумісному вході
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-14
+- id: ai-14-addition-removal
+  lesson_id: lesson-ai-14
+  title: Не плутати додавання API-поля з безпечним видаленням старого
+  priority: 1
+  prerequisite_lesson_ids:
+  - lesson-ai-14
+items:
+- item_id: ai-10-contract-evidence-a
+  version: 1
+  objective_id: ai-10-contract-evidence
+  variant_family_id: ai-10-contract-evidence
+  required_lesson_ids:
+  - lesson-ai-10
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-10
+  kind: choice
+  prompt_markdown: Вигадана функція reserve має приймати кількість від 1 до 3 включно. AI-патч пройшов
+    перевірку reserve(2), але reserve(0) повертає успіх. Який висновок відповідає контракту?
+  reference_answer: 'Відхилити патч: reserve(0) мусить відмовити, потрібна регресія на межі.'
+  explanation: Фактичний результат для 0 суперечить явно заданій нижній межі. Потрібна перевірка, що відтворює
+    дефект і підтверджує його виправлення.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-10-contract-evidence-a-0
+    text: 'Відхилити патч: reserve(0) мусить відмовити, потрібна регресія на межі.'
+    misconception: null
+  - option_id: ai-10-contract-evidence-a-1
+    text: Прийняти патч, бо перевірка reserve(2) пройшла.
+    misconception: Один допустимий приклад не перекриває порушення межі.
+  - option_id: ai-10-contract-evidence-a-2
+    text: Прийняти патч, якщо інша модель погодилася.
+    misconception: Згода моделі не усуває спостережене порушення.
+  correct_option_id: ai-10-contract-evidence-a-0
+- item_id: ai-10-contract-evidence-b
+  version: 1
+  objective_id: ai-10-contract-evidence
+  variant_family_id: ai-10-contract-evidence
+  required_lesson_ids:
+  - lesson-ai-10
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-10
+  kind: short_answer
+  prompt_markdown: toy normalize_title має прибрати зовнішні пробіли, не змінювати регістр, а для рядка
+    лише з пробілів — підняти ValueError. Запропонуйте два конкретні приймальні приклади з очікуваними
+    результатами, що виявлять порушення цих вимог.
+  reference_answer: Наприклад, normalize_title('  A b  ') має повернути 'A b', а normalize_title('   ')
+    — підняти ValueError.
+  explanation: Наприклад, normalize_title('  A b  ') має повернути 'A b', а normalize_title('   ') — підняти
+    ValueError.
+  rubric:
+  - criterion_id: criterion-1
+    description: Наводить конкретний непорожній вхід із зовнішніми пробілами і змішаним регістром та точний
+      результат зі збереженим регістром.
+  - criterion_id: criterion-2
+    description: Наводить рядок лише з пробілів та очікування ValueError.
+  estimated_seconds: 110
+- item_id: ai-10-bounded-scope-a
+  version: 1
+  objective_id: ai-10-bounded-scope
+  variant_family_id: ai-10-bounded-scope
+  required_lesson_ids:
+  - lesson-ai-10
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-10
+  kind: choice
+  prompt_markdown: 'Вигадана задача: виправити обрізання пробілів у title.py. AI також переписав збереження
+    нотаток та змінив залежність. Яке рев’ю відповідає заданому обсягу?'
+  reference_answer: Відокремити потрібне виправлення і перевірити тільки погоджений контракт; непогоджені
+    зміни не приймати.
+  explanation: Незалежний огляд дифа відокремлює пов’язану зміну від зайвих ризиків.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-10-bounded-scope-a-0
+    text: Відокремити потрібне виправлення і перевірити тільки погоджений контракт; непогоджені зміни
+      не приймати.
+    misconception: null
+  - option_id: ai-10-bounded-scope-a-1
+    text: Злити всі зміни, якщо title.py працює.
+    misconception: Непогоджені зміни потребують окремої вимоги й доказів.
+  - option_id: ai-10-bounded-scope-a-2
+    text: Прийняти залежність, бо її запропонувала модель.
+    misconception: Пропозиція не доводить потребу чи сумісність.
+  correct_option_id: ai-10-bounded-scope-a-0
+- item_id: ai-10-bounded-scope-b
+  version: 1
+  objective_id: ai-10-bounded-scope
+  variant_family_id: ai-10-bounded-scope
+  required_lesson_ids:
+  - lesson-ai-10
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-10
+  kind: short_answer
+  prompt_markdown: Треба виправити чистий format_name у names.py. Дозволено names.py і test_names.py.
+    Назвіть один межовий приклад для тесту й одну зміну, яку треба винести з цього патча.
+  reference_answer: Наприклад, перевірити порожній або лише пробільний ввід за узгодженим очікуванням;
+    зміну бази/формату збереження або залежності винести в окреме завдання.
+  explanation: Наприклад, перевірити порожній або лише пробільний ввід за узгодженим очікуванням; зміну
+    бази/формату збереження або залежності винести в окреме завдання.
+  rubric:
+  - criterion_id: criterion-1
+    description: Називає конкретний межовий вхід і необхідність узгодженого очікування.
+  - criterion_id: criterion-2
+    description: Вказує конкретну сторонню зміну поза дозволеними файлами/контрактом.
+  estimated_seconds: 110
+- item_id: ai-10-check-limits-a
+  version: 1
+  objective_id: ai-10-check-limits
+  variant_family_id: ai-10-check-limits
+  required_lesson_ids:
+  - lesson-ai-10
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-10
+  kind: choice
+  prompt_markdown: AI-помічник перевірив pure function у п’яти прикладах, інтегрований HTTP шлях не запускався.
+    Який запис чесний?
+  reference_answer: П’ять локальних прикладів пройшли; HTTP інтеграція не перевірена.
+  explanation: Звіт має відрізняти спостереження від невиконаних перевірок.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-10-check-limits-a-0
+    text: П’ять локальних прикладів пройшли; HTTP інтеграція не перевірена.
+    misconception: null
+  - option_id: ai-10-check-limits-a-1
+    text: Увесь сервіс працює.
+    misconception: Локальні приклади не доводять інтеграційну поведінку.
+  - option_id: ai-10-check-limits-a-2
+    text: HTTP тест пройшов, бо функція викликається з HTTP.
+    misconception: Виклик у коді не є фактичним запуском тесту.
+  correct_option_id: ai-10-check-limits-a-0
+- item_id: ai-10-check-limits-b
+  version: 1
+  objective_id: ai-10-check-limits
+  variant_family_id: ai-10-check-limits
+  required_lesson_ids:
+  - lesson-ai-10
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-10
+  kind: short_answer
+  prompt_markdown: Вигаданий AI-рев’юер запустив 3 регресійні приклади на commit C, але не перевіряв UI.
+    Напишіть стислий підсумок з версією, фактом перевірки й однією явною межею.
+  reference_answer: На C виконано три конкретні регресійні приклади (вказати їхні фактичні результати,
+    якщо відомі); UI не запускався, тому поведінку UI не підтверджено.
+  explanation: На C виконано три конкретні регресійні приклади (вказати їхні фактичні результати, якщо
+    відомі); UI не запускався, тому поведінку UI не підтверджено.
+  rubric:
+  - criterion_id: criterion-1
+    description: Прив’язує фактичний запуск до C і трьох прикладів, не вигадує їхній результат, якщо його
+      не задано.
+  - criterion_id: criterion-2
+    description: Явно позначає UI як неперевірений.
+  estimated_seconds: 110
+- item_id: ai-11-context-evidence-a
+  version: 1
+  objective_id: ai-11-context-evidence
+  variant_family_id: ai-11-context-evidence
+  required_lesson_ids:
+  - lesson-ai-11
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-11
+  kind: choice
+  prompt_markdown: 'Для вигаданого рев’ю потрібні contract і checks на commit B. Маніфест: contract —
+    synthetic, approved=true, commit B; checks — synthetic, approved=true, commit A; unrelated — synthetic,
+    approved=true, commit B. Який пакет відповідає умовам вправи?'
+  reference_answer: Включити contract; checks позначити застарілим; unrelated пропустити, визнати контекст
+    неповним.
+  explanation: Контракт включено за його метаданими, але потрібний checks відноситься до іншої версії.
+    Неповний пакет не доводить готовності патча.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-11-context-evidence-a-0
+    text: Включити contract; checks позначити застарілим; unrelated пропустити, визнати контекст неповним.
+    misconception: null
+  - option_id: ai-11-context-evidence-a-1
+    text: Включити всі три, бо всі synthetic.
+    misconception: Застарілий доказ і непотрібний артефакт не виконують вимоги.
+  - option_id: ai-11-context-evidence-a-2
+    text: Включити contract і unrelated, назвати контекст повним.
+    misconception: Сторонній запис не замінює потрібний актуальний checks.
+  correct_option_id: ai-11-context-evidence-a-0
+- item_id: ai-11-context-evidence-b
+  version: 1
+  objective_id: ai-11-context-evidence
+  variant_family_id: ai-11-context-evidence
+  required_lesson_ids:
+  - lesson-ai-11
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-11
+  kind: short_answer
+  prompt_markdown: У вигаданому маніфесті для версії C потрібно note і test. note має classification=private,
+    approved=true, commit C; test відсутній. Що включити, які дві причини пропуску зазначити і що можна
+    стверджувати про повноту контексту?
+  reference_answer: 'Нічого не включати. note: not_synthetic, test: missing. Контекст неповний; не можна
+    стверджувати, що потрібні докази доступні чи дозволені для передачі.'
+  explanation: 'Нічого не включати. note: not_synthetic, test: missing. Контекст неповний; не можна стверджувати,
+    що потрібні докази доступні чи дозволені для передачі.'
+  rubric:
+  - criterion_id: criterion-1
+    description: Називає порожній included і відхиляє note через не синтетичну класифікацію попри approved.
+  - criterion_id: criterion-2
+    description: Називає test відсутнім.
+  - criterion_id: criterion-3
+    description: Явно вказує неповноту контексту та не заявляє, що метадані доводять безпечність або готовність.
+  estimated_seconds: 110
+- item_id: ai-11-model-constraints-a
+  version: 1
+  objective_id: ai-11-model-constraints
+  variant_family_id: ai-11-model-constraints
+  required_lesson_ids:
+  - lesson-ai-11
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-11
+  kind: choice
+  prompt_markdown: 'Синтетичні кандидати: P не пройшов контракт, cost=1, time=2; Q пройшов, cost=4, time=7;
+    R пройшов, cost=5, time=3. Budget=4, deadline=8. Хто підходить?'
+  reference_answer: Q
+  explanation: Спочатку відкидаємо невідповідні контракту й обмеженням варіанти, потім ранжуємо.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-11-model-constraints-a-0
+    text: Q
+    misconception: null
+  - option_id: ai-11-model-constraints-a-1
+    text: P
+    misconception: Невиконаний контракт виключає кандидата незалежно від ціни.
+  - option_id: ai-11-model-constraints-a-2
+    text: R
+    misconception: R перевищує заданий бюджет.
+  correct_option_id: ai-11-model-constraints-a-0
+- item_id: ai-11-model-constraints-b
+  version: 1
+  objective_id: ai-11-model-constraints
+  variant_family_id: ai-11-model-constraints
+  required_lesson_ids:
+  - lesson-ai-11
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-11
+  kind: short_answer
+  prompt_markdown: 'Вигадані X: pass=true, cost=6, time=3; Y: pass=false, cost=2, time=2; Z: pass=true,
+    cost=4, time=9. Budget=5, deadline=5. Чи є допустимий варіант? Назвіть причину для кожного кандидата.'
+  reference_answer: Ні. X перевищує бюджет; Y не пройшов контракт; Z перевищує межу часу.
+  explanation: Ні. X перевищує бюджет; Y не пройшов контракт; Z перевищує межу часу.
+  rubric:
+  - criterion_id: criterion-1
+    description: Висновок — жодного допустимого кандидата.
+  - criterion_id: criterion-2
+    description: Правильно вказує X — бюджет і Z — час.
+  - criterion_id: criterion-3
+    description: Відхиляє Y через невиконаний контракт.
+  estimated_seconds: 110
+- item_id: ai-11-handoff-uncertainty-a
+  version: 1
+  objective_id: ai-11-handoff-uncertainty
+  variant_family_id: ai-11-handoff-uncertainty
+  required_lesson_ids:
+  - lesson-ai-11
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-11
+  kind: choice
+  prompt_markdown: 'Після довгої сесії відомо: pure test на C пройшов; поведінка мережі не перевірена;
+    наступний агент має перевірити інтеграцію. Який handoff точний?'
+  reference_answer: 'Факт: pure test на C пройшов; not_verified: мережа; next: незалежна інтеграційна
+    перевірка.'
+  explanation: Короткий запис зберігає мету, факти, невідоме та конкретний наступний крок.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-11-handoff-uncertainty-a-0
+    text: 'Факт: pure test на C пройшов; not_verified: мережа; next: незалежна інтеграційна перевірка.'
+    misconception: null
+  - option_id: ai-11-handoff-uncertainty-a-1
+    text: 'Факт: мережа працює, бо pure test пройшов.'
+    misconception: Чиста функція не доводить поведінку мережі.
+  - option_id: ai-11-handoff-uncertainty-a-2
+    text: Передати тільки «усе ок», щоб не витрачати контекст.
+    misconception: Без меж та наступної дії неможлива незалежна перевірка.
+  correct_option_id: ai-11-handoff-uncertainty-a-0
+- item_id: ai-11-handoff-uncertainty-b
+  version: 1
+  objective_id: ai-11-handoff-uncertainty
+  variant_family_id: ai-11-handoff-uncertainty
+  required_lesson_ids:
+  - lesson-ai-11
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-11
+  kind: short_answer
+  prompt_markdown: На вигаданому коміті D тест повернув очікуваний результат для порожнього списку. Порядок
+    елементів у непорожньому списку ще не перевіряли. Сформулюйте факт, неперевірене і наступну дію для
+    іншого агента.
+  reference_answer: 'Факт: на D порожній список дав очікуваний результат. Неперевірене: порядок непорожнього
+    списку. Далі — тест з двома елементами у визначеному порядку та порівняння очікування.'
+  explanation: 'Факт: на D порожній список дав очікуваний результат. Неперевірене: порядок непорожнього
+    списку. Далі — тест з двома елементами у визначеному порядку та порівняння очікування.'
+  rubric:
+  - criterion_id: criterion-1
+    description: Факт прив’язаний до D і конкретного порожнього випадку.
+  - criterion_id: criterion-2
+    description: Явно відокремлює невідомий порядок непорожніх списків.
+  - criterion_id: criterion-3
+    description: Називає конкретну наступну незалежну перевірку.
+  estimated_seconds: 110
+- item_id: ai-12-repro-regression-a
+  version: 1
+  objective_id: ai-12-repro-regression
+  variant_family_id: ai-12-repro-regression
+  required_lesson_ids:
+  - lesson-ai-12
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-12
+  kind: choice
+  prompt_markdown: У вигаданому сервісі UI показує повторні елементи. Чиста функція append_label повторно
+    змінює переданий список навіть без UI або БД, хоча контракт вимагає новий список. Який наступний доказ
+    найцінніший?
+  reference_answer: Викликати функцію двічі з тим самим синтетичним входом, зафіксувати оригінал і обидва
+    результати.
+  explanation: Порівняння вхідного списку до й після повторних викликів ізолює порушення контракту без
+    зовнішньої системи.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-12-repro-regression-a-0
+    text: Викликати функцію двічі з тим самим синтетичним входом, зафіксувати оригінал і обидва результати.
+    misconception: null
+  - option_id: ai-12-repro-regression-a-1
+    text: Зібрати повні журнали реальних клієнтів.
+    misconception: Для вже відтвореного чистого сценарію приватні журнали не потрібні.
+  - option_id: ai-12-repro-regression-a-2
+    text: Одразу переписати UI та БД, не перевіряючи функцію.
+    misconception: Це розширює зміни без виправдання мінімальним доказом.
+  correct_option_id: ai-12-repro-regression-a-0
+- item_id: ai-12-repro-regression-b
+  version: 1
+  objective_id: ai-12-repro-regression
+  variant_family_id: ai-12-repro-regression
+  required_lesson_ids:
+  - lesson-ai-12
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-12
+  kind: short_answer
+  prompt_markdown: 'toy tag(items) має повернути новий список з ''x'' на початку, зберегти порядок і не
+    змінити items. Для items=[''A''] запропонуйте перевірку двох викликів: назвіть очікувані результати
+    та стан items після них.'
+  reference_answer: Обидва результати мають бути ['x', 'A'], окремими новими об’єктами, а items лишається
+    ['A'] після двох викликів.
+  explanation: Обидва результати мають бути ['x', 'A'], окремими новими об’єктами, а items лишається ['A']
+    після двох викликів.
+  rubric:
+  - criterion_id: criterion-1
+    description: 'Правильно називає однакові очікувані значення обох результатів: [''x'', ''A''].'
+  - criterion_id: criterion-2
+    description: Вказує, що результати мають бути новими незалежними об’єктами.
+  - criterion_id: criterion-3
+    description: Перевіряє незмінний вхід ['A'] після обох викликів.
+  estimated_seconds: 110
+- item_id: ai-12-isolate-cause-a
+  version: 1
+  objective_id: ai-12-isolate-cause
+  variant_family_id: ai-12-isolate-cause
+  required_lesson_ids:
+  - lesson-ai-12
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-12
+  kind: choice
+  prompt_markdown: 'Симптом: чистий parse_count(''0'') повертає 1, хоча очікується 0, навіть без HTTP.
+    Яка гіпотеза для цього відтворення не потрібна?'
+  reference_answer: Помилка HTTP маршруту як необхідна причина саме цього відтворення.
+  explanation: Ізольоване відтворення не доводить усі причини, але показує, що зовнішній маршрут не потрібен
+    для цього випадку.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-12-isolate-cause-a-0
+    text: Помилка HTTP маршруту як необхідна причина саме цього відтворення.
+    misconception: null
+  - option_id: ai-12-isolate-cause-a-1
+    text: Помилка всередині parse_count.
+    misconception: Чиста функція вже відтворює симптом; її слід дослідити.
+  - option_id: ai-12-isolate-cause-a-2
+    text: Необхідність перевірити очікуване значення.
+    misconception: Очікування є частиною відтворення.
+  correct_option_id: ai-12-isolate-cause-a-0
+- item_id: ai-12-isolate-cause-b
+  version: 1
+  objective_id: ai-12-isolate-cause
+  variant_family_id: ai-12-isolate-cause
+  required_lesson_ids:
+  - lesson-ai-12
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-12
+  kind: short_answer
+  prompt_markdown: Вигаданий кеш в UI підозрюють через неправильний результат clamp(-1). В окремому pure
+    Python виклику clamp(-1) повертає -1, а контракт вимагає 0. Що вже спостерігли і яку зміну умов контролювати
+    в наступному експерименті?
+  reference_answer: 'Спостереження: pure виклик без UI повертає -1 замість 0. Дослідити/змінити лише реалізацію
+    clamp, повторити в тих самих умовах і перевірити також допустимі значення; UI поки не доведено виправленим.'
+  explanation: 'Спостереження: pure виклик без UI повертає -1 замість 0. Дослідити/змінити лише реалізацію
+    clamp, повторити в тих самих умовах і перевірити також допустимі значення; UI поки не доведено виправленим.'
+  rubric:
+  - criterion_id: criterion-1
+    description: Називає конкретне ізольоване очікування й фактичний результат.
+  - criterion_id: criterion-2
+    description: Пропонує контрольну перевірку з однією зміненою умовою функції.
+  - criterion_id: criterion-3
+    description: Не заявляє виправлення UI без його перевірки.
+  estimated_seconds: 110
+- item_id: ai-12-safe-repro-context-a
+  version: 1
+  objective_id: ai-12-safe-repro-context
+  variant_family_id: ai-12-safe-repro-context
+  required_lesson_ids:
+  - lesson-ai-12
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-12
+  kind: choice
+  prompt_markdown: Дефект локальної функції відтворюється на ['A'] і ['B']; повний журнал клієнтів містить
+    приватні поля. Що передати AI для цього навчального випадку?
+  reference_answer: Мінімальний фрагмент і синтетичні входи, очікувані та фактичні результати, відомі
+    межі.
+  explanation: Достатньо заздалегідь визначених безпечних полів синтетичного відтворення.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-12-safe-repro-context-a-0
+    text: Мінімальний фрагмент і синтетичні входи, очікувані та фактичні результати, відомі межі.
+    misconception: null
+  - option_id: ai-12-safe-repro-context-a-1
+    text: Повний приватний журнал після заміни одного імені.
+    misconception: Одна заміна не гарантує відсутність приватної інформації.
+  - option_id: ai-12-safe-repro-context-a-2
+    text: Тільки заяву «функція зламана».
+    misconception: Без входу, виходу й контракту відтворення недостатнє.
+  correct_option_id: ai-12-safe-repro-context-a-0
+- item_id: ai-12-safe-repro-context-b
+  version: 1
+  objective_id: ai-12-safe-repro-context
+  variant_family_id: ai-12-safe-repro-context
+  required_lesson_ids:
+  - lesson-ai-12
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-12
+  kind: short_answer
+  prompt_markdown: Вигадана функція повинна повернути ['x','A'], але дає ['A']. Назвіть три поля мінімального
+    синтетичного звіту і одну межу, яку треба явно позначити.
+  reference_answer: Синтетичний вхід ['A'], очікуваний ['x','A'], фактичний ['A']; перевірено лише локальну
+    функцію, а не весь сервіс.
+  explanation: Синтетичний вхід ['A'], очікуваний ['x','A'], фактичний ['A']; перевірено лише локальну
+    функцію, а не весь сервіс.
+  rubric:
+  - criterion_id: criterion-1
+    description: Містить конкретні синтетичний вхід, очікуваний і фактичний результати.
+  - criterion_id: criterion-2
+    description: Позначає межу локального тесту, не вигадує інтеграційний результат.
+  estimated_seconds: 110
+- item_id: ai-13-release-evidence-a
+  version: 1
+  objective_id: ai-13-release-evidence
+  variant_family_id: ai-13-release-evidence
+  required_lesson_ids:
+  - lesson-ai-13
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-13
+  kind: choice
+  prompt_markdown: Вигаданий кандидат C має contract PASS на C, integration PASS на B і готовий відкат.
+    Який висновок правильний за навчальним контрактом?
+  reference_answer: 'Утриматися: потрібна інтегрована перевірка саме C.'
+  explanation: Зіставлення версії є частиною доказу. Integration на B не підтверджує кандидат C.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-13-release-evidence-a-0
+    text: 'Утриматися: потрібна інтегрована перевірка саме C.'
+    misconception: null
+  - option_id: ai-13-release-evidence-a-1
+    text: Реліз готовий, бо обидві перевірки PASS.
+    misconception: Старий PASS не є доказом для поточного кандидата.
+  - option_id: ai-13-release-evidence-a-2
+    text: Реліз готовий, бо можливий відкат.
+    misconception: Готовий відкат не замінює обов’язкову перевірку.
+  correct_option_id: ai-13-release-evidence-a-0
+- item_id: ai-13-release-evidence-b
+  version: 1
+  objective_id: ai-13-release-evidence
+  variant_family_id: ai-13-release-evidence
+  required_lesson_ids:
+  - lesson-ai-13
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-13
+  kind: short_answer
+  prompt_markdown: Вигаданий звіт порівнює 50 записів на A за 10 мс з 500 на B за 15 мс, integration на
+    B ще NOT_RUN. Які дві конкретні перевірки потрібні перед висновком про готовність, і чи є наявний
+    звіт дозволом на реальний реліз?
+  reference_answer: Повторити інтегровану перевірку на B; порівняти A та B на однаковому наборі й умовах
+    із повторними вимірюваннями та перевіркою незмінності результату. Звіт не є дозволом на реальний реліз.
+  explanation: Повторити інтегровану перевірку на B; порівняти A та B на однаковому наборі й умовах із
+    повторними вимірюваннями та перевіркою незмінності результату. Звіт не є дозволом на реальний реліз.
+  rubric:
+  - criterion_id: criterion-1
+    description: Називає необхідність фактичної інтегрованої перевірки на B, а NOT_RUN не вважає PASS.
+  - criterion_id: criterion-2
+    description: Вимагає порівнянне навантаження й умови та перевірку відповідності результату (можна
+      вказати повтори/одиниці).
+  - criterion_id: criterion-3
+    description: Не прирівнює звіт до дозволу на реальне розгортання.
+  estimated_seconds: 110
+- item_id: ai-13-matched-metrics-a
+  version: 1
+  objective_id: ai-13-matched-metrics
+  variant_family_id: ai-13-matched-metrics
+  required_lesson_ids:
+  - lesson-ai-13
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-13
+  kind: choice
+  prompt_markdown: 'A: 20 SQL-запитів на 10 записів; B: 15 SQL-запитів на 10 записів, та сама синтетична
+    вибірка й однаковий API-відповідь. Що доводить спостереження?'
+  reference_answer: На цьому прикладі B виконав на 5 запитів менше; production latency не виміряно.
+  explanation: Порівнюємо однаковий сценарій і зберігаємо межі виміряного показника.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-13-matched-metrics-a-0
+    text: На цьому прикладі B виконав на 5 запитів менше; production latency не виміряно.
+    misconception: null
+  - option_id: ai-13-matched-metrics-a-1
+    text: B на 25% швидший у production.
+    misconception: Кількість запитів не є часом виробничої затримки.
+  - option_id: ai-13-matched-metrics-a-2
+    text: B довів коректність для всіх даних.
+    misconception: Один приклад не є повним доказом.
+  correct_option_id: ai-13-matched-metrics-a-0
+- item_id: ai-13-matched-metrics-b
+  version: 1
+  objective_id: ai-13-matched-metrics
+  variant_family_id: ai-13-matched-metrics
+  required_lesson_ids:
+  - lesson-ai-13
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-13
+  kind: short_answer
+  prompt_markdown: Вигаданий benchmark A і B показує різні затримки, але B запускали на іншій вибірці.
+    Назвіть дві умови чесного повторного виміру й один результат, який слід перевірити, окрім часу.
+  reference_answer: Однакові вхідні дані/обсяг і однакове середовище/режим; повторні виміри в тих самих
+    одиницях. Перевірити відповідність результату контракту чи рівність API-відповіді.
+  explanation: Однакові вхідні дані/обсяг і однакове середовище/режим; повторні виміри в тих самих одиницях.
+    Перевірити відповідність результату контракту чи рівність API-відповіді.
+  rubric:
+  - criterion_id: criterion-1
+    description: Вимагає зіставну вибірку.
+  - criterion_id: criterion-2
+    description: Вимагає зіставні умови середовища/режиму; повтори доречні.
+  - criterion_id: criterion-3
+    description: Вимагає перевірки коректності або парності результату, не лише часу.
+  estimated_seconds: 110
+- item_id: ai-13-stop-and-rollback-a
+  version: 1
+  objective_id: ai-13-stop-and-rollback
+  variant_family_id: ai-13-stop-and-rollback
+  required_lesson_ids:
+  - lesson-ai-13
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-13
+  kind: choice
+  prompt_markdown: У вигаданому release gate обидва обов’язкові тести PASS на C, але rollback_ready=false.
+    Яке рішення за toy контрактом?
+  reference_answer: Утриматися; готовність відкату ще не підтверджено.
+  explanation: Навіть актуальні PASS не замінюють окрему обов’язкову умову.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-13-stop-and-rollback-a-0
+    text: Утриматися; готовність відкату ще не підтверджено.
+    misconception: null
+  - option_id: ai-13-stop-and-rollback-a-1
+    text: Дозволити, бо тестів достатньо.
+    misconception: Контракт також вимагає готовність відкату.
+  - option_id: ai-13-stop-and-rollback-a-2
+    text: Назвати відкат готовим без перевірки.
+    misconception: Письмове твердження не є доказом.
+  correct_option_id: ai-13-stop-and-rollback-a-0
+- item_id: ai-13-stop-and-rollback-b
+  version: 1
+  objective_id: ai-13-stop-and-rollback
+  variant_family_id: ai-13-stop-and-rollback
+  required_lesson_ids:
+  - lesson-ai-13
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-13
+  kind: short_answer
+  prompt_markdown: 'Вигадана команда впроваджує новий пошук. До змін узгоджує поріг: якщо частка невдалих
+    синтетичних запитів перевищить 2%, зупиняємо експеримент. Яку умову зупинки і який доказ можливості
+    повернення треба записати?'
+  reference_answer: Зупинка при >2% невдалих запитів на визначеній тестовій вибірці; перевірений шлях
+    повернення до названої попередньої версії та перевірка результату після повернення. Це не дозвіл на
+    реальний реліз.
+  explanation: Зупинка при >2% невдалих запитів на визначеній тестовій вибірці; перевірений шлях повернення
+    до названої попередньої версії та перевірка результату після повернення. Це не дозвіл на реальний
+    реліз.
+  rubric:
+  - criterion_id: criterion-1
+    description: Називає заданий спостережуваний поріг >2% та тестовий контекст.
+  - criterion_id: criterion-2
+    description: Називає перевірену попередню версію/процедуру повернення і фактичну перевірку після відкату.
+  - criterion_id: criterion-3
+    description: Не заявляє дозволу на реальний реліз.
+  estimated_seconds: 110
+- item_id: ai-14-client-compatibility-a
+  version: 1
+  objective_id: ai-14-client-compatibility
+  variant_family_id: ai-14-client-compatibility
+  required_lesson_ids:
+  - lesson-ai-14
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-14
+  kind: choice
+  prompt_markdown: 'Вигаданий старий клієнт читає active (bool), новий — schedule: off, immediate, daily.
+    Контракт: active == (schedule != ''off''). Яку відповідь для daily можна прийняти?'
+  reference_answer: '{''schedule'': ''daily'', ''active'': True}'
+  explanation: Два поля зберігають контракт, але старий клієнт не здатний розрізнити immediate і daily.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-14-client-compatibility-a-0
+    text: '{''schedule'': ''daily'', ''active'': True}'
+    misconception: null
+  - option_id: ai-14-client-compatibility-a-1
+    text: '{''schedule'': ''daily''}'
+    misconception: Старе обов’язкове поле зникло.
+  - option_id: ai-14-client-compatibility-a-2
+    text: '{''schedule'': ''daily'', ''active'': False}'
+    misconception: Булева проєкція суперечить новому режиму.
+  correct_option_id: ai-14-client-compatibility-a-0
+- item_id: ai-14-client-compatibility-b
+  version: 1
+  objective_id: ai-14-client-compatibility
+  variant_family_id: ai-14-client-compatibility
+  required_lesson_ids:
+  - lesson-ai-14
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-14
+  kind: short_answer
+  prompt_markdown: 'За вигаданим контрактом лише active=False означає off, лише schedule=''daily'' означає
+    daily, обидва поля сумісні тільки якщо active == (schedule != ''off''). Які очікувані результати для
+    трьох входів: (1) {''active'': False}, (2) {''schedule'': ''daily''}, (3) {''active'': False, ''schedule'':
+    ''daily''}?'
+  reference_answer: (1) off; (2) daily; (3) помилка конфлікту (ValueError), не обирати одне поле автоматично.
+  explanation: (1) off; (2) daily; (3) помилка конфлікту (ValueError), не обирати одне поле автоматично.
+  rubric:
+  - criterion_id: criterion-1
+    description: Правильно повертає off для явного старого False.
+  - criterion_id: criterion-2
+    description: Повертає daily для нового режиму без старого поля.
+  - criterion_id: criterion-3
+    description: Відхиляє суперечливу пару як помилку, не мовчки вибираючи поле.
+  estimated_seconds: 110
+- item_id: ai-14-explicit-values-a
+  version: 1
+  objective_id: ai-14-explicit-values
+  variant_family_id: ai-14-explicit-values
+  required_lesson_ids:
+  - lesson-ai-14
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-14
+  kind: choice
+  prompt_markdown: Toy client очікує active як строго bool. Новий код AI читає payload.get('active') or
+    True. Який контрприклад виявляє дефект?
+  reference_answer: '{''active'': False}: має залишитись False, а код дає True.'
+  explanation: Наявність ключа й його булеве значення — різні умови.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-14-explicit-values-a-0
+    text: '{''active'': False}: має залишитись False, а код дає True.'
+    misconception: null
+  - option_id: ai-14-explicit-values-a-1
+    text: '{''active'': True}: код дає True.'
+    misconception: Цей допустимий випадок не виявляє втрату false.
+  - option_id: ai-14-explicit-values-a-2
+    text: Порожній словник доводить, що false працює.
+    misconception: Відсутній ключ не є явним false.
+  correct_option_id: ai-14-explicit-values-a-0
+- item_id: ai-14-explicit-values-b
+  version: 1
+  objective_id: ai-14-explicit-values
+  variant_family_id: ai-14-explicit-values
+  required_lesson_ids:
+  - lesson-ai-14
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-14
+  kind: short_answer
+  prompt_markdown: 'Вигаданий контракт дозволяє лише strict bool для active та відхиляє відсутній ключ.
+    Вкажіть очікувані результати для {''active'': False}, {''active'': 0} та {}.'
+  reference_answer: False приймається як False; числовий 0 відхиляється як не bool; відсутній ключ відхиляється.
+  explanation: False приймається як False; числовий 0 відхиляється як не bool; відсутній ключ відхиляється.
+  rubric:
+  - criterion_id: criterion-1
+    description: Приймає явний False без заміни на default.
+  - criterion_id: criterion-2
+    description: Відрізняє числовий 0 від strict bool і відхиляє.
+  - criterion_id: criterion-3
+    description: Відхиляє відсутній ключ.
+  estimated_seconds: 110
+- item_id: ai-14-addition-removal-a
+  version: 1
+  objective_id: ai-14-addition-removal
+  variant_family_id: ai-14-addition-removal
+  required_lesson_ids:
+  - lesson-ai-14
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-14
+  kind: choice
+  prompt_markdown: AI додав mode і зберіг enabled. Чи гарантовано це сумісне з усіма невідомими старими
+    клієнтами?
+  reference_answer: 'Ні: клієнти зі строгим парсером можуть відхиляти додаткові поля; потрібна дозволена
+    перевірка.'
+  explanation: Сумісність залежить від реальних контрактів споживачів, не лише від форми патча.
+  rubric:
+  - criterion_id: choice
+    description: Обрано єдиний результат, що відповідає наведеному контракту
+  estimated_seconds: 75
+  options:
+  - option_id: ai-14-addition-removal-a-0
+    text: 'Ні: клієнти зі строгим парсером можуть відхиляти додаткові поля; потрібна дозволена перевірка.'
+    misconception: null
+  - option_id: ai-14-addition-removal-a-1
+    text: Так, додавання будь-якого поля завжди безпечне.
+    misconception: Строгий парсер може не прийняти нові поля.
+  - option_id: ai-14-addition-removal-a-2
+    text: Так, отже enabled можна одразу видалити.
+    misconception: Додавання не доводить завершення міграції читачів.
+  correct_option_id: ai-14-addition-removal-a-0
+- item_id: ai-14-addition-removal-b
+  version: 1
+  objective_id: ai-14-addition-removal
+  variant_family_id: ai-14-addition-removal
+  required_lesson_ids:
+  - lesson-ai-14
+  publication_status: draft
+  source_type: lesson
+  source_id: lesson-ai-14
+  kind: short_answer
+  prompt_markdown: Вигаданий сервіс повертає старе status_enabled і хоче додати state. Назвіть один тест
+    для старого клієнта, один для нового та умову, після якої варто обговорювати видалення старого поля.
+  reference_answer: Перевірити старий клієнт на відповіді з обома полями (включно з реакцією на додаткове
+    поле); новий клієнт читає точне state. Видалення обговорювати після підтвердженої міграції споживачів
+    і належного погодження/перевірки.
+  explanation: Перевірити старий клієнт на відповіді з обома полями (включно з реакцією на додаткове поле);
+    новий клієнт читає точне state. Видалення обговорювати після підтвердженої міграції споживачів і належного
+    погодження/перевірки.
+  rubric:
+  - criterion_id: criterion-1
+    description: Конкретна стара перевірка враховує обидва поля та можливий строгий парсер.
+  - criterion_id: criterion-2
+    description: Конкретна нова перевірка читає точний state.
+  - criterion_id: criterion-3
+    description: Відокремлює видалення від додавання та вимагає підтверджене завершення міграції.
+  estimated_seconds: 110
