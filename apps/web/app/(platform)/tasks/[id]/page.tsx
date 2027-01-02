@@ -50,6 +50,8 @@ import { useTaskStatement } from "./statementLocale";
 import { resolveTaskDraft } from "./resolveTaskDraft";
 import { RunnerInputReceiptCard } from "./RunnerInputReceipt";
 import { TaskRunReceiptExport } from "./TaskRunReceiptExport";
+import { TaskStdoutPractice } from "./TaskStdoutPractice";
+import { captureStdoutExpectation, MAX_EXPECTED_STDOUT, type StdoutExpectation } from "./stdoutPracticeUtils";
 import { isRunnerInputReceipt, verifyRunnerInput, type RunnerInputReceipt } from "./runnerInputReceiptUtils";
 
 function WorkspaceKindBadge({ kind, english }: { kind?: string; english: boolean }) {
@@ -206,6 +208,22 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   const progressAction = React.useRef(false);
   const [isSavingRun, setIsSavingRun] = React.useState(false);
   const [output, setOutput] = React.useState<(TaskRunSnapshot & Partial<RunnerInputReceipt>) | null>(null);
+  const [recordedStdout, setRecordedStdout] = React.useState<StdoutExpectation | null>(null);
+  const recordedStdoutRef = React.useRef<StdoutExpectation | null>(null);
+  const [capturedStdout, setCapturedStdout] = React.useState<StdoutExpectation | null>(null);
+  const clearStdoutExpectation = () => {
+    if (!sessionCurrent()) return;
+    recordedStdoutRef.current = null;
+    setRecordedStdout(null);
+  };
+  const recordStdoutExpectation = (expectedCode: string, stdout: string): boolean => {
+    if (!sessionCurrent() || progressAction.current || latestEditorCode.current !== expectedCode ||
+        stdout.length > MAX_EXPECTED_STDOUT) return false;
+    const expectation = { code: expectedCode, stdout };
+    recordedStdoutRef.current = expectation;
+    setRecordedStdout(expectation);
+    return true;
+  };
 
   // Hints state
   const [isLoadingHint, setIsLoadingHint] = React.useState(false);
@@ -331,6 +349,10 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     progressAction.current = true;
     const submittedCode = code;
     const submittedStdin = "";
+    // Snapshot a prediction once, before the existing explicit runner request.
+    // It remains in this workspace only and never enters a request payload.
+    setCapturedStdout(captureStdoutExpectation(recordedStdoutRef.current, submittedCode, latestEditorCode.current));
+    clearStdoutExpectation();
     setActionFailure(null);
     setIsRunning(true);
     setOutput(null);
@@ -471,6 +493,8 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     } catch {
       // ignore localStorage errors
     }
+    clearStdoutExpectation();
+    setCapturedStdout(null);
     setOutput(null);
     setIsResetConfirmOpen(false);
   };
@@ -941,6 +965,10 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
             />
 
             <TaskCandidateReview taskId={task.id} code={code} sessionCurrent={sessionCurrent} busy={isRunning || isSubmittingRating} onApply={applyReviewedCandidate} />
+
+            <TaskStdoutPractice code={code} locale={locale} recorded={recordedStdout}
+              captured={capturedStdout} output={output} running={isRunning}
+              sessionCurrent={sessionCurrent} onRecord={recordStdoutExpectation} onClear={clearStdoutExpectation} />
 
             {/* Console Output Terminal */}
             <div className="bg-[#18181b] border-t border-stone-800 p-4 font-mono text-xs">
