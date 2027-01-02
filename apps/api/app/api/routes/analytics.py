@@ -8,6 +8,7 @@ from app.services.code_check_status import code_check_status
 from app.services.delayed_recall import delayed_recall
 from app.services.learner_model import objective_mastery
 from app.services.revisit_comparison import objective_revisit_comparison
+from app.services.weekly_review_progress import weekly_review_progress
 
 router = APIRouter(tags=["analytics"])
 
@@ -60,3 +61,11 @@ async def get_revisit_comparison(user_id: str = UserId, session: AsyncSession = 
     if not get_settings().retention_enabled:
         raise HTTPException(status_code=404, detail="Доказове повторення вимкнено")
     return await objective_revisit_comparison(session, user_id)
+
+
+@router.get("/analytics/weekly-review-progress")
+async def get_weekly_review_progress(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    """Private current-week verified attempt counts for learner planning."""
+    if not get_settings().retention_enabled:
+        raise HTTPException(status_code=404, detail="Доказове повторення вимкнено")
+    return await weekly_review_progress(session, user_id)
