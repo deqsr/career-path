@@ -39,7 +39,11 @@ from app.db.models import (
     SessionStep,
     UserLessonProgress,
 )
-from app.services.review_catalog import available_objective_ids, enrol_user, is_current_published_item
+from app.services.review_catalog import (
+    available_objective_ids,
+    enrol_user,
+    is_current_published_item,
+)
 from app.services.review_evaluation import EvaluationResult, evaluate_answer
 
 
