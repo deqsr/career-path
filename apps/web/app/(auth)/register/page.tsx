@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import { Input } from "@/components/ui/Input";
@@ -10,17 +9,20 @@ import { Button } from "@/components/ui/Button";
 import { useTranslation } from "@/lib/i18n";
 
 export default function RegisterPage() {
-  const router = useRouter();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const english = locale === "en";
   const setAuth = useAuthStore((s) => s.setAuth);
   
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState("");
+  const [registered, setRegistered] = React.useState(false);
+  const submitting = React.useRef(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting.current || registered) return;
     setError("");
     
     if (password.length < 12) {
@@ -28,18 +30,56 @@ export default function RegisterPage() {
       return;
     }
 
+    submitting.current = true;
     setIsLoading(true);
 
     try {
       const { access_token } = await api.register(email, password);
       setAuth(access_token, email);
-      router.push("/dashboard");
-    } catch (err: any) {
-      setError(err.message || t("auth.register.error"));
+      setPassword("");
+      setRegistered(true);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t("auth.register.error"));
     } finally {
+      submitting.current = false;
       setIsLoading(false);
     }
   };
+
+  if (registered) return (
+    <section className="space-y-5" aria-labelledby="welcome-title">
+      <div className="space-y-2" role="status">
+        <p className="text-sm font-semibold text-emerald-700">
+          {english ? "Account created" : "Обліковий запис створено"}
+        </p>
+        <h2 id="welcome-title" className="text-2xl font-bold text-stone-900">
+          {english ? "Make your first step" : "Зробіть перший крок"}
+        </h2>
+        <p className="text-sm text-stone-600">
+          {english ? "Start with the current module, or explore the map if you already have experience. Learn to reason about, review and verify code, including code produced with AI."
+            : "Почніть із поточного модуля або перегляньте карту, якщо вже маєте досвід. Вчіться розуміти, перевіряти та обґрунтовувати код, зокрема створений ШІ."}
+        </p>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Link replace href="/current" className="rounded-lg bg-indigo-700 px-4 py-3 text-center text-sm font-semibold text-white">
+          {english ? "Start learning" : "Почати навчання"}
+        </Link>
+        <Link replace href="/roadmap" className="rounded-lg border border-stone-300 px-4 py-3 text-center text-sm font-semibold text-stone-800">
+          {english ? "Explore the roadmap" : "Переглянути дорожню карту"}
+        </Link>
+        <Link replace href="/dashboard" className="px-4 py-2 text-center text-sm text-indigo-700 underline">
+          {english ? "Go to dashboard" : "До панелі прогресу"}
+        </Link>
+      </div>
+      <div className="rounded-lg border border-stone-200 bg-stone-50 p-3 text-sm text-stone-700">
+        <p>{english ? "AI setup is optional. You can read lessons and start practice now. Configure your own model only when you want AI assistance."
+          : "Налаштування ШІ необов’язкове. Починайте читати уроки та практикуватися зараз. Налаштуйте власну модель, коли знадобиться допомога ШІ."}</p>
+        <Link replace href="/settings" className="mt-2 inline-block font-semibold text-indigo-700 underline">
+          {english ? "Configure AI later or now" : "Налаштувати ШІ"}
+        </Link>
+      </div>
+    </section>
+  );
 
   return (
     <>
@@ -74,7 +114,7 @@ export default function RegisterPage() {
         </div>
 
         {error && (
-          <div className="text-sm text-rose-600 bg-rose-50 p-3 rounded-md border border-rose-200">
+          <div role="alert" className="text-sm text-rose-600 bg-rose-50 p-3 rounded-md border border-rose-200">
             {error}
           </div>
         )}
