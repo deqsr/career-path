@@ -1841,6 +1841,72 @@ tasks:
     lesson_title: "AI-рев'ю змін API: сумісність старих і нових клієнтів"
     required: true
     what_to_know: Відмінність між додаванням поля, проєкцією і суперечливим запитом.
+- id: task-ai-21
+  title: "Маніфест мінімального контексту для AI-рев'ю"
+  brief: |
+    Створи build_context_manifest(candidate, required, catalog) для
+    вигаданих метаданих. candidate — ідентифікатор версії; required —
+    список умовних назв потрібних артефактів. catalog — словник від
+    назви до запису з commit, classification та approved. Тіла файлів
+    відсутні: функція не читає файли, не шукає секрети й нічого не надсилає.
+    
+    Поверни пару списків (included, omitted). included містить лише назви
+    потрібних записів поточної версії з classification == "synthetic" і
+    approved is True. omitted містить кортежі (name, reason) для решти:
+    "missing", "wrong_commit", "not_synthetic", "not_approved", у такому
+    порядку перевірок. Обидва списки зберігають порядок першої появи у
+    required; повтори пропускай. Зайві записи catalog не використовуй.
+    Вхідні дані не змінюй.
+    
+    Якщо omitted не порожній, потрібний контекст неповний: поясни, чого
+    бракує, замість вигадувати висновок. Навіть порожній omitted означає
+    лише відповідність умовним метаданим, а не підтвердження безпечності
+    вмісту, дозволу на передачу чи правильності патча.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Включаються тільки потрібні записи точної версії, явно synthetic та approved True.
+  - Відсутні, старі, не синтетичні або не погоджені записи мають різні причини пропуску.
+  - Порядок першої появи зберігається, дублікати та сторонні записи не включаються.
+  - Вхідні дані не змінюються; неповний контекст не видається за повний.
+  starter_code: |
+    def build_context_manifest(candidate, required, catalog):
+        return list(catalog), []
+  solution_code: |
+    def build_context_manifest(candidate, required, catalog):
+        included = []
+        omitted = []
+        seen = set()
+        for name in required:
+            if name in seen:
+                continue
+            seen.add(name)
+            row = catalog.get(name)
+            if row is None:
+                omitted.append((name, "missing"))
+            elif row.get("commit") != candidate:
+                omitted.append((name, "wrong_commit"))
+            elif row.get("classification") != "synthetic":
+                omitted.append((name, "not_synthetic"))
+            elif row.get("approved") is not True:
+                omitted.append((name, "not_approved"))
+            else:
+                included.append(name)
+        return included, omitted
+  solution_explanation: Маніфест обмежує список потрібними явно дозволеними метаданими та чесно повідомляє про відсутнє або непридатне джерело.
+  hints:
+  - level: 1
+    content: Перебирай required, а не всі записи catalog; set допомагає пропускати повтори.
+  - level: 2
+    content: Додавай тільки першу відповідну причину; approved має бути точно True, а не довільне truthy.
+  sequence: 21
+  target_lesson_id: lesson-ai-11
+  prerequisites:
+  - topic: Обмежений контекст та перевірені факти
+    lesson_id: lesson-ai-11
+    lesson_title: 'Вибір AI-моделі та керування контекстом розробки'
+    required: true
+    what_to_know: Відокремлення потрібних фактів від припущень та обмеження дозволених джерел.
 quizzes:
 - id: quiz-ai-1
   prompt: Яка роль повідомлення використовується для інструктажу моделі щодо її загальної поведінки та обмежень?
