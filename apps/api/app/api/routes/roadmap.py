@@ -1,4 +1,6 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,8 +15,25 @@ from app.db.models import (
     UserLessonProgress,
     UserTaskProgress,
 )
+from app.services.adaptive_path import recommend_next_step, recommend_revision_sequence
 
 router = APIRouter(tags=["roadmap"])
+
+
+@router.get("/roadmap/next-step")
+async def get_next_step(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    """Suggest a single reviewable skill; never change the learner's plan or score."""
+    return await recommend_next_step(session, user_id)
+
+
+@router.get("/roadmap/revision-sequence")
+async def get_revision_sequence(
+    user_id: str = UserId,
+    session: AsyncSession = DBSession,
+    focus_module_id: Annotated[str | None, Query(min_length=1, max_length=64)] = None,
+) -> dict:
+    """Suggest up to three eligible authored revision priorities, optionally scoped to a module."""
+    return await recommend_revision_sequence(session, user_id, focus_module_id)
 
 
 @router.get("/roadmap")
@@ -97,6 +116,7 @@ async def get_module(
     node_id: str,
     user_id: str = UserId,
     session: AsyncSession = DBSession,
+    locale: str | None = None,
 ) -> dict:
     """Returns detailed module content: lessons with steps, tasks with user progress, and quiz info."""
     node = await session.get(RoadmapNode, node_id)
@@ -219,7 +239,7 @@ async def get_module(
         )
     )
 
-    return {
+    detail = {
         "id": node.id,
         "title": node.title,
         "summary": node.summary,
@@ -234,3 +254,11 @@ async def get_module(
             "best_score": round(best_attempt) if best_attempt is not None else None,
         },
     }
+
+    if locale is None:
+        return detail
+    # Localized module metadata does not alter the roadmap or adaptive routes.
+    from app.content.locales import localize_module
+    from starlette.concurrency import run_in_threadpool
+
+    return await run_in_threadpool(localize_module, detail, locale)

@@ -1,0 +1,131 @@
+# EDITORIAL REVIEW ONLY. This is not a runtime locale module.
+# Follow the #218 task-statement supplement format. Draft only display titles
+# and briefs; do not alter canonical code, acceptance criteria or task behavior.
+# Before integrating, verify complete ordered IDs and all other source fields.
+# Security-related tasks remain defensive; no new exploitation material is added.
+# Separate human editorial review is required before marking reviewed.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: delivery-security
+source_locale: uk
+target_locale: en
+tasks:
+  - id: task-delivery-1
+    source_task_position: 1
+    target_lesson_id: lesson-delivery-2
+    source_title: "Базовий Dockerfile для FastAPI"
+    source_brief: "Напишіть Dockerfile для простого FastAPI застосунку з оптимізацією кешування залежностей."
+    title: "Basic Dockerfile for FastAPI"
+    brief: "Write a Dockerfile for a simple FastAPI application, optimizing dependency caching."
+    task_translation_status: draft
+  - id: task-delivery-2
+    source_task_position: 2
+    target_lesson_id: lesson-delivery-3
+    source_title: "Docker Compose: База Даних"
+    source_brief: "Створіть docker-compose.yml для запуску PostgreSQL."
+    title: "Docker Compose: Database"
+    brief: "Create a docker-compose.yml file to run PostgreSQL."
+    task_translation_status: draft
+  - id: task-delivery-3
+    source_task_position: 3
+    target_lesson_id: lesson-delivery-3
+    source_title: "Docker Compose: API + БД"
+    source_brief: "Розширте попередній docker-compose, додавши туди ваш API."
+    title: "Docker Compose: API and database"
+    brief: "Extend the previous Docker Compose configuration by adding your API."
+    task_translation_status: draft
+  - id: task-delivery-4
+    source_task_position: 4
+    target_lesson_id: lesson-delivery-7
+    source_title: "Налаштування Pydantic Settings"
+    source_brief: "Створіть клас конфігурації за допомогою pydantic-settings."
+    title: "Configure Pydantic Settings"
+    brief: "Create a configuration class using pydantic-settings."
+    task_translation_status: draft
+  - id: task-delivery-5
+    source_task_position: 5
+    target_lesson_id: lesson-delivery-4
+    source_title: "Налаштування structlog"
+    source_brief: "Напишіть функцію конфігурації structlog, яка виводить JSON."
+    title: "Configure structlog"
+    brief: "Write a structlog configuration function that outputs JSON."
+    task_translation_status: draft
+  - id: task-delivery-6
+    source_task_position: 6
+    target_lesson_id: lesson-delivery-4
+    source_title: "Middleware для Correlation ID"
+    source_brief: "Напишіть FastAPI middleware, який генерує UUID для запиту і додає його в контекст structlog."
+    title: "Correlation ID middleware"
+    brief: "Write FastAPI middleware that generates a UUID for the request and adds it to the structlog context."
+    task_translation_status: draft
+  - id: task-delivery-7
+    source_task_position: 7
+    target_lesson_id: lesson-delivery-5
+    source_title: "Захист від SQL Injection"
+    source_brief: "Виправте вразливий код ендпоінту, що робить сирий запит до бази."
+    title: "Protect against SQL injection"
+    brief: "Fix the vulnerable endpoint code that executes a raw database query."
+    task_translation_status: draft
+  - id: task-delivery-8
+    source_task_position: 8
+    target_lesson_id: lesson-delivery-6
+    source_title: "Health Check Endpoints"
+    source_brief: "Реалізуйте /health/liveness та /health/readiness ендпоінти."
+    title: "Health check endpoints"
+    brief: "Implement the /health/liveness and /health/readiness endpoints."
+    task_translation_status: draft
+  - id: task-delivery-9
+    source_task_position: 9
+    target_lesson_id: lesson-delivery-5
+    source_title: "Rate Limiting"
+    source_brief: "Налаштуйте slowapi для обмеження частоти запитів до ендпоінту /login (макс 3 на хвилину)."
+    title: "Rate limiting"
+    brief: "Configure slowapi to limit requests to the /login endpoint to a maximum of 3 per minute."
+    task_translation_status: draft
+  - id: task-delivery-10
+    source_task_position: 10
+    target_lesson_id: lesson-delivery-6
+    source_title: "Docker Compose Healthchecks"
+    source_brief: "Додайте healthcheck до сервісу postgres у docker-compose."
+    title: "Docker Compose healthchecks"
+    brief: "Add a healthcheck to the postgres service in your Docker Compose configuration."
+    task_translation_status: draft
+  - id: task-delivery-11
+    source_task_position: 11
+    target_lesson_id: lesson-delivery-8
+    source_title: "K8s Deployment Manifest"
+    source_brief: "Створіть Deployment маніфест для вашого FastAPI."
+    title: "Kubernetes Deployment manifest"
+    brief: "Create a Deployment manifest for your FastAPI application."
+    task_translation_status: draft
+  - id: task-delivery-12
+    source_task_position: 12
+    target_lesson_id: lesson-delivery-9
+    source_title: "Nginx Reverse Proxy"
+    source_brief: "Напишіть конфіг Nginx для проксіювання запитів до uvicorn."
+    title: "Nginx reverse proxy"
+    brief: "Write an Nginx configuration to proxy requests to uvicorn."
+    task_translation_status: draft
+  - id: task-delivery-13
+    source_task_position: 13
+    target_lesson_id: lesson-delivery-9
+    source_title: "Docker Compose: Nginx + API + БД"
+    source_brief: "Створіть повноцінний docker-compose.yml з трьома сервісами."
+    title: "Docker Compose: Nginx, API and database"
+    brief: "Create a complete docker-compose.yml file with three services."
+    task_translation_status: draft
+  - id: task-delivery-14
+    source_task_position: 14
+    target_lesson_id: lesson-delivery-8
+    source_title: "Kubernetes Service"
+    source_brief: "Напишіть маніфест Service для вашого Deployment."
+    title: "Kubernetes Service"
+    brief: "Write a Service manifest for your Deployment."
+    task_translation_status: draft
+  - id: task-delivery-15
+    source_task_position: 15
+    target_lesson_id: lesson-delivery-5
+    source_title: "Security Audit Checklist"
+    source_brief: "Додайте безпечні HTTP заголовки за допомогою middleware (напр. HSTS, X-Content-Type-Options)."
+    title: "Security audit checklist"
+    brief: "Add protective HTTP headers using middleware (for example, HSTS and X-Content-Type-Options)."
+    task_translation_status: draft

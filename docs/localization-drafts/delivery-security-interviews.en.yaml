@@ -1,0 +1,115 @@
+# EDITORIAL REVIEW ONLY. Not a runtime locale module.
+# Source records are pinned by ID, position and SHA-256 of their full canonical
+# parsed JSON (UTF-8, sorted keys, no separators whitespace, ensure_ascii=False).
+# Keep source metadata and ordered coaching criteria exact. Full reference
+# answers remain in the pinned source; this draft supplies display translations
+# without duplicating unnecessary security examples or introducing new steps.
+# STAR entries are illustrative source examples, not claims of actual learner
+# experience. Preserve the string/object distinction and object field names.
+# Review technical absolutes and illustrative benchmark claims before publication.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: delivery-security
+source_locale: uk
+target_locale: en
+source_path: apps/api/app/content/modules/delivery-security.yaml
+interview_questions:
+  - id: iq-delivery-1
+    source_question_position: 1
+    source_record_sha256: "1dbebc43531f523e3a98b633675713194a33a4ca70dff14388046c759d584871"
+    category: "Docker"
+    difficulty: 2
+    grade: "Junior"
+    company_type: "Product"
+    source_question: "Розкажіть про оптимізацію Docker-образів для Python. Як зробити їх меншими та швидшими для збірки?"
+    source_key_points: ["slim/alpine образи","порядок інструкцій (кешування)","--no-cache-dir",".dockerignore","multi-stage builds"]
+    source_red_flags: ["Нерозуміння, що таке шари (layers)","Копіювання всього коду перед встановленням залежностей"]
+    source_star_example: "В моєму пет-проекті збірка образу займала 3 хвилини. Я переніс COPY requirements.txt вгору та додав .dockerignore. Тепер збірка при зміні коду займає 5 секунд."
+    question: "How do you optimize Docker images for Python to make them smaller and faster to build?"
+    model_answer: "1) Use lightweight base images such as python:3.X-slim. 2) Use layer caching effectively: copy the requirements file and install dependencies before copying application code. 3) Use pip's --no-cache-dir option to avoid retaining package archives. 4) Use .dockerignore to exclude virtual environments, .git and caches. 5) For more complex builds, such as compiled C modules, use multi-stage builds."
+    key_points: ["slim/alpine images","Instruction order (caching)","--no-cache-dir",".dockerignore","multi-stage builds"]
+    red_flags: ["Does not understand image layers","Copies all code before installing dependencies"]
+    star_example: "In my personal project, building the image took three minutes. Moving COPY requirements.txt earlier and adding .dockerignore reduced code-change rebuilds to five seconds."
+    interview_translation_status: draft
+  - id: iq-delivery-2
+    source_question_position: 2
+    source_record_sha256: "75acce251578b88db8e4e339b63e064def854fdcb3be3ec4b653790936bd0aab"
+    category: "Security"
+    difficulty: 1
+    grade: "Junior"
+    company_type: "Any"
+    source_question: "Що таке SQL Injection та як від неї захиститись у Python?"
+    source_key_points: ["Визначення SQLi","Небезпека f-strings/конкатенації","Параметризовані запити","Роль ORM"]
+    source_red_flags: ["Спроби 'очищати' рядок регулярками","Незнання, що ORM захищає від SQLi"]
+    source_star_example: "Коли я бачу прямі запити в коді, я завжди використовую text() з SQLAlchemy і передаю параметри як словник, щоб гарантувати безпеку."
+    question: "What is SQL injection, and how do you protect against it in Python?"
+    model_answer: "SQL injection is a vulnerability that occurs when untrusted user input is incorporated into SQL syntax rather than treated as data, allowing unintended query behavior. Do not construct queries by concatenating untrusted input or interpolating it into f-strings. Use parameterized queries provided by a database driver, such as asyncpg, or safe parameter binding through an ORM such as SQLAlchemy."
+    key_points: ["Definition of SQL injection","Risks of f-strings and concatenation","Parameterized queries","Role of the ORM"]
+    red_flags: ["Tries to sanitize strings using regular expressions","Does not understand how safe ORM parameter binding helps prevent SQL injection"]
+    star_example: "When reviewing raw SQL in my code, I use SQLAlchemy text() with bound parameters supplied separately rather than building SQL strings from input."
+    interview_translation_status: draft
+  - id: iq-delivery-3
+    source_question_position: 3
+    source_record_sha256: "9bbbb8667de3bf8cd8b5f30044e28d7a3630cb22463da8ab3b3c3268038c364a"
+    category: "Architecture"
+    difficulty: 2
+    grade: "Junior"
+    company_type: "Product"
+    source_question: "Як ви керуєте конфігурацією та секретами у ваших застосунках?"
+    source_key_points: ["12-Factor App","Змінні середовища","pydantic-settings","Безпека (не комітити секрети)"]
+    source_red_flags: ["Зберігання паролів у коді","Коміт .env у репозиторій"]
+    source_star_example: "Я налаштував pydantic-settings, і це допомогло зловити помилку: застосунок не запускався на стейджингу, бо змінна порту була відсутня, замість того, щоб падати під час виконання."
+    question: "How do you manage configuration and secrets in your applications?"
+    model_answer: "I follow the 12-Factor App approach and keep deployment configuration in environment variables. In Python, pydantic-settings lets me define a schema (field types and defaults) and validate configuration at startup. For local development, I use a .env file excluded from Git. In production, variables and secrets are supplied through the CI/CD or orchestration platform, such as Docker or Kubernetes."
+    key_points: ["12-Factor App","Environment variables","pydantic-settings","Security: never commit secrets"]
+    red_flags: ["Stores passwords directly in code","Commits a .env file to the repository"]
+    star_example: "I configured pydantic-settings so the application failed clearly at startup on staging when the port variable was missing, rather than failing later while running."
+    interview_translation_status: draft
+  - id: iq-delivery-4
+    source_question_position: 4
+    source_record_sha256: "a082111f3dad7d2c8cc622b70e7745fc60a63fbc0403f01a598380d9b72f319f"
+    category: "Logging"
+    difficulty: 3
+    grade: "Middle"
+    company_type: "Enterprise/Product"
+    source_question: "Для чого потрібен Correlation ID (або Request ID) і як він реалізується?"
+    source_key_points: ["Трейсинг запитів","Розподілені системи","Middleware","contextvars"]
+    source_red_flags: ["Нерозуміння багатокористувацького середовища (змішування логів)"]
+    source_star_example: "Без нього дебажити продакшн було неможливо. Я додав middleware, який сетапив Request ID в contextvars, і structlog виводив його в JSON. Це прискорило пошук багів у рази."
+    question: "What is the purpose of a Correlation ID (or Request ID), and how is it implemented?"
+    model_answer: "A Correlation ID traces one logical request across different system components, such as routes, services and the database. When an error occurs, it helps locate the relevant log entries among thousands of others. A common implementation uses middleware: generate a unique UUID when a request arrives, store it in request-local context (contextvars in Python), and configure a logger such as structlog to add the ID to every relevant log entry."
+    key_points: ["Request tracing","Distributed systems","Middleware","contextvars"]
+    red_flags: ["Does not understand concurrent request handling and mixed log entries"]
+    star_example: "Production debugging was difficult without it. I added middleware that put a Request ID in contextvars and configured structlog to include it in JSON output. This made tracking bugs much faster."
+    interview_translation_status: draft
+  - id: iq-delivery-5
+    source_question_position: 5
+    source_record_sha256: "703185025c4121a887bb3ec449b3cdece8d31fd498885b2d91b1dcce240923a3"
+    difficulty: 1
+    grade: "Junior"
+    company_type: "Product / Fintech"
+    source_question: "Поясніть, що таке зворотній проксі (Reverse Proxy) і навіщо він потрібен для Python веб-застосунків (наприклад, з Nginx та FastAPI)."
+    source_key_points: ["Термінація SSL/TLS сертифікатів (Let's Encrypt)","Високопродуктивна віддача статики","Буферизація повільних з'єднань","Балансування між воркерами"]
+    source_red_flags: ["Пропонує виставляти Uvicorn напряму в інтернет на порт 80 без Nginx у продакшні","Не знає різниці між прямим (Forward) і зворотнім (Reverse) проксі"]
+    source_star_example: {"situation":"Повільні мобільні клієнти блокували воркери Uvicorn, через що нормальні користувачі отримували таймаути 504.","task":"Ізолювати бекенд від повільних HTTP-з'єднань.","action":"Розгорнув Nginx як reverse proxy перед Uvicorn з налаштованою буферизацією запитів (proxy_buffering on) та keepalive з'єднаннями.","result":"Затримка API стабілізувалася на рівні 40 мс незалежно від швидкості інтернету клієнтів."}
+    question: "Explain what a reverse proxy is and why Python web applications might use one (for example, Nginx with FastAPI)."
+    model_answer: "A reverse proxy such as Nginx sits in front of the backend (FastAPI/Uvicorn) and can provide these functions:\n1. SSL/TLS termination (HTTPS), reducing TLS processing in the Python process.\n2. Efficient static-file serving for images, CSS and JavaScript.\n3. Buffering slow client connections to reduce the time backend workers are occupied.\n4. Load balancing across multiple Uvicorn instances.\n5. Traffic controls such as rate limiting and hiding internal network structure. These controls are part of a broader protection strategy, not a guarantee against denial of service."
+    key_points: ["SSL/TLS certificate termination (Let's Encrypt)","High-performance static-file serving","Buffering slow connections","Load balancing across workers"]
+    red_flags: ["Suggests exposing Uvicorn directly to the internet without appropriate production safeguards","Does not understand the difference between forward and reverse proxies"]
+    star_example: {"situation":"Slow mobile clients were occupying Uvicorn workers, causing 504 timeouts for other users.","task":"Isolate the backend from slow HTTP connections.","action":"I deployed Nginx as a reverse proxy in front of Uvicorn, with buffering and keepalive connections configured.","result":"API latency stabilized at about 40 ms in the source example, regardless of clients' internet speed."}
+    interview_translation_status: draft
+  - id: iq-delivery-6
+    source_question_position: 6
+    source_record_sha256: "3fb17bca0531a03bf8a5d031841fac778d047d7982b5ec41a07b5db80fc9be60"
+    difficulty: 2
+    grade: "Junior / Strong Junior"
+    company_type: "Cloud SaaS / DevOps"
+    source_question: "Яка різниця між Service та Ingress у Kubernetes?"
+    source_key_points: ["Service = L4 внутрішнє балансування між Pods","Ingress = L7 маршрутизація зовнішнього HTTP трафіку за доменами/шляхами","Термінація TLS сертифікатів в Ingress"]
+    source_red_flags: ["Плутає Pod, Service та Ingress","Вважає, що Service може маршрутизувати за URL-шляхами HTTP"]
+    source_star_example: {"situation":"Для публікації кількох мікросервісів у хмарі створювали окремі хмарні балансувальники LoadBalancer на кожен Service, що коштувало дорого.","task":"Зменшити витрати на хмарну інфраструктуру та спростити маршрутизацію.","action":"Налаштував єдиний Nginx Ingress Controller з правилами маршрутизації за префіксами шляхів та cert-manager для автооновлення SSL.","result":"Зменшили кількість платних LoadBalancer з 6 до 1, заощадивши $150 на місяць."}
+    question: "What is the difference between a Service and an Ingress in Kubernetes?"
+    model_answer: "Kubernetes Service and Ingress address different layers of networking:\n1. Service (typically L4 TCP/UDP): provides a stable IP address (ClusterIP) and DNS name for a group of ephemeral Pods, balancing traffic among them inside the cluster.\n2. Ingress (L7 HTTP/HTTPS): provides an entry point for external HTTP traffic, routing it by paths or hostnames and supporting TLS termination.\nIn simple terms, Ingress routes the external request to the appropriate Service, and the Service balances it across backend Pods."
+    key_points: ["Service: L4 balancing between Pods inside the cluster","Ingress: L7 routing of external HTTP traffic by hostname/path","TLS certificate termination at Ingress"]
+    red_flags: ["Confuses Pod, Service and Ingress","Thinks Service can route requests by HTTP URL path"]
+    star_example: {"situation":"Several microservices each had a separate paid cloud LoadBalancer, making the setup expensive.","task":"Reduce cloud infrastructure costs and simplify routing.","action":"I configured one Nginx Ingress Controller, routing by path prefixes and using cert-manager for certificate renewal.","result":"The number of paid LoadBalancers fell from six to one, saving $150 per month in the source example."}
+    interview_translation_status: draft

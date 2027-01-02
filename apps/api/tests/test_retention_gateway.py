@@ -66,3 +66,28 @@ async def test_dns_validation_is_inside_the_total_15_second_budget(monkeypatch) 
             await request_completion(CONNECTION, [{"role": "user", "content": "test"}],
                                      Settings(), transport=httpx.MockTransport(lambda _: httpx.Response(200)))
     assert requested_budgets == [15]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("endpoint", [
+    "https://provider.example.invalid/v1?marker=synthetic-query",
+    "https://provider.example.invalid/v1?",
+    "https://synthetic-user:synthetic-password@provider.example.invalid/v1",
+    "https://provider.example.invalid/v1#synthetic-fragment",
+    "https://provider.example.invalid/v1#",
+])
+async def test_non_base_url_components_fail_before_transport(endpoint) -> None:
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "unexpected"}}]})
+
+    connection = AIConnection(api_base_url=endpoint, model="fixture", api_key="synthetic-key")
+    with pytest.raises(GatewayUnavailable) as caught:
+        await request_completion(connection, [{"role": "user", "content": "fixture"}],
+                                 Settings(ai_allow_private_endpoints=True),
+                                 transport=httpx.MockTransport(handler), diagnostic=True)
+    assert not calls
+    assert caught.value.reason == "unconfirmed"
+    assert "synthetic" not in str(caught.value)

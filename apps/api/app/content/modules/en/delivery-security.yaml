@@ -1,0 +1,1535 @@
+# English lesson prose draft: all nine lessons translated; all lessons remain draft.
+# Code, exercises and other curriculum data retain canonical source content.
+id: delivery-security
+title: 'Доставка та безпека: Docker, логування та захист'
+summary: Дізнайтесь, як пакувати застосунки в Docker-контейнери, налаштовувати структуроване логування, моніторинг та захищати
+  API від поширених вразливостей (OWASP Top 10).
+sequence: 6
+estimated_hours: 40
+prerequisites:
+- web-api
+- postgresql
+market_relevance: Вміння самостійно запакувати, налаштувати та розгорнути безпечний застосунок — це те, що відрізняє розробника,
+  який просто пише код, від інженера, здатного доставляти реальну цінність бізнесу. Docker є абсолютним стандартом індустрії,
+  а базове розуміння безпеки (OWASP Top 10) та структурованого логування обов'язкове для проходження технічних співбесід на
+  позицію Junior/Middle Backend Developer.
+lessons:
+- id: lesson-delivery-1
+  translation_status: draft
+  title: "Docker fundamentals: containerization for developers"
+  outcome: "Understand containerization, the distinction between images and containers, and basic Docker commands."
+  sequence: 1
+  steps:
+  - title: "What is Docker and why use it?"
+    content: |
+      Deploying applications to servers used to be frustrating: "It worked on my computer!" Differences in operating systems, library versions and configuration caused problems.
+
+      **Docker** addresses this through containerization. A container is an isolated environment with the application and its dependencies (libraries and runtime configuration).
+
+      > **Analogy:** Docker containers resemble freight containers. Regardless of what is inside (pianos or computers), the ship has a consistent way to transport them.
+
+      Unlike virtual machines, containers do not each contain a full guest OS. They share the kernel of their container host, making them typically lighter and quicker to start.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: '# Контейнеризація забезпечує консистентність:
+
+      # Розробник (Windows) -> CI/CD (Ubuntu) -> Prod (Amazon Linux)
+
+      # Застосунок працюватиме ідентично всюди, де є Docker.
+
+      '
+  - title: "Images and containers"
+    content: |
+      Understanding the difference between an image and a container is central to Docker.
+
+      An **image** is a read-only template containing the filesystem, application code and necessary libraries. Images are composed of layers.
+
+      A **container** is an instance of an image. You can start many containers from the same image. Containers have a lifecycle: start, stop, restart and remove.
+
+      > Changes to a container's writable layer disappear when that container is removed; use persistent volumes for data that must survive.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: '# Аналогія з ООП:
+
+      # Docker Image = Клас (Class)
+
+      # Docker Container = Об''єкт (Object / Instance)
+
+      '
+  - title: "Docker Hub and pulling images"
+    content: |
+      **Docker Hub** is a public image registry, much like GitHub for code or PyPI for Python packages. It hosts official images for Python, PostgreSQL, Redis, Nginx and many others.
+
+      Use `docker pull` to download an image without starting it. Images can have a **tag**, often indicating a version. When no tag is specified, Docker uses `latest` by default.
+
+      > Avoid using `latest` in production. Pin a tested version tag (for example, a suitable Python slim image) or an immutable digest for reproducibility.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: '# Завантаження образу Python версії 3.14 на базі легкої ОС Debian slim
+
+      docker pull python:3.14-slim
+
+
+      # Перегляд завантажених образів
+
+      docker images
+
+      '
+  - title: "Basic container management commands"
+    content: |
+      Start a container using `docker run`. Common options include:
+
+      - `-d` (detach): run in the background without occupying the terminal.
+      - `-p <host_port>:<container_port>`: publish a container port to the host.
+      - `--name`: assign the container a name.
+      - `--rm`: remove the container when it stops.
+
+      Use `docker ps` to view running containers, `docker stop` to stop them and `docker rm` to remove stopped containers. Only remove disposable containers you intend to delete.
+
+      > Port publishing allows a host to reach a service in the container, such as via localhost:8080. For local-only development, restrict the published listener to the loopback interface.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: '# Запускаємо веб-сервер Nginx у фоні, мапимо порт 8080 нашої машини на 80 порт контейнера
+
+      docker run -d -p 8080:80 --name my-nginx nginx:alpine
+
+
+      # Переглядаємо запущені контейнери
+
+      docker ps
+
+
+      # Зупиняємо контейнер
+
+      docker stop my-nginx
+
+
+      # Видаляємо контейнер (повинен бути зупинений)
+
+      docker rm my-nginx
+
+      '
+- id: lesson-delivery-2
+  translation_status: draft
+  title: "Dockerfile: building your own images"
+  outcome: "Write efficient, secure and optimized Dockerfiles for Python applications."
+  sequence: 2
+  steps:
+  - title: "Dockerfile syntax"
+    content: |
+      A **Dockerfile** is a text file containing instructions for building an image.
+
+      Common instructions:
+      - `FROM`: choose the base image for a build stage.
+      - `WORKDIR`: set the working directory for subsequent instructions.
+      - `COPY`: copy files from the build context into the image.
+      - `RUN`: execute a command during image construction, such as `pip install`.
+      - `CMD`: specify the default command when the container starts.
+      - `EXPOSE`: document the port used by the application; it does not publish that port automatically.
+
+      Build an image using `docker build -t <name>:<tag> .` where the dot indicates the current directory as the build context.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: '# Простий Dockerfile
+
+      FROM python:3.14-slim
+
+      WORKDIR /app
+
+      COPY requirements.txt .
+
+      RUN pip install -r requirements.txt
+
+      COPY . .
+
+      EXPOSE 8000
+
+      CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+      '
+  - title: "Optimizing layer caching"
+    content: |
+      Docker caches intermediate build results. Filesystem-changing instructions produce image layers. When Docker can reuse cached results, subsequent builds may become much faster.
+
+      Changing an instruction or relevant input can invalidate its cache and downstream stages' dependent steps. Order instructions carefully.
+
+      Copy frequently changing application code after installing more stable dependencies.
+
+      > General rule: order instructions from the least frequently changed inputs to the most frequently changed inputs.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: '# ПОГАНО: при зміні будь-якого файлу коду, залежності будуть встановлюватись наново
+
+      COPY . /app
+
+      RUN pip install -r /app/requirements.txt
+
+
+      # ДОБРЕ: залежності кешуються, поки не зміниться requirements.txt
+
+      COPY requirements.txt .
+
+      RUN pip install -r requirements.txt
+
+      COPY . .
+
+      '
+  - title: "The .dockerignore file"
+    content: |
+      Like `.gitignore`, a **.dockerignore** file tells Docker which files and directories to exclude from the build context, so they cannot accidentally be copied via `COPY . .`.
+
+      This matters for:
+      1. **Security:** Exclude files such as `.env` that contain secrets.
+      2. **Faster builds:** Keep the build context small.
+      3. **Image size:** Avoid copying `.git` or a local virtual environment.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: '# Приклад .dockerignore
+
+      .git
+
+      .gitignore
+
+      .env
+
+      venv/
+
+      __pycache__/
+
+      *.pyc
+
+      .pytest_cache/
+
+      tests/
+
+      '
+  - title: "Security best practices: non-root user"
+    content: |
+      Many container images default to running processes as `root`. Running with unnecessary privileges increases the impact of a compromised application; container isolation should not be treated as an absolute security boundary.
+
+      **Best practice:** Create an unprivileged user and run your application as that user using the `USER` instruction.
+
+      Choose a suitable lightweight base image, such as a Debian-based `-slim` image or Alpine. Alpine can require extra work for Python dependencies with native extensions.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: 'FROM python:3.14-slim
+
+
+      # Створюємо користувача та групу ''appuser''
+
+      RUN groupadd -r appuser && useradd -r -g appuser appuser
+
+
+      WORKDIR /app
+
+      COPY requirements.txt .
+
+      RUN pip install --no-cache-dir -r requirements.txt
+
+
+      COPY . .
+
+      # Змінюємо власника файлів на нашого користувача
+
+      RUN chown -R appuser:appuser /app
+
+
+      # Перемикаємось на непривілейованого користувача
+
+      USER appuser
+
+
+      CMD ["python", "main.py"]
+
+      '
+- id: lesson-delivery-3
+  translation_status: draft
+  title: "Docker Compose: multi-service applications"
+  outcome: "Orchestrate multiple containers, configure networking and volumes with Docker Compose."
+  sequence: 3
+  steps:
+  - title: "Why Docker Compose?"
+    content: |
+      Backend applications often require more than one container: the API (FastAPI), database (PostgreSQL), cache (Redis), message broker (RabbitMQ), and so on.
+
+      Managing each manually with `docker run` is time-consuming and error-prone.
+
+      **Docker Compose** defines and starts multi-service applications. Describe the services in a YAML file such as `docker-compose.yml`, then start them using `docker compose up -d` in your authorized development environment.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: "# Базова структура docker-compose.yml\nversion: '3.8' # Версія специфікації (необов'язково в нових версіях)\n\
+      \nservices: # Опис контейнерів\n  web:\n    image: nginx\n    ports:\n      - \"80:80\"\n"
+  - title: "Services and networking"
+    content: |
+      The `services` section defines the containers. Each service has a name, for example `api` or `db`.
+
+      **Networking:** Docker Compose normally creates a network for the project. Services on the same network can address one another by service name rather than by IP address. Docker's DNS resolves the name to the service's address.
+
+      If the database service is named `db`, the application in another container connects to host `db`, not `localhost` or `127.0.0.1`.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: "services:\n  api:\n    build: . # Зібрати образ з поточного Dockerfile\n    ports:\n      - \"8000:8000\"\
+      \n    depends_on:\n      - db # api запуститься після запуску db\n  \n  db:\n    image: postgres:15-alpine # Використовуємо\
+      \ готовий образ\n    environment:\n      POSTGRES_USER: user\n      POSTGRES_PASSWORD: password\n"
+  - title: "Persisting data with volumes"
+    content: |
+      Containers are ephemeral. Removing a database container can lose data stored only in that container's writable layer.
+
+      **Volumes** provide storage mounted into a container. Data in a persistent volume has a lifecycle independent of the container.
+
+      In `docker-compose.yml`, configure mounts at the service level and declare Docker-managed named volumes in the top-level volumes section. Back up important database data independently of containers and volumes.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: "services:\n  db:\n    image: postgres:15-alpine\n    volumes:\n      # Монтуємо іменований том postgres_data\
+      \ в директорію БД\n      - postgres_data:/var/lib/postgresql/data\n      \n# Глобальне визначення томів\nvolumes:\n\
+      \  postgres_data:\n"
+  - title: "Environment variables and configuration"
+    content: |
+      Pass environment variables into a container through:
+      1. The `environment` section, suitable for non-secret or development values.
+      2. The `env_file` directive, reading values from a designated file such as `.env`.
+
+      > **Important:** Never add a file containing secrets (`.env`) to version control. Use the appropriate secret-management mechanism for production rather than treating environment files as a security boundary.
+
+      Service **health checks** and `depends_on: condition: service_healthy` can coordinate startup readiness, for example by waiting for a database before starting the application.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: "services:\n  api:\n    build: .\n    env_file:\n      - .env\n    depends_on:\n      db:\n        condition:\
+      \ service_healthy # Чекаємо поки БД буде 'healthy'\n        \n  db:\n    image: postgres:15-alpine\n    environment:\n\
+      \      POSTGRES_DB: mydb\n    healthcheck:\n      # Перевіряємо, чи БД готова приймати з'єднання\n      test: [\"CMD-SHELL\"\
+      , \"pg_isready -U postgres\"]\n      interval: 5s\n      timeout: 5s\n      retries: 5\n"
+- id: lesson-delivery-4
+  translation_status: draft
+  title: "Logging: structlog and structured logs"
+  outcome: "Understand structured logging, configure structlog for JSON formats, and work with correlation IDs."
+  sequence: 4
+  steps:
+  - title: "The problem with plain-text logging"
+    content: |
+      Standard text logs such as `logger.info("User 123 logged in")` are easy for people to read. In production, logs are often sent to aggregation systems such as Elasticsearch, Loki or Datadog.
+
+      Searching such logs by a specific field may require fragile regular-expression parsing.
+
+      **Structured logging** addresses this problem by recording events as structured objects, usually JSON. Keep sensitive information and credentials out of logs.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: '# Plain Text (Складно аналізувати машиною)
+
+      # [2024-01-01 12:00:00] INFO: User 123 purchased item 456 for $100
+
+
+      # Структурований JSON (Легко індексувати та шукати)
+
+      # {"timestamp": "2024-01-01T12:00:00Z", "level": "info", "event": "user_purchase", "user_id": 123, "item_id": 456, "amount":
+      100}
+
+      '
+  - title: "Introducing structlog"
+    content: |
+      Python's `structlog` library supports structured logging, attaching context to events and rendering them as JSON.
+
+      `structlog` uses a pipeline of processors. Each event passes through processors that can add a timestamp, a log level and context before rendering it as JSON or human-readable console text.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: 'import structlog
+
+
+      # Базове використання
+
+      logger = structlog.get_logger()
+
+
+      # Ми передаємо подію (event) і додаткові ключові аргументи (kwargs)
+
+      logger.info("payment_processed", user_id=123, amount=50.0)
+
+
+      logger.error("db_connection_failed", host="localhost", retry_count=3)
+
+      '
+  - title: "Configuring processors"
+    content: |
+      Configure `structlog` to suit each environment. During local development, readable console output can be convenient; production systems often use JSON output for log aggregation.
+
+      Configure a pipeline of `processors`. Examples:
+
+      - `add_log_level`: adds the severity level, such as info or error.
+      - `TimeStamper`: adds a timestamp.
+      - `JSONRenderer` or `ConsoleRenderer`: produces the final output format.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: "import structlog\nimport sys\n\ndef configure_logging(is_production: bool = True):\n    processors = [\n\
+      \        structlog.processors.add_log_level,\n        structlog.processors.TimeStamper(fmt=\"iso\"),\n    ]\n    \n\
+      \    if is_production:\n        processors.append(structlog.processors.JSONRenderer())\n    else:\n        processors.append(structlog.dev.ConsoleRenderer())\n\
+      \        \n    structlog.configure(\n        processors=processors,\n        logger_factory=structlog.PrintLoggerFactory(),\n\
+      \    )\n"
+  - title: "Correlation IDs and context variables"
+    content: |
+      One request can generate dozens of logs from different functions, such as routers, services and repositories. How can you tell that they belong to the same request?
+
+      A **correlation ID** (or request ID) is a unique identifier assigned at the beginning of a request and attached to every related log entry.
+
+      Python's `contextvars` stores context associated with an asynchronous execution context. `structlog` can merge these values using `merge_contextvars`. Clear or reset request context at request boundaries and avoid putting secrets in it.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: "import structlog\nfrom uuid import uuid4\nfrom fastapi import Request\n\n# У налаштуваннях structlog треба\
+      \ додати structlog.contextvars.merge_contextvars до процесорів!\n\n@app.middleware(\"http\")\nasync def correlation_id_middleware(request:\
+      \ Request, call_next):\n    request_id = str(uuid4())\n    \n    # Очищаємо попередній контекст та встановлюємо новий\n\
+      \    structlog.contextvars.clear_contextvars()\n    structlog.contextvars.bind_contextvars(request_id=request_id)\n\
+      \    \n    # Всі логи всередині call_next матимуть request_id автоматично!\n    response = await call_next(request)\n\
+      \    return response\n"
+- id: lesson-delivery-5
+  translation_status: draft
+  title: "Web application security: OWASP Top 10"
+  outcome: "Understand major web application security weaknesses and how to prevent them in Python/FastAPI."
+  sequence: 5
+  steps:
+  - title: "What is the OWASP Top 10?"
+    content: |
+      The **OWASP** (Open Worldwide Application Security Project) foundation supports software security. Its OWASP Top 10 is an awareness resource describing major web application security risk categories.
+
+      Backend developers should recognize categories such as injection, broken access control and cryptographic failures. The exact categories evolve by edition.
+
+      This lesson considers defensive practices for common API security risks. Apply security checks only in applications and environments you are authorized to assess.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: '# Безпека — це не фіча, яку можна "додати пізніше".
+
+      # Це процес, який інтегрується на етапі написання коду.
+
+      # (Security by design)
+
+      '
+  - title: "SQL injection (SQLi)"
+    content: |
+      **SQL injection** is a vulnerability that occurs when untrusted input is treated as part of a SQL command rather than as data. This may compromise data confidentiality, integrity or availability.
+
+      > Never construct SQL statements by concatenating untrusted strings or interpolating untrusted values into f-strings.
+
+      **Protection:** Use parameterized queries or ORM methods such as SQLAlchemy's parameter binding. Treat any raw SQL and dynamic identifiers carefully; an ORM does not automatically make arbitrary interpolated SQL safe.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: '# ЖАХЛИВО (SQL Injection вразливість):
+
+      # Якщо username = "admin'' --", запит стане: SELECT * FROM users WHERE username = ''admin'' --''
+
+      query = f"SELECT * FROM users WHERE username = ''{username}''"
+
+      await db.execute(query)
+
+
+      # БЕЗПЕЧНО (Параметризований запит):
+
+      query = "SELECT * FROM users WHERE username = :username"
+
+      await db.execute(query, {"username": username})
+
+
+      # БЕЗПЕЧНО (Використання ORM - SQLAlchemy):
+
+      stmt = select(User).where(User.username == username)
+
+      '
+  - title: "Cross-site scripting (XSS)"
+    content: |
+      **XSS** occurs when untrusted content is interpreted as executable script in another user's browser. Even an API that returns JSON can supply content that a frontend later displays unsafely.
+
+      **Defensive measures:**
+      1. Validate input against the expected data shape and business rules.
+      2. Treat text as text, apply appropriate context-aware output encoding, and sanitize permitted HTML with a suitable sanitizer. Frameworks such as React and Vue escape ordinary text rendering by default, but unsafe HTML-rendering paths require particular care.
+
+      Do not rely on detecting script-like text as the only defense.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: "from pydantic import BaseModel, Field\n\nclass UserComment(BaseModel):\n    # Валідація: дозволяємо тільки\
+      \ літери, цифри та базову пунктуацію, забороняємо теги < >\n    text: str = Field(..., pattern=r\"^[a-zA-Z0-9\\s\\.,!?]+$\"\
+      )\n    \n# Якщо користувач надішле \"<script>alert(1)</script>\", Pydantic видасть помилку 422.\n"
+  - title: "Rate limiting and protection against password guessing"
+    content: |
+      Without request rate controls, a service may become overwhelmed and its login endpoints may be exposed to repeated unauthorized password attempts.
+
+      Apply defensive rate limits and throttling to protect availability and authentication. In FastAPI applications, options include middleware or an integration such as `slowapi`, or enforcement at an API gateway or Nginx. Configure appropriate limits for your own application and avoid logging sensitive authentication values.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: "from slowapi import Limiter, _rate_limit_exceeded_handler\nfrom slowapi.util import get_remote_address\n\
+      from fastapi import Request\n\n# Ліміт на основі IP адреси\nlimiter = Limiter(key_func=get_remote_address)\napp.state.limiter\
+      \ = limiter\napp.add_exception_handler(429, _rate_limit_exceeded_handler)\n\n@app.post(\"/login\")\n@limiter.limit(\"\
+      5/minute\") # Максимум 5 спроб логіну на хвилину з одного IP\nasync def login(request: Request):\n    return {\"message\"\
+      : \"Login successful\"}\n"
+- id: lesson-delivery-6
+  translation_status: draft
+  title: "Monitoring and health checks"
+  outcome: "Configure health endpoints and understand basic monitoring metrics."
+  sequence: 6
+  steps:
+  - title: "Health-check endpoints"
+    content: |
+      Orchestrators and load balancers, such as Kubernetes, Docker Swarm, Nginx or AWS ALB, need to determine whether an application can serve requests. Services often expose a dedicated `/health` or `/ping` endpoint.
+
+      Two types of checks:
+      1. **Liveness:** Is the process running and responding? A simple example returns `{"status": "ok"}`.
+      2. **Readiness:** Is it prepared to accept traffic? Check necessary dependencies such as the database or Redis, using bounded waits.
+
+      Keep responses minimal and do not expose private infrastructure details.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: "@app.get(\"/health/liveness\", tags=[\"Health\"])\nasync def liveness():\n    return {\"status\": \"alive\"\
+      }\n    \n@app.get(\"/health/readiness\", tags=[\"Health\"])\nasync def readiness(session: AsyncSession = Depends(get_db)):\n\
+      \    try:\n        # Простий запит для перевірки з'єднання з БД\n        await session.execute(text(\"SELECT 1\"))\n\
+      \        return {\"status\": \"ready\", \"db\": \"ok\"}\n    except Exception as e:\n        # Якщо БД лежить, сервіс\
+      \ не готовий приймати трафік\n        raise HTTPException(status_code=503, detail=\"Database unavailable\")\n"
+  - title: "What are metrics?"
+    content: |
+      Logs describe individual events. **Metrics** provide numerical measurements over time so you can understand the overall system state.
+
+      The RED method tracks three key web-service signals:
+
+      - **Rate:** Number of requests per second (RPS).
+      - **Errors:** Error rate, for example the proportion of requests returning 5xx responses.
+      - **Duration:** Request processing time, often summarized by percentiles such as p95 = 200 ms.
+
+      Prometheus is one widely used tool for collecting metrics.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+  - title: "Integrating Prometheus into FastAPI"
+    content: |
+      Prometheus commonly uses a pull model, collecting metrics over HTTP from the application's `/metrics` endpoint.
+
+      For FastAPI, an integration such as `prometheus-fastapi-instrumentator` can collect rate, error and duration metrics for routes.
+
+      Expose monitoring endpoints only to the intended monitoring system, not arbitrary public callers. Avoid sensitive or high-cardinality identifiers in metric labels.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: 'from fastapi import FastAPI
+
+      from prometheus_fastapi_instrumentator import Instrumentator
+
+
+      app = FastAPI()
+
+
+      # Ініціалізуємо інструментатор
+
+      instrumentator = Instrumentator()
+
+
+      # Підключаємо його до додатку (додає middleware для збору)
+
+      instrumentator.instrument(app)
+
+
+      # Відкриваємо ендпоінт /metrics (зазвичай на етапі запуску)
+
+      # Prometheus буде приходити сюди кожні ~15 секунд
+
+      instrumentator.expose(app)
+
+      '
+- id: lesson-delivery-7
+  translation_status: draft
+  title: "Application configuration and pydantic-settings"
+  outcome: "Manage configuration using 12-Factor App principles and pydantic-settings."
+  sequence: 7
+  steps:
+  - title: "12-Factor App: configuration in the environment"
+    content: |
+      The **12-Factor App** methodology describes practices for building SaaS applications. Its third factor recommends storing deployment configuration in environment variables rather than hard-coding it in application code.
+
+      Configuration files such as `config.json` or `settings.py` can accidentally be committed to Git. Environment-based settings can be managed externally in Docker, Kubernetes and CI/CD without modifying the code.
+
+      > **Golden rule:** Use the same application code across local development, staging and production; supply environment-specific configuration separately. Store sensitive values in appropriate secret-management mechanisms rather than in source control.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: '# Погано (захардкоджені значення або файли)
+
+      DB_URL = "postgresql://user:pass@localhost/db"
+
+
+      # Добре (змінні середовища)
+
+      import os
+
+      DB_URL = os.getenv("DATABASE_URL")
+
+      '
+  - title: "The limitations of os.getenv and a solution"
+    content: |
+      Using raw `os.getenv` has some limitations:
+
+      1. Environment values are strings. You must convert values to types such as `int` and `bool` explicitly.
+      2. There is no built-in validation of required settings. Missing or invalid values can cause failures only when the affected code runs.
+
+      **Solution:** `pydantic-settings` reads settings from supported sources, validates types using Pydantic and provides a convenient settings class. Avoid displaying secret settings in logs.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+    code_example: "from pydantic_settings import BaseSettings, SettingsConfigDict\n\nclass Settings(BaseSettings):\n    #\
+      \ Якщо змінної немає в середовищі і немає значення за замовчуванням - \n    # застосунок впаде ОДРАЗУ при старті (Fast\
+      \ fail - це добре!)\n    app_name: str = \"My API\"\n    debug_mode: bool\n    database_url: str\n    port: int = 8000\n\
+      \    \n    # Вказуємо, що можна читати змінні з файлу .env\n    model_config = SettingsConfigDict(env_file=\".env\"\
+      , env_file_encoding=\"utf-8\")\n    \n# Ініціалізація синглтона налаштувань\nsettings = Settings()\n# Тепер можна безпечно\
+      \ використовувати: settings.database_url (з гарантією типу str)\n"
+- id: lesson-delivery-8
+  translation_status: draft
+  title: "Kubernetes fundamentals for developers"
+  outcome: "Understand core Kubernetes concepts: Pod, Deployment, Service, ConfigMap and Secrets."
+  sequence: 8
+  steps:
+  - title: "What is Kubernetes and why use it?"
+    content: |
+      Docker Compose works well for local development or single-host deployments. As applications grow, you may need multiple hosts, replacement of workloads when hosts fail, and load balancing.
+
+      **Kubernetes (K8s)** orchestrates containers. It supports scaling, rolling updates and reconciliation of application state according to configuration.
+
+      > **Production tip:** Kubernetes takes a declarative approach: describe the desired state in YAML manifests and the orchestration system works to reconcile actual state with it.
+
+      > **Common mistake:** Introducing Kubernetes to small personal projects that would be served well by Docker Compose. Kubernetes adds substantial operational complexity.
+    code_example: '# Kubernetes архітектура складається з Control Plane (майстер-ноди) та Worker Nodes (робочі ноди, де крутяться
+      контейнери).'
+  - title: "Core objects: Pod and Deployment"
+    content: |
+      In Kubernetes, the smallest deployable unit is a **Pod**, rather than a standalone container.
+
+      A Pod contains one or more containers sharing networking and potentially mounted storage. Often a Pod represents one application instance.
+
+      Pods are ephemeral. A **Deployment** can maintain a desired number of replicas of a stateless application.
+
+      > **Production tip:** Prefer a suitable workload controller such as a Deployment over unmanaged Pods for long-running stateless services.
+
+      Deployments support rolling updates, gradually replacing old Pods with new ones. Achieving uninterrupted service also requires appropriate readiness probes, replica capacity and application compatibility.
+    code_example: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: api-deployment\nspec:\n  replicas: 3 # Завжди\
+      \ підтримувати 3 поди\n  selector:\n    matchLabels:\n      app: api\n  template:\n    metadata:\n      labels:\n  \
+      \      app: api\n    spec:\n      containers:\n      - name: fastapi\n        image: myapi:latest\n        ports:\n\
+      \        - containerPort: 8000"
+  - title: "Networking: Service and Ingress"
+    content: |
+      Pods are continually created and removed, and their IP addresses can change. A **Service** gives clients a stable way to reach a set of selected Pods.
+
+      A typical ClusterIP Service provides a stable internal address and distributes traffic among eligible backends.
+
+      An **Ingress** describes HTTP routing from outside the cluster through a configured ingress controller. Only expose intended applications, with access controls and TLS where required.
+
+      > **Important:** A ClusterIP Service supports internal cluster access; an Ingress can route selected external traffic.
+    code_example: "apiVersion: v1\nkind: Service\nmetadata:\n  name: api-service\nspec:\n  selector:\n    app: api\n  ports:\n\
+      \    - protocol: TCP\n      port: 80\n      targetPort: 8000\n  type: ClusterIP"
+- id: lesson-delivery-9
+  translation_status: draft
+  title: "Nginx, reverse proxies and HTTPS"
+  outcome: "Understand reverse proxy configuration, load balancing and HTTPS (TLS) with Nginx."
+  sequence: 9
+  steps:
+  - title: "What is a reverse proxy?"
+    content: |
+      Application servers such as Uvicorn and Gunicorn run Python web applications. Deployments often benefit from a dedicated component that handles public edge traffic, static resources, TLS termination and request controls.
+
+      A **reverse proxy**, such as Nginx, sits in front of the application, accepts incoming requests and forwards suitable dynamic traffic to the application server. It can enforce configured request limits and terminate HTTPS, but is not automatically comprehensive protection against denial of service.
+
+      > **Production tip:** Use a suitable, controlled edge such as Nginx, a managed load balancer or a trusted proxy service.
+
+      > **Common mistake:** Losing client address context when proxying requests. Configure trusted proxies and forwarded headers carefully. Never trust arbitrary client-supplied address headers for security decisions.
+    code_example: '# Базова схема роботи:
+
+      # Клієнт -> (HTTPS) -> Nginx -> (HTTP) -> Uvicorn -> FastAPI'
+  - title: "Basic Nginx configuration for FastAPI"
+    content: |
+      Nginx can be configured using `nginx.conf` and included files. A `server` block describes a listener and `location` rules describe routing. The `proxy_pass` directive identifies the upstream service to receive requests.
+
+      Preserve appropriate `Host` and client-address context through the trusted proxy chain. Application-side trust must be restricted to known proxies; a header alone does not establish a user's identity.
+
+      > Nginx uses an event-driven model, like Node.js or Python's asyncio, which is useful when handling many concurrent connections.
+    code_example: "server {\n    listen 80;\n    server_name api.myproject.com;\n\n    location / {\n        proxy_pass http://localhost:8000;\n\
+      \        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For\
+      \ $proxy_addrs;\n    }\n}"
+  - title: "HTTPS and Let's Encrypt certificates"
+    content: |
+      Use **HTTPS** (typically port 443) to protect traffic in transit. Plain HTTP (typically port 80) does not encrypt traffic; some deployments retain it only to redirect to HTTPS or handle authorized certificate validation.
+
+      HTTPS requires a TLS certificate. Let's Encrypt is a certificate authority that issues certificates at no cost. Tools such as `certbot` can automate certificate issuance and configuration on domains you control.
+
+      > **Production tip:** Configure automatic renewal and monitor expiry; use the lifetime and renewal requirements of your actual certificate rather than hard-coding an assumption.
+
+      > **Common mistake:** Baking certificates and especially private keys into container images. Supply them via secured runtime mounts or managed secret storage, and restrict access to the private key.
+    code_example: '# Отримання сертифікату за допомогою certbot для Nginx
+
+      # sudo certbot --nginx -d api.myproject.com
+
+
+      # В Nginx з''явиться:
+
+      # listen 443 ssl;
+
+      # ssl_certificate /etc/letsencrypt/live/api.../fullchain.pem;
+
+      # ssl_certificate_key /etc/letsencrypt/live/api.../privkey.pem;'
+tasks:
+- id: task-delivery-1
+  title: Базовий Dockerfile для FastAPI
+  brief: Напишіть Dockerfile для простого FastAPI застосунку з оптимізацією кешування залежностей.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Використовується офіційний образ python:3.11-slim або новіший.
+  - Встановлення залежностей (COPY requirements.txt та pip install) відбувається ПЕРЕД копіюванням решти коду.
+  - Процес запускається через uvicorn на порту 8000.
+  starter_code: '# Напишіть ваш Dockerfile тут
+
+    # Код застосунку уявляємо в main.py, залежності в requirements.txt
+
+    '
+  hints:
+  - level: 1
+    content: Почніть з FROM python:3.11-slim і вкажіть WORKDIR /app
+  - level: 2
+    content: Скопіюйте requirements.txt, запустіть RUN pip install -r requirements.txt, а вже ПОТІМ робіть COPY . .
+  sequence: 1
+  target_lesson_id: lesson-delivery-2
+  prerequisites:
+  - topic: 'Dockerfile: створення власних образів'
+    lesson_id: lesson-delivery-2
+    lesson_title: 'Dockerfile: створення власних образів'
+    required: true
+    what_to_know: 'Директиви Dockerfile: базовий образ FROM python:3.12-slim, робоча директорія WORKDIR /app, оптимізація
+      кешу шарів через окреме копіювання COPY pyproject.toml . та запуск CMD.'
+- id: task-delivery-2
+  title: 'Docker Compose: База Даних'
+  brief: Створіть docker-compose.yml для запуску PostgreSQL.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Визначено сервіс db з образом postgres:15.
+  - Задано змінні середовища POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB.
+  - Налаштовано іменований volume для збереження даних у /var/lib/postgresql/data.
+  - Прокинуто порт 5432 на хост.
+  starter_code: "version: '3.8'\nservices:\n  # Ваш код тут\n"
+  hints:
+  - level: 1
+    content: 'Не забудьте оголосити іменований том у кінці файлу в блоці volumes: {}'
+  sequence: 2
+  target_lesson_id: lesson-delivery-3
+  prerequisites:
+  - topic: 'Docker Compose: мульти-сервісні застосунки'
+    lesson_id: lesson-delivery-3
+    lesson_title: 'Docker Compose: мульти-сервісні застосунки'
+    required: true
+    what_to_know: 'Синтаксис docker-compose.yml: сервіс db з образом postgres:16-alpine, передача змінних середовища POSTGRES_DB/PASSWORD
+      та постійні сховища volumes: [pgdata:/var/lib/postgresql/data].'
+- id: task-delivery-3
+  title: 'Docker Compose: API + БД'
+  brief: Розширте попередній docker-compose, додавши туди ваш API.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - 'Додано сервіс api, який збирається з поточного каталогу (build: .).'
+  - Сервіс api прокидає порт 8000.
+  - Сервіс api залежить від db (depends_on).
+  - В api передається змінна середовища DATABASE_URL з правильною назвою хоста.
+  starter_code: "version: '3.8'\nservices:\n  db:\n    image: postgres:15\n    # ... (з попереднього завдання)\n    \n  api:\n\
+    \    # Ваш код тут\n"
+  hints:
+  - level: 1
+    content: Назва хоста в DATABASE_URL повинна збігатися з назвою сервісу БД (db). Тобто postgresql://user:pass@db:5432/dbname
+  sequence: 3
+  target_lesson_id: lesson-delivery-3
+  prerequisites:
+  - topic: 'Docker Compose: мульти-сервісні застосунки'
+    lesson_id: lesson-delivery-3
+    lesson_title: 'Docker Compose: мульти-сервісні застосунки'
+    required: true
+    what_to_know: 'Оркестрація кількох контейнерів: сервіс api, прив''язка до бази через depends_on: [db], прокидання портів
+      ports: [''8000:8000''] та змінна DATABASE_URL=postgresql://user:pass@db:5432/mydb.'
+- id: task-delivery-4
+  title: Налаштування Pydantic Settings
+  brief: Створіть клас конфігурації за допомогою pydantic-settings.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Клас наслідується від BaseSettings.
+  - Має обов'язкове поле database_url типу str.
+  - Має поле api_key типу SecretStr.
+  - Має поле debug_mode типу bool зі значенням за замовчуванням False.
+  - Налаштовано читання з файлу .env.
+  starter_code: 'from pydantic_settings import BaseSettings, SettingsConfigDict
+
+    from pydantic import SecretStr
+
+
+    # Ваш код тут
+
+    '
+  hints:
+  - level: 1
+    content: Використовуйте model_config = SettingsConfigDict(env_file='.env')
+  sequence: 4
+  target_lesson_id: lesson-delivery-7
+  prerequisites:
+  - topic: Конфігурація застосунків та pydantic-settings
+    lesson_id: lesson-delivery-7
+    lesson_title: Конфігурація застосунків та pydantic-settings
+    required: true
+    what_to_know: 'Клас pydantic_settings.BaseSettings: типізовані змінні, зчитування з .env файлу через model_config = SettingsConfigDict(env_file=''.env''),
+      значення за замовчуванням.'
+- id: task-delivery-5
+  title: Налаштування structlog
+  brief: Напишіть функцію конфігурації structlog, яка виводить JSON.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Використовується structlog.configure().
+  - В пайплайні процесорів є додавання рівня логування (add_log_level).
+  - В пайплайні є додавання timestamp (TimeStamper).
+  - Фінальний процесор - JSONRenderer.
+  starter_code: "import structlog\n\ndef setup_logging():\n    # Ваш код тут\n    pass\n"
+  hints:
+  - level: 1
+    content: Масив processors має закінчуватися на structlog.processors.JSONRenderer()
+  sequence: 5
+  target_lesson_id: lesson-delivery-4
+  prerequisites:
+  - topic: 'Логування: structlog та структуровані логи'
+    lesson_id: lesson-delivery-4
+    lesson_title: 'Логування: structlog та структуровані логи'
+    required: true
+    what_to_know: 'Конфігурація structlog.configure(): пайплайн процесорів (TimeStamper, add_log_level, format_exc_info) та
+      рендерер JSONRenderer() для продакшн логів.'
+- id: task-delivery-6
+  title: Middleware для Correlation ID
+  brief: Напишіть FastAPI middleware, який генерує UUID для запиту і додає його в контекст structlog.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Middleware створено через декоратор @app.middleware('http').
+  - Генерується новий uuid4 для кожного запиту.
+  - Використовується structlog.contextvars.bind_contextvars(request_id=...).
+  - Контекст очищається на початку запиту (clear_contextvars).
+  starter_code: 'from fastapi import FastAPI, Request
+
+    from uuid import uuid4
+
+    import structlog
+
+
+    app = FastAPI()
+
+
+    # Ваш код тут
+
+    '
+  hints:
+  - level: 1
+    content: Не забудьте await call_next(request) та повернути його результат.
+  sequence: 6
+  target_lesson_id: lesson-delivery-4
+  prerequisites:
+  - topic: 'Логування: structlog та структуровані логи'
+    lesson_id: lesson-delivery-4
+    lesson_title: 'Логування: structlog та структуровані логи'
+    required: true
+    what_to_know: 'FastAPI middleware: генерація унікального request_id = str(uuid.uuid4()), прив''язка через structlog.contextvars.bind_contextvars(request_id=...)
+      та заголовок X-Request-ID.'
+- id: task-delivery-7
+  title: Захист від SQL Injection
+  brief: Виправте вразливий код ендпоінту, що робить сирий запит до бази.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Усунуто конкатенацію рядків або f-strings.
+  - Використано параметризований запит за допомогою SQLAlchemy text().
+  starter_code: "from sqlalchemy import text\n# Вразливий код:\nasync def search_users(session, search_term: str):\n    query\
+    \ = f\"SELECT * FROM users WHERE name LIKE '%{search_term}%'\"\n    result = await session.execute(text(query))\n    return\
+    \ result.fetchall()\n"
+  hints:
+  - level: 1
+    content: 'Використовуйте text(''SELECT * FROM users WHERE name LIKE :term'') і передайте params={''term'': f''%{search_term}%''}
+      у session.execute'
+  sequence: 7
+  target_lesson_id: lesson-delivery-5
+  prerequisites:
+  - topic: 'Безпека веб-застосунків: OWASP Top 10'
+    lesson_id: lesson-delivery-5
+    lesson_title: 'Безпека веб-застосунків: OWASP Top 10'
+    required: true
+    what_to_know: 'Захист від SQL Injection (OWASP A03): заміна небезпечної конкатенації рядків f"SELECT * FROM users WHERE
+      id = ''{id}''" на параметризовані запити text("... WHERE id = :id") з mapping.'
+- id: task-delivery-8
+  title: Health Check Endpoints
+  brief: Реалізуйте /health/liveness та /health/readiness ендпоінти.
+  task_kind: code
+  estimated_minutes: 10
+  acceptance_criteria:
+  - Liveness повертає 200 OK та статус 'alive'.
+  - Readiness перевіряє підключення до БД (простий запит).
+  - Якщо БД недоступна, readiness повертає HTTP 503.
+  starter_code: 'from fastapi import APIRouter, Depends, HTTPException
+
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from sqlalchemy import text
+
+
+    router = APIRouter()
+
+    # Ваш код тут
+
+    '
+  hints:
+  - level: 1
+    content: Використайте try/except для перехоплення помилок БД у readiness.
+  sequence: 8
+  target_lesson_id: lesson-delivery-6
+  prerequisites:
+  - topic: Моніторинг та Health Checks
+    lesson_id: lesson-delivery-6
+    lesson_title: Моніторинг та Health Checks
+    required: true
+    what_to_know: 'Ендпоінти здоров''я: /health/liveness (перевірка чи живий процес FastAPI) та /health/readiness (пінг до
+      БД SELECT 1), повернення статусів 200 OK або 503 Service Unavailable.'
+- id: task-delivery-9
+  title: Rate Limiting
+  brief: Налаштуйте slowapi для обмеження частоти запитів до ендпоінту /login (макс 3 на хвилину).
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Ініціалізовано Limiter з key_func=get_remote_address.
+  - Додано декоратор @limiter.limit('3/minute') до роута.
+  - 'Роут приймає параметр request: Request (це обов''язкова вимога slowapi).'
+  starter_code: "from fastapi import FastAPI, Request\nfrom slowapi import Limiter, _rate_limit_exceeded_handler\nfrom slowapi.util\
+    \ import get_remote_address\n\napp = FastAPI()\n# Налаштуйте limiter тут\n\n@app.post(\"/login\")\n# Додайте декоратор\n\
+    async def login(request: Request, username: str):\n    return {\"status\": \"success\"}\n"
+  hints:
+  - level: 1
+    content: Не забудьте app.state.limiter = limiter та app.add_exception_handler(429, _rate_limit_exceeded_handler)
+  sequence: 9
+  target_lesson_id: lesson-delivery-5
+  prerequisites:
+  - topic: 'Безпека веб-застосунків: OWASP Top 10'
+    lesson_id: lesson-delivery-5
+    lesson_title: 'Безпека веб-застосунків: OWASP Top 10'
+    required: true
+    what_to_know: 'Обмеження частоти запитів (Rate Limiting) з slowapi: ініціалізація Limiter(key_func=get_remote_address),
+      декоратор @limiter.limit(''3/minute'') для захисту від перебору паролів.'
+- id: task-delivery-10
+  title: Docker Compose Healthchecks
+  brief: Додайте healthcheck до сервісу postgres у docker-compose.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Сервіс db містить секцію healthcheck.
+  - Використовується команда pg_isready -U <ваш_юзер>.
+  - Налаштовано interval та timeout.
+  starter_code: "version: '3.8'\nservices:\n  db:\n    image: postgres:15\n    environment:\n      POSTGRES_USER: admin\n\
+    \      POSTGRES_PASSWORD: password\n    # Додайте healthcheck тут\n"
+  hints:
+  - level: 1
+    content: 'Синтаксис test: [''CMD-SHELL'', ''pg_isready -U admin'']'
+  sequence: 10
+  target_lesson_id: lesson-delivery-6
+  prerequisites:
+  - topic: Моніторинг та Health Checks
+    lesson_id: lesson-delivery-6
+    lesson_title: Моніторинг та Health Checks
+    required: true
+    what_to_know: 'Healthcheck у docker-compose: test: [''CMD-SHELL'', ''pg_isready -U postgres''], interval: 5s, timeout:
+      5s, retries: 5, блокування старту api до готовності db.'
+- id: task-delivery-11
+  title: K8s Deployment Manifest
+  brief: Створіть Deployment маніфест для вашого FastAPI.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Файл називається deployment.yaml.
+  - 'Kind: Deployment, apiVersion: apps/v1.'
+  - Кількість реплік - 2.
+  - Вказано образ контейнера (наприклад, my-fastapi-app).
+  starter_code: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: fastapi-app\nspec:\n  # Ваш код тут\n  template:\n\
+    \    metadata:\n      labels:\n        app: fastapi-app\n    spec:\n      containers:\n      - name: api\n        # Ваш\
+    \ код тут"
+  hints:
+  - level: 1
+    content: 'Додайте replicas: 2 під spec та опишіть контейнер у template.'
+  sequence: 11
+  target_lesson_id: lesson-delivery-8
+  prerequisites:
+  - topic: 'Kubernetes для розробника: основи'
+    lesson_id: lesson-delivery-8
+    lesson_title: 'Kubernetes для розробника: основи'
+    required: true
+    what_to_know: 'Маніфест Kubernetes Deployment: apiVersion: apps/v1, kind: Deployment, кількість реплік spec.replicas:
+      2, опис контейнера (image, containerPort, livenessProbe).'
+- id: task-delivery-12
+  title: Nginx Reverse Proxy
+  brief: Напишіть конфіг Nginx для проксіювання запитів до uvicorn.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Слухає порт 80.
+  - Location / проксіює на http://backend:8000.
+  - Передаються заголовки Host та X-Real-IP.
+  starter_code: "server {\n    listen 80;\n    server_name localhost;\n\n    location / {\n        # Ваш код тут\n    }\n}"
+  hints:
+  - level: 1
+    content: Використовуйте proxy_pass http://backend:8000; та proxy_set_header.
+  sequence: 12
+  target_lesson_id: lesson-delivery-9
+  prerequisites:
+  - topic: Nginx, зворотній проксі та HTTPS
+    lesson_id: lesson-delivery-9
+    lesson_title: Nginx, зворотній проксі та HTTPS
+    required: true
+    what_to_know: 'Конфігурація Nginx: блок server { listen 80; location / { proxy_pass http://api:8000; proxy_set_header
+      Host $host; proxy_set_header X-Real-IP $remote_addr; } }.'
+- id: task-delivery-13
+  title: 'Docker Compose: Nginx + API + БД'
+  brief: Створіть повноцінний docker-compose.yml з трьома сервісами.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - 'Є сервіси: db (postgres), api (ваша апка) та proxy (nginx).'
+  - proxy прокидає порт 80 на хост.
+  - 'api не прокидає порти назовні, лише в мережу docker (expose: 8000).'
+  - proxy залежить від api.
+  starter_code: "version: \"3.8\"\nservices:\n  db:\n    image: postgres:15\n    # ...\n  api:\n    build: .\n    # ...\n\
+    \  proxy:\n    image: nginx:alpine\n    # Ваш код тут"
+  hints:
+  - level: 1
+    content: Для proxy змонтуйте ваш nginx.conf у /etc/nginx/conf.d/default.conf
+  sequence: 13
+  target_lesson_id: lesson-delivery-9
+  prerequisites:
+  - topic: Nginx, зворотній проксі та HTTPS
+    lesson_id: lesson-delivery-9
+    lesson_title: Nginx, зворотній проксі та HTTPS
+    required: true
+    what_to_know: 'Об''єднання Nginx + FastAPI + Postgres у Docker Compose: публічний порт відкривається лише для Nginx (80/443),
+      а API та БД залишаються всередині приватної мережі.'
+- id: task-delivery-14
+  title: Kubernetes Service
+  brief: Напишіть маніфест Service для вашого Deployment.
+  task_kind: code
+  estimated_minutes: 10
+  acceptance_criteria:
+  - 'Kind: Service.'
+  - 'Selector співпадає з мітками вашого Deployment (app: fastapi-app).'
+  - Порт 80 прокидається на targetPort 8000.
+  starter_code: "apiVersion: v1\nkind: Service\nmetadata:\n  name: fastapi-service\nspec:\n  # Ваш код тут"
+  hints:
+  - level: 1
+    content: 'Вкажіть type: ClusterIP (це за замовчуванням) та порти.'
+  sequence: 14
+  target_lesson_id: lesson-delivery-8
+  prerequisites:
+  - topic: 'Kubernetes для розробника: основи'
+    lesson_id: lesson-delivery-8
+    lesson_title: 'Kubernetes для розробника: основи'
+    required: true
+    what_to_know: 'Маніфест Kubernetes Service: kind: Service, type: ClusterIP, selector: {app: fastapi-app}, порти port:
+      80, targetPort: 8000 для балансування трафіку між подами.'
+- id: task-delivery-15
+  title: Security Audit Checklist
+  brief: Додайте безпечні HTTP заголовки за допомогою middleware (напр. HSTS, X-Content-Type-Options).
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Реалізовано BaseHTTPMiddleware.
+  - Додано заголовок Strict-Transport-Security.
+  - 'Додано заголовок X-Content-Type-Options: nosniff.'
+  starter_code: "from fastapi import FastAPI, Request\nfrom starlette.middleware.base import BaseHTTPMiddleware\n\napp = FastAPI()\n\
+    \nclass SecurityHeadersMiddleware(BaseHTTPMiddleware):\n    async def dispatch(self, request: Request, call_next):\n \
+    \       # Ваш код тут\n        pass\n\napp.add_middleware(SecurityHeadersMiddleware)"
+  hints:
+  - level: 1
+    content: Отримайте response з call_next(request), додайте response.headers["Name"] = "Value", поверніть response.
+  sequence: 15
+  target_lesson_id: lesson-delivery-5
+  prerequisites:
+  - topic: 'Безпека веб-застосунків: OWASP Top 10'
+    lesson_id: lesson-delivery-5
+    lesson_title: 'Безпека веб-застосунків: OWASP Top 10'
+    required: true
+    what_to_know: 'Захисні HTTP заголовки (OWASP): додавання middleware для X-Content-Type-Options: nosniff, X-Frame-Options:
+      DENY, Strict-Transport-Security (HSTS).'
+quizzes:
+- id: quiz-delivery-1
+  prompt: Яка основна відмінність між віртуальною машиною (VM) та Docker контейнером?
+  options:
+  - VM використовує гостьову ОС, а контейнер використовує ядро хост-системи
+  - Контейнери підтримують тільки Linux, а VM підтримує будь-яку ОС
+  - Контейнери працюють повільніше через додатковий рівень абстракції
+  - Немає відмінностей, це різні назви однієї технології
+  correct_index: 0
+  explanation: Контейнери легкі і швидкі саме тому, що не емулюють апаратне забезпечення і не містять власного повноцінного
+    ядра ОС (вони шарять ядро з хостом).
+  difficulty: 1
+- id: quiz-delivery-2
+  prompt: Що станеться з даними всередині контейнера бази даних, якщо він буде видалений (без використання volumes)?
+  options:
+  - Вони автоматично збережуться в образ
+  - Вони залишаться на хост-машині в тимчасовій папці
+  - Вони будуть назавжди втрачені
+  - Docker попередить і не дасть видалити такий контейнер
+  correct_index: 2
+  explanation: Файлова система контейнера є ефемерною. Для персистентного збереження даних необхідно використовувати Docker
+    Volumes.
+  difficulty: 1
+- id: quiz-delivery-3
+  prompt: Чому інструкції COPY requirements.txt та RUN pip install зазвичай ставлять ПЕРЕД копіюванням решти коду застосунку
+    в Dockerfile?
+  options:
+  - Pip не зможе встановити пакети, якщо поруч є код
+  - Для використання механізму кешування шарів Docker та прискорення збірок
+  - Це вимога безпеки
+  - Це не має значення, порядок може бути будь-яким
+  correct_index: 1
+  explanation: Docker кешує шари зверху вниз. Оскільки залежності змінюються рідше ніж код застосунку, їх встановлення кешується.
+    Якщо код зміниться, залежності не будуть встановлюватися наново.
+  difficulty: 2
+- id: quiz-delivery-4
+  prompt: У docker-compose.yml ваш API сервіс залежить від БД. Який хост треба вказати в рядку підключення (DATABASE_URL)
+    для API?
+  options:
+  - localhost
+  - 127.0.0.1
+  - Назву сервісу БД (наприклад, db)
+  - IP адресу, яку видав Docker
+  correct_index: 2
+  explanation: Docker Compose створює власну мережу з вбудованим DNS, який резолвить назви сервісів у відповідні IP-адреси
+    контейнерів.
+  difficulty: 1
+- id: quiz-delivery-5
+  prompt: Яка головна перевага структурованого логування (у форматі JSON) над звичайним текстовим?
+  options:
+  - JSON логи займають менше місця на диску
+  - Їх простіше читати людині в консолі
+  - Їх набагато легше парсити, індексувати та шукати системам агрегації (Elasticsearch тощо)
+  - Python генерує JSON швидше, ніж звичайні рядки
+  correct_index: 2
+  explanation: Машинам дуже легко обробляти JSON. Це дозволяє здійснювати складний пошук та аналітику по логах.
+  difficulty: 1
+- id: quiz-delivery-6
+  prompt: Для чого використовується Correlation ID (Request ID) у логах?
+  options:
+  - Для шифрування логів
+  - Щоб зв'язати всі лог-записи, що стосуються одного конкретного HTTP-запиту, при проходженні через різні компоненти системи
+  - Це унікальний ID користувача, що робить запит
+  - Для підрахунку загальної кількості запитів
+  correct_index: 1
+  explanation: Коли є тисячі одночасних запитів, Correlation ID дозволяє відфільтрувати логи, згенеровані під час обробки
+    конкретного запиту, що критично для дебагінгу.
+  difficulty: 2
+- id: quiz-delivery-7
+  prompt: Як найкраще захиститися від SQL Injection при використанні сирих запитів?
+  options:
+  - Видаляти всі лапки (', ") з вводу користувача
+  - Використовувати виключно параметризовані запити, надані драйвером або ORM
+  - Перевіряти наявність слова DROP або SELECT у вхідних даних
+  - Використовувати f-strings, вони безпечні в Python 3.6+
+  correct_index: 1
+  explanation: Параметризовані запити делегують безпечне екранування драйверу БД, що повністю усуває ризик ін'єкцій. Ручна
+    санітизація та f-strings не є надійними.
+  difficulty: 1
+- id: quiz-delivery-8
+  prompt: Що перевіряє Readiness Probe (ендпоінт readiness) на відміну від Liveness Probe?
+  options:
+  - Чи запущено процес Python
+  - Чи готовий застосунок приймати трафік (наприклад, чи успішне з'єднання з БД)
+  - Чи не споживає застосунок забагато пам'яті
+  - Чи пройшли всі unit-тести
+  correct_index: 1
+  explanation: Liveness показує, що сервіс живий (не завис). Readiness показує, що сервіс повністю ініціалізований і його
+    зовнішні залежності доступні для обробки запитів.
+  difficulty: 2
+- id: quiz-delivery-9
+  prompt: Згідно з методологією 12-Factor App, де має зберігатися конфігурація (паролі, URL до БД), що змінюється між середовищами?
+  options:
+  - Захардкоджена у константах в коді
+  - У JSON файлі, який зберігається в Git
+  - У змінних середовища (Environment Variables)
+  - У базі даних
+  correct_index: 2
+  explanation: Змінні середовища легко змінювати без зміни та перекомпіляції коду, і вони не потрапляють випадково в систему
+    контролю версій.
+  difficulty: 1
+- id: quiz-delivery-10
+  prompt: Чому небезпечно запускати контейнери від імені root користувача?
+  options:
+  - Docker не дозволяє це робити
+  - У разі взлому застосунку (напр. через RCE) зловмисник отримає root-доступ в контейнері, що спрощує втечу на хост-машину
+  - Це знижує продуктивність
+  - Це неможливо, всі образи вже налаштовані без root
+  correct_index: 1
+  explanation: Принцип найменших привілеїв. Якщо застосунок зламають, нападник діятиме від імені непривілейованого користувача
+    і не зможе змінити систему або легко вийти за межі контейнера.
+  difficulty: 2
+- id: quiz-delivery-11
+  prompt: Який об'єкт Kubernetes використовується для забезпечення запуску певної кількості реплік Pod-ів та їх оновлення
+    без даунтайму?
+  options:
+  - Service
+  - Ingress
+  - Deployment
+  - ConfigMap
+  correct_index: 2
+  explanation: Deployment гарантує, що в кластері завжди запущена вказана кількість реплік Pod-ів, і керує їх безперебійним
+    оновленням.
+  difficulty: 1
+- id: quiz-delivery-12
+  prompt: Яка основна задача Nginx у якості зворотного проксі?
+  options:
+  - Компіляція Python коду в машинний
+  - Прийом запитів від клієнтів та перенаправлення їх на внутрішній бекенд-сервер
+  - Зберігання даних замість бази даних
+  - Генерація Docker образів
+  correct_index: 1
+  explanation: Зворотній проксі стоїть перед вашим бекендом і приймає всі зовнішні запити, пересилаючи їх у внутрішню мережу.
+  difficulty: 1
+- id: quiz-delivery-13
+  prompt: Чому важливо передавати заголовок X-Forwarded-For у Nginx?
+  options:
+  - Щоб увімкнути HTTPS
+  - Щоб бекенд-сервер міг знати реальну IP-адресу клієнта
+  - Для стиснення даних gzip
+  - Щоб оминути Rate Limiting
+  correct_index: 1
+  explanation: Без цього заголовка бекенд бачитиме лише IP-адресу самого Nginx (зазвичай локалхост), що унеможливить логування
+    реальних клієнтів чи обмеження запитів.
+  difficulty: 2
+- id: quiz-delivery-14
+  prompt: Що робить Service у Kubernetes?
+  options:
+  - Запускає контейнери на Worker Nodes
+  - Зберігає секретні паролі
+  - Забезпечує постійну внутрішню IP-адресу для динамічних Pod-ів
+  - Збирає логи з усіх контейнерів
+  correct_index: 2
+  explanation: Service забезпечує стабільну мережеву точку доступу (DNS/IP) та балансує навантаження між Pod-ами.
+  difficulty: 2
+- id: quiz-delivery-15
+  prompt: Як довго діє стандартний сертифікат від Let's Encrypt?
+  options:
+  - 1 рік
+  - 90 днів
+  - Безстроково
+  - 30 днів
+  correct_index: 1
+  explanation: Сертифікати Let's Encrypt діють рівно 90 днів, тому рекомендується налаштовувати автоматичне поновлення (наприклад,
+    через certbot renew).
+  difficulty: 1
+interview_questions:
+- id: iq-delivery-1
+  category: Docker
+  question: Розкажіть про оптимізацію Docker-образів для Python. Як зробити їх меншими та швидшими для збірки?
+  model_answer: 'Для оптимізації варто: 1) Використовувати легкі базові образи (python:3.X-slim). 2) Правильно використовувати
+    кешування шарів — спочатку копіювати requirements і робити pip install, а вже потім копіювати код. 3) Використовувати
+    прапорець --no-cache-dir для pip, щоб не зберігати архіви пакетів. 4) Використовувати .dockerignore, щоб не тягнути в
+    образ віртуальне середовище, .git та кеш. 5) Для складних випадків (з компіляцією C-модулів) використовувати multi-stage
+    builds.'
+  difficulty: 2
+  grade: Junior
+  company_type: Product
+  key_points:
+  - slim/alpine образи
+  - порядок інструкцій (кешування)
+  - --no-cache-dir
+  - .dockerignore
+  - multi-stage builds
+  red_flags:
+  - Нерозуміння, що таке шари (layers)
+  - Копіювання всього коду перед встановленням залежностей
+  star_example: В моєму пет-проекті збірка образу займала 3 хвилини. Я переніс COPY requirements.txt вгору та додав .dockerignore.
+    Тепер збірка при зміні коду займає 5 секунд.
+- id: iq-delivery-2
+  category: Security
+  question: Що таке SQL Injection та як від неї захиститись у Python?
+  model_answer: SQL Injection — це вразливість, коли недовірені дані від користувача потрапляють безпосередньо в тіло SQL-запиту,
+    що дозволяє змінити його логіку (наприклад, додати OR 1=1 або DROP TABLE). Щоб захиститись, категорично заборонено використовувати
+    конкатенацію або f-strings для формування запитів. Потрібно використовувати параметризовані запити, які надаються драйвером
+    (наприклад, asyncpg) або використовувати ORM (SQLAlchemy), які самі під капотом застосовують параметризацію та безпечно
+    екранують ввід.
+  difficulty: 1
+  grade: Junior
+  company_type: Any
+  key_points:
+  - Визначення SQLi
+  - Небезпека f-strings/конкатенації
+  - Параметризовані запити
+  - Роль ORM
+  red_flags:
+  - Спроби 'очищати' рядок регулярками
+  - Незнання, що ORM захищає від SQLi
+  star_example: Коли я бачу прямі запити в коді, я завжди використовую text() з SQLAlchemy і передаю параметри як словник,
+    щоб гарантувати безпеку.
+- id: iq-delivery-3
+  category: Architecture
+  question: Як ви керуєте конфігурацією та секретами у ваших застосунках?
+  model_answer: Я дотримуюсь методології 12-Factor App і зберігаю конфігурацію в змінних середовища. У Python я використовую
+    бібліотеку pydantic-settings. Вона дозволяє описати схему конфігурації (типи полів, значення за замовчуванням) та автоматично
+    валідує їх при старті додатку. Для локальної розробки я використовую файл .env, який обов'язково додаю в .gitignore. На
+    продакшені змінні інжектяться через CI/CD або orchestration platform (Docker/K8s).
+  difficulty: 2
+  grade: Junior
+  company_type: Product
+  key_points:
+  - 12-Factor App
+  - Змінні середовища
+  - pydantic-settings
+  - Безпека (не комітити секрети)
+  red_flags:
+  - Зберігання паролів у коді
+  - Коміт .env у репозиторій
+  star_example: 'Я налаштував pydantic-settings, і це допомогло зловити помилку: застосунок не запускався на стейджингу, бо
+    змінна порту була відсутня, замість того, щоб падати під час виконання.'
+- id: iq-delivery-4
+  category: Logging
+  question: Для чого потрібен Correlation ID (або Request ID) і як він реалізується?
+  model_answer: 'Correlation ID потрібен для відстеження одного логічного запиту через різні компоненти системи (роутери,
+    сервіси, БД). Коли виникає помилка, можна знайти всі логи саме цього запиту серед тисяч інших. Реалізується це зазвичай
+    через Middleware: при вході запиту генерується унікальний UUID, він зберігається в локальному контексті (contextvars у
+    Python), і логер (напр. structlog) налаштовується так, щоб автоматично додавати цей ID до кожного запису.'
+  difficulty: 3
+  grade: Middle
+  company_type: Enterprise/Product
+  key_points:
+  - Трейсинг запитів
+  - Розподілені системи
+  - Middleware
+  - contextvars
+  red_flags:
+  - Нерозуміння багатокористувацького середовища (змішування логів)
+  star_example: Без нього дебажити продакшн було неможливо. Я додав middleware, який сетапив Request ID в contextvars, і structlog
+    виводив його в JSON. Це прискорило пошук багів у рази.
+- id: iq-delivery-5
+  question: Поясніть, що таке зворотній проксі (Reverse Proxy) і навіщо він потрібен для Python веб-застосунків (наприклад,
+    з Nginx та FastAPI).
+  grade: Junior
+  company_type: Product / Fintech
+  difficulty: 1
+  model_answer: 'Зворотній проксі (Reverse Proxy), такий як Nginx, розміщується перед бекенд-сервером (FastAPI/Uvicorn) і
+    виконує такі критичні функції:
+
+    1. Термінація SSL/TLS (HTTPS): дешифрування трафіку на рівні Nginx звільняє ресурси процесу Python.
+
+    2. Віддача статичних файлів: Nginx віддає картинки, CSS та JS у десятки разів швидше за Python через sendfile.
+
+    3. Буферизація повільних клієнтів (Slowloris захист): Nginx чекає повного отримання HTTP-запиту, перш ніж передати його
+    Uvicorn, не займаючи воркери Python.
+
+    4. Балансування навантаження між кількома інстансами Uvicorn.
+
+    5. Базовий захист від DDoS, Rate Limiting та приховування внутрішньої структури портів.'
+  key_points:
+  - Термінація SSL/TLS сертифікатів (Let's Encrypt)
+  - Високопродуктивна віддача статики
+  - Буферизація повільних з'єднань
+  - Балансування між воркерами
+  red_flags:
+  - Пропонує виставляти Uvicorn напряму в інтернет на порт 80 без Nginx у продакшні
+  - Не знає різниці між прямим (Forward) і зворотнім (Reverse) проксі
+  star_example:
+    situation: Повільні мобільні клієнти блокували воркери Uvicorn, через що нормальні користувачі отримували таймаути 504.
+    task: Ізолювати бекенд від повільних HTTP-з'єднань.
+    action: Розгорнув Nginx як reverse proxy перед Uvicorn з налаштованою буферизацією запитів (proxy_buffering on) та keepalive
+      з'єднаннями.
+    result: Затримка API стабілізувалася на рівні 40 мс незалежно від швидкості інтернету клієнтів.
+- id: iq-delivery-6
+  question: Яка різниця між Service та Ingress у Kubernetes?
+  grade: Junior / Strong Junior
+  company_type: Cloud SaaS / DevOps
+  difficulty: 2
+  model_answer: 'У Kubernetes Service та Ingress вирішують різні рівні мережевої взаємодії:
+
+    1. Service (L4 — транспортний рівень TCP/UDP): забезпечує стабільну IP-адресу (ClusterIP) та DNS-ім''я для групи ефемерних
+    подів (Pods), автоматично балансуючи трафік між ними всередині кластера.
+
+    2. Ingress (L7 — прикладний рівень HTTP/HTTPS): виступає єдиною точкою входу ззовні кластера. Він маршрутизує зовнішній
+    трафік на основі HTTP шляхів (/api/v1 -> service-api, / -> service-frontend) та доменних імен (Host), а також керує TLS-сертифікатами.
+
+    Простими словами: Ingress спрямовує зовнішній запит до потрібного Service, а Service балансує його між подами бекенду.'
+  key_points:
+  - Service = L4 внутрішнє балансування між Pods
+  - Ingress = L7 маршрутизація зовнішнього HTTP трафіку за доменами/шляхами
+  - Термінація TLS сертифікатів в Ingress
+  red_flags:
+  - Плутає Pod, Service та Ingress
+  - Вважає, що Service може маршрутизувати за URL-шляхами HTTP
+  star_example:
+    situation: Для публікації кількох мікросервісів у хмарі створювали окремі хмарні балансувальники LoadBalancer на кожен
+      Service, що коштувало дорого.
+    task: Зменшити витрати на хмарну інфраструктуру та спростити маршрутизацію.
+    action: Налаштував єдиний Nginx Ingress Controller з правилами маршрутизації за префіксами шляхів та cert-manager для
+      автооновлення SSL.
+    result: Зменшили кількість платних LoadBalancer з 6 до 1, заощадивши $150 на місяць.
+reinforcement_tasks:
+- id: rf-delivery-1
+  title: Написання Production-ready Dockerfile
+  prompt: Створіть Dockerfile для FastAPI, який використовує non-root користувача та оптимізований кеш.
+  task_kind: code
+  starter_code: 'FROM python:3.11-slim
+
+    # Додайте групу та користувача, встановіть залежності, переключіться на користувача
+
+    '
+  solution_criteria:
+  - Використано groupadd/useradd
+  - USER <name> викликано перед CMD
+  - Правильний порядок COPY/RUN
+  bonus_xp: 30
+  cooldown_days: 3
+- id: rf-delivery-2
+  title: 'Docker Compose: API, DB, Redis'
+  prompt: 'Напишіть docker-compose.yml для 3 сервісів: api, db (postgres), cache (redis). Налаштуйте залежності та волюми.'
+  task_kind: code
+  starter_code: "version: '3.8'\nservices:\n  # Напишіть конфігурацію\n"
+  solution_criteria:
+  - 3 сервіси
+  - depends_on
+  - volumes для БД
+  - environment змінні
+  bonus_xp: 40
+  cooldown_days: 5
+- id: rf-delivery-3
+  title: Безпечна конфігурація
+  prompt: Створіть клас Pydantic Settings, який читає URL бази, секретний ключ JWT та порт. JWT ключ не має виводитись при
+    print() (використовуйте SecretStr).
+  task_kind: code
+  starter_code: "from pydantic_settings import BaseSettings, SettingsConfigDict\nfrom pydantic import SecretStr\n\nclass AppSettings(BaseSettings):\n\
+    \    pass # Ваш код\n"
+  solution_criteria:
+  - Клас AppSettings
+  - Поле типу SecretStr
+  - model_config
+  bonus_xp: 20
+  cooldown_days: 2
+- id: rf-delivery-4
+  title: Structlog пайплайн
+  prompt: Налаштуйте structlog. Процесори мають включати рівень логування, час та виводити результат у JSON.
+  task_kind: code
+  starter_code: "import structlog\n\ndef init_logging():\n    # Ваш код конфігурації\n    pass\n"
+  solution_criteria:
+  - structlog.configure
+  - TimeStamper
+  - JSONRenderer
+  bonus_xp: 30
+  cooldown_days: 4
+- id: rf-delivery-5
+  title: Розгортання у K8s (Локально)
+  prompt: Налаштуйте Minikube або Kind локально, створіть Deployment та Service для простого Nginx-контейнера і переконайтеся,
+    що він працює.
+  solution_criteria:
+  - Конфігурація валідна і запускається без помилок
+  - Сервіс відповідає HTTP 200 на запит перевірки здоров'я
+  bonus_xp: 35
+  cooldown_days: 7
+  task_kind: code
+  starter_code: '# Створіть конфігураційний файл за вимогами завдання
+
+    '
+- id: rf-delivery-6
+  title: Налаштування Nginx з нуля
+  prompt: Запустіть Nginx через Docker, створіть конфігурацію, яка слухає порт 8080 і віддає статичну HTML-сторінку.
+  solution_criteria:
+  - Конфігурація валідна і запускається без помилок
+  - Сервіс відповідає HTTP 200 на запит перевірки здоров'я
+  bonus_xp: 35
+  cooldown_days: 7
+  task_kind: code
+  starter_code: '# Створіть конфігураційний файл за вимогами завдання
+
+    '

@@ -1,0 +1,483 @@
+# Draft editorial supplement; intentionally outside the published module bank.
+# Merge only after editorial review, preserve IDs, and run the official validator.
+module_id: "ai-backend"
+catalog_revision: 2
+objectives:
+  - id: "ai-10-contract"
+    lesson_id: "lesson-ai-10"
+    title: "Виводити контрприклад із заданого контракту"
+    priority: 1
+    prerequisite_lesson_ids:
+      - "lesson-ai-10"
+  - id: "ai-10-regression"
+    lesson_id: "lesson-ai-10"
+    title: "Розрізняти регресію від підтвердження єдиного позитивного випадку"
+    priority: 1
+    prerequisite_lesson_ids:
+      - "lesson-ai-10"
+  - id: "ai-10-limits"
+    lesson_id: "lesson-ai-10"
+    title: "Описувати факти перевірки без перебільшення"
+    priority: 1
+    prerequisite_lesson_ids:
+      - "lesson-ai-10"
+  - id: "ai-11-choice"
+    lesson_id: "lesson-ai-11"
+    title: "Обирати модель за результатами та обмеженнями"
+    priority: 1
+    prerequisite_lesson_ids:
+      - "lesson-ai-11"
+  - id: "ai-11-context"
+    lesson_id: "lesson-ai-11"
+    title: "Передавати мінімальний контекст і чесний handoff"
+    priority: 1
+    prerequisite_lesson_ids:
+      - "lesson-ai-11"
+  - id: "ai-11-review"
+    lesson_id: "lesson-ai-11"
+    title: "Відділяти незалежне рев'ю від повтору висновку автора"
+    priority: 1
+    prerequisite_lesson_ids:
+      - "lesson-ai-11"
+  - id: "ai-12-repro"
+    lesson_id: "lesson-ai-12"
+    title: "Ізолювати мінімальне відтворення від цілої системи"
+    priority: 1
+    prerequisite_lesson_ids:
+      - "lesson-ai-12"
+  - id: "ai-12-hypothesis"
+    lesson_id: "lesson-ai-12"
+    title: "Перевіряти гіпотезу зміною однієї умови"
+    priority: 1
+    prerequisite_lesson_ids:
+      - "lesson-ai-12"
+  - id: "ai-12-evidence"
+    lesson_id: "lesson-ai-12"
+    title: "Формувати безпечний звіт для діагностики"
+    priority: 1
+    prerequisite_lesson_ids:
+      - "lesson-ai-12"
+items:
+  - item_id: "ai-10-contract-a"
+    version: 1
+    objective_id: "ai-10-contract"
+    variant_family_id: "ai-10-contract"
+    required_lesson_ids:
+      - "lesson-ai-10"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-10"
+    kind: "choice"
+    prompt_markdown: "Функція `withdraw(balance, amount)` має відмовити, якщо amount <= 0 або amount > balance. AI-патч віднімає amount після перевірки лише верхньої межі. Який вхід одразу порушує контракт?"
+    reference_answer: "balance=10, amount=-2; помилково залишок 12 замість 10."
+    explanation: "Від'ємна сума збільшує залишок, попри вимогу відмови."
+    rubric:
+      - criterion_id: "choice"
+        description: "Обрано рішення, що відповідає умовам наведеного випадку."
+    estimated_seconds: 75
+    options:
+      - option_id: "ai-10-contract-a-0"
+        text: "balance=10, amount=-2; помилково залишок 12 замість 10."
+        misconception: null
+      - option_id: "ai-10-contract-a-1"
+        text: "balance=10, amount=3; правильна операція."
+        misconception: "Цей допустимий запит віднімається правильно."
+      - option_id: "ai-10-contract-a-2"
+        text: "balance=10, amount=11; верхня межа вже перевіряється."
+        misconception: "Верхня межа в патчі вже перевіряється."
+    correct_option_id: "ai-10-contract-a-0"
+  - item_id: "ai-10-contract-b"
+    version: 1
+    objective_id: "ai-10-contract"
+    variant_family_id: "ai-10-contract"
+    required_lesson_ids:
+      - "lesson-ai-10"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-10"
+    kind: "short_answer"
+    prompt_markdown: "Функція видає купон лише для 1..3 одиниць; її патч перевіряє тільки `quantity <= 3`. Наведи два контрприклади та очікуваний результат."
+    reference_answer: "quantity=0 або -1 мають бути відхилені; обидва помилково проходять."
+    explanation: "quantity=0 або -1 мають бути відхилені; обидва помилково проходять."
+    rubric:
+      - criterion_id: "criterion-1"
+        description: "Названо два недопустимі входи, наприклад 0 і -1."
+      - criterion_id: "criterion-2"
+        description: "Для обох прямо вказано відмову за контрактом."
+    estimated_seconds: 110
+  - item_id: "ai-10-regression-a"
+    version: 1
+    objective_id: "ai-10-regression"
+    variant_family_id: "ai-10-regression"
+    required_lesson_ids:
+      - "lesson-ai-10"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-10"
+    kind: "choice"
+    prompt_markdown: "Патч виправляє off-by-one для 12 елементів на сторінці: максимум 12. Яка перевірка найкраще захищає межу?"
+    reference_answer: "Перевірити 11, 12 і 13 з очікуваними результатами з контракту."
+    explanation: "Межі та сусідні значення виявляють помилку рівності, не підганяючи expected."
+    rubric:
+      - criterion_id: "choice"
+        description: "Обрано рішення, що відповідає умовам наведеного випадку."
+    estimated_seconds: 75
+    options:
+      - option_id: "ai-10-regression-a-0"
+        text: "Змінити очікування тестів після запуску патча."
+        misconception: "Підгонка expected приховує дефект і змінює незалежний контракт."
+      - option_id: "ai-10-regression-a-1"
+        text: "Перевірити 11, 12 і 13 з очікуваними результатами з контракту."
+        misconception: null
+      - option_id: "ai-10-regression-a-2"
+        text: "Перевірити тільки 5, бо це звичайний випадок."
+        misconception: "Єдина звичайна кількість не перевіряє включність межі."
+    correct_option_id: "ai-10-regression-a-1"
+  - item_id: "ai-10-regression-b"
+    version: 1
+    objective_id: "ai-10-regression"
+    variant_family_id: "ai-10-regression"
+    required_lesson_ids:
+      - "lesson-ai-10"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-10"
+    kind: "short_answer"
+    prompt_markdown: "Функція вибирає знижку для 5 або більше книжок. Які три кількості перевірити і чому?"
+    reference_answer: "4, 5, 6: нижче межі, на межі, вище межі; це перевіряє включність порога."
+    explanation: "4, 5, 6: нижче межі, на межі, вище межі; це перевіряє включність порога."
+    rubric:
+      - criterion_id: "criterion-1"
+        description: "Названо 4, 5, 6."
+      - criterion_id: "criterion-2"
+        description: "Пояснено, що перевіряється включність порога."
+    estimated_seconds: 110
+  - item_id: "ai-10-limits-a"
+    version: 1
+    objective_id: "ai-10-limits"
+    variant_family_id: "ai-10-limits"
+    required_lesson_ids:
+      - "lesson-ai-10"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-10"
+    kind: "choice"
+    prompt_markdown: "Виправлений чистий парсер пройшов 6 локальних тестів. Що можна записати в PR?"
+    reference_answer: "6 заданих тестів пройшли; HTTP-інтеграція не перевірена."
+    explanation: "Результат тестів не поширюється автоматично на неперевірені компоненти."
+    rubric:
+      - criterion_id: "choice"
+        description: "Обрано рішення, що відповідає умовам наведеного випадку."
+    estimated_seconds: 75
+    options:
+      - option_id: "ai-10-limits-a-0"
+        text: "Уся система без помилок."
+        misconception: "Тести частини системи не доводять відсутність помилок в усіх компонентах."
+      - option_id: "ai-10-limits-a-1"
+        text: "AI підтвердив готовність продакшну."
+        misconception: "Твердження AI не замінює перевірку розгортання."
+      - option_id: "ai-10-limits-a-2"
+        text: "6 заданих тестів пройшли; HTTP-інтеграція не перевірена."
+        misconception: null
+    correct_option_id: "ai-10-limits-a-2"
+  - item_id: "ai-10-limits-b"
+    version: 1
+    objective_id: "ai-10-limits"
+    variant_family_id: "ai-10-limits"
+    required_lesson_ids:
+      - "lesson-ai-10"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-10"
+    kind: "short_answer"
+    prompt_markdown: "Після виправлення сортування виконано тести для 3 записів та порожнього списку. Реальна база не запускалася. Напиши два речення для рев'ю."
+    reference_answer: "Два локальні сценарії пройшли. Сумісність із реальною базою не перевірено."
+    explanation: "Два локальні сценарії пройшли. Сумісність із реальною базою не перевірено."
+    rubric:
+      - criterion_id: "criterion-1"
+        description: "Точно названо пройдені сценарії."
+      - criterion_id: "criterion-2"
+        description: "Явно вказано відсутність перевірки бази."
+    estimated_seconds: 110
+  - item_id: "ai-11-choice-a"
+    version: 1
+    objective_id: "ai-11-choice"
+    variant_family_id: "ai-11-choice"
+    required_lesson_ids:
+      - "lesson-ai-11"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-11"
+    kind: "choice"
+    prompt_markdown: "У синтетичному порівнянні кандидат A коштує 1 і не проходить тест, B коштує 3 і проходить, C коштує 5 і проходить. Бюджет 4, затримка всіх допустима. Хто кандидат?"
+    reference_answer: "B, бо виконав критерії та вкладається у бюджет."
+    explanation: "Спочатку фільтруємо за обов'язковими критеріями і бюджетом."
+    rubric:
+      - criterion_id: "choice"
+        description: "Обрано рішення, що відповідає умовам наведеного випадку."
+    estimated_seconds: 75
+    options:
+      - option_id: "ai-11-choice-a-0"
+        text: "C, бо найдорожчий."
+        misconception: "Кандидат C не вкладається у бюджет."
+      - option_id: "ai-11-choice-a-1"
+        text: "B, бо виконав критерії та вкладається у бюджет."
+        misconception: null
+      - option_id: "ai-11-choice-a-2"
+        text: "A, бо найдешевший."
+        misconception: "Низька ціна не компенсує провал обов'язкової перевірки."
+    correct_option_id: "ai-11-choice-a-1"
+  - item_id: "ai-11-choice-b"
+    version: 1
+    objective_id: "ai-11-choice"
+    variant_family_id: "ai-11-choice"
+    required_lesson_ids:
+      - "lesson-ai-11"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-11"
+    kind: "short_answer"
+    prompt_markdown: "Умовні кандидати X, Y, Z пройшли тести, але X коштує 2 з часом 9, Y — 4 з часом 3, Z — 6 з часом 2. Бюджет 4, дедлайн 5. Кого обрати та чому?"
+    reference_answer: "Y: X перевищує час, Z перевищує бюджет."
+    explanation: "Y: X перевищує час, Z перевищує бюджет."
+    rubric:
+      - criterion_id: "criterion-1"
+        description: "Вибрано Y."
+      - criterion_id: "criterion-2"
+        description: "Обидва відхилені кандидати пояснені правильними обмеженнями."
+    estimated_seconds: 110
+  - item_id: "ai-11-context-a"
+    version: 1
+    objective_id: "ai-11-context"
+    variant_family_id: "ai-11-context"
+    required_lesson_ids:
+      - "lesson-ai-11"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-11"
+    kind: "choice"
+    prompt_markdown: "Для огляду функції `format_date` є вихідний код, критерії, приватні записи клієнтів і синтетичний невдалий тест. Що передати рев'юеру?"
+    reference_answer: "Критерії, потрібний фрагмент коду і синтетичний тест, без приватних записів."
+    explanation: "Контекст повинен містити необхідні факти, але не зайві приватні дані."
+    rubric:
+      - criterion_id: "choice"
+        description: "Обрано рішення, що відповідає умовам наведеного випадку."
+    estimated_seconds: 75
+    options:
+      - option_id: "ai-11-context-a-0"
+        text: "Критерії, потрібний фрагмент коду і синтетичний тест, без приватних записів."
+        misconception: null
+      - option_id: "ai-11-context-a-1"
+        text: "Увесь репозиторій і клієнтські записи без відбору."
+        misconception: "Приватні записи не потрібні для синтетичного тесту."
+      - option_id: "ai-11-context-a-2"
+        text: "Тільки назву моделі."
+        misconception: "Назва моделі не надає контракту чи коду."
+    correct_option_id: "ai-11-context-a-0"
+  - item_id: "ai-11-context-b"
+    version: 1
+    objective_id: "ai-11-context"
+    variant_family_id: "ai-11-context"
+    required_lesson_ids:
+      - "lesson-ai-11"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-11"
+    kind: "short_answer"
+    prompt_markdown: "Новий помічник має продовжити виправлення фільтра; тести функції пройшли, UI ще ні. Назви три конкретні елементи handoff."
+    reference_answer: "Контракт і файл зміни; фактичні локальні тести; UI не перевірено і є наступною дією (або рівнозначний запис)."
+    explanation: "Контракт і файл зміни; фактичні локальні тести; UI не перевірено і є наступною дією (або рівнозначний запис)."
+    rubric:
+      - criterion_id: "criterion-1"
+        description: "Названо мету/контракт і фактичний перевірений стан."
+      - criterion_id: "criterion-2"
+        description: "Виділено неперевірений UI або наступну перевірку."
+    estimated_seconds: 110
+  - item_id: "ai-11-review-a"
+    version: 1
+    objective_id: "ai-11-review"
+    variant_family_id: "ai-11-review"
+    required_lesson_ids:
+      - "lesson-ai-11"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-11"
+    kind: "choice"
+    prompt_markdown: "Реалізатор стверджує, що патч проходить усі тести; рев'юер має diff і контракт. Яка наступна дія?"
+    reference_answer: "Зіставити diff з контрактом і шукати власні контрприклади."
+    explanation: "Незалежність потребує власного аналізу фактичного результату."
+    rubric:
+      - criterion_id: "choice"
+        description: "Обрано рішення, що відповідає умовам наведеного випадку."
+    estimated_seconds: 75
+    options:
+      - option_id: "ai-11-review-a-0"
+        text: "Обрати більшу модель і не дивитися diff."
+        misconception: "Назва або розмір моделі не підтверджують поведінку патча."
+      - option_id: "ai-11-review-a-1"
+        text: "Зіставити diff з контрактом і шукати власні контрприклади."
+        misconception: null
+      - option_id: "ai-11-review-a-2"
+        text: "Повторити висновок реалізатора без перевірки."
+        misconception: "Це лише повтор висновку автора, а не незалежна перевірка."
+    correct_option_id: "ai-11-review-a-1"
+  - item_id: "ai-11-review-b"
+    version: 1
+    objective_id: "ai-11-review"
+    variant_family_id: "ai-11-review"
+    required_lesson_ids:
+      - "lesson-ai-11"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-11"
+    kind: "short_answer"
+    prompt_markdown: "Дві відповіді AI по-різному обробляють порожній список. Який експеримент порівняє їх та що робити, якщо обидві порушують контракт?"
+    reference_answer: "Запустити обидва варіанти на однаковому порожньому списку та звірити з очікуваним за контрактом; обидва відхилити, якщо неправильні."
+    explanation: "Запустити обидва варіанти на однаковому порожньому списку та звірити з очікуваним за контрактом; обидва відхилити, якщо неправильні."
+    rubric:
+      - criterion_id: "criterion-1"
+        description: "Однаковий відомий вхід та незалежний expected."
+      - criterion_id: "criterion-2"
+        description: "Якщо обидва помилкові, жоден не приймається."
+    estimated_seconds: 110
+  - item_id: "ai-12-repro-a"
+    version: 1
+    objective_id: "ai-12-repro"
+    variant_family_id: "ai-12-repro"
+    required_lesson_ids:
+      - "lesson-ai-12"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-12"
+    kind: "choice"
+    prompt_markdown: "Результат залежить від попереднього виклику навіть для чистого навчального прикладу без БД. Яка наступна дія?"
+    reference_answer: "Почати чисту сесію, повторити два виклики і зафіксувати фактичний та очікуваний результат."
+    explanation: "Контрольоване відтворення допомагає ізолювати необхідні умови."
+    rubric:
+      - criterion_id: "choice"
+        description: "Обрано рішення, що відповідає умовам наведеного випадку."
+    estimated_seconds: 75
+    options:
+      - option_id: "ai-12-repro-a-0"
+        text: "Попросити повні реальні журнали клієнтів."
+        misconception: "Реальні журнали не потрібні для мінімального прикладу."
+      - option_id: "ai-12-repro-a-1"
+        text: "Почати чисту сесію, повторити два виклики і зафіксувати фактичний та очікуваний результат."
+        misconception: null
+      - option_id: "ai-12-repro-a-2"
+        text: "Змінити всю систему збереження без відтворення."
+        misconception: "Широка зміна не ізолює причину спостережуваного дефекту."
+    correct_option_id: "ai-12-repro-a-1"
+  - item_id: "ai-12-repro-b"
+    version: 1
+    objective_id: "ai-12-repro"
+    variant_family_id: "ai-12-repro"
+    required_lesson_ids:
+      - "lesson-ai-12"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-12"
+    kind: "short_answer"
+    prompt_markdown: "Функція `trim(items)` на першому виклику змінює вхід, а другий поводиться інакше. Які спостереження записати для мінімального відтворення?"
+    reference_answer: "Синтетичний початковий список; результат кожного з двох викликів та стан вхідного списку до і після; очікування, що оригінал незмінний."
+    explanation: "Синтетичний початковий список; результат кожного з двох викликів та стан вхідного списку до і після; очікування, що оригінал незмінний."
+    rubric:
+      - criterion_id: "criterion-1"
+        description: "Названо два контрольовані повторні виклики."
+      - criterion_id: "criterion-2"
+        description: "Порівняно стан вхідного списку до/після й незалежне очікування."
+    estimated_seconds: 110
+  - item_id: "ai-12-hypothesis-a"
+    version: 1
+    objective_id: "ai-12-hypothesis"
+    variant_family_id: "ai-12-hypothesis"
+    required_lesson_ids:
+      - "lesson-ai-12"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-12"
+    kind: "choice"
+    prompt_markdown: "Два виклики `collect(x, acc=[])` накопичують дані. Який експеримент відрізнить спільний default від випадкової помилки результату?"
+    reference_answer: "Порівняти два виклики без acc і два з окремими явно переданими порожніми списками."
+    explanation: "Зміна лише способу створення acc перевіряє гіпотезу спільного об'єкта."
+    rubric:
+      - criterion_id: "choice"
+        description: "Обрано рішення, що відповідає умовам наведеного випадку."
+    estimated_seconds: 75
+    options:
+      - option_id: "ai-12-hypothesis-a-0"
+        text: "Змінити і функцію, і дані, і середовище одночасно."
+        misconception: "Одночасні зміни не дозволяють визначити вирішальну умову."
+      - option_id: "ai-12-hypothesis-a-1"
+        text: "Перевірити тільки перший виклик."
+        misconception: "Один виклик не виявляє повторне використання стану."
+      - option_id: "ai-12-hypothesis-a-2"
+        text: "Порівняти два виклики без acc і два з окремими явно переданими порожніми списками."
+        misconception: null
+    correct_option_id: "ai-12-hypothesis-a-2"
+  - item_id: "ai-12-hypothesis-b"
+    version: 1
+    objective_id: "ai-12-hypothesis"
+    variant_family_id: "ai-12-hypothesis"
+    required_lesson_ids:
+      - "lesson-ai-12"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-12"
+    kind: "short_answer"
+    prompt_markdown: "Два виклики `append_label(value, labels=[])` повертають один об'єкт; запропоновано None. Які два тести доведуть незалежність і збереження старого контракту, якщо явно переданий список має змінюватися?"
+    reference_answer: "Два виклики без labels дають незалежні списки; виклик з явним порожнім списком повертає той самий об'єкт із доданим елементом."
+    explanation: "Два виклики без labels дають незалежні списки; виклик з явним порожнім списком повертає той самий об'єкт із доданим елементом."
+    rubric:
+      - criterion_id: "criterion-1"
+        description: "Перевірено незалежність викликів без списку."
+      - criterion_id: "criterion-2"
+        description: "Перевірено ідентичність та вміст явно переданого списку."
+    estimated_seconds: 110
+  - item_id: "ai-12-evidence-a"
+    version: 1
+    objective_id: "ai-12-evidence"
+    variant_family_id: "ai-12-evidence"
+    required_lesson_ids:
+      - "lesson-ai-12"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-12"
+    kind: "choice"
+    prompt_markdown: "Потрібно розібрати дефект повторного додавання тегів, який відтворюється на рядках A і B. Що включити в звіт AI?"
+    reference_answer: "Мінімальний код, A/B, очікувані та фактичні результати і позначку синтетичних даних."
+    explanation: "Достатні синтетичні докази дозволяють уникнути розкриття повного журналу."
+    rubric:
+      - criterion_id: "choice"
+        description: "Обрано рішення, що відповідає умовам наведеного випадку."
+    estimated_seconds: 75
+    options:
+      - option_id: "ai-12-evidence-a-0"
+        text: "Тільки фразу «повторюється» без деталей."
+        misconception: "Повідомлення без входів та спостережень не відтворює дефект."
+      - option_id: "ai-12-evidence-a-1"
+        text: "Мінімальний код, A/B, очікувані та фактичні результати і позначку синтетичних даних."
+        misconception: null
+      - option_id: "ai-12-evidence-a-2"
+        text: "Сирі журнали всіх користувачів і ключі середовища."
+        misconception: "Ці дані зайві та можуть містити секрети."
+    correct_option_id: "ai-12-evidence-a-1"
+  - item_id: "ai-12-evidence-b"
+    version: 1
+    objective_id: "ai-12-evidence"
+    variant_family_id: "ai-12-evidence"
+    required_lesson_ids:
+      - "lesson-ai-12"
+    publication_status: "draft"
+    source_type: "lesson"
+    source_id: "lesson-ai-12"
+    kind: "short_answer"
+    prompt_markdown: "У локальній функції сортування очікувався A,B, отримано B,A. Сформуй короткий безпечний доказ для AI, не включаючи реальні записи; назви одну межу такого тесту."
+    reference_answer: "Синтетичні A/B, мінімальна функція або вхід, expected A,B, actual B,A; це не доводить поведінку при реальних даних/інтеграції."
+    explanation: "Синтетичні A/B, мінімальна функція або вхід, expected A,B, actual B,A; це не доводить поведінку при реальних даних/інтеграції."
+    rubric:
+      - criterion_id: "criterion-1"
+        description: "Вказано синтетичний вхід і обидва результати."
+      - criterion_id: "criterion-2"
+        description: "Названо явну межу локальної перевірки."
+    estimated_seconds: 110

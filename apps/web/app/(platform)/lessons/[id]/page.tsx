@@ -4,47 +4,112 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { useTranslation } from "@/lib/i18n";
 import { LessonDetail } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ArrowLeft, CheckCircle2, Sparkles } from "lucide-react";
 
+import { matchesSession, useLessonDraftIdentity, type DraftOwner } from "@/components/lessons/draftIdentity";
+import { isLessonOffline, useLessonOffline } from "@/components/lessons/connection";
 import { useLessonProgression } from "@/hooks/useLessonProgression";
 import { StepTabs } from "@/components/lessons/StepTabs";
 import { TheoryViewer } from "@/components/lessons/TheoryViewer";
 import { MicroTaskEditor } from "@/components/lessons/MicroTaskEditor";
 import { StepNavigationFooter } from "@/components/lessons/StepNavigationFooter";
+import { AiStudyBrief } from "@/components/lessons/AiStudyBrief";
 import { PracticeBridgeCard } from "@/components/lessons/PracticeBridgeCard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 
 export default function LessonPage() {
   const params = useParams();
-  const router = useRouter();
   const id = params.id as string;
+  const { locale } = useTranslation();
+  const identity = useLessonDraftIdentity();
+  if (!identity) return <p role="status" className="p-4 text-stone-600">{locale === "en" ? "Checking account identity…" : "Перевіряємо обліковий запис…"}</p>;
+  if (identity.state === "changed") return <p role="alert" className="p-4 text-amber-900">{locale === "en" ? "Your session changed. Reload or sign in again before opening private drafts." : "Сесія змінилася. Оновіть сторінку або увійдіть знову перед відкриттям приватних чернеток."}</p>;
+  return <LessonWorkspace key={id + ":" + (identity.owner?.id ?? "transient")} id={id} draftOwner={identity.owner} sessionToken={identity.token} />;
+}
 
+function LessonWorkspace({ id, draftOwner, sessionToken }: { id: string; draftOwner: DraftOwner | null; sessionToken: string }) {
+  const router = useRouter();
+
+  const { locale } = useTranslation();
+  const tr = (uk: string, en: string) => locale === "en" ? en : uk;
+  const offline = useLessonOffline();
+  const sessionCurrent = React.useCallback(() => matchesSession(sessionToken), [sessionToken]);
+  const [lessonRetry, setLessonRetry] = React.useState(0);
+  const [translationRetry, setTranslationRetry] = React.useState(0);
+  const [localized, setLocalized] = React.useState<LessonDetail | null>(null);
+  const [localeStatus, setLocaleStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [lesson, setLesson] = React.useState<LessonDetail | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
+    let active = true;
+    if (!sessionCurrent() || isLessonOffline()) { setIsLoading(false); return; }
     setIsLoading(true);
-    api
-      .getLesson(id)
-      .then((data) => {
-        setLesson(data);
-      })
-      .catch(console.error)
-      .finally(() => setIsLoading(false));
-  }, [id]);
+    api.getLesson(id)
+      .then(data => { if (active && sessionCurrent()) { if (data.id !== id || !Array.isArray(data.steps)) throw new Error("Unexpected lesson"); setLesson(data); } })
+      .catch(() => { if (active) setLesson(null); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, [id, lessonRetry, sessionCurrent]);
 
-  const progression = useLessonProgression(lesson);
+  // Only fetch a separate read-only prose overlay. The source lesson instance
+  // remains stable for the progression hook (including draft code, hints and gates).
+  React.useEffect(() => {
+    let active = true;
+    setLocalized(null);
+    if (locale === "uk") { setLocaleStatus("ready"); return; }
+    if (!sessionCurrent() || isLessonOffline()) { setLocaleStatus("error"); return; }
+    setLocaleStatus("loading");
+    api.getLesson(id, locale).then(data => {
+      if (active && sessionCurrent()) { setLocalized(data); setLocaleStatus("ready"); }
+    }).catch(() => { if (active) setLocaleStatus("error"); });
+    return () => { active = false; };
+  }, [id, locale, translationRetry, sessionCurrent]);
+
+
+  const progression = useLessonProgression(lesson, draftOwner, sessionCurrent);
 
   // --- All hooks MUST be called before any early return ---
-  const steps = lesson?.steps || [];
+  const sourceSteps = lesson?.steps || [];
+  const translated = locale !== "uk" && localized?.lesson_text_locale === locale &&
+    localized.id === lesson?.id && localized.steps.length === sourceSteps.length &&
+    sourceSteps.every((step, index) => step.id === localized.steps[index]?.id)
+    ? localized : null;
+  const steps = translated
+    ? sourceSteps.map((step, index) => ({ ...step, title: translated.steps[index].title,
+      content_markdown: translated.steps[index].content_markdown }))
+    : sourceSteps;
+  const showEnglish = locale === "en";
+  const localeLabel = translated
+    ? "English lesson text · Exercises and code remain in the original"
+    : showEnglish
+      ? localeStatus === "loading"
+        ? "Checking for reviewed English text… Showing Ukrainian source."
+        : localeStatus === "error"
+          ? "Translation could not be loaded. Showing Ukrainian source."
+          : "Reviewed English text unavailable. Showing Ukrainian source."
+      : "Український оригінал · Умови вправ і код без змін";
   const totalSteps = steps.length;
   const currentStep = progression.currentStep;
-  const activeStep = progression.activeStep;
+  const activeStep = steps[currentStep];
   const activeMicroTask = progression.activeMicroTask;
+  const stepFocus = React.useRef(false);
+  React.useEffect(() => {
+    if (!stepFocus.current) return;
+    stepFocus.current = false;
+    document.getElementById("lesson-active-step")?.focus();
+  }, [currentStep]);
+  const retryFocus = React.useRef(false);
+  React.useEffect(() => {
+    if (isLoading || !retryFocus.current) return;
+    retryFocus.current = false;
+    if (document.activeElement === document.body) document.getElementById("lesson-page-title")?.focus();
+  }, [isLoading]);
 
   const progressPercent =
     totalSteps > 0
@@ -61,89 +126,96 @@ export default function LessonPage() {
   }, [markTheoryRead, currentStep]);
 
   const handleCompleteLesson = React.useCallback(async () => {
-    await progression.completeLesson();
+    if (!sessionCurrent() || isLessonOffline() || !(await progression.completeLesson()) || !sessionCurrent()) return;
     if (lesson?.recommended_tasks && lesson.recommended_tasks.length > 0) {
       router.push(`/tasks/${lesson.recommended_tasks[0].id}`);
     } else if (lesson?.node_id) {
       router.push(`/modules/${lesson.node_id}`);
     }
-  }, [progression, lesson, router]);
+  }, [progression, lesson, router, sessionCurrent]);
 
   // --- Early returns AFTER all hooks ---
-  if (isLoading) {
+  if (isLoading || (lesson && !progression.hydrated)) {
     return (
-      <div className="space-y-6 animate-pulse p-6 max-w-4xl mx-auto">
-        <div className="h-6 w-48 bg-stone-200 rounded"></div>
+      <div className="space-y-6 motion-safe:animate-pulse p-3 sm:p-6 max-w-4xl mx-auto">
+        <p role="status" className="sr-only">{tr("Завантажуємо урок…", "Loading lesson…")}</p>
+        <div className="h-6 max-w-full w-48 bg-stone-200 rounded"></div>
         <div className="h-36 bg-stone-200 rounded-2xl"></div>
         <div className="h-64 bg-stone-200 rounded-2xl"></div>
       </div>
     );
   }
 
-  if (!lesson) {
+  if (!lesson || lesson.id !== id) {
     return (
-      <div className="p-12 text-center max-w-xl mx-auto space-y-4">
-        <p className="text-stone-600">Урок не знайдено або він недоступний.</p>
-        <Link href="/roadmap">
-          <Button variant="secondary">До карти знань</Button>
-        </Link>
+      <div className="p-4 sm:p-12 text-center min-w-0 max-w-xl mx-auto space-y-4">
+        <p id="lesson-page-title" tabIndex={-1} role="alert" className="text-stone-600 focus-visible:ring-2 focus-visible:ring-indigo-500">{offline ? tr("Браузер повідомляє про відсутність з’єднання. Урок не завантажено.", "Your browser reports no connection. Lesson not loaded.") : tr("Не вдалося завантажити урок. Повторіть запит.", "Could not load lesson. Retry the request.")}</p>
+        <Button disabled={offline} onClick={() => { if (!isLessonOffline()) { retryFocus.current = true; setLessonRetry(value => value + 1); } }}>{tr("Повторити", "Retry")}</Button>
+        <Link href="/roadmap" className="inline-flex min-h-11 max-w-full items-center justify-center rounded-md border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-stone-900 hover:bg-stone-50 focus-visible:ring-2 focus-visible:ring-indigo-500">{tr("До карти знань", "View roadmap")}</Link>
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <div className="w-full min-w-0 max-w-4xl mx-auto space-y-6">
+      {draftOwner ? <p className="text-xs text-stone-500">{tr("Локальний прогрес прив’язано до підтвердженого облікового запису. Старі спільні чернетки не відкриваються автоматично.", "Local progress is tied to the confirmed account. Old shared drafts are not opened automatically.")}</p> : <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{tr("Не підтверджено власника локальної чернетки. Прогрес і текст доступні лише у відкритій вкладці; перед виходом скопіюйте код. Старі спільні чернетки не відкриваються.", "Local draft ownership was not confirmed. Progress and text remain in this open tab; copy code before leaving. Old shared drafts are not opened.")}</p>}
+      {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {tr("Браузер повідомляє про відсутність з’єднання. Можна читати завантажену теорію, редагувати код і переглядати наявні підказки. Нові запуски, перевірки, AI-запити та завершення уроку потребують зв’язку; повторіть їх вручну після відновлення. Автоматичного повторного надсилання немає; стан уже відправлених запитів може бути невідомим.", "Your browser reports no connection. You can read loaded theory, edit code and use available hints. New runs, checks, AI requests and lesson completion need connectivity; retry manually when connected. Nothing is resubmitted automatically; previously sent requests may have an unknown outcome.")}
+      </p>}
+      {progression.progressSaveFailed && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {tr("Збереження прогресу на сервері не підтверджено. Поточний результат і чернетка залишаються тут. Після відновлення зв’язку можна повторно перевірити вправу або завершити урок, якщо всі кроки виконано.", "Server progress save was not confirmed. Your current result and draft remain here. When connected, you may verify again or complete the lesson if all steps are finished.")}
+      </p>}
+      {progression.completionFailed && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        {tr("Сервер не підтвердив завершення уроку. Ваш прогрес залишився тут; повторіть завершення вручну.", "The server did not confirm lesson completion. Your progress remains here; retry completion manually.")}
+      </p>}
       {/* Top Header & Navigation */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href={`/modules/${lesson.node_id}`}
-          className="inline-flex items-center text-sm font-medium text-stone-600 hover:text-stone-900 transition-colors"
+          className="inline-flex min-h-11 max-w-full items-center text-sm font-medium text-stone-600 hover:text-stone-900 transition-colors focus-visible:ring-2 focus-visible:ring-indigo-500"
         >
-          <ArrowLeft className="w-4 h-4 mr-1.5" /> До списку уроків модуля
+          <ArrowLeft className="w-4 h-4 mr-1.5" /> {tr("До списку уроків модуля", "Back to module lessons")}
         </Link>
-        <Link
+        {!offline && <Link
           href={`/mentor?prompt=${encodeURIComponent(
-            `Поясни детальніше тему уроку: ${lesson.title}`
+            tr(`Поясни детальніше тему уроку: ${translated?.title ?? lesson.title}`, `Explain the lesson topic: ${translated?.title ?? lesson.title}`)
           )}`}
+          className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
         >
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 font-medium"
-          >
-            <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
-            Запитати наставника про урок
-          </Button>
-        </Link>
+          <Sparkles className="w-4 h-4 shrink-0 text-amber-500" aria-hidden="true" />
+          {tr("Запитати наставника про урок", "Ask mentor about the lesson")}
+        </Link>}
       </div>
 
       {/* Lesson Meta Banner */}
-      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-stone-200 shadow-xs">
+      <div className="min-w-0 bg-white p-4 sm:p-8 rounded-2xl border border-stone-200 shadow-xs">
         <div className="flex flex-wrap items-center gap-2 mb-3">
-          <Badge variant="info">Теоретичний модуль</Badge>
+          <Badge variant="info">{tr("Теоретичний модуль", "Theory module")}</Badge>
+          <span className="rounded-lg bg-stone-100 px-3 py-1 text-xs font-medium text-stone-700" role="status">{localeLabel}</span>
+          {showEnglish && localeStatus === "error" && <Button variant="secondary" size="sm" disabled={offline} onClick={() => { if (!isLessonOffline()) setTranslationRetry(value => value + 1); }}>Retry English text</Button>}
           {progression.isCompleted && (
             <Badge variant="success">
               <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-              Пройдено 100%
+              {tr("Пройдено 100%", "100% completed")}
             </Badge>
           )}
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-stone-900 mb-3 tracking-tight">
-          {lesson.title}
+        <h1 id="lesson-page-title" tabIndex={-1} className="[overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-indigo-500 text-2xl sm:text-3xl font-bold text-stone-900 mb-3 tracking-tight">
+          {translated?.title ?? lesson.title}
         </h1>
-        <p className="text-stone-600 text-sm sm:text-base leading-relaxed">
-          {lesson.outcome}
+        <p className="[overflow-wrap:anywhere] text-stone-600 text-sm sm:text-base leading-relaxed">
+          {translated?.outcome ?? lesson.outcome}
         </p>
 
         {totalSteps > 1 && (
           <div className="mt-6 pt-6 border-t border-stone-100 space-y-2">
-            <div className="flex items-center justify-between text-xs font-semibold text-stone-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-stone-500">
               <span>
-                Крок {currentStep + 1} з {totalSteps}
+                {tr(`Крок ${currentStep + 1} з ${totalSteps}`, `Step ${currentStep + 1} of ${totalSteps}`)}
               </span>
-              <span>Опрацьовано: {progressPercent}%</span>
+              <span>{tr(`Опрацьовано: ${progressPercent}%`, `Completed: ${progressPercent}%`)}</span>
             </div>
-            <ProgressBar progress={progressPercent} />
+            <div role="progressbar" aria-label={tr("Опрацьовані кроки", "Completed steps")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent} aria-valuetext={tr(`${progression.completedSteps.length} з ${totalSteps}`, `${progression.completedSteps.length} of ${totalSteps}`)}><ProgressBar progress={progressPercent} /></div>
           </div>
         )}
       </div>
@@ -156,13 +228,13 @@ export default function LessonPage() {
           completedSteps={progression.completedSteps}
           partiallyCompletedSteps={progression.partiallyCompletedSteps}
           isStepLocked={progression.isStepLocked}
-          onSelectStep={progression.goToStep}
+          onSelectStep={idx => { if (idx !== currentStep && !progression.isStepLocked(idx)) stepFocus.current = true; progression.goToStep(idx); }}
         />
       )}
 
       {/* Active Step Content */}
       {activeStep && (
-        <div className="space-y-6">
+        <div id="lesson-active-step" tabIndex={-1} role="region" aria-label={tr(`Крок ${currentStep + 1}: ${activeStep.title}`, `Step ${currentStep + 1}: ${activeStep.title}`)} className="min-w-0 space-y-6 focus-visible:ring-2 focus-visible:ring-indigo-500">
           {/* Step Theory Viewer */}
           <TheoryViewer
             title={activeStep.title}
@@ -186,6 +258,7 @@ export default function LessonPage() {
               onVerifySolution={progression.handleVerifySolution}
               onResetCode={progression.handleResetCode}
               isRunning={progression.isRunningCode}
+              offline={offline}
               codeOutput={progression.codeOutput}
               attemptsCount={progression.attemptsPerStep[currentStep] || 0}
               showSolution={Boolean(progression.showSolutionPerStep[currentStep])}
@@ -205,6 +278,9 @@ export default function LessonPage() {
             />
           )}
 
+          <AiStudyBrief key={`${lesson.id}:${activeStep.id}`} title={translated?.title ?? lesson.title} outcome={translated?.outcome ?? lesson.outcome}
+            step={activeStep} editorCode={progression.currentStepCode} />
+
           {/* Step Bottom Navigation Bar */}
           <StepNavigationFooter
             currentStep={currentStep}
@@ -214,10 +290,11 @@ export default function LessonPage() {
             isMicroTaskPassed={isMicroTaskPassed}
             isCurrentStepCompleted={isCurrentStepCompleted}
             isLessonCompleted={progression.isCompleted}
-            onPrev={progression.goToPrevStep}
-            onNext={progression.goToNextStep}
+            onPrev={() => { if (currentStep > 0) stepFocus.current = true; progression.goToPrevStep(); }}
+            onNext={() => { if (isCurrentStepCompleted && currentStep + 1 < totalSteps) stepFocus.current = true; progression.goToNextStep(); }}
             onCompleteLesson={handleCompleteLesson}
             isCompleting={progression.isCompleting}
+            offline={offline}
           />
         </div>
       )}
@@ -227,7 +304,7 @@ export default function LessonPage() {
         <PracticeBridgeCard
           tasks={lesson.recommended_tasks}
           isLessonCompleted={progression.isCompleted}
-          lessonTitle={lesson.title}
+          lessonTitle={translated?.title ?? lesson.title}
           lessonId={lesson.id}
         />
       )}
@@ -237,10 +314,10 @@ export default function LessonPage() {
         isOpen={progression.isResetModalOpen}
         onClose={progression.closeResetModal}
         onConfirm={progression.confirmResetCode}
-        title="Скинути код кроку?"
-        description="Ваш поточний код буде замінено на стартовий шаблон цієї мікрозадачі."
-        confirmText="Скинути код"
-        cancelText="Скасувати"
+        title={tr("Скинути код кроку?", "Reset step code?")}
+        description={tr("Ваш поточний код буде замінено на стартовий шаблон цієї мікрозадачі.", "Your current code will be replaced with the starter template for this exercise.")}
+        confirmText={tr("Скинути код", "Reset code")}
+        cancelText={tr("Скасувати", "Cancel")}
         variant="warning"
         iconType="reset"
       />

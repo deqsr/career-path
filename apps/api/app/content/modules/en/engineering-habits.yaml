@@ -1,0 +1,1534 @@
+# English lesson prose draft: all nine lessons translated; all lessons remain draft.
+# Code, exercises and other curriculum data retain canonical source content.
+id: engineering-habits
+title: Інженерні звички та культура якості коду
+summary: Цей модуль навчить вас працювати як справжній професіонал. Ви опануєте сучасний інструментарій Python-розробника,
+  навчитеся писати надійні тести та налаштовувати автоматичні перевірки коду.
+sequence: 2
+estimated_hours: 40
+prerequisites:
+- python-core
+market_relevance: Вміння працювати з Git, писати тести за допомогою pytest та налаштовувати CI/CD — це базові вимоги до Junior
+  Python Backend розробника у 2026 році. Без цих навичок неможливо працювати в команді та створювати надійні продукти.
+lessons:
+- id: lesson-habits-1
+  translation_status: draft
+  title: "Modern toolchain: uv, pyproject.toml, and Ruff"
+  outcome: "Manage a project using pyproject.toml and use Ruff to improve code through automated checks and formatting."
+  sequence: 1
+  steps:
+  - title: "Getting to know pyproject.toml"
+    content: |
+      Python projects historically used many configuration files, including setup.py, requirements.txt, and setup.cfg. Standards such as PEP 621 allow project metadata to be declared in pyproject.toml.
+
+      ### Why it matters
+
+      pyproject.toml can bring project metadata, declared dependencies, and tool configuration (linting and formatting) together. It is a common standard in the Python ecosystem.
+
+      The file uses TOML, a format intended to be readable by people.
+
+      For example, large projects may configure mypy, pytest, Black, and isort there if their respective tools support it, reducing the need for separate configuration files. Some tools and projects still use other configuration files.
+    code_example: "# pyproject.toml\n[project]\nname = \"my-awesome-api\"\nversion = \"0.1.0\"\ndescription = \"A great backend\
+      \ service\"\nreadme = \"README.md\"\nrequires-python = \">=3.14\"\ndependencies = [\n    \"fastapi>=0.115.0\",\n   \
+      \ \"uvicorn>=0.30.0\"\n]\n"
+  - title: "uv: speed and convenience"
+    content: |
+      pip has long been a familiar tool for installing Python packages. uv, developed by Astral, is another option for managing Python projects, packages, and virtual environments.
+
+      uv is written in Rust and supports many workflows traditionally handled by tools such as pip, pip-tools, and virtualenv. Caching and concurrent downloads can improve performance; actual speed depends on the workload and environment.
+
+      Remember to commit the project's uv.lock where appropriate. Like package-lock.json in Node.js, a lock file records dependency resolution so installations can be reproduced more reliably. Python version, platform, and installation options can still affect the resulting environment.
+    code_example: '# Замість pip install fastapi
+
+      uv pip install fastapi
+
+
+      # Створення проекту з нуля
+
+      uv init my-project
+
+
+      # Додавання залежності
+
+      uv add pydantic
+
+      '
+  - title: "Ruff: linting and formatting"
+    content: |
+      Teams use linters to find code-quality issues and formatters to apply consistent layout, such as indentation and quote style.
+
+      Tools like Flake8, Black, and isort have traditionally handled different aspects of this work. Ruff offers linting and formatting for many common Python workflows and is written in Rust. When replacing existing tools, check which rules and formatting behavior are supported.
+
+      Configure Ruff in pyproject.toml to match the repository's established style and checks.
+    code_example: '# Додаємо конфіг у pyproject.toml
+
+      [tool.ruff]
+
+      line-length = 88
+
+      target-version = "py314"
+
+
+      [tool.ruff.lint]
+
+      select = ["E", "F", "I", "B"] # Помилки, Flake8, Isort, Bugbear
+
+      ignore = ["E501"]
+
+
+      # Запуск Ruff у терміналі
+
+      # ruff check .      # Знайти помилки
+
+      # ruff check --fix . # Виправити помилки автоматично
+
+      # ruff format .      # Відформатувати код
+
+      '
+  - title: "pre-commit hooks: automate checks before a commit"
+    content: |
+      Even with Ruff configured, a developer might forget to run it before making a Git commit. Pre-commit hooks can automate this step.
+
+      A configured pre-commit hook runs during git commit and may prevent the commit if a required check fails. Install and configure hooks according to the repository's workflow.
+
+      Automating routine checks saves reviewer time and catches formatting mistakes earlier. Hooks are not a substitute for independent review or required release checks, since they can be absent, bypassed, or misconfigured.
+    code_example: "# .pre-commit-config.yaml\nrepos:\n  - repo: https://github.com/astral-sh/ruff-pre-commit\n    rev: v0.6.9\n\
+      \    hooks:\n      - id: ruff\n        args: [ --fix ]\n      - id: ruff-format\n\n# У терміналі встановлюємо хуки:\n\
+      # pip install pre-commit\n# pre-commit install\n"
+- id: lesson-habits-2
+  translation_status: draft
+  title: "Virtual environments and dependency management"
+  outcome: "Understand why project isolation matters and lock dependency versions for more reproducible deployments."
+  sequence: 2
+  steps:
+  - title: "Why use virtual environments?"
+    content: |
+      Imagine Project A uses Django 3 while Project B uses Django 5. Installing both projects' dependencies into the same global Python environment can create version conflicts.
+
+      A virtual environment provides an isolated Python environment with its own installed project packages, using a selected Python interpreter.
+
+      Prefer an isolated environment such as .venv for each project instead of mixing unrelated dependencies globally.
+
+      For example, a developer working on ten microservices can maintain separate dependency environments on one laptop without installing every service's packages into the same interpreter environment.
+    code_example: '# Створення середовища за допомогою uv
+
+      uv venv
+
+
+      # Активація (Linux/macOS)
+
+      source .venv/bin/activate
+
+
+      # Активація (Windows)
+
+      .venv\Scripts\activate
+
+      '
+  - title: "Dependency groups"
+    content: |
+      Not every package is required on a production server. Tools such as pytest and Ruff are typically needed for development and verification rather than serving the application.
+
+      Separate dependencies into appropriate groups. The PEP 735 dependency-groups format supports named project dependency groups in pyproject.toml. Install the groups needed for each environment according to the project's toolchain.
+    code_example: '[project]
+
+      dependencies = ["fastapi", "uvicorn", "sqlalchemy"]
+
+
+      [dependency-groups]
+
+      dev = ["pytest", "ruff", "pre-commit"]
+
+
+      # Встановлення проекту з dev-залежностями
+
+      uv sync
+
+      '
+  - title: "Locking dependency versions with uv.lock"
+    content: |
+      A declaration such as fastapi>=0.115.0 permits multiple versions. Developers resolving dependencies at different times may therefore install different versions, causing "works on my machine" problems.
+
+      Lock files such as uv.lock capture resolved dependency versions, including transitive dependencies and applicable environment markers, supporting repeatable installations.
+
+      Avoid generating a requirements file from an unrelated global environment using pip freeze > requirements.txt; it can include unrelated installed packages. Use the project's established dependency resolution workflow, for example uv lock or pip-compile, and review changes to the lock file.
+    code_example: '# Створення uv.lock на базі pyproject.toml
+
+      uv lock
+
+
+      # Встановлення з лок-файлу (швидко і надійно)
+
+      uv sync
+
+
+      # uv.lock потрібно комітити в Git! Це гарантує,
+
+      # що CI-сервер та продакшен отримають ті ж самі версії.
+
+      '
+  - title: "Dependency security audits"
+    content: |
+      Libraries can have known security vulnerabilities, tracked through identifiers such as CVEs. Keeping dependency versions under review helps reduce exposure to known problems.
+
+      Tools such as pip-audit or repository services such as Dependabot can compare declared or installed dependencies against known vulnerability information.
+
+      Review reported findings, assess their relevance, and update or mitigate affected dependencies through the project's normal review and verification process. An audit without findings does not establish that every dependency is secure.
+    code_example: '# Встановлюємо pip-audit
+
+      uv pip install pip-audit
+
+
+      # Перевіряємо поточне середовище
+
+      pip-audit
+
+
+      # Приклад виводу:
+
+      # Found 1 known vulnerability in 1 package
+
+      # Name    Version ID             Fix Versions
+
+      # ------- ------- -------------- ------------
+
+      # urllib3 1.26.4  CVE-2021-33503 1.26.5
+
+      '
+- id: lesson-habits-3
+  translation_status: draft
+  title: "Git fundamentals for developers"
+  outcome: "Track code changes with Git, work with repositories, and create isolated development branches."
+  sequence: 3
+  steps:
+  - title: "Version control and Git initialization"
+    content: |
+      Git is a version control system that records code history. It helps developers inspect previous versions, coordinate changes, and recover committed work.
+
+      Initializing a repository creates a hidden .git directory (or equivalent Git metadata location) containing the information Git uses to manage the repository. Keep Git metadata intact and distinguish initializing a new repository from working in an existing one.
+    code_example: '# Створюємо папку і переходимо в неї
+
+      mkdir my_project && cd my_project
+
+
+      # Ініціалізуємо Git
+
+      git init
+
+
+      # Перевіряємо статус (найчастіша команда!)
+
+      git status
+
+
+      # Клонування існуючого репозиторію
+
+      git clone git@github.com:user/repo.git
+
+      '
+  - title: ".gitignore: what should stay out of commits"
+    content: |
+      Not every file belongs in Git. Examples include virtual environments (.venv), compiled files (.pyc), local files containing secrets (.env), and caches (.pytest_cache).
+
+      Use .gitignore to tell Git which untracked files to ignore.
+
+      Never commit secrets or real .env files. If a password or token is accidentally committed, removing it in a later commit does not remove it from version history. Revoke or rotate the exposed credential promptly and coordinate any history cleanup with repository maintainers. Do not assume that rewriting history alone secures a leaked credential.
+
+      .gitignore does not automatically remove files that Git is already tracking.
+    code_example: '# Файл .gitignore
+
+
+      # Віртуальні середовища
+
+      .venv/
+
+      venv/
+
+      env/
+
+
+      # Кеш та конфіги IDE
+
+      __pycache__/
+
+      .pytest_cache/
+
+      .idea/
+
+      .vscode/
+
+
+      # Секрети
+
+      .env
+
+      *.key
+
+      '
+  - title: "Staging and commits (add, commit)"
+    content: |
+      Recording a change in Git normally involves two steps:
+
+      1. Staging (git add): select the changes to include in the next commit. Inspect what is staged, and avoid including unrelated files.
+      2. Commit (git commit): record the staged snapshot with a description of the change.
+
+      Think of staging as packing a suitcase and committing as closing and labeling it. A local commit is not automatically shared with the remote repository.
+    code_example: '# Додаємо конкретний файл
+
+      git add main.py
+
+
+      # Або додаємо всі змінені файли у поточній папці
+
+      git add .
+
+
+      # Робимо коміт з описом
+
+      git commit -m "Add user authentication logic"
+
+
+      # Перегляд історії комітів
+
+      git log --oneline
+
+      '
+  - title: "Branching fundamentals"
+    content: |
+      Branches let you develop a new feature separately from the main code line, often named main or master.
+
+      In a team, follow the repository's contribution policy. A common workflow is to create a feature branch, make changes, and open a pull request rather than committing directly to main.
+
+      For example, GitHub Flow usually starts a branch from the designated base, invites review through a pull request, and integrates the change once the required checks and approvals have been satisfied. Branch cleanup follows the team's policy.
+    code_example: '# Створення нової гілки і перехід на неї
+
+      git checkout -b feature/login-page
+
+
+      # Або у нових версіях Git:
+
+      git switch -c feature/login-page
+
+
+      # Перегляд списку гілок
+
+      git branch
+
+
+      # Повернення на гілку main
+
+      git switch main
+
+      '
+- id: lesson-habits-4
+  translation_status: draft
+  title: "Professional Git: rebase, cherry-pick, and Conventional Commits"
+  outcome: "Use advanced Git techniques to maintain understandable commit history and standardize commit messages."
+  sequence: 4
+  steps:
+  - title: "Merge versus rebase"
+    content: |
+      When you want to incorporate changes from main into your branch, there are two common approaches:
+
+      - git merge main: combines histories, creating a merge commit when a fast-forward is not possible. It preserves the existing commit ancestry.
+      - git rebase main: replays your branch's commits onto the newer base, rewriting those commit identities and producing a more linear history.
+
+      Use rebase on your own unpublished work when appropriate for the team's workflow. Do not rewrite shared history that other developers depend on. Updating a public branch with rewritten history can disrupt their work.
+    code_example: '# Перебуваючи на гілці feature:
+
+
+      # Отримуємо нові зміни з сервера
+
+      git fetch origin
+
+
+      # Робимо rebase нашої гілки на оновлений main
+
+      git rebase origin/main
+
+
+      # Якщо були конфлікти, вирішуємо їх у редакторі, потім:
+
+      git add .
+
+      git rebase --continue
+
+      '
+  - title: "Interactive rebase and squash"
+    content: |
+      Development often creates small intermediate commits such as "fix typo", "wip", or "try again". Before sharing your own unpublished work for review, you may want to organize its history.
+
+      Interactive rebase (-i) can reorder, edit, remove, or combine (squash) commits. It rewrites commit identities, so use it only on branches whose history you are authorized to change. Inspect the resulting diff and verify that the intended work is still present.
+    code_example: "# Запуск інтерактивного rebase для останніх 3 комітів\ngit rebase -i HEAD~3\n\n# Відкриється редактор з\
+      \ текстом:\n# pick a1b2c3d Add login form\n# pick b2c3d4e Fix css\n# pick c3d4e5f Fix typo in button\n\n# Щоб об'єднати\
+      \ (squash) коміти, міняємо pick на squash (або s):\n# pick a1b2c3d Add login form\n# s b2c3d4e Fix css\n# s c3d4e5f\
+      \ Fix typo in button\n# \n# Після збереження Git запропонує написати одне повідомлення для всіх трьох.\n"
+  - title: "Cherry-pick: selectively applying commits"
+    content: |
+      Sometimes you need a particular commit from another branch without merging all of that branch's changes. Git's cherry-pick operation applies the changes introduced by the selected commit onto the current branch.
+
+      It creates a new commit with those changes. Check whether the selected change depends on earlier commits, and resolve any conflicts before recording it.
+    code_example: '# Ви знаходитесь на гілці release
+
+      # Ви хочете забрати коміт з виправленням критичного багу з main
+
+
+      # Знаходимо хеш коміту
+
+      git log main --oneline
+
+      # (знайшли хеш, наприклад 9fceb02)
+
+
+      # Переносимо коміт у поточну гілку
+
+      git cherry-pick 9fceb02
+
+      '
+  - title: "Conventional Commits and SemVer"
+    content: |
+      Conventional Commits defines a structured style for commit messages, making history easier for people and tools to understand.
+
+      A common format is type(scope): description.
+
+      Types include feat (feature), fix (bug fix), docs (documentation), refactor (refactoring), and test (tests).
+
+      Semantic Versioning (SemVer) uses versions of the form MAJOR.MINOR.PATCH, for example 1.2.4. Under SemVer, breaking public API changes generally require a major version increase, compatible features a minor increase, and compatible fixes a patch increase.
+
+      Tools such as semantic-release can use commit messages to prepare version changes and changelogs, depending on project configuration. Release and publishing decisions remain subject to the project's approval process.
+    code_example: '# Приклади правильних комітів:
+
+      # feat(auth): add JWT token validation
+
+      # fix(db): resolve connection timeout issue
+
+      # docs(api): update OpenAPI swagger specs
+
+      # refactor(core): simplify logging setup
+
+
+      # Як це впливає на SemVer:
+
+      # fix -> PATCH (1.2.4 -> 1.2.5)
+
+      # feat -> MINOR (1.2.4 -> 1.3.0)
+
+      # feat! (або BREAKING CHANGE) -> MAJOR (1.2.4 -> 2.0.0)
+
+      '
+- id: lesson-habits-5
+  translation_status: draft
+  title: "Introduction to testing: pytest from scratch"
+  outcome: "Write automated tests with pytest and use fixtures to prepare isolated test data and resources."
+  sequence: 5
+  steps:
+  - title: "Why write tests?"
+    content: |
+      Automated tests check whether code behaves as expected. Without useful tests, a change may accidentally break behavior elsewhere without immediately being noticed.
+
+      pytest is a popular Python testing framework that supports concise assertions and test discovery.
+
+      By default, pytest can discover test files and functions named according to its test naming conventions, such as test_*.py and test_* functions.
+
+      Tests are code too. Keep them readable and focused. Some duplication may be clearer than an abstraction that obscures the behavior under test.
+    code_example: "# src/calculator.py\ndef add(a: int, b: int) -> int:\n    return a + b\n    \n# tests/test_calculator.py\n\
+      from src.calculator import add\n\ndef test_add_positive_numbers():\n    # Arrange (підготовка)\n    a, b = 2, 3\n  \
+      \  # Act (дія)\n    result = add(a, b)\n    # Assert (перевірка) - pytest використовує стандартний assert\n    assert\
+      \ result == 5\n"
+  - title: "Parameterized tests"
+    content: |
+      You often need to check one function against many input cases. Rather than writing a separate test function for every case or putting assertions inside a loop, pytest provides @pytest.mark.parametrize.
+
+      It creates a separately reported test case for each set of parameters. If one case fails, other cases generally still run, unless the test runner is configured to stop early.
+    code_example: "import pytest\nfrom src.calculator import add\n\n@pytest.mark.parametrize(\n    \"a, b, expected\",\n \
+      \   [\n        (2, 3, 5),          # Позитивні числа\n        (-1, 1, 0),         # З від'ємним\n        (0, 0, 0),\
+      \          # Нулі\n        (100, -200, -100),  # Великі від'ємні\n    ]\n)\ndef test_add_variations(a, b, expected):\n\
+      \    assert add(a, b) == expected\n"
+  - title: "Fixtures for preparing data"
+    content: |
+      Fixtures are functions that prepare data or resources for tests, such as an isolated database connection, a test user, or a client.
+
+      Declare the fixture name as a parameter of your test function; pytest resolves it and supplies its result.
+
+      For example, a fixture can set up an isolated test database resource, yield it for use, and perform cleanup or a transaction rollback afterward. Verify that the isolation and cleanup match the actual database behavior; never use production data or the application's normal writable database in tests.
+    code_example: "import pytest\n\n# Створюємо фікстуру\n@pytest.fixture\ndef sample_user():\n    return {\"id\": 1, \"username\"\
+      : \"test_user\", \"is_active\": True}\n\n# Використовуємо фікстуру в тесті\ndef test_user_is_active(sample_user):\n\
+      \    # sample_user автоматично отримає словник, який повернула фікстура\n    assert sample_user[\"is_active\"] is True\n\
+      \    assert sample_user[\"username\"] == \"test_user\"\n"
+  - title: "Fixture scopes and conftest.py"
+    content: |
+      By default, a fixture has function scope and runs separately for each test. Repeating expensive setup may be unnecessary in some workflows.
+
+      A fixture can use scope=function (per test), module (per module), or session (per test session), among other supported scopes.
+
+      Define reusable fixtures in conftest.py so pytest discovers them for the applicable directory and its descendants. Use broader scopes only where shared resources will not compromise test independence.
+    code_example: "# tests/conftest.py\nimport pytest\n\n@pytest.fixture(scope=\"session\")\ndef db_connection():\n    print(\"\
+      \\nПідключення до бази...\")\n    conn = {\"status\": \"connected\"}\n    \n    yield conn  # yield замість return дозволяє\
+      \ виконати код ПІСЛЯ тесту\n    \n    print(\"\\nВідключення від бази...\")\n    conn[\"status\"] = \"disconnected\"\
+      \n    \n# tests/test_db.py\ndef test_db_query(db_connection):\n    assert db_connection[\"status\"] == \"connected\"\
+      \n"
+- id: lesson-habits-6
+  translation_status: draft
+  title: "Testing backend applications: mocks, httpx, and coverage"
+  outcome: "Test asynchronous code and API behavior, substitute external services using mocks, and interpret code coverage."
+  sequence: 6
+  steps:
+  - title: "Testing asynchronous code"
+    content: |
+      Python backends often use async functions, for example with FastAPI or aiohttp. A standard pytest installation needs appropriate async test support to execute async def tests.
+
+      A plugin such as pytest-asyncio can provide that support for asynchronous tests and fixtures. Configure it according to the project's chosen test runner and event-loop conventions.
+    code_example: "import pytest\nimport asyncio\n\nasync def fetch_data():\n    await asyncio.sleep(0.1)\n    return {\"\
+      data\": \"success\"}\n\n# Декоратор обов'язковий для асинхронних тестів\n@pytest.mark.asyncio\nasync def test_fetch_data():\n\
+      \    result = await fetch_data()\n    assert result[\"data\"] == \"success\"\n"
+  - title: "Testing an API with httpx"
+    content: |
+      You do not always need a running listening server to test an ASGI API endpoint.
+
+      You can use httpx.AsyncClient with a transport such as ASGITransport to send requests directly to the ASGI application, for example a FastAPI app. This provides fast application-level tests without opening a network listener.
+
+      Account for any lifespan setup and cleanup your application requires. In-process tests do not replace all real-network or deployment checks.
+    code_example: "import pytest\nfrom httpx import AsyncClient, ASGITransport\nfrom myapp.main import app  # Ваш FastAPI\
+      \ додаток\n\n@pytest.mark.asyncio\nasync def test_get_users():\n    # ASGITransport підміняє мережевий рівень\n    transport\
+      \ = ASGITransport(app=app)\n    async with AsyncClient(transport=transport, base_url=\"http://test\") as client:\n \
+      \       response = await client.get(\"/users/\")\n        \n    assert response.status_code == 200\n    assert isinstance(response.json(),\
+      \ list)\n"
+  - title: "Mocks: substituting external dependencies"
+    content: |
+      Imagine a function sends an SMS or charges a card through an external service. Automated tests must not cause real charges or messages.
+
+      A mock from unittest.mock can stand in for a function or class, record how it was called, and return predefined responses or errors.
+
+      Where practical, mock your own application boundary or adapter (for example, PaymentGateway), not the internal implementation of third-party libraries such as requests or SQLAlchemy. This reduces coupling to those internals. Independently verify relevant integration contracts in an appropriate test environment.
+    code_example: "from unittest.mock import patch, AsyncMock\nfrom myapp.services import process_payment\n\n@pytest.mark.asyncio\n\
+      @patch(\"myapp.services.stripe_client.charge\") # Підміняємо функцію charge\nasync def test_process_payment(mock_charge):\n\
+      \    # Налаштовуємо мок\n    mock_charge.return_value = {\"status\": \"success\", \"transaction_id\": \"tx_123\"}\n\
+      \    \n    # Викликаємо нашу функцію, яка всередині викликає stripe_client.charge\n    result = await process_payment(user_id=1,\
+      \ amount=100)\n    \n    assert result[\"status\"] == \"success\"\n    # Перевіряємо, чи мок дійсно викликали з правильними\
+      \ аргументами\n    mock_charge.assert_called_once_with(amount=100, currency=\"usd\")\n"
+  - title: "Code coverage"
+    content: |
+      Coverage tools help you see which lines or branches were exercised during tests. pytest-cov integrates coverage.py with pytest.
+
+      Even 100% line coverage does not establish that code has no bugs. It only reports execution; the quality of test data and assertions determines what behavior was checked.
+
+      Some projects configure a coverage threshold, such as 80%, as a required CI check. Falling below that threshold can block integration under the project's rules, but a passing percentage is not proof of release readiness.
+    code_example: '# Встановлення
+
+      # uv pip install pytest-cov
+
+
+      # Запуск тестів зі звітом у термінал для папки src/
+
+      pytest --cov=src --cov-report=term-missing
+
+
+      # Приклад виводу:
+
+      # Name               Stmts   Miss  Cover   Missing
+
+      # ----------------------------------------------
+
+      # src/calculator.py      4      1    75%   6
+
+      # ----------------------------------------------
+
+      # Рядок 6 ніколи не виконувався під час тестів!
+
+      '
+- id: lesson-habits-7
+  translation_status: draft
+  title: "CI/CD and automation: GitHub Actions"
+  outcome: "Understand how to automate code checks and tests in a CI workflow using GitHub Actions or an equivalent approved system."
+  sequence: 7
+  steps:
+  - title: "What is CI/CD?"
+    content: |
+      CI (continuous integration) is the practice of integrating changes frequently and running automated checks, such as tests and linting, on commits or pull requests. These checks help prevent regressions from entering main, but only test the behavior they cover.
+
+      CD can mean continuous delivery (keeping software ready for a release) or continuous deployment (automatically deploying changes that satisfy release policy).
+
+      GitHub Actions is one platform for building CI/CD workflows. Use the project's chosen automation and release policies.
+    code_example: '# CI/CD пайплайн - це просто автоматичний скрипт, який робить те саме,
+
+      # що ви робите локально:
+
+      # 1. Завантажує код
+
+      # 2. Встановлює залежності
+
+      # 3. Запускає Ruff
+
+      # 4. Запускає Pytest
+
+      '
+  - title: "Creating a GitHub Actions workflow"
+    content: |
+      In a repository using GitHub Actions, a workflow is declared in a YAML file under .github/workflows/.
+
+      A workflow defines triggers (when it runs) and jobs (what to do). Jobs run on configured runners; steps within a job can execute checks or other approved tasks.
+
+      For example, a workflow can run tests, build a Docker image, or report a deployment result. Give jobs only the permissions they need, and keep publishing or deployment behind the project's authorization and release requirements.
+    code_example: "# .github/workflows/ci.yml\nname: CI Pipeline\n\n# Тригери: запускати при пуші в main та при створенні\
+      \ PR\non:\n  push:\n    branches: [ \"main\" ]\n  pull_request:\n    branches: [ \"main\" ]\n    \njobs:\n  test:\n\
+      \    runs-on: ubuntu-latest\n    steps:\n      - name: Check out repository\n        uses: actions/checkout@v4\n   \
+      \     \n      - name: Set up Python\n        uses: actions/setup-python@v5\n        with:\n          python-version:\
+      \ \"3.14\"\n"
+  - title: "Integrating uv into CI/CD"
+    content: |
+      A project using uv can also use it in CI to install or synchronize the locked dependencies. Astral provides integration support for GitHub Actions.
+
+      Dependency caching and a reproducible environment can reduce repeated setup costs. Actual speed depends on the dependencies, runner, and caching behavior. Pin the tool and lock file according to the project configuration and verify that failures propagate correctly.
+    code_example: "# Продовження .github/workflows/ci.yml\n      - name: Install uv\n        uses: astral-sh/setup-uv@v3\n\
+      \        with:\n          enable-cache: true # Вмикає кешування залежностей!\n          \n      - name: Install dependencies\n\
+      \        run: uv sync --all-extras --dev\n        \n      - name: Run Ruff Linter\n        run: uv run ruff check .\n\
+      \        \n      - name: Run Tests\n        run: uv run pytest --cov=src\n"
+  - title: "Branch protection"
+    content: |
+      A repository's merge policy can prevent pull requests from merging when required checks fail.
+
+      Repository maintainers can configure branch protection or rulesets to require relevant passing checks and approvals before integration.
+
+      Select required checks that match the project's real workflow, and distinguish successful automation from approval to merge or deploy. Keep frequently run CI checks reasonably fast to encourage small, frequent changes; reserve longer verification for appropriate stages.
+    code_example: "# Це не код, а налаштування GitHub UI, але концептуально це означає:\nif not tests_passed() or not code_reviewed():\n\
+      \    disable_merge_button()\n"
+- id: lesson-habits-8
+  translation_status: draft
+  title: "Code review: the practice of examining changes"
+  outcome: "Perform and participate in code reviews, write understandable pull requests, and provide constructive feedback."
+  sequence: 8
+  steps:
+  - title: "What is code review and why is it useful?"
+    content: |
+      Code review is the process of examining a proposed change before it reaches a shared code branch. It helps identify defects early, share knowledge, and manage technical debt.
+
+      Main goals:
+
+      1. Find logical problems that existing tests might miss.
+      2. Assess architectural choices and whether the approach fits the system.
+      3. Check adherence to repository conventions; let tools such as Ruff handle routine style checks where appropriate.
+      4. Share knowledge: developers learn from one another and build a shared understanding of the system.
+
+      Review feedback concerns the code and its effects, not the author's worth. The goal is to improve the product.
+    code_example: "# Під час Code Review перевіряється не лише синтаксис, але й логіка:\n# Погано (може пройти тести, але\
+      \ погано читається):\ndef p(u):\n    return [x for x in u if x.a]\n\n# Добре (що очікується побачити після Review):\n\
+      def get_active_users(users: list[User]) -> list[User]:\n    \"\"\"Повертає список лише активних користувачів.\"\"\"\n\
+      \    return [user for user in users if user.is_active]"
+  - title: "Writing useful pull request descriptions"
+    content: |
+      A pull request (PR), also called a merge request on some platforms, proposes changes for integration. A clear description saves reviewers time.
+
+      Include:
+
+      1. A concise title, for example a Conventional Commit-style feat(auth): add JWT login.
+      2. What changed and why.
+      3. A link to the relevant issue or task, when available.
+      4. How to verify the change and what checks actually ran.
+      5. Screenshots or other useful evidence for UI changes when applicable.
+
+      A vague "fix bug" PR spanning twenty unrelated files is difficult to review. Prefer small coherent changes and follow the team's conventions about review size.
+    code_example: '# Приклад гарного опису Pull Request:
+
+      """
+
+      ## Що було зроблено
+
+      Додано ендпоінт для аутентифікації користувачів через JWT токени.
+
+
+      ## Чому це потрібно?
+
+      Це реалізує задачу [AUTH-123], щоб клієнтські додатки могли безпечно авторизуватися.
+
+
+      ## Деталі реалізації
+
+      - Використано бібліотеку `PyJWT`.
+
+      - Час життя токена — 1 година.
+
+      - Додано тести для перевірки невалідних токенів.
+
+
+      ## Як перевірити локально
+
+      1. Запустіть сервер: `uv run uvicorn main:app`
+
+      2. Відправте POST запит на `/api/login` з тестовими даними з `tests/fixtures`.
+
+      """'
+  - title: "A reviewer checklist: what to look for"
+    content: |
+      Use a systematic approach to review. Let automated tools catch routine formatting issues, and focus your attention on behavior and risk.
+
+      Checklist:
+
+      1. Clarity and naming: are the variables and functions understandable? Does the code communicate its intent?
+      2. Edge cases: what happens with an empty list, None, or a negative number?
+      3. Performance: are there unnecessary database round trips (N+1) or needless loading of large files into memory?
+      4. Tests: do checks cover actual business requirements and meaningful boundaries?
+      5. Safety: are secrets protected, input validation adequate, and database access handled with approved parameterized query mechanisms?
+
+      When code is unnecessarily complicated, suggest a smaller, clearer decomposition tied to the actual problem.
+    code_example: "# Що шукаємо на Review:\n# Приклад 1: Проблема N+1\nusers = get_users()\nfor user in users:\n    # Погано:\
+      \ запит в БД в циклі!\n    profile = db.query(Profile).filter(user_id=user.id)\n    \n# Очікуване зауваження: \"Будь\
+      \ ласка, використай JOIN або selectinload \n# для завантаження профілів одним запитом.\"\n\n# Приклад 2: Відсутність\
+      \ обробки помилок\ndef divide(a: int, b: int) -> float:\n    return a / b # Погано: що якщо b == 0? ZeroDivisionError!\n\
+      \n# Очікуване зауваження: \"Додай обробку випадку b=0 та повертай \n# відповідну HTTP помилку або кастомний Exception.\""
+  - title: "Giving and receiving feedback constructively"
+    content: |
+      Technical skill is only part of effective teamwork. Communication matters too.
+
+      When giving feedback:
+
+      1. Discuss the code and shared goal rather than blaming the author.
+      2. Explain the problem and offer a possible improvement where helpful.
+      3. Recognize effective decisions with specific positive feedback.
+      4. Ask clarifying questions rather than issuing unexplained commands.
+
+      When receiving feedback:
+
+      1. Read it, consider the concern, and reproduce the reported behavior before reacting.
+      2. If you disagree, explain your technical reasoning and evidence.
+      3. Thank reviewers when they help improve the change.
+
+      Code review is a dialogue, not a trial.
+    code_example: "# Приклади коментарів на GitHub PR:\n\n# Токсичний коментар:\n# \"Це взагалі не буде працювати. Ти не\
+      \ знаєш як працюють словники?\"\n\n# Конструктивний коментар:\n# \"Привіт! Здається, тут може виникнути KeyError,\
+      \ якщо ключа 'email' \n# немає у словнику. Можливо, використаємо user_data.get('email')?\"\n\n# \U0001F4A1 GitHub Suggestion\
+      \ (одразу пропонує зміну в інтерфейсі):\n```suggestion\n    email = user_data.get('email', 'default@example.com')\n\
+      ```\n# Це дозволяє автору прийняти зміну в один клік!"
+- id: lesson-habits-9
+  translation_status: draft
+  title: "Documentation and clean code"
+  outcome: "Document code, use type annotations, and apply clean-code principles in practical development."
+  sequence: 9
+  steps:
+  - title: "Docstrings and documentation conventions"
+    content: |
+      Code is read more often than it is written. Docstrings are Python's built-in way to document the intended behavior of a function or class.
+
+      Common documentation conventions include Google style, NumPy style, and Sphinx/reStructuredText. Use the project's chosen convention.
+
+      A useful docstring may contain:
+
+      1. A short summary of the function's purpose.
+      2. A more detailed explanation, where needed.
+      3. Args: parameter meaning and relevant constraints.
+      4. Returns: the return value's meaning.
+      5. Raises: relevant exceptions.
+
+      Avoid restating obvious code. Describe contracts, assumptions, and reasons that help the next reader understand how to use the function.
+    code_example: "# Приклад Google Style Docstring:\n\ndef calculate_salary(base_rate: float, hours_worked: int, bonus_multiplier:\
+      \ float = 1.0) -> float:\n    \"\"\"\n    Обчислює фінальну зарплату співробітника за місяць.\n\n    Враховує базову\
+      \ ставку, кількість відпрацьованих годин \n    та можливий бонусний коефіцієнт. Овертайми (понад 160 годин) \n    оплачуються\
+      \ за подвійним тарифом.\n\n    Args:\n        base_rate (float): Базова погодинна ставка (в доларах).\n        hours_worked\
+      \ (int): Кількість відпрацьованих годин.\n        bonus_multiplier (float, optional): Коефіцієнт бонусу. За замовчуванням\
+      \ 1.0.\n\n    Returns:\n        float: Фінальна сума до виплати.\n\n    Raises:\n        ValueError: Якщо hours_worked\
+      \ менше 0.\n    \"\"\"\n    if hours_worked < 0:\n        raise ValueError(\"Години не можуть бути від'ємними\")\n \
+      \   \n    regular_hours = min(hours_worked, 160)\n    overtime_hours = max(0, hours_worked - 160)\n    \n    return\
+      \ (regular_hours * base_rate + overtime_hours * base_rate * 2) * bonus_multiplier"
+  - title: "Type hints and mypy"
+    content: |
+      Python is dynamically typed. In a large project, it can be difficult to know whether a function returns a string, list, or dictionary without reading its implementation.
+
+      PEP 484 type annotations allow IDEs and static analyzers to identify likely type mismatches before execution. mypy is one widely used static type checker.
+
+      Python does not enforce ordinary type annotations at runtime by itself. Frameworks such as FastAPI and Pydantic may inspect annotations to perform validation. Understand their actual runtime behavior and distinguish type checking from business-rule verification.
+    code_example: "# Без типізації:\ndef process_data(data):\n    return data.get(\"user_id\") # Що таке data? dict? object?\n\
+      \n# З типізацією (Python 3.10+):\nfrom typing import Optional, Any\n\ndef process_data(data: dict[str, Any]) -> int\
+      \ | None:\n    return data.get(\"user_id\")\n\n# Використання mypy:\n# В терміналі: uv run mypy src/\n# Якщо ви спробуєте\
+      \ передати рядок у process_data, mypy видасть помилку:\n# error: Argument 1 to \"process_data\" has incompatible type\
+      \ \"str\"; expected \"dict[str, Any]\""
+  - title: "Clean-code principles: DRY, KISS, and SRP"
+    content: |
+      Three useful principles for maintainable code:
+
+      1. DRY (Don't Repeat Yourself): avoid duplicating the same knowledge or rule unnecessarily. Shared functions or constants can reduce inconsistent changes.
+      2. KISS (Keep It Simple): prefer a straightforward solution over unnecessary metaclasses, abstractions, or complex control flow.
+      3. SRP (Single Responsibility Principle): a function or component should have a focused responsibility. A function called get_user_and_send_email_and_update_db may deserve decomposition.
+
+      Avoid taking DRY too far. Two similar functions may represent different business concepts; merging them can create an overly complicated abstraction with many branches.
+    code_example: "# Порушення DRY:\ndef create_admin():\n    db_conn = connect(\"postgres://localhost\")\n    db_conn.execute(\"\
+      INSERT INTO users (role) VALUES ('admin')\")\n    \ndef create_manager():\n    db_conn = connect(\"postgres://localhost\"\
+      )\n    db_conn.execute(\"INSERT INTO users (role) VALUES ('manager')\")\n\n# Застосування DRY та SRP:\ndef get_db_connection()\
+      \ -> Connection:\n    \"\"\" SRP: Тільки підключається до БД. \"\"\"\n    return connect(\"postgres://localhost\")\n\
+      \ndef create_user(role: str) -> None:\n    \"\"\" DRY: Єдина функція для створення користувачів. \"\"\"\n    conn =\
+      \ get_db_connection()\n    conn.execute(f\"INSERT INTO users (role) VALUES ('{role}')\")"
+  - title: "Technical debt and refactoring"
+    content: |
+      Technical debt refers to compromises that speed up a decision now but may impose future maintenance costs. Accumulated debt can make changes increasingly risky.
+
+      Refactoring improves the internal structure of code while preserving its intended observable behavior.
+
+      A useful habit is to leave the code slightly easier to maintain than you found it, without expanding an unrelated change unnecessarily.
+
+      Before substantial refactoring, establish relevant behavioral checks. They help catch regressions but do not prove that every behavior is preserved. Keep refactoring changes separate from unrelated feature changes and report what remains unverified.
+    code_example: "# Процес безпечного рефакторингу:\n# 1. Запускаємо тести: `pytest` (всі зелені).\n# 2. Перейменовуємо змінну\
+      \ або виносимо функцію.\n# 3. Знову запускаємо тести: `pytest` (всі зелені).\n# 4. Робимо коміт.\n\n# Приклад рефакторингу\
+      \ (Extract Function):\n# ДО:\ndef process_order(order: dict) -> None:\n    # 50 рядків валідації...\n    if not order.get(\"\
+      items\"): raise ValueError()\n    # 50 рядків розрахунку ціни...\n    total = sum(i[\"price\"] for i in order[\"items\"\
+      ])\n    # 50 рядків збереження...\n    db.save(order, total)\n\n# ПІСЛЯ (набагато чистіше):\ndef process_order(order:\
+      \ dict) -> None:\n    validate_order(order)\n    total = calculate_total(order)\n    save_order(order, total)"
+tasks:
+- id: task-habits-1
+  title: Налаштування pyproject.toml
+  brief: Створіть pyproject.toml з налаштуваннями проекту та Ruff.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Файл називається pyproject.toml
+  - Містить секцію [project] з name, version та dependencies
+  - Містить конфігурацію [tool.ruff] з line-length=100
+  starter_code: '# Створіть ваш pyproject.toml тут
+
+    '
+  hints:
+  - level: 1
+    content: Скористайтеся форматом TOML. Почніть з `[project]`.
+  - level: 2
+    content: Для ruff потрібна секція `[tool.ruff]`. Рядок довжини задається параметром `line-length`.
+  sequence: 1
+  target_lesson_id: lesson-habits-1
+  prerequisites:
+  - topic: 'Сучасний Toolchain: uv, pyproject.toml та Ruff'
+    lesson_id: lesson-habits-1
+    lesson_title: 'Сучасний Toolchain: uv, pyproject.toml та Ruff'
+    required: true
+    what_to_know: 'Синтаксис pyproject.toml (PEP 621): секція [project], конфігурація [tool.ruff] з налаштуваннями line-length
+      = 100 та select = [''E'', ''F'', ''I''].'
+- id: task-habits-2
+  title: Налаштування pre-commit
+  brief: Створіть файл .pre-commit-config.yaml для автоматичної перевірки Ruff.
+  task_kind: code
+  estimated_minutes: 10
+  acceptance_criteria:
+  - Файл називається .pre-commit-config.yaml
+  - Містить репозиторій ruff-pre-commit
+  - Включені хуки ruff та ruff-format
+  starter_code: '# .pre-commit-config.yaml
+
+    repos:
+
+    '
+  hints:
+  - level: 1
+    content: Подивіться приклад у кроці про pre-commit hooks.
+  sequence: 2
+  target_lesson_id: lesson-habits-1
+  prerequisites:
+  - topic: 'Сучасний Toolchain: uv, pyproject.toml та Ruff'
+    lesson_id: lesson-habits-1
+    lesson_title: 'Сучасний Toolchain: uv, pyproject.toml та Ruff'
+    required: true
+    what_to_know: 'Структура .pre-commit-config.yaml: визначення repos, хуки ruff та ruff-format з id: ruff та id: ruff-format.'
+- id: task-habits-3
+  title: Створення .gitignore
+  brief: Напишіть правильний .gitignore для Python бекенд-проекту.
+  task_kind: code
+  estimated_minutes: 10
+  acceptance_criteria:
+  - Ігноруються папки віртуальних середовищ (.venv)
+  - Ігнорується __pycache__
+  - Ігноруються файли з секретами (.env)
+  starter_code: '# .gitignore
+
+    '
+  hints:
+  - level: 1
+    content: Згадайте, які файли не можна комітити (секрети, локальні кеші, середовища).
+  sequence: 3
+  target_lesson_id: lesson-habits-1
+  prerequisites:
+  - topic: 'Сучасний Toolchain: uv, pyproject.toml та Ruff'
+    lesson_id: lesson-habits-1
+    lesson_title: 'Сучасний Toolchain: uv, pyproject.toml та Ruff'
+    required: true
+    what_to_know: 'Правила ігнорування git: шаблони для віртуальних середовищ (.venv/), байткоду (__pycache__/, *.pyc), кешу
+      (.pytest_cache/, .ruff_cache) та секретів (.env).'
+- id: task-habits-4
+  title: Функція для тестів
+  brief: Реалізуйте просту функцію валідації email, яку ми будемо тестувати далі.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - 'Функція is_valid_email(email: str) -> bool'
+  - Повертає True, якщо є символ '@' і крапка '.' після '@'
+  - Повертає False у всіх інших випадках
+  starter_code: "def is_valid_email(email: str) -> bool:\n    pass\n"
+  hints:
+  - level: 1
+    content: Можете використати прості рядкові методи `in`, `find` або `split`.
+  sequence: 4
+  target_lesson_id: lesson-habits-2
+  prerequisites:
+  - topic: Віртуальні середовища та чистий код
+    lesson_id: lesson-habits-2
+    lesson_title: Віртуальні середовища та управління залежностями
+    required: true
+    what_to_know: 'Базові перевірки рядків у Python: наявність символу ''@'', не порожні ім''я користувача та домен (len >
+      0), відсутність пробілів.'
+- id: task-habits-5
+  title: Перші тести з pytest
+  brief: Напишіть тести для функції is_valid_email.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Є тест для коректного email
+  - Є тест для email без '@'
+  - Є тест для порожнього рядка
+  starter_code: "from src.validator import is_valid_email\n\ndef test_valid_email():\n    pass\n    \ndef test_missing_at_symbol():\n\
+    \    pass\n"
+  hints:
+  - level: 1
+    content: Використовуйте стандартний `assert`.
+  sequence: 5
+  target_lesson_id: lesson-habits-5
+  prerequisites:
+  - topic: 'Введення в тестування: pytest з нуля'
+    lesson_id: lesson-habits-5
+    lesson_title: 'Введення в тестування: pytest з нуля'
+    required: true
+    what_to_know: Іменування тестів test_*(), оператор assert результат == очікуване, тестування успішних сценаріїв та граничних
+      випадків (валідна пошта, відсутній @, порожній рядок).
+- id: task-habits-6
+  title: Параметризація тестів
+  brief: Перепишіть тести з попереднього завдання використовуючи @pytest.mark.parametrize.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Використано декоратор @pytest.mark.parametrize
+  - Перевіряється мінімум 5 різних кейсів (валідні та невалідні)
+  - Тест-функція приймає email та expected_result
+  starter_code: "import pytest\nfrom src.validator import is_valid_email\n\n# Додайте декоратор тут\ndef test_is_valid_email(email,\
+    \ expected_result):\n    pass\n"
+  hints:
+  - level: 1
+    content: 'Декоратор виглядає так: `@pytest.mark.parametrize("email, expected", [("a@b.c", True), ...])`'
+  sequence: 6
+  target_lesson_id: lesson-habits-5
+  prerequisites:
+  - topic: Параметризація тестів у pytest
+    lesson_id: lesson-habits-5
+    lesson_title: 'Введення в тестування: pytest з нуля'
+    required: true
+    what_to_know: 'Декоратор @pytest.mark.parametrize(''email, expected'', [...]): передача списку кортежів тестових випадків
+      у функцію тесту.'
+- id: task-habits-7
+  title: Створення Фікстури
+  brief: Створіть pytest фікстуру, яка повертає тестового користувача.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Функція задекорована @pytest.fixture
+  - Повертає словник з даними користувача
+  - Тест використовує фікстуру як аргумент
+  starter_code: "import pytest\n\n# Створіть фікстуру active_user\n\ndef test_user_permissions(active_user):\n    assert active_user[\"\
+    role\"] == \"admin\"\n"
+  hints:
+  - level: 1
+    content: Фікстура — це звичайна функція з декоратором, що повертає дані.
+  sequence: 7
+  target_lesson_id: lesson-habits-6
+  prerequisites:
+  - topic: 'Тестування: фікстури та контекст'
+    lesson_id: lesson-habits-6
+    lesson_title: 'Тестування бекенд-застосунків: моки, httpx та покриття'
+    required: true
+    what_to_know: 'Декоратор @pytest.fixture: створення об''єкта перед тестом, передача назви фікстури як аргументу у тестову
+      функцію.'
+- id: task-habits-8
+  title: Асинхронний тест
+  brief: Напишіть асинхронний тест для функції.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Тест позначений як @pytest.mark.asyncio
+  - Використовується ключове слово await
+  starter_code: "import pytest\nimport asyncio\n\nasync def fetch_user_id():\n    await asyncio.sleep(0.01)\n    return 42\n\
+    \    \n# Напишіть тест тут\n"
+  hints:
+  - level: 1
+    content: Не забудьте декоратор та `async def` для тестової функції.
+  sequence: 8
+  target_lesson_id: lesson-habits-6
+  prerequisites:
+  - topic: Асинхронне тестування з pytest-asyncio
+    lesson_id: lesson-habits-6
+    lesson_title: 'Тестування бекенд-застосунків: моки, httpx та покриття'
+    required: true
+    what_to_know: Маркер @pytest.mark.asyncio, синтаксис async def test_*(), виклик тестованої асинхронної функції через await.
+- id: task-habits-9
+  title: Використання Mock
+  brief: Замокайте зовнішній API виклик.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - Використано @patch для підміни функції
+  - Мок повертає заздалегідь підготовлені дані
+  - Є перевірка assert_called_once_with
+  starter_code: "from unittest.mock import patch\n\n# Уявімо, що це функція з іншого модуля, яка робить запит\ndef get_weather(city:\
+    \ str) -> dict:\n    pass\n    \ndef format_weather(city: str) -> str:\n    data = get_weather(city)\n    return f\"Температура\
+    \ у {city}: {data['temp']}C\"\n    \n# Напишіть тест для format_weather, замокавши get_weather\n"
+  hints:
+  - level: 1
+    content: Використайте `@patch('__main__.get_weather')` або шлях до вашого модуля.
+  - level: 2
+    content: 'Налаштуйте `mock_get_weather.return_value = {''temp'': 25}`.'
+  sequence: 9
+  target_lesson_id: lesson-habits-6
+  prerequisites:
+  - topic: Мокінг зовнішніх залежностей
+    lesson_id: lesson-habits-6
+    lesson_title: 'Тестування бекенд-застосунків: моки, httpx та покриття'
+    required: true
+    what_to_know: 'Модуль unittest.mock: створення Mock та AsyncMock, налаштування поверненого значення return_value та перевірка
+      assert_called_once().'
+- id: task-habits-10
+  title: Створення GitHub Actions Workflow
+  brief: Напишіть YAML файл для запуску тестів у CI.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Спрацьовує на push у main
+  - Використовує ubuntu-latest
+  - Встановлює Python та запускає pytest
+  starter_code: "name: Run Tests\n\non:\n# Заповніть тригер\n  \njobs:\n# Заповніть роботу\n"
+  hints:
+  - level: 1
+    content: Подивіться останній урок цього модуля з прикладом CI пайплайну.
+  sequence: 10
+  target_lesson_id: lesson-habits-7
+  prerequisites:
+  - topic: 'CI/CD та автоматизація: GitHub Actions'
+    lesson_id: lesson-habits-7
+    lesson_title: 'CI/CD та автоматизація: GitHub Actions'
+    required: true
+    what_to_know: 'Структура workflow YAML: name, on: [push, pull_request], jobs, runs-on: ubuntu-latest, кроки uses: actions/checkout
+      та run: pytest.'
+- id: task-habits-11
+  title: Документування коду
+  brief: Додайте Google Style docstrings до наданих функцій.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Усі функції мають docstring
+  - Формат docstring відповідає Google Style
+  - Описано Args та Returns для кожної функції
+  starter_code: "def calculate_metrics(data, threshold):\n    # Ваш код тут (додайте docstring)\n    pass\n\ndef filter_active(users):\n\
+    \    # Ваш код тут (додайте docstring)\n    pass\n"
+  hints:
+  - level: 1
+    content: Почніть з трьох подвійних лапок `"""`.
+  - level: 2
+    content: 'Не забудьте секції Args: та Returns:.'
+  sequence: 11
+  target_lesson_id: lesson-habits-9
+  prerequisites:
+  - topic: Документація та чистий код
+    lesson_id: lesson-habits-9
+    lesson_title: Документація та чистий код
+    required: true
+    what_to_know: 'Google Style Docstrings: потрійні лапки """, секція Args з типами та описом, секція Returns та секція Raises.'
+- id: task-habits-12
+  title: Типізація та mypy
+  brief: Додайте type hints до функцій та забезпечте проходження mypy.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Усі аргументи функцій мають анотації типів
+  - Функції мають анотацію типу повернення
+  - Використовується модуль typing (наприклад, list, dict, Any, Optional)
+  starter_code: "# Додайте імпорти з typing та типізуйте функції\n\ndef get_user_emails(users):\n    return [u.get(\"email\"\
+    ) for u in users if u.get(\"email\")]\n\ndef process_response(response, fallback=\"error\"):\n    if not response:\n \
+    \       return fallback\n    return response.get(\"data\", fallback)\n"
+  hints:
+  - level: 1
+    content: users - це список словників.
+  - level: 2
+    content: Використайте `list[dict[str, Any]]` для типу users.
+  sequence: 12
+  target_lesson_id: lesson-habits-9
+  prerequisites:
+  - topic: Статична типізація та перевірка mypy
+    lesson_id: lesson-habits-9
+    lesson_title: Документація та чистий код
+    required: true
+    what_to_know: 'Type hints (PEP 484): анотації параметрів def func(x: int, y: str) -> bool, типи з модуля typing (Optional,
+      List, Dict) та запуск mypy.'
+- id: task-habits-13
+  title: Code Review симуляція
+  brief: Знайдіть 5 критичних помилок у запропонованому коді (рефакторинг).
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - Усунено проблему N+1
+  - Виправлено некоректне використання mutable default arguments
+  - Додано обробку виключень
+  - Код відповідає принципам чистого коду (наприклад, змінено незрозумілі назви змінних)
+  starter_code: "# Відрефакторте цей код:\n\ndef add_user(u, lst=[]):\n    lst.append(u)\n    return lst\n\ndef p(id):\n \
+    \   import requests\n    r = requests.get(f\"http://api.com/{id}\")\n    return r.json()\n"
+  hints:
+  - level: 1
+    content: Ніколи не використовуйте `lst=[]` як аргумент за замовчуванням (mutable default arg). Використайте `None`.
+  - level: 2
+    content: У функції `p` відсутня обробка помилок `requests.get` (напр. `.raise_for_status()`) і погана назва функції.
+  sequence: 13
+  target_lesson_id: lesson-habits-8
+  prerequisites:
+  - topic: 'Code Review: мистецтво перевірки коду'
+    lesson_id: lesson-habits-8
+    lesson_title: 'Code Review: мистецтво перевірки коду'
+    required: true
+    what_to_know: 'Аналіз чужого коду: виявлення мутабельних аргументів за замовчуванням (def f(x=[]):), незакритих ресурсів,
+      відсутності обробки помилок.'
+- id: task-habits-14
+  title: Застосування DRY
+  brief: Відрефакторте дубльований код, створивши спільні функції.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Створено щонайменше одну допоміжну функцію
+  - Оригінальні функції використовують допоміжну замість дублювання
+  - Логіка роботи програми не змінилася
+  starter_code: "# Застосуйте DRY:\n\ndef report_weekly(data):\n    header = \"*** REPORT ***\"\n    body = \"\\n\".join([f\"\
+    - {item}\" for item in data])\n    footer = \"===============\"\n    return f\"{header}\\n{body}\\n{footer}\"\n\ndef report_monthly(data):\n\
+    \    header = \"*** REPORT ***\"\n    body = \"\\n\".join([f\"- {item}\" for item in data])\n    footer = \"===============\"\
+    \n    return f\"{header}\\n{body}\\n{footer}\"\n"
+  hints:
+  - level: 1
+    content: Винесіть генерацію заголовку, тіла та футера в окрему функцію `generate_report(data)`.
+  sequence: 14
+  target_lesson_id: lesson-habits-9
+  prerequisites:
+  - topic: Принципи чистого коду (DRY, KISS)
+    lesson_id: lesson-habits-9
+    lesson_title: Документація та чистий код
+    required: true
+    what_to_know: 'Принцип Don''t Repeat Yourself: винесення повторюваних фрагментів розрахунків у єдину універсальну чисту
+      функцію.'
+- id: task-habits-15
+  title: Project Setup з нуля
+  brief: Створіть pyproject.toml, .pre-commit-config.yaml та .gitignore.
+  task_kind: code
+  estimated_minutes: 30
+  acceptance_criteria:
+  - Файл pyproject.toml налаштовано з uv, fastapi, ruff, pytest
+  - Файл .pre-commit-config.yaml містить ruff та ruff-format
+  - Файл .gitignore ігнорує .venv, __pycache__, .env
+  starter_code: '# Створіть та налаштуйте необхідні файли конфігурації.
+
+    # Уявіть, що ви починаєте новий проект.
+
+    '
+  hints:
+  - level: 1
+    content: Поверніться до перших уроків цього модуля і скопіюйте базові конфігурації.
+  sequence: 15
+  target_lesson_id: lesson-habits-9
+  prerequisites:
+  - topic: 'Сучасний Toolchain: uv, pyproject.toml та Ruff'
+    lesson_id: lesson-habits-1
+    lesson_title: 'Сучасний Toolchain: uv, pyproject.toml та Ruff'
+    required: true
+    what_to_know: Конфігурація pyproject.toml та налаштування лінтера Ruff.
+  - topic: Документація та стандарти чистого коду
+    lesson_id: lesson-habits-9
+    lesson_title: Документація та чистий код
+    required: true
+    what_to_know: 'Комплексне налаштування структури продакшн-репозиторію: лінтери, типізація, pre-commit та тести.'
+quizzes:
+- id: quiz-habits-1
+  prompt: Який інструмент сьогодні є стандартом для опису залежностей та конфігурації Python-проекту?
+  options:
+  - requirements.txt
+  - setup.py
+  - pyproject.toml
+  - pipfile
+  correct_index: 2
+  explanation: pyproject.toml (PEP 621) є сучасним стандартом для збереження конфігурації проекту та метаданих в одному місці.
+  difficulty: 1
+- id: quiz-habits-2
+  prompt: Чим `uv` відрізняється від `pip`?
+  options:
+  - Він повільніший, але надійніший
+  - Він написаний на Rust і працює значно швидше
+  - Він працює тільки на Linux
+  - Він не підтримує requirements.txt
+  correct_index: 1
+  explanation: uv розроблений компанією Astral на мові Rust. Його головна перевага — неймовірна швидкість.
+  difficulty: 1
+- id: quiz-habits-3
+  prompt: Яку команду Git слід використовувати для оновлення локальної гілки свіжими змінами з main, щоб зберегти лінійну
+    історію?
+  options:
+  - git merge main
+  - git rebase main
+  - git pull origin main
+  - git checkout main
+  correct_index: 1
+  explanation: rebase переписує вашу локальну історію так, ніби ви відгалузилися від найсвіжішого стану main, зберігаючи історію
+    лінійною.
+  difficulty: 2
+- id: quiz-habits-4
+  prompt: Ви зробили 5 дрібних комітів локально. Яким інструментом найкраще об'єднати їх в один перед створенням Pull Request?
+  options:
+  - git merge --squash
+  - git rebase -i
+  - git cherry-pick
+  - git commit --amend
+  correct_index: 1
+  explanation: Інтерактивний rebase (`git rebase -i`) дозволяє редагувати, видаляти та об'єднувати (squash) локальні коміти.
+  difficulty: 2
+- id: quiz-habits-5
+  prompt: Що з переліченого відповідає стандарту Conventional Commits для виправлення багу?
+  options:
+  - 'bug: fixed database timeout'
+  - 'fix: database timeout issue'
+  - 'update: fixed bug'
+  - Fixed database timeout
+  correct_index: 1
+  explanation: Стандарт вимагає використання специфічних префіксів, таких як `fix:`, `feat:`, `docs:`, `refactor:`.
+  difficulty: 1
+- id: quiz-habits-6
+  prompt: Як у pytest протестувати функцію з багатьма різними вхідними параметрами, не дублюючи код тесту?
+  options:
+  - Використати цикл for всередині тесту
+  - Створити фікстуру з масивом
+  - Використати декоратор @pytest.mark.parametrize
+  - Написати окремий тест для кожного параметра
+  correct_index: 2
+  explanation: '@pytest.mark.parametrize генерує окремі тестові випадки для кожного набору даних.'
+  difficulty: 2
+- id: quiz-habits-7
+  prompt: Вам потрібна фікстура, яка створює з'єднання з БД один раз для всіх тестів у файлі. Який scope слід використати?
+  options:
+  - function
+  - class
+  - module
+  - session
+  correct_index: 2
+  explanation: Scope `module` означає, що фікстура виконається один раз для даного модуля (файлу з тестами).
+  difficulty: 2
+- id: quiz-habits-8
+  prompt: Який файл pytest автоматично шукає, щоб знайти спільні фікстури для всіх тестових файлів?
+  options:
+  - fixtures.py
+  - setup.py
+  - conftest.py
+  - __init__.py
+  correct_index: 2
+  explanation: conftest.py автоматично завантажується pytest і робить доступними фікстури для всіх тестів у директорії.
+  difficulty: 1
+- id: quiz-habits-9
+  prompt: Чому ми використовуємо Mock у тестуванні бекенду?
+  options:
+  - Щоб зробити тести швидшими та ізолювати код від зовнішніх сервісів (БД, API)
+  - Щоб генерувати тестові дані
+  - Щоб перевірити код на синтаксичні помилки
+  - Щоб тестувати UI
+  correct_index: 0
+  explanation: Моки (імітації) дозволяють тестувати логіку нашого коду без реальних звернень до мережі або баз даних, що робить
+    тести швидкими і детермінованими.
+  difficulty: 2
+- id: quiz-habits-10
+  prompt: Що таке CI у контексті GitHub Actions?
+  options:
+  - Code Inspection - ручна перевірка коду
+  - Continuous Integration - автоматичний запуск тестів і лінтерів при кожній зміні коду
+  - Code Injection - вразливість безпеки
+  - Cloud Infrastructure - розгортання серверів
+  correct_index: 1
+  explanation: CI (Continuous Integration) — це практика частої інтеграції коду в спільний репозиторій з автоматичною перевіркою
+    тестами та лінтерами.
+  difficulty: 1
+- id: quiz-habits-11
+  prompt: Який формат Docstring вважається найбільш читабельним і популярним у Python?
+  options:
+  - JavaDoc Style
+  - Google Style
+  - Sphinx Style
+  - PEP 8 Style
+  correct_index: 1
+  explanation: Google Style Docstrings дуже добре читаються людиною та підтримуються всіма сучасними IDE та генераторами документації.
+  difficulty: 1
+- id: quiz-habits-12
+  prompt: Що робить інструмент mypy?
+  options:
+  - Перевіряє синтаксичні помилки
+  - Форматує код
+  - Перевіряє типи (статичний аналіз)
+  - Встановлює пакети
+  correct_index: 2
+  explanation: mypy — це статичний аналізатор типів. Він перевіряє, чи правильно ви використовуєте змінні відповідно до їхніх
+    анотацій типів.
+  difficulty: 1
+- id: quiz-habits-13
+  prompt: Що означає принцип DRY?
+  options:
+  - Do React Yourself
+  - Don't Repeat Yourself
+  - Deploy Right Yonder
+  - Don't Refactor Yourself
+  correct_index: 1
+  explanation: DRY (Не повторюй себе) — це принцип розробки, який радить уникати дублювання коду, виносячи його у спільні
+    функції чи класи.
+  difficulty: 1
+- id: quiz-habits-14
+  prompt: Яка з цих практик є поганою при Code Review?
+  options:
+  - Запитувати, а не наказувати
+  - Перевіряти наявність тестів
+  - Писати "Ти зробив помилку тут"
+  - Залишати позитивний фідбек
+  correct_index: 2
+  explanation: 'Перехід на особистості ("Ти зробив") вважається поганим тоном. Краще використовувати "Ми" або фокусуватися
+    на коді: "Цей код може викликати помилку".'
+  difficulty: 2
+- id: quiz-habits-15
+  prompt: Що таке технічний борг?
+  options:
+  - Гроші, які винні розробникам
+  - Кредит на сервери AWS
+  - Свідомі або несвідомі компроміси в коді, які уповільнюють майбутню розробку
+  - Несплачена ліцензія на PyCharm
+  correct_index: 2
+  explanation: Технічний борг виникає, коли ви обираєте швидке ("костильне") рішення замість правильного. Пізніше цей "борг"
+    доведеться "віддавати" через рефакторинг.
+  difficulty: 2
+interview_questions:
+- id: iq-habits-1
+  category: Git
+  question: Чим відрізняється git merge від git rebase? Коли що варто використовувати?
+  model_answer: 'Merge бере дві гілки і створює новий ''merge commit'', який поєднує їх. Це зберігає повну історію, але робить
+    її нелінійною.
+
+
+    Rebase бере коміти з вашої гілки і ''пересаджує'' їх поверх іншої гілки. Це створює чисту лінійну історію, але переписує
+    хеші комітів.
+
+
+    Золоте правило: використовувати rebase для оновлення своїх локальних (приватних) гілок змінами з main. Ніколи не робити
+    rebase публічних гілок (наприклад, main), з якими працюють інші розробники, оскільки це зламає їхні локальні репозиторії.
+    При злитті фіче-гілки в main зазвичай використовують merge (через Pull Request).'
+  difficulty: 2
+  grade: Junior
+  company_type: Product/Outsource
+  key_points:
+  - Розуміння, що merge створює новий коміт
+  - Розуміння, що rebase переписує історію і хеші
+  - Знання 'золотого правила' rebase (не ребейзити публічні гілки)
+  red_flags:
+  - Вважає, що rebase безпечніше для спільної роботи
+  - Не знає, що rebase змінює хеші комітів
+  star_example: Якось я випадково зробив rebase гілки main і запушив з --force. Це зламало локальні репозиторії всієї команди.
+    Ми витратили годину на відновлення історії через git reflog. З того часу я налаштував branch protection для main і використовую
+    rebase тільки на своїх локальних гілках.
+- id: iq-habits-2
+  category: Testing
+  question: Що таке фікстури (fixtures) в pytest і чим вони відрізняються від звичайних setup/teardown функцій?
+  model_answer: 'Фікстури — це механізм в pytest для підготовки середовища та даних для тестів. На відміну від класичних методів
+    setUp() та tearDown() з `unittest`, які виконуються неявно для всього класу, фікстури pytest ін''єктуються як залежності
+    безпосередньо в ті тестові функції, яким вони потрібні.
+
+
+    Основні переваги:
+
+    1. Модульність і перевикористання (особливо через conftest.py).
+
+    2. Гнучке управління scope (function, module, session).
+
+    3. Використання генераторів (`yield`) для елегантного поєднання логіки ініціалізації та очищення в одній функції.
+
+    4. Одна фікстура може залежати від іншої.'
+  difficulty: 2
+  grade: Junior
+  company_type: Product
+  key_points:
+  - Ін'єкція залежностей (Dependency Injection)
+  - Різні області видимості (scopes)
+  - Використання yield для teardown
+  red_flags:
+  - Не розуміє різниці між fixture та звичайною функцією
+  - Не знає про conftest.py
+  star_example: У моєму попередньому проекті кожен тест піднімав нове з'єднання з БД, тому набір тестів йшов 15 хвилин. Я
+    переробив фікстуру з'єднання з БД на scope='session', а очищення таблиць залишив на рівні 'function'. Час виконання тестів
+    зменшився до 2 хвилин.
+- id: iq-habits-3
+  category: Testing
+  question: Що таке Mock-об'єкти? В яких випадках їх потрібно використовувати, а в яких — уникати?
+  model_answer: 'Mock — це об''єкт, який імітує поведінку реальних компонентів системи для ізоляції тестованого коду. Їх використовують
+    для підміни зовнішніх залежностей: мережевих запитів (API), відправки email, роботи з платіжними шлюзами, або складних
+    запитів до БД.
+
+
+    Коли використовувати: для юніт-тестування логіки, яка залежить від зовнішнього світу, щоб тести були швидкими, детермінованими
+    і не вимагали інтернету.
+
+
+    Коли уникати: при інтеграційному тестуванні, де важливо перевірити реальну взаємодію компонентів (наприклад, реальні SQL-запити
+    до тестової БД). Надмірне мокання призводить до тестів, які завжди проходять, навіть якщо система зламана.'
+  difficulty: 3
+  grade: Strong Junior
+  company_type: Product
+  key_points:
+  - Ізоляція від зовнішніх залежностей
+  - Швидкість та детермінованість тестів
+  - Розуміння межі між юніт та інтеграційними тестами
+  red_flags:
+  - Пропонує мокати власну бізнес-логіку під час її ж тестування
+  - Не розуміє небезпеки надмірного використання моків
+  star_example: Ми мали тести, які мокали бібліотеку requests. Коли зовнішнє API змінило формат відповіді, наші тести продовжували
+    бути зеленими, але продакшен впав. Я запропонував залишити моки для юніт-тестів, але додати кілька інтеграційних тестів,
+    які запускаються раз на день і реально звертаються до тестового середовища API.
+- id: iq-habits-4
+  category: CI/CD
+  question: Що відбувається у вашому CI-пайплайні від моменту 'git push' до деплою?
+  model_answer: 'Хороший CI-пайплайн (наприклад, на GitHub Actions) зазвичай складається з таких етапів:
+
+    1. Checkout коду та налаштування середовища (встановлення Python, uv).
+
+    2. Відновлення кешу залежностей для прискорення.
+
+    3. Лінтери та форматтери (Ruff, mypy) — це найшвидший етап, він відхиляє поганий код одразу.
+
+    4. Запуск юніт-тестів (pytest) з перевіркою покриття (coverage).
+
+    5. Якщо це PR, публікується звіт; якщо це push в main і всі перевірки успішні — запускається CD етап.
+
+    6. CD етап може збирати Docker-образ, пушити його в registry та оновлювати продакшен-сервер.'
+  difficulty: 2
+  grade: Junior
+  company_type: Any
+  key_points:
+  - Послідовність действий (лінтери перед тестами)
+  - Розуміння важливості кешування
+  - Розділення CI (перевірки) та CD (деплой)
+  red_flags:
+  - Не знає жодного CI-інструменту
+  - Запускає важкі тести до швидких лінтерів
+  star_example: У нас CI пайплайн працював 12 хвилин через постійне завантаження залежностей через pip. Я замінив pip на uv
+    і додав кешування віртуального середовища в GitHub Actions. Час CI скоротився до 1.5 хвилин, що значно пришвидшило розробку
+    і отримало високу оцінку від команди.
+- id: iq-habits-5
+  category: Code Quality
+  question: Розкажи про принципи SOLID, зокрема про SRP (Single Responsibility Principle). Наведи приклад з Python.
+  model_answer: SRP означає, що клас або модуль повинен мати лише одну причину для зміни. Наприклад, якщо є клас `User`, він
+    має відповідати лише за дані користувача, а не за підключення до бази даних і відправку email. Для роботи з БД краще створити
+    `UserRepository`, а для листів — `EmailService`.
+  difficulty: 2
+  grade: Junior
+  company_type: Product
+  key_points:
+  - Визначення SRP (одна відповідальність, одна причина для зміни)
+  - Поділ на шари (Models, Repositories, Services)
+  - Розуміння, що порушення SRP веде до класів-монстрів (God Objects)
+  red_flags:
+  - Кандидат не розуміє, чому не можна писати логіку БД прямо в моделі (якщо це не Active Record)
+  - Не може навести конкретний приклад
+  star_example: У своєму пет-проекті я спочатку написав функцію `process_order`, яка і валідувала дані, і стукалась в Stripe,
+    і писала в лог. Коли довелося додати ще один платіжний метод, вона перетворилася на жах. Я відрефакторив її, рознісши
+    валідацію в Pydantic, логування в Middleware, а платежі виділив у стратегії (PaymentStrategy). Код став чистим і легким
+    для тестів.
+- id: iq-habits-6
+  category: Teamwork
+  question: Як ти реагуєш на жорстку або несправедливу критику твого коду на Code Review?
+  model_answer: Я розумію, що на Code Review критикують код, а не мене. Якщо коментар здається несправедливим, я не відповідаю
+    емоційно, а спочатку перевіряю, чи дійсно є проблема. Якщо проблеми немає, я аргументовано та ввічливо пояснюю своє рішення,
+    посилаючись на документацію чи вимоги. Якщо діалог заходить у глухий кут, я пропоную обговорити це голосом (на мітингу),
+    щоб уникнути непорозумінь в тексті.
+  difficulty: 1
+  grade: Junior
+  company_type: Any
+  key_points:
+  - Не сприймати критику особисто
+  - Оперувати фактами, а не емоціями
+  - Вміти перевести конфлікт у конструктив (наприклад, через дзвінок)
+  red_flags:
+  - Кандидат каже, що буде сперечатися до кінця
+  - Кандидат каже, що мовчки змінить все, навіть якщо впевнений у своїй правоті (брак ініціативи)
+  star_example: 'На моїй попередній роботі сеньйор залишив різкий коментар "Це повна маячня, перероби на Factory". Я був здивований,
+    але не став сперечатися в PR. Я написав йому в Slack: "Привіт! Підкажи, будь ласка, чому тут краще підійде Factory? Я
+    використав цей патерн, бо в документації вказано Х". Виявилося, що він не помітив одну вимогу в тасці. Ми обговорили це
+    за 5 хвилин і залишили мій варіант.'
+reinforcement_tasks:
+- id: rf-habits-1
+  title: Інтерактивний Rebase Майстер
+  prompt: Ви маєте брудну історію з 4 комітів. Напишіть команди Git, які об'єднають останні 3 коміти в один, зберігши перший
+    коміт недоторканим.
+  task_kind: code
+  starter_code: '# 1. Запустіть інтерактивний rebase
+
+
+    # 2. Опишіть, як би ви змінили файл (pick / squash)
+
+    '
+  solution_criteria:
+  - Використано git rebase -i HEAD~3 (або HEAD~4)
+  - Залишено pick для першого коміту, і s/squash для інших
+  bonus_xp: 40
+  cooldown_days: 7
+- id: rf-habits-2
+  title: Майстер Фікстур
+  prompt: Напишіть yield-фікстуру, яка імітує підключення до сервісу відправки email. Вона повинна створювати файл, а після
+    тесту - видаляти його.
+  task_kind: code
+  starter_code: 'import pytest
+
+    import os
+
+
+    # Напишіть фікстуру mock_email_service
+
+    '
+  solution_criteria:
+  - Використано @pytest.fixture
+  - Присутній yield
+  - Є код очищення після yield (os.remove)
+  bonus_xp: 50
+  cooldown_days: 7
+- id: rf-habits-3
+  title: Параметризований калькулятор знижок
+  prompt: Напишіть тест для функції calculate_discount(price, discount_percent), перевіривши стандартну знижку, нульову, і
+    100%.
+  task_kind: code
+  starter_code: "import pytest\n\ndef calculate_discount(price: float, discount_percent: float) -> float:\n    return price\
+    \ * (1 - discount_percent / 100)\n    \n# Напишіть параметризований тест\n"
+  solution_criteria:
+  - Використано @pytest.mark.parametrize
+  - Мінімум 3 тестові випадки
+  bonus_xp: 30
+  cooldown_days: 7
+- id: rf-habits-4
+  title: CI Workflow Fix
+  prompt: У цьому пайплайні GitHub Actions є помилка. Знайдіть її та виправте.
+  task_kind: code
+  starter_code: "name: CI\non: [push]\njobs:\n  build:\n    runs_on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n\
+    \      - run: uv run pytest\n"
+  solution_criteria:
+  - Виправлено runs_on на runs-on
+  - Додано крок встановлення Python або uv перед запуском команд
+  bonus_xp: 40
+  cooldown_days: 7
+- id: rf-habits-5
+  title: Анотації типів (mypy)
+  prompt: Типізуй функцію, яка приймає список словників з інформацією про користувачів та повертає список їхніх email (рядків).
+  task_kind: code
+  starter_code: "def extract_emails(users):\n    return [u[\"email\"] for u in users if \"email\" in u]\n"
+  solution_criteria:
+  - Імпортовано `Any` або `Dict` з `typing` (якщо потрібно для старіших версій Python)
+  - Аргумент users типізовано як `list[dict[str, Any]]`
+  - Функція має тип повернення `list[str]`
+  bonus_xp: 30
+  cooldown_days: 7
+- id: rf-habits-6
+  title: Написання Docstring
+  prompt: Додай Google Style docstring до наведеної функції.
+  task_kind: code
+  starter_code: "def fetch_data(url: str, timeout: int = 10) -> dict:\n    # code here\n    pass\n"
+  solution_criteria:
+  - Присутній опис функції
+  - Є секція `Args:` з описом `url` та `timeout`
+  - Є секція `Returns:` з описом `dict`
+  bonus_xp: 30
+  cooldown_days: 7

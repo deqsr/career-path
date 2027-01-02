@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n";
+
 import type { RetentionAnswer, RetentionStep, RetentionSnapshot } from "@/lib/types";
 import { RecallInput } from "@/components/review/RecallInput";
 import { MarkdownView } from "@/components/ui/MarkdownView";
@@ -17,31 +19,33 @@ function displayPrompt(markdown: string): string {
   return `${before}\n\n\`\`\`${language}\n${code}\n\`\`\`${after ? `\n\n${after}` : ""}`;
 }
 
-export function SessionPlayer({ snapshot, step, answer, busy, onChange, onSubmit,
+export function SessionPlayer({ snapshot, step, answer, busy, offline = false, onChange, onSubmit,
                                 onDontRemember, onSkip, onPause }: {
   snapshot: RetentionSnapshot; step: RetentionStep; answer: RetentionAnswer | null;
-  busy: boolean; onChange: (value: RetentionAnswer | null) => void;
+  busy: boolean; offline?: boolean; onChange: (value: RetentionAnswer | null) => void;
   onSubmit: () => void; onDontRemember: () => void; onSkip: () => void; onPause: () => void;
 }) {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   return (
     <section className="overflow-hidden rounded-[28px] border border-stone-200 bg-white shadow-[0_16px_48px_-28px_rgba(28,25,23,0.35)]">
       <div className="border-b border-stone-100 bg-gradient-to-r from-indigo-50/80 via-white to-white px-5 py-5 sm:px-8">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 space-y-2">
             <span className="inline-flex rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-indigo-700">
-              {snapshot.mode === "practice" ? "Закріплення" : "Повторення"}
+              {snapshot.mode === "practice" ? t("Закріплення", "Practice") : t("Повторення", "Review")}
             </span>
             <h1 className="text-lg font-bold leading-snug text-stone-950 sm:text-xl">{step.source_label}</h1>
-            <p className="text-xs text-stone-500 sm:text-sm">{step.selection_reason} · приблизно {Math.ceil(step.estimated_seconds / 60)} хв</p>
+            <p className="text-xs text-stone-500 sm:text-sm">{step.selection_reason} · {t("приблизно", "about")} {Math.ceil(step.estimated_seconds / 60)} {t("хв", "min")}</p>
           </div>
-          <button type="button" onClick={onPause} disabled={busy}
+          <button type="button" onClick={onPause} disabled={busy || offline}
             className="shrink-0 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm font-semibold text-stone-700 shadow-sm transition hover:bg-stone-50 disabled:opacity-50">
-            Пауза
+            {t("Пауза", "Pause")}
           </button>
         </div>
         <div className="mt-5 flex items-center justify-between text-xs font-medium text-stone-600" role="status">
-          <span>Завдання {Math.min(snapshot.unique_answered_count + 1, snapshot.initial_count)} з {snapshot.initial_count}</span>
-          <span>{snapshot.unique_answered_count} опрацьовано{snapshot.retry_count > 0 && ` · ${snapshot.retry_count} повторів`}</span>
+          <span>{t("Завдання", "Task")} {Math.min(snapshot.unique_answered_count + 1, snapshot.initial_count)} {t("з", "of")} {snapshot.initial_count}</span>
+          <span>{snapshot.unique_answered_count} {t("опрацьовано", "processed")}{snapshot.retry_count > 0 && ` · ${snapshot.retry_count} ${t("повторів", "retries")}`}</span>
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-200" aria-hidden="true">
           <div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${snapshot.initial_count ? snapshot.unique_answered_count / snapshot.initial_count * 100 : 0}%` }} />
@@ -49,11 +53,17 @@ export function SessionPlayer({ snapshot, step, answer, busy, onChange, onSubmit
       </div>
       <div className="space-y-7 px-5 py-6 sm:px-8 sm:py-8">
         <div>
-          <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-700">Умова</p>
+          <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-indigo-700">{t("Умова", "Prompt")}</p>
           <MarkdownView content={displayPrompt(step.prompt_markdown)} className="review-prompt !text-base sm:!text-lg" />
         </div>
+        <aside className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 text-sm leading-relaxed text-stone-700">
+          <strong className="text-indigo-950">{t("Спочатку без зовнішньої допомоги.", "Start without outside help.")}</strong>{" "}
+          {t("Сформулюйте відповідь або передбачте поведінку коду до перевірки.", "Formulate your answer or predict the code behavior before checking.")}
+          {t("Якщо не згадали, оберіть відповідну дію; після пояснення спробуйте новий приклад.", "If you cannot recall, choose that action; try a new example after the explanation.")}
+          {t("Самоперевірка та правильна відповідь після допомоги не є самостійним підтвердженням знань.", "Self-checks and correct answers after help do not establish independent knowledge.")}
+        </aside>
         <RecallInput sessionId={snapshot.id} step={step} answer={answer} onChange={onChange} onSubmit={onSubmit}
-          onDontRemember={onDontRemember} onSkip={onSkip} busy={busy} />
+          onDontRemember={onDontRemember} onSkip={onSkip} busy={busy} offline={offline} />
       </div>
     </section>
   );

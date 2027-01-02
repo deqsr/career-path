@@ -1,0 +1,1933 @@
+# English lesson prose draft: all nine lessons translated; all lessons remain draft.
+# Code, exercises and other curriculum data retain canonical source content.
+id: portfolio-job
+title: Портфоліо-проєкт та працевлаштування
+summary: Створення фінального комплексного портфоліо-проєкту, оформлення резюме та GitHub-профілю, а також комплексна підготовка
+  до проходження технічних та поведінкових співбесід на позицію Junior Python Backend Developer.
+sequence: 9
+estimated_hours: 35
+prerequisites:
+- delivery-security
+- ai-backend
+- async-architecture
+market_relevance: Це найважливіший модуль для отримання першої роботи. Навіть найкращі технічні навички потрібно вміти 'продати'.
+  Якісне портфоліо та правильно оформлене резюме відкривають двері на співбесіди, а вміння проходити інтерв'ю гарантує отримання
+  офферу.
+lessons:
+- id: lesson-portfolio-1
+  translation_status: draft
+  title: "Planning a portfolio project"
+  outcome: "Choose a topic, define requirements and plan a substantial project that demonstrates relevant engineering skills."
+  sequence: 1
+  steps:
+  - title: "What makes a portfolio project stand out?"
+    content: |
+      Many junior candidates have familiar portfolio projects: to-do lists, social media clones or basic blogs. To stand out, solve a meaningful problem or demonstrate thoughtful use of more advanced technologies.
+
+      > **Tip:** Choose a domain that interests you, such as finance, healthcare, games or logistics.
+
+      A strong project may show:
+      1. **Useful complexity:** a database, cache or background jobs where justified.
+      2. **Readable code:** conventions such as PEP 8 and suitable architectural patterns.
+      3. **Tests:** meaningful coverage of business logic (a target such as 70% can guide you, but coverage alone does not prove quality).
+      4. **CI/CD:** automated checks and deployment where appropriate.
+      5. **Documentation:** a useful README and API documentation.
+
+      Do not try to build the next Facebook. Build a focused, finished service instead. For example, rather than a whole e-commerce site, implement a shopping cart service with discount calculations, Redis integration and analytics.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# Приклад структури ідеї проєкту:\n\n# Назва: Smart Inventory API (Сервіс складського обліку)\n#\n# Проблема:\
+      \ Малі інтернет-магазини потребують простого API \n# для синхронізації залишків між сайтом та складом.\n#\n# Основні\
+      \ фічі:\n# - CRUD товарів та залишків\n# - Історія списань/надходжень (Audit log)\n# - Фонова генерація щоденних звітів\
+      \ у PDF (Celery)\n# - Оповіщення про критично низький залишок (Websockets/Email)\n#\n# Стек: FastAPI, PostgreSQL, Redis,\
+      \ Celery, Docker\n"
+  - title: "Gathering requirements and writing a specification"
+    content: |
+      A serious project starts with requirements. Writing them demonstrates engineering judgment rather than just coding ability.
+
+      Requirements include:
+      - **Functional requirements:** what the system should do, such as allowing a user to create an order.
+      - **Non-functional requirements:** how well it should work, such as a response-time target below 200 ms under a specified workload or an 80% code-coverage target.
+
+      Create a `SPECIFICATION.md` file at the start. It helps prevent scope creep and gives you something concrete to discuss in interviews.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: '# SPECIFICATION.md (Приклад)
+
+
+      ## 1. Огляд системи
+
+      Сервіс для скорочення посилань з розширеною аналітикою.
+
+
+      ## 2. Функціональні вимоги
+
+      - Користувач може створити короткий URL з оригінального.
+
+      - Користувач може задати кастомний alias (наприклад, /my-link).
+
+      - Система редиректить по короткому URL на оригінальний.
+
+      - Система збирає аналітику: IP, User-Agent, час переходу.
+
+
+      ## 3. Нефункціональні вимоги
+
+      - Висока доступність (High Availability) для редиректів.
+
+      - Кешування частих редиректів у Redis (TTL 1 година).
+
+      - Асинхронний запис аналітики (щоб не сповільнювати редирект).
+
+      - Rate limiting: не більше 100 створення URL на годину для IP.
+
+      '
+  - title: "Project structure"
+    content: |
+      A clear directory layout demonstrates your organizational skills. Avoid dumping every file into the repository root. Python backend projects, including FastAPI and Flask applications, may use hexagonal architecture, clean architecture or a practical division by features or layers.
+
+      > **Mistake:** Copying a small tutorial's `app.py`, `models.py`, `views.py` layout into a much larger application without reconsidering the boundaries.
+
+      Choose domain-oriented or layered organization where useful. A portfolio project should demonstrate good code organization without unnecessary enterprise-style complexity.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: '# Рекомендована структура проєкту:
+
+
+      # my_portfolio_project/
+
+      # ├── src/                      # Сирцевий код
+
+      # │   ├── api/                  # Маршрути, контролери (REST/GraphQL)
+
+      # │   │   ├── dependencies.py
+
+      # │   │   └── v1/
+
+      # │   ├── core/                 # Конфігурація, безпека, логування
+
+      # │   │   ├── config.py
+
+      # │   │   └── security.py
+
+      # │   ├── db/                   # Сесії, підключення
+
+      # │   ├── models/               # SQLAlchemy ORM моделі
+
+      # │   ├── schemas/              # Pydantic схеми (DTOs)
+
+      # │   ├── services/             # Бізнес-логіка!
+
+      # │   └── worker/               # Celery таски
+
+      # ├── tests/                    # Тести
+
+      # │   ├── conftest.py
+
+      # │   ├── api/
+
+      # │   └── services/
+
+      # ├── alembic/                  # Міграції БД
+
+      # ├── scripts/                  # Скрипти для бекапів, сідінгу
+
+      # ├── pyproject.toml            # Залежності (Poetry/Hatch)
+
+      # ├── Dockerfile
+
+      # ├── docker-compose.yml
+
+      # ├── README.md                 # Обличчя вашого проєкту
+
+      # └── .github/workflows/        # CI/CD
+
+      '
+  - title: "An effective README"
+    content: |
+      The README is your project's front door. A recruiter or technical lead may scan it briefly before deciding what to examine next. A generic framework README does little to explain your work.
+
+      Include:
+      1. Name and concise description of the purpose.
+      2. Accurate badges for available CI, test coverage or Python version.
+      3. Technology stack.
+      4. UI screenshots or sample API responses.
+      5. A local quick-start guide, optionally using Docker.
+      6. Architecture overview, including the database schema and service relationships.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "<!-- Приклад правильного README.md -->\n\n# \U0001F680 SmartLink: Analytics-Driven URL Shortener\n\n[![CI](https://github.com/user/smartlink/actions/workflows/test.yml/badge.svg)](link)\n\
+      [![Coverage](https://codecov.io/gh/user/smartlink/branch/main/graph/badge.svg)](link)\n[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](link)\n\
+      \nSmartLink — це високопродуктивний сервіс для скорочення URL-адрес з \nасинхронним збором статистики переходів та генерацією\
+      \ звітів.\n\n## \U0001F6E0 Технологічний стек\n- **Backend:** FastAPI, Python 3.12\n- **Database:** PostgreSQL (дані),\
+      \ Redis (кеш та rate limiting)\n- **Background Jobs:** Celery + RabbitMQ\n- **Infrastructure:** Docker, Docker Compose,\
+      \ GitHub Actions\n\n## Швидкий старт (Quick Start)\n\n```bash\n# 1. Клонування репозиторію\ngit clone https://github.com/user/smartlink.git\n\
+      cd smartlink\n\n# 2. Запуск через Docker Compose (підніме БД, бекенд, воркер)\ndocker-compose up -d\n\n# 3. Перевірка\n\
+      curl http://localhost:8000/api/v1/health\n```\n\n## \U0001F3D7 Архітектура\n(Тут можна вставити картинку з draw.io або\
+      \ Mermaid-діаграму)\n"
+  - title: "Planning milestones"
+    content: |
+      Do not build everything at once. Work iteratively so you have a functioning project at usable milestones, even if you cannot complete every planned feature before an interview.
+
+      Use tools such as GitHub Issues and Projects to track a Kanban-style workflow and demonstrate how you manage work.
+
+      Example phases:
+      - **Phase 1 (MVP):** basic CRUD, database and simple API. Demonstrate locally with test data.
+      - **Phase 2:** authorization, validation and tests.
+      - **Phase 3:** background processing and caching.
+      - **Phase 4:** CI/CD, deployment and documentation.
+
+      Do not expose an insecure intermediate build publicly.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: '# Як оформлювати коміти та гілки (Git Flow для одного):
+
+
+      # Погано:
+
+      # git commit -m "update"
+
+      # git commit -m "fix bug"
+
+
+      # Добре (Conventional Commits):
+
+      # git checkout -b feature/user-auth
+
+      # git commit -m "feat(auth): implement JWT token generation"
+
+      # git commit -m "test(auth): add tests for token validation"
+
+
+      # git checkout -b fix/db-connection
+
+      # git commit -m "fix(db): resolve connection pool exhaustion in high load"
+
+
+      # git commit -m "docs(api): update swagger documentation for users endpoint"
+
+      # git commit -m "chore(deps): update fastapi to 0.110.0"
+
+      '
+- id: lesson-portfolio-2
+  translation_status: draft
+  title: "API design and documentation"
+  outcome: "Design usable, consistent REST APIs with complete generated documentation."
+  sequence: 2
+  steps:
+  - title: "REST API best practices"
+    content: |
+      Your API is the interface other developers, including web and mobile developers, use to integrate with your application. A consistent API design makes that work easier.
+
+      Common REST conventions:
+      1. **Nouns rather than verbs in resource URLs:** `/users` rather than `/get_users`. The HTTP method expresses the operation (GET, POST, PUT, DELETE).
+      2. **Plural collection names:** `/users` rather than `/user`.
+      3. **Nesting for relationships:** `/users/123/orders/45` represents order 45 associated with user 123; enforce authorization independently of URL shape.
+      4. **HTTP status codes:** 200 OK, 201 Created, 204 No Content; 400 Bad Request, 401 for missing or invalid authentication, 403 for forbidden access, 404 Not Found, and 500 Internal Server Error.
+      5. **Consistent errors:** return useful structured JSON errors without sensitive details.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "from fastapi import FastAPI, HTTPException\nfrom pydantic import BaseModel\n\napp = FastAPI()\n\n# Добре\
+      \ спроєктоване API (FastAPI автоматично генерує Swagger)\n\nclass ErrorResponse(BaseModel):\n    detail: str\n    code:\
+      \ str\n\n@app.get(\"/api/v1/articles/{article_id}\", \n         responses={404: {\"model\": ErrorResponse}})\nasync\
+      \ def get_article(article_id: int):\n    # Логіка...\n    if article_id == 999:\n        raise HTTPException(\n    \
+      \        status_code=404, \n            detail=\"Article not found\"\n        )\n    return {\"id\": article_id, \"\
+      title\": \"REST API Design\"}\n    \n# ПОГАНИЙ ДИЗАЙН:\n# @app.post(\"/api/getArticle\")  # Дієслово в URL, camelCase\n\
+      # @app.get(\"/articles/delete/{id}\")  # Дія в GET запиті (небезпечно!)\n"
+  - title: "Pagination, filtering and sorting"
+    content: |
+      Avoid returning an entire unbounded database collection in a single request. As data grows, this can exhaust server resources. Use pagination for list endpoints.
+
+      Pagination options:
+      - **Offset/limit:** `?limit=20&offset=40`, simple but potentially costly at large offsets.
+      - **Cursor-based:** an opaque cursor identifies the next page. This is more complex but can be efficient with stable ordering and a suitable index, especially for infinite scrolling.
+
+      Filtering and sorting are commonly expressed as query parameters. Validate allowed fields and impose reasonable page-size limits.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "from fastapi import APIRouter, Query\nfrom typing import Optional, List\nfrom pydantic import BaseModel\n\
+      \nrouter = APIRouter()\n\nclass ProductOut(BaseModel):\n    id: int\n    name: str\n    price: float\n\nclass PaginatedResponse(BaseModel):\n\
+      \    items: List[ProductOut]\n    total: int\n    page: int\n    size: int\n    has_more: bool\n\n@router.get(\"/api/v1/products\"\
+      , response_model=PaginatedResponse)\nasync def list_products(\n    # Пагінація\n    page: int = Query(1, ge=1, description=\"\
+      Номер сторінки\"),\n    size: int = Query(20, ge=1, le=100, description=\"Елементів на сторінку\"),\n    \n    # Фільтрація\n\
+      \    category: Optional[str] = None,\n    min_price: Optional[float] = None,\n    max_price: Optional[float] = None,\n\
+      \    \n    # Сортування\n    sort_by: str = Query(\"created_at\", regex=\"^(price|created_at|name)$\"),\n    order:\
+      \ str = Query(\"desc\", regex=\"^(asc|desc)$\")\n):\n    \"\"\"\n    Отримання списку продуктів з фільтрацією та пагінацією.\n\
+      \    Приклад запиту: /products?category=laptops&min_price=1000&sort_by=price&order=asc\n    \"\"\"\n    # Розрахунок\
+      \ offset\n    offset = (page - 1) * size\n    # Тут мав би бути запит до БД з .limit(size).offset(offset)\n    \n  \
+      \  return {\n        \"items\": [{\"id\": 1, \"name\": \"Laptop\", \"price\": 1200.0}],\n        \"total\": 1,\n   \
+      \     \"page\": page,\n        \"size\": size,\n        \"has_more\": False\n    }\n"
+  - title: "API versioning"
+    content: |
+      APIs change. Changing response formats without preserving compatibility can break existing mobile applications and frontends. Plan how you will evolve the contract.
+
+      > Consider explicit versioning in a portfolio project, such as a `/v1/` URL prefix, to show that you have considered change management.
+
+      Versioning approaches include:
+      1. **URI versioning:** `api.example.com/v1/users`.
+      2. **Header versioning:** `Accept: application/vnd.example.v1+json`.
+      3. **Query parameter:** `/users?version=1`.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "from fastapi import FastAPI, APIRouter\n\napp = FastAPI(title=\"Portfolio API\")\n\n# Створення роутерів\
+      \ для різних версій\nrouter_v1 = APIRouter(prefix=\"/api/v1\")\nrouter_v2 = APIRouter(prefix=\"/api/v2\")\n\n@router_v1.get(\"\
+      /users/{user_id}\")\nasync def get_user_v1(user_id: int):\n    # Старий формат (наприклад, ім'я та прізвище разом)\n\
+      \    return {\"id\": user_id, \"name\": \"John Doe\"}\n    \n@router_v2.get(\"/users/{user_id}\")\nasync def get_user_v2(user_id:\
+      \ int):\n    # Новий формат (розділені поля)\n    return {\n        \"id\": user_id, \n        \"first_name\": \"John\"\
+      ,\n        \"last_name\": \"Doe\",\n        \"metadata\": {\"updated_at\": \"2024-01-01\"}\n    }\n    \n# Підключення\
+      \ роутерів до додатку\napp.include_router(router_v1, tags=[\"Users v1\"])\napp.include_router(router_v2, tags=[\"Users\
+      \ v2\"])\n"
+  - title: "OpenAPI documentation as a showcase"
+    content: |
+      Without usable documentation, another developer may have difficulty integrating with your API. Frameworks such as FastAPI can generate OpenAPI documentation and provide a Swagger UI.
+
+      Do more than expose the default documentation:
+      - Add endpoint descriptions or docstrings.
+      - Include request and response examples using synthetic data.
+      - Group endpoints using tags.
+      - Document expected error responses.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "from fastapi import FastAPI\nfrom pydantic import BaseModel, Field\n\napp = FastAPI(\n    title=\"E-commerce\
+      \ API\",\n    description=\"\"\"\n    API для управління інтернет-магазином. \n    Підтримує **Markdown** в описі.\n\
+      \    \n    * Особливість 1\n    * Особливість 2\n    \"\"\",\n    version=\"1.0.0\",\n    contact={\n        \"name\"\
+      : \"Ваше Ім'я\",\n        \"url\": \"https://github.com/yourprofile\",\n    }\n)\n\nclass OrderCreate(BaseModel):\n\
+      \    product_id: int = Field(..., description=\"ID продукту в базі\", example=101)\n    quantity: int = Field(default=1,\
+      \ gt=0, le=100, description=\"Кількість\", example=2)\n    notes: str | None = Field(default=None, example=\"Зателефонувати\
+      \ перед доставкою\")\n    \n    model_config = {\n        \"json_schema_extra\": {\n            \"examples\": [\n  \
+      \              {\n                    \"product_id\": 42,\n                    \"quantity\": 5,\n                  \
+      \  \"notes\": \"Обережне пакування\"\n                }\n            ]\n        }\n    }\n\n@app.post(\"/api/v1/orders\"\
+      , tags=[\"Orders\"])\nasync def create_order(order: OrderCreate):\n    \"\"\"\n    **Створення нового замовлення.**\n\
+      \    \n    Перевіряє наявність товару на складі та створює запис в базі.\n    Надсилає асинхронний email клієнту.\n\
+      \    \"\"\"\n    return {\"status\": \"success\", \"order_id\": 1234}\n"
+- id: lesson-portfolio-3
+  translation_status: draft
+  title: "Databases and migrations for your portfolio"
+  outcome: "Configure database access, create reliable migrations and prepare seed-data scripts."
+  sequence: 3
+  steps:
+  - title: "Designing the database schema (ERD)"
+    content: |
+      Before writing SQLAlchemy models, draw an entity-relationship diagram (ERD). This helps explain how you designed the system.
+
+      Use a tool such as dbdiagram.io or Mermaid and include a diagram in the README.
+
+      Consider:
+      - **Normalization:** avoid unnecessary duplicated data.
+      - **Indexes:** choose them based on common filters and searches, for example `user_id`, `email` or `created_at`.
+      - **Relationships:** model one-to-many and many-to-many relationships correctly.
+      - **Soft deletes:** a field such as `deleted_at` may be useful when records must be recoverable. Select a deletion policy that matches retention and privacy requirements, rather than assuming soft deletion is always preferable.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "```mermaid\nerDiagram\n    USER ||--o{ ORDER : places\n    USER {\n        int id PK\n        string email\
+      \ UK\n        string password_hash\n        boolean is_active\n        datetime created_at\n    }\n    ORDER ||--|{\
+      \ ORDER_ITEM : contains\n    ORDER {\n        int id PK\n        int user_id FK\n        string status\n        decimal\
+      \ total_amount\n        datetime created_at\n    }\n    PRODUCT ||--o{ ORDER_ITEM : includes\n    PRODUCT {\n      \
+      \  int id PK\n        string name\n        decimal price\n        int stock_quantity\n    }\n    ORDER_ITEM {\n    \
+      \    int id PK\n        int order_id FK\n        int product_id FK\n        int quantity\n        decimal unit_price\n\
+      \    }\n```\n"
+  - title: "Migration strategy (Alembic)"
+    content: |
+      For evolving production schemas, use versioned migrations rather than relying on `Base.metadata.create_all()`, which cannot manage existing schema changes. Alembic is a migration tool used with SQLAlchemy.
+
+      A configured migration workflow is a useful portfolio artifact.
+
+      Guidelines:
+      1. Create a migration for each intended schema change.
+      2. Store migration files in Git.
+      3. Use descriptive migration messages.
+      4. Review generated migration scripts carefully, especially indexes and constraints. Test against a disposable database first.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# 1. Ініціалізація alembic у проєкті\n# alembic init alembic\n\n# 2. Налаштування env.py (підключення ваших\
+      \ моделей)\n# В alembic/env.py:\n# from src.db.base import Base\n# from src.models.user import User  # обов'язково імпортувати\
+      \ всі моделі!\n# target_metadata = Base.metadata\n\n# 3. Створення міграції після зміни моделей\n# alembic revision\
+      \ --autogenerate -m \"Add stock_quantity to Product\"\n\n# Приклад згенерованої міграції (перевіряйте її ручками!):\n\
+      \"\"\"Add stock_quantity to Product\n\nRevision ID: 8a1b2c3d4e5f\nRevises: 1a2b3c4d5e6f\nCreate Date: 2024-03-24 10:00:00.000000\n\
+      \"\"\"\nfrom alembic import op\nimport sqlalchemy as sa\n\ndef upgrade() -> None:\n    # Додавання колонки з дефолтним\
+      \ значенням\n    op.add_column('products', sa.Column('stock_quantity', sa.Integer(), server_default='0', nullable=False))\n\
+      \    # Створення індексу для швидкого пошуку товарів в наявності\n    op.create_index(op.f('ix_products_stock'), 'products',\
+      \ ['stock_quantity'], unique=False)\n\ndef downgrade() -> None:\n    op.drop_index(op.f('ix_products_stock'), table_name='products')\n\
+      \    op.drop_column('products', 'stock_quantity')\n"
+  - title: "Seed data"
+    content: |
+      A reviewer running your project benefits from seeing representative data instead of an empty database. Create a script that populates a development or test database with realistic fictional seed data.
+
+      A library such as `Faker` can generate synthetic records.
+
+      Provide a command or script, for example `python scripts/seed.py`, that creates fictional users, orders and comments so the API can return representative responses immediately. Keep it separate from production data.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# scripts/seed.py\nimport asyncio\nfrom faker import Faker\nfrom sqlalchemy.ext.asyncio import AsyncSession\n\
+      from src.db.session import async_session_maker\nfrom src.models import User, Product\nfrom src.core.security import\
+      \ get_password_hash\n\nfake = Faker('uk_UA')  # Локалізовані дані!\n\nasync def seed_data():\n    async with async_session_maker()\
+      \ as session:\n        # 1. Створення адміна (щоб перевіряючий міг зайти)\n        admin = User(\n            email=\"\
+      admin@example.com\",\n            hashed_password=get_password_hash(\"admin123\"),\n            is_superuser=True\n\
+      \        )\n        session.add(admin)\n        \n        # 2. Створення фейкових продуктів\n        print(\"Генерація\
+      \ продуктів...\")\n        for _ in range(50):\n            product = Product(\n                name=fake.catch_phrase(),\n\
+      \                description=fake.text(),\n                price=fake.pydecimal(left_digits=3, right_digits=2, positive=True),\n\
+      \                stock_quantity=fake.random_int(min=0, max=100)\n            )\n            session.add(product)\n \
+      \           \n        await session.commit()\n        print(\"Базу успішно наповнено даними! \U0001F680\")\n       \
+      \ \nif __name__ == \"__main__\":\n    asyncio.run(seed_data())\n"
+  - title: "Working with databases in tests"
+    content: |
+      Mocks alone cannot prove that ORM queries and constraints work against a database. Integration tests can verify that behavior with an isolated test database.
+
+      Use the actual database engine where practical, or in-memory SQLite for suitable tests, noting its differences from PostgreSQL. Create a disposable database or apply migrations before tests, then restore isolation between tests with an appropriate rollback or cleanup strategy. Never point destructive test cleanup at live data.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# tests/conftest.py\nimport pytest\nfrom httpx import AsyncClient\nfrom sqlalchemy.ext.asyncio import create_async_engine,\
+      \ AsyncSession\nfrom sqlalchemy.orm import sessionmaker\n\nfrom src.main import app\nfrom src.db.base import Base\n\
+      from src.db.session import get_db\n\n# Використовуємо окрему БД для тестів!\nTEST_DATABASE_URL = \"postgresql+asyncpg://user:pass@localhost:5432/test_db\"\
+      \nengine = create_async_engine(TEST_DATABASE_URL)\nTestingSessionLocal = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)\n\
+      \n@pytest.fixture(autouse=True)\nasync def prepare_database():\n    # Перед усіма тестами створюємо таблиці\n    async\
+      \ with engine.begin() as conn:\n        await conn.run_sync(Base.metadata.create_all)\n    yield\n    # Після тестів\
+      \ - видаляємо\n    async with engine.begin() as conn:\n        await conn.run_sync(Base.metadata.drop_all)\n\n@pytest.fixture\n\
+      async def db_session():\n    async with TestingSessionLocal() as session:\n        yield session\n        \n@pytest.fixture\n\
+      async def client(db_session):\n    # Перевизначаємо залежність БД у FastAPI\n    def override_get_db():\n        yield\
+      \ db_session\n    \n    app.dependency_overrides[get_db] = override_get_db\n    async with AsyncClient(app=app, base_url=\"\
+      http://test\") as c:\n        yield c\n    app.dependency_overrides.clear()\n"
+- id: lesson-portfolio-4
+  translation_status: draft
+  title: "Testing and CI/CD pipelines"
+  outcome: "Automate code-quality checks and deployment workflows using GitHub Actions."
+  sequence: 4
+  steps:
+  - title: "Portfolio testing strategy"
+    content: |
+      You do not need to chase 100% code coverage. It can encourage low-value tests; prioritize meaningful behavior and risk.
+
+      For API integration tests, make an HTTP request to an endpoint, check the status code, validate the JSON response and verify the expected database effects using an isolated test database.
+
+      Prioritize:
+      1. **Authentication and permissions:** Verify that unauthorized users are denied access to protected data.
+      2. **Happy paths:** Main successful workflows.
+      3. **Edge cases:** Negative prices or out-of-stock products.
+
+      Use `pytest-cov` to generate a coverage report. Coverage helps locate untested code but does not establish correctness.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# tests/api/test_orders.py\nimport pytest\nfrom httpx import AsyncClient\n\n# Маркуємо тести як асинхронні\
+      \ (для pytest-asyncio)\npytestmark = pytest.mark.asyncio\n\nasync def test_create_order_success(client: AsyncClient,\
+      \ normal_user_token_headers):\n    \"\"\"Happy path: успішне створення замовлення\"\"\"\n    response = await client.post(\n\
+      \        \"/api/v1/orders/\",\n        headers=normal_user_token_headers,\n        json={\"product_id\": 1, \"quantity\"\
+      : 2}\n    )\n    assert response.status_code == 201\n    data = response.json()\n    assert \"id\" in data\n    assert\
+      \ data[\"total_price\"] > 0\n    \nasync def test_create_order_out_of_stock(client: AsyncClient, normal_user_token_headers):\n\
+      \    \"\"\"Edge case: спроба замовити більше, ніж є на складі\"\"\"\n    response = await client.post(\n        \"/api/v1/orders/\"\
+      ,\n        headers=normal_user_token_headers,\n        json={\"product_id\": 1, \"quantity\": 99999}\n    )\n    assert\
+      \ response.status_code == 400\n    assert \"out of stock\" in response.json()[\"detail\"].lower()\n    \nasync def test_create_order_unauthorized(client:\
+      \ AsyncClient):\n    \"\"\"Security: перевірка доступу\"\"\"\n    response = await client.post(\"/api/v1/orders/\",\
+      \ json={\"product_id\": 1})\n    assert response.status_code == 401\n"
+  - title: "Introduction to CI/CD (GitHub Actions)"
+    content: |
+      Continuous integration (CI) integrates small code changes frequently with automated checks such as linting and tests. Continuous delivery/deployment (CD) automates the preparation or release of software according to an approved deployment policy.
+
+      A GitHub Actions CI pipeline can demonstrate familiarity with infrastructure tooling.
+
+      Example checks:
+      1. Formatting (Black, isort).
+      2. Type checking (mypy).
+      3. Linting (flake8 or ruff).
+      4. Tests (pytest).
+
+      Respect the project's existing branch and release rules.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# .github/workflows/ci.yml\nname: CI Pipeline\n\non:\n  push:\n    branches: [ \"main\" ]\n  pull_request:\n\
+      \    branches: [ \"main\" ]\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    \n    # Сервіси, потрібні для тестів\
+      \ (наприклад, БД)\n    services:\n      postgres:\n        image: postgres:15\n        env:\n          POSTGRES_USER:\
+      \ test_user\n          POSTGRES_PASSWORD: test_password\n          POSTGRES_DB: test_db\n        ports:\n          -\
+      \ 5432:5432\n        options: >-\n          --health-cmd pg_isready\n          --health-interval 10s\n          --health-timeout\
+      \ 5s\n          --health-retries 5\n\n    steps:\n    - uses: actions/checkout@v4\n    \n    - name: Set up Python 3.12\n\
+      \      uses: actions/setup-python@v5\n      with:\n        python-version: \"3.12\"\n        cache: 'pip' # Кешування\
+      \ залежностей для прискорення\n        \n    - name: Install dependencies\n      run: |\n        python -m pip install\
+      \ --upgrade pip\n        pip install -r requirements.txt\n        pip install -r requirements-dev.txt\n        \n  \
+      \  - name: Linting (Ruff)\n      run: ruff check .\n      \n    - name: Type checking (Mypy)\n      run: mypy src/\n\
+      \      \n    - name: Test with pytest\n      env:\n        DATABASE_URL: postgresql+asyncpg://test_user:test_password@localhost:5432/test_db\n\
+      \        SECRET_KEY: test_secret_key\n      run: pytest --cov=src tests/\n"
+  - title: "Docker in CI/CD and image registries"
+    content: |
+      After tests pass, a pipeline may build a Docker image and publish it to an authorized image registry.
+
+      Deployment can then retrieve that version using `docker pull ...`.
+
+      For a portfolio project, you could configure image publication to Docker Hub or GitHub Container Registry (`ghcr.io`) after an approved merge to `main`. Limit publishing permissions and keep private projects and secrets private.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# Додаємо до файлу .github/workflows/ci.yml нову job-у\n# Вона запуститься ТІЛЬКИ якщо job 'test' пройшла\
+      \ успішно\n\n  build-and-push:\n    needs: test\n    # Запускаємо тільки при пуші в main (не для pull requests)\n  \
+      \  if: github.ref == 'refs/heads/main' && github.event_name == 'push'\n    runs-on: ubuntu-latest\n    \n    steps:\n\
+      \    - uses: actions/checkout@v4\n    \n    - name: Log in to Docker Hub\n      uses: docker/login-action@v3\n     \
+      \ with:\n        username: ${{ secrets.DOCKER_USERNAME }}\n        password: ${{ secrets.DOCKER_PASSWORD }}\n      \
+      \  \n    - name: Build and push backend image\n      uses: docker/build-push-action@v5\n      with:\n        context:\
+      \ .\n        push: true\n        tags: |\n          yourusername/smartlink-api:latest\n          yourusername/smartlink-api:${{\
+      \ github.sha }}\n"
+  - title: "Code-quality badges"
+    content: |
+      After configuring CI, add accurate status badges to the README. They help visitors understand the project's current state.
+
+      Possible sources:
+      - GitHub Actions workflow status badges.
+      - Codecov or Coveralls coverage badges, subject to the service's current terms and project configuration.
+      - Shields.io static badges for information such as Python version or license.
+
+      Do not display a passing or coverage badge that does not represent actual results.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: '<!-- Додайте це на самий верх README.md -->
+
+
+      <div align="center">
+
+
+      # Мій Супер Проєкт
+
+
+      <!-- Статус GitHub Actions -->
+
+      [![Build Status](https://github.com/YourName/Repo/actions/workflows/ci.yml/badge.svg)](https://github.com/YourName/Repo/actions)
+
+
+      <!-- Покриття тестами (потрібно налаштувати інтеграцію з Codecov) -->
+
+      [![codecov](https://codecov.io/gh/YourName/Repo/branch/main/graph/badge.svg)](https://codecov.io/gh/YourName/Repo)
+
+
+      <!-- Версія Python -->
+
+      [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/release/python-3120/)
+
+
+      <!-- Code Style -->
+
+      [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+
+
+      </div>
+
+      '
+- id: lesson-portfolio-5
+  translation_status: draft
+  title: "GitHub profile and résumé"
+  outcome: "Prepare a clear GitHub profile, ATS-readable résumé and relevant LinkedIn profile."
+  sequence: 5
+  steps:
+  - title: "Improving your GitHub profile"
+    content: |
+      GitHub can help technical reviewers find evidence of your work.
+
+      1. **Profile and bio:** Use a clear name and short professional description. Share a photo, location and external links only if you are comfortable making them public.
+      2. **Profile README:** A repository named after your username (for example, `username/username`) can contain an introduction, your actual technology experience and what you are learning.
+      3. **Pinned repositories:** Highlight two to four strong projects with clear ownership, useful READMEs and meaningful contributions.
+      4. **Contribution graph:** Consistent authentic work is more valuable than trying to maximize green squares.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "<!-- Приклад README для GitHub профілю (username/username/README.md) -->\n\n### Hi there, I'm Oleksandr\
+      \ \U0001F44B\n\nI'm a Junior Python Backend Developer from Kyiv, Ukraine, passionate about \nbuilding scalable APIs\
+      \ and automating workflows.\n\n* \U0001F52D I’m currently working on **SmartLink (Analytics URL Shortener)**\n* \U0001F331\
+      \ I’m currently diving deeper into **FastAPI, Docker & CI/CD**\n* \U0001F4AC Ask me about **Python, SQL, REST APIs**\n\
+      * \U0001F4EB How to reach me: [LinkedIn](https://linkedin.com) or email@example.com\n\n### \U0001F6E0 Tech Stack\n![Python](https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)\n\
+      ![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)\n![Postgres](https://img.shields.io/badge/postgres-%23316192.svg?style=for-the-badge&logo=postgresql&logoColor=white)\n\
+      ![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)\n"
+  - title: "Creating an ATS-readable technical résumé"
+    content: |
+      An applicant tracking system (ATS) helps employers process applications, and some systems parse résumé fields. A simple layout and selectable text make the document easier to read. Follow the employer's requested PDF or other file format.
+
+      A concise junior résumé may include:
+      1. **Header:** Name, appropriate contact information, location or relocation preference and relevant GitHub/LinkedIn links.
+      2. **Summary:** Two or three factual sentences about relevant experience and goals.
+      3. **Skills:** Group truthful skills by category, such as languages and frameworks.
+      4. **Projects:** Describe your own contribution and concrete verified outcomes, especially if you lack job experience.
+      5. **Education:** Relevant school or training.
+      6. **Languages:** State your actual proficiency; do not invent a certification.
+
+      A one-page format often works well for early-career applications, but no formatting guarantees ATS selection.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: '# Формат опису проєкту в резюме (УВАГА: використовуйте Action Verbs!)
+
+
+      # ПОГАНО:
+
+      # SmartLink Project
+
+      # - I made a URL shortener.
+
+      # - Used FastAPI and Postgres.
+
+
+      # ДОБРЕ:
+
+      # SmartLink - Analytics-Driven URL Shortener | FastAPI, PostgreSQL, Redis, Docker
+
+      # [Link to GitHub] | [Live Demo]
+
+      # - Designed and implemented a RESTful API using FastAPI for URL shortening and analytics tracking.
+
+      # - Integrated Redis caching, reducing database read load by 40% for frequent redirects.
+
+      # - Implemented background tasks using Celery to process analytics data asynchronously.
+
+      # - Configured CI/CD pipelines via GitHub Actions with 85% test coverage (Pytest).
+
+      '
+  - title: "LinkedIn: passive job search"
+    content: |
+      LinkedIn is a professional profile and networking tool. Recruiters may discover candidates through search, referrals and posts.
+
+      1. **Headline:** Describe the role you seek and relevant skills truthfully, for example "Junior Python Backend Developer | FastAPI | SQL" if accurate.
+      2. **Keywords:** Include relevant technologies you actually know in About and Skills.
+      3. **Open to Work:** If appropriate, review the current visibility options before enabling this status.
+      4. **Connections:** Build genuine connections with recruiters, developers and people at companies that interest you.
+      5. **Content:** Share a completed project or a clear description of a problem you solved, avoiding confidential information.
+
+      Networking may improve discovery, but it does not guarantee interviews.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# Приклад повідомлення для конекту з рекрутером (Connection request note - до 300 символів)\n\n\"Hi [Name],\
+      \ \nI'm a Junior Python Developer expanding my network in the [City/Country] tech ecosystem. \nI admire the work [Company\
+      \ Name] is doing in [Industry]. \nI would love to connect and keep in touch for any future backend opportunities.\n\
+      Best, [Your Name]\"\n"
+  - title: "Cover letter"
+    content: |
+      A concise, tailored cover letter can help explain why you are interested and what you can contribute.
+
+      Guidelines:
+      1. **Short:** Aim for three or four compact paragraphs.
+      2. **Specific:** Explain why the particular company or role interests you, drawing on its real product or relevant technology.
+      3. **Value:** Explain the relevant skills or projects you can bring, without inventing experience.
+
+      Structure: greeting → who you are and the role → why it interests you → relevant evidence or portfolio → invitation to discuss the application.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# Шаблон супровідного листа (можна і українською, якщо вакансія укр.)\n\nDear Hiring Manager (або ім'я,\
+      \ якщо відомо),\n\nI am writing to express my interest in the Junior Python Backend Developer \nposition at [Company\
+      \ Name]. I've been following your recent developments in \n[згадайте щось про компанію/продукт], and I'm very excited\
+      \ about the \nopportunity to contribute to your engineering team.\n\nIn my recent portfolio project, an analytics-driven\
+      \ URL shortener, I built a \nRESTful API from scratch using FastAPI and PostgreSQL. I focused heavily on \nperformance\
+      \ by implementing Redis caching and asynchronous background tasks \nwith Celery. This hands-on experience has prepared\
+      \ me well to work with the \nstack mentioned in your job description.\n\nI am eager to bring my strong problem-solving\
+      \ skills and passion for clean, \ntested code (using Pytest) to [Company Name]. I have attached my resume \nwith links\
+      \ to my GitHub repository.\n\nI look forward to the possibility of discussing this opportunity with you.\n\nBest regards,\n\
+      [Your Name]\n[Link to LinkedIn/GitHub]\n"
+- id: lesson-portfolio-6
+  translation_status: draft
+  title: "Technical interview preparation"
+  outcome: "Understand technical interview formats, practice theoretical questions and prepare for live coding."
+  sequence: 6
+  steps:
+  - title: "Interview stages (the pipeline)"
+    content: |
+      Hiring processes vary by company and role. A common illustrative sequence is:
+
+      1. **HR screening (15–30 minutes):** Introductions, motivation, communication, language and compensation expectations. Technical depth varies.
+      2. **Take-home task:** A project with a stated deadline, sometimes one to three days. Clarify expected effort, evaluation criteria and ownership; decline unreasonable unpaid scope if needed.
+      3. **Technical interview (about 60–90 minutes):** Discussion of engineering knowledge and practical tasks.
+      4. **Live coding or whiteboarding:** Solve a problem or build a small feature in real time, sometimes as part of the technical interview.
+      5. **Manager/CTO discussion:** Goals, team expectations and working style.
+
+      Treat durations as examples, not promises.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: '# Як готуватися:
+
+      # Не намагайтеся завчити всі відповіді. Розумійте концепції.
+
+      # Складіть собі "Cheat Sheet" (шпаргалку) по основним темам:
+
+
+      # 1. Python Core:
+
+      # - Типи даних, Mutable vs Immutable
+
+      # - Декоратори, Генератори, Ітератори
+
+      # - GIL, Multiprocessing vs Threading vs Asyncio
+
+      # - ООП: MRO, Magic methods
+
+
+      # 2. Web & DB:
+
+      # - HTTP методи, статуси
+
+      # - REST принципи
+
+      # - Транзакції (ACID), Індекси, JOIN-и
+
+      # - N+1 проблема в ORM
+
+      '
+  - title: "Common Python interview questions"
+    content: |
+      Interviewers often ask questions about how Python behaves under the hood. If you do not know the exact answer, be honest and reason through the evidence aloud rather than guessing confidently.
+
+      You may receive a code snippet and be asked what it outputs and why. Explain the execution step by step.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# Популярне питання: \"Що не так з цим кодом?\"\ndef add_item(item, items=[]):\n    items.append(item)\n\
+      \    return items\n    \nprint(add_item(1))  # [1]\nprint(add_item(2))  # Очікуємо [2], але отримаємо [1, 2]!\n\n# Відповідь:\
+      \ \n# Дефолтні аргументи обчислюються ОДИН раз при визначенні функції.\n# Оскільки список - mutable, він зберігає стан\
+      \ між викликами.\n# Правильно:\ndef add_item_fixed(item, items=None):\n    if items is None:\n        items = []\n \
+      \   items.append(item)\n    return items\n    \n# Інше питання: \"Різниця між == та is?\"\n# Відповідь:\n# == перевіряє\
+      \ рівність значень (value equality).\n# is перевіряє ідентичність об'єктів у пам'яті (ідентифікатори).\na = [1, 2, 3]\n\
+      b = [1, 2, 3]\nprint(a == b)  # True\nprint(a is b)  # False\n"
+  - title: "Whiteboarding and live coding"
+    content: |
+      Live coding can feel stressful because someone is observing while you write code.
+
+      **Common mistake:** Immediately coding silently without clarifying the problem.
+
+      Use the REACT sequence:
+      1. **Repeat:** Restate the requirement in your own words.
+      2. **Examples:** Work through examples and edge cases, such as empty input or negative values when relevant.
+      3. **Approach:** Explain the algorithm and estimated time/space complexity before coding.
+      4. **Code:** Implement while explaining key decisions.
+      5. **Test:** Trace or run the examples and check edge cases.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# Класична задача: Two Sum (LeetCode #1)\n# Знайти індекси двох чисел у списку, які в сумі дають target.\n\
+      \n# 1. Поганий підхід (O(n^2)):\ndef two_sum_bad(nums, target):\n    for i in range(len(nums)):\n        for j in range(i\
+      \ + 1, len(nums)):\n            if nums[i] + nums[j] == target:\n                return [i, j]\n                \n#\
+      \ 2. Інтерв'юер запитає: \"Як зробити швидше?\"\n# Ваш підхід: \"Ми можемо обміняти пам'ять на час. \n# Використаємо\
+      \ словник (O(1) lookup), щоб зберігати різницю.\"\n\n# 3. Хороший підхід (O(n) час, O(n) пам'ять):\ndef two_sum_good(nums,\
+      \ target):\n    seen = {}  # Зберігає {число: індекс}\n    for i, num in enumerate(nums):\n        diff = target - num\n\
+      \        if diff in seen:\n            return [seen[diff], i]\n        seen[num] = i\n    return []\n"
+  - title: "Architecture and database questions (lightweight system design)"
+    content: |
+      Junior interviews may cover basic component interactions and database decisions rather than a full distributed-system design. Expect variation by role.
+
+      Examples:
+      - How can you avoid N+1 queries in an ORM? Consider appropriate eager loading, such as `joinedload` or `selectinload` in SQLAlchemy.
+      - What are database indexes, and when are they useful? Indexes can improve reads at the cost of write and storage overhead; choose them based on query workload.
+      - What is JWT-based authentication, and how do you independently enforce authorization?
+      - When might Redis or Celery be useful?
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# Демонстрація розуміння N+1 проблеми\n\n# Припустимо, є User та Post (1 to many).\n\n# ПОГАНА ЛОГІКА (Генерує\
+      \ 1 запит для користувачів + N запитів для постів):\n# users = session.query(User).all()\n# for user in users:\n#  \
+      \   print(f\"{user.name} has {len(user.posts)} posts\") \n\n# ХОРОША ЛОГІКА (Генерує 1-2 запити):\nfrom sqlalchemy.orm\
+      \ import selectinload\n\n# \"Я використаю eager loading, щоб завантажити пости одразу\"\n# users = session.query(User).options(selectinload(User.posts)).all()\n\
+      # for user in users:\n#     print(f\"{user.name} has {len(user.posts)} posts\")\n"
+- id: lesson-portfolio-7
+  translation_status: draft
+  title: "Behavioral interview preparation and the first 90 days"
+  outcome: "Practice behavioral interviews using STAR and understand the onboarding process."
+  sequence: 7
+  steps:
+  - title: "Behavioral interviews and the STAR method"
+    content: |
+      Employers assess how you collaborate, handle pressure and learn from mistakes, not only your technical knowledge.
+
+      For questions such as "Tell me about a time you made a mistake," the **STAR** framework can help you give a clear, factual answer:
+
+      - **S (Situation):** Explain the context.
+      - **T (Task):** Describe the challenge and your responsibility.
+      - **A (Action):** Explain what you personally did.
+      - **R (Result):** Describe the observed outcome and what you learned.
+
+      Use real experience, including educational or personal projects where appropriate; never invent a result.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# Питання: Розкажіть про найскладніший баг, який ви фіксили.\n\n# Відповідь по STAR:\n\n# [Situation] \"\
+      В моєму портфоліо-проєкті я розробляв систему аналітики переходів.\"\n# [Task] \"Коли я запустив навантажувальне тестування,\
+      \ база даних почала \n#         падати (Connection timeout) при 100 запитах на секунду.\"\n# [Action] \"Я дослідив логи\
+      \ і зрозумів, що на кожен редирект я робив \n#           синхронний запис у БД. Я змінив архітектуру: додав Redis для\
+      \ \n#           тимчасового накопичення статистики, і Celery-воркер, який раз \n#           на хвилину збирав дані з\
+      \ Redis і робив один bulk insert в Postgres.\"\n# [Result] \"В результаті, API змогло витримувати понад 1000 запитів\
+      \ на \n#           секунду без збоїв бази даних. Я навчився застосовувати \n#           асинхронні патерни для IO-bound\
+      \ задач.\"\n"
+  - title: "Questions to ask the company (reverse interviewing)"
+    content: |
+      An interviewer may ask whether you have any questions. An interview is a two-way process: you are also assessing whether the company and role are right for you.
+
+      Useful questions include:
+      - What does a typical developer workday look like on this team?
+      - How does the team handle code review and testing?
+      - What would you expect from someone in this role in the first three months?
+      - What technical changes is the team considering?
+
+      > Ask questions about leave, compensation and benefits at an appropriate point, often with a recruiter or manager. These are legitimate considerations.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# Чому питання про очікування таке важливе?\n\n# Коли ви запитуєте: \"Чого ви очікуєте від джуна в перші\
+      \ 3 місяці?\", \n# ви:\n# 1. Фокусуєте менеджера на вашому успіху.\n# 2. Дізнаєтесь реальні критерії проходження випробувального\
+      \ терміну.\n# 3. Показуєте зрілість (націленість на результат).\n"
+  - title: "The offer process and salary negotiation"
+    content: |
+      If you receive a job offer, congratulations. Review it carefully before committing.
+
+      1. **Take time:** If the deadline permits, request a day or two to consider the details. For example: "Thank you for the offer. I'm interested in the project and would like a day to review the details."
+      2. **Discuss terms:** If you genuinely have another offer, you can disclose relevant information if comfortable and ask whether the compensation can be reconsidered. You can also negotiate based on responsibilities and evidence without a competing offer.
+      3. **Look beyond salary:** Equipment, insurance, working hours, mentoring and the nature of the work can affect the overall value. A lower-paying role with strong mentoring may suit some candidates better.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: "# Як прийняти офер (Email):\n\nDear [Name],\n\nThank you so much for offering me the Junior Python Developer\
+      \ position \nat [Company Name]. I am thrilled to accept your offer!\n\nI have reviewed the terms and signed the attached\
+      \ documents. Please let \nme know if you need anything else from me before my start date on [Date].\n\nI'm looking forward\
+      \ to joining the team!\n\nBest regards,\n[Your Name]\n"
+  - title: "The first 90 days at work (onboarding)"
+    content: |
+      Getting a job is one step; learning how your new team works is the next. Probation periods and expectations vary by employer.
+
+      An illustrative 90-day strategy:
+      - **Month 1 (Learn):** Set up the development environment, read documentation and understand the team's existing approach. Avoid immediately proposing sweeping rewrites. Try to find answers independently for a short time, then ask a mentor when stuck.
+      - **Month 2 (Contribute):** Take small bug fixes and tasks, learn CI/CD and team style, and treat code review as feedback about the work rather than a personal judgment.
+      - **Month 3 (Build independence):** If appropriate, take larger features, practice breaking them down and follow through to completion.
+
+      Agree expectations with your manager; there is no universal timeline.
+
+      > **Engineering practice:** Check these aspects carefully before deploying. Test realistic workloads using synthetic or authorized test data.
+      >
+      > **Common mistake:** Do not optimize code that does not work yet. First solve the problem, then make the solution readable, and finally measure and improve performance.
+    code_example: '# Правило формування питань для Senior/Ментора:
+
+
+      # ПОГАНО:
+
+      # "В мене не працює докер, допоможи." (Змушує сеньйора витрачати час на дебаг з нуля)
+
+
+      # ДОБРЕ:
+
+      # "Привіт! Я намагаюся підняти базу через docker-compose.
+
+      # Отримую помилку: ''port 5432 already in use''.
+
+      # Я перевірив(ла) через lsof -i, і бачу, що локальний Postgres працює.
+
+      # Я планую зупинити локальний сервіс, чи краще змінити порт у compose файлі?"
+
+
+      # Чому це добре: ви описали контекст, показали, що вже зробили кроки для вирішення, і запропонували варіанти.
+
+      '
+- id: lesson-portfolio-8
+  translation_status: draft
+  title: "Salary negotiation and evaluating offers"
+  outcome: "Research compensation, practice negotiating and compare overall compensation packages."
+  sequence: 8
+  steps:
+  - title: "Researching the market and salary ranges"
+    content: |
+      Before stating your salary expectations, investigate comparable roles using recent sources rather than rumors or outdated articles.
+
+      Examples of sources to consult:
+      - **DOU.ua:** Salary surveys for Ukrainian technology roles. Examine the median, quartiles, sample size and survey date.
+      - **Djinni.co:** Hiring-market information where available; check dates and methodology.
+      - **Glassdoor and Levels.fyi:** Potential sources for international compensation comparisons, subject to data availability.
+
+      > A range can be a useful way to frame expectations, with currency, period and responsibilities clearly stated. Use a researched range for your location and role rather than assuming an illustrative number represents today's market.
+
+      Consider total compensation, including salary, bonuses, insurance, equipment, training and equity, with equity risk and conditions assessed separately.
+    code_example: "# Приклад підготовки до переговорів:\n\n# 1. Мій мінімум (Walk-away point): $600\n# 2. Моя ціль (Target):\
+      \ $900\n# 3. Вилка, яку я озвучую (Anchor): $800 - $1100\n\n# Скрипт відповіді рекрутеру:\n# \"Спираючись на моє дослідження\
+      \ ринку та мій рівень навичок \n# (FastAPI, Docker, CI/CD, що підтверджено моїми проєктами),\n# я орієнтуюсь на вилку\
+      \ $800-$1100. Але фінальна сума залежить \n# від бонусів, формату роботи та перспектив росту в команді.\""
+  - title: "Negotiation and counteroffers"
+    content: |
+      Salary discussions may begin early in the interview process. Review the offer before accepting, if the timeline allows.
+
+      1. **Thank the employer and request review time:** "Thank you for the offer. Could I have two days to review the details?"
+      2. **Clarify probation and expectations:** Ask what success looks like, how it is assessed and what support is available.
+      3. **Counteroffer:** If you have a genuine competing offer, you may refer to it when discussing compensation. Negotiate respectfully and consider the full package.
+
+      > **Mistake:** Claiming to have competing offers when you do not. Honest negotiation protects trust.
+
+      If relocation is involved, clarify covered expenses, temporary housing and available relocation assistance in the written terms.
+    code_example: "# Шаблон листа з проханням про перегляд суми офферу:\n\n\"\"\"\nПривіт, [Ім'я рекрутера],\n\nДуже дякую\
+      \ за оффер! Мені надзвичайно сподобалась команда \nта проєкт, особливо те, як ви вирішуєте проблему [назва проблеми].\n\
+      \nОднак, зважаючи на те, що мій поточний інший процес \nзавершується з пропозицією на [Сума + 20%], я б хотів \nдізнатись,\
+      \ чи є у вас можливість переглянути фінансову \nчастину до [Бажана сума]. \n\nЯ б дуже хотів приєднатися саме до вашої\
+      \ компанії, \nоскільки бачу тут великий потенціал для розвитку.\n\nЗ повагою,\n[Ваше Ім'я]\n\"\"\""
+- id: lesson-portfolio-9
+  translation_status: draft
+  title: "The first 90 days at work and career development"
+  outcome: "Draft a 30/60/90-day plan and understand skills associated with progression from junior to mid-level."
+  sequence: 9
+  steps:
+  - title: "Successful onboarding: a 30/60/90-day plan"
+    content: |
+      The first months at a new job help establish working relationships and expectations. Agree a realistic 30/60/90-day plan with your manager.
+
+      **First 30 days (Learning):**
+      - Understand the business domain and product.
+      - Set up and run the project locally.
+      - Make a small useful contribution, even a documentation correction.
+      - Meet team members and understand whom to ask for help.
+
+      **By 60 days (Contribution):**
+      - Begin handling small tasks independently.
+      - Understand the main module's architecture.
+      - Ask questions after a short focused attempt to find the answer.
+
+      **By 90 days (Independence):**
+      - Work on appropriately scoped tasks with less supervision.
+      - Identify and propose a small evidence-based improvement.
+      - Request feedback from the technical lead.
+
+      > Ask for help when stuck rather than remaining blocked silently for days. Adapt goals to the team's needs.
+    code_example: '# Чек-ліст для першого тижня:
+
+      # [x] Отримати доступи (GitLab, Jira, Slack, AWS)
+
+      # [x] Запустити проєкт локально (Docker compose up)
+
+      # [x] Прочитати README та Contribution Guidelines
+
+      # [x] Провести 15-хвилинні дзвінки з колегами з команди
+
+      # [x] Знайти свого ментора/бадді та домовитись про формат зв''язку
+
+      # [x] Виконати перший "Good First Issue"'
+  - title: "Progressing from junior to mid-level and technical leadership"
+    content: |
+      Progression involves more than learning additional frameworks. It also requires changes in engineering judgment and responsibility.
+
+      Common mid-level expectations include:
+      1. **Independence:** Investigate problems using documentation and source code, asking for support when needed.
+      2. **Business understanding:** Connect engineering work to user and organizational value.
+      3. **Architectural perspective:** Consider load, reliability, maintainability and testability.
+
+      **Continuous learning:**
+      - Read engineering blogs, including posts from teams such as Netflix, Uber and Cloudflare; evaluate them in context.
+      - Contribute to open-source projects where appropriate.
+      - Explain lessons learned in articles or talks without disclosing confidential material.
+      - Participate in developer communities, such as Python UA or local meetups.
+
+      > Request constructive feedback in one-on-ones: "What could I improve next month?" Promotion criteria vary by organization.
+    code_example: '# Як просити фідбек (приклад повідомлення ліду):
+
+
+      """
+
+      Привіт! Я хотів би обговорити мій прогрес за останній місяць.
+
+      Чи могли б ми запланувати 30-хвилинний дзвінок цього тижня?
+
+
+      Мене особливо цікавить твій фідбек щодо:
+
+      1. Якості мого коду в останніх PR.
+
+      2. Моєї комунікації під час дейлі мітингів.
+
+      3. Того, на яких технологіях мені варто сфокусуватись,
+
+      щоб приносити більше користі проєкту.
+
+      """'
+tasks:
+- id: task-portfolio-1
+  title: Написання специфікації (Requirements)
+  brief: Створіть файл SPECIFICATION.md для вашого майбутнього портфоліо-проєкту. Опишіть бізнес-ідею, функціональні та нефункціональні
+    вимоги.
+  task_kind: code
+  estimated_minutes: 60
+  acceptance_criteria:
+  - Створено файл SPECIFICATION.md у корені.
+  - Описано мінімум 5 функціональних вимог (User Stories).
+  - Описано мінімум 3 нефункціональні вимоги (продуктивність, безпека).
+  - Вказано вибраний стек технологій.
+  starter_code: '# Створіть файл SPECIFICATION.md на основі цього шаблону:
+
+
+    # [Назва вашого проєкту]
+
+
+    ## Бізнес опис
+
+    [Що це за проєкт і яку проблему він вирішує]
+
+
+    ## Функціональні вимоги (Features)
+
+    1. Користувач може...
+
+    2. Адміністратор може...
+
+
+    ## Нефункціональні вимоги
+
+    1. ...
+
+
+    ## Стек технологій
+
+    - Backend: FastAPI
+
+    - Database: ...
+
+    '
+  hints:
+  - level: 1
+    content: Не беріть занадто велику ідею. Краще 'Сервіс бронювання 1 кімнати', ніж 'Клон Airbnb'.
+  sequence: 1
+  target_lesson_id: lesson-portfolio-1
+  prerequisites:
+  - topic: Планування портфоліо-проєкту
+    lesson_id: lesson-portfolio-1
+    lesson_title: Планування портфоліо-проєкту
+    required: true
+    what_to_know: 'Написання інженерної специфікації: формулювання бізнес-проблеми, список користувацьких історій (User Stories),
+      обмеження MVP та критерії готовності (DoD).'
+- id: task-portfolio-2
+  title: Дизайн REST API (OpenAPI)
+  brief: Спроєктуйте структуру API для вашого проєкту у вигляді FastAPI застосунку з порожніми ендпоінтами та Pydantic схемами.
+  task_kind: code
+  estimated_minutes: 90
+  acceptance_criteria:
+  - Створено мінімум 2 роутери (наприклад, users та items).
+  - Використовуються Pydantic моделі для Request та Response.
+  - Додано docstrings до ендпоінтів для Swagger.
+  - Присутній ендпоінт з параметрами пагінації (limit, offset).
+  starter_code: 'from fastapi import FastAPI, APIRouter
+
+    from pydantic import BaseModel
+
+
+    app = FastAPI(title="My Portfolio API")
+
+
+    # TODO: Створіть Pydantic схеми
+
+
+    # TODO: Створіть роутери та ендпоінти
+
+
+    # app.include_router(...)
+
+    '
+  hints:
+  - level: 1
+    content: Використовуйте tags у APIRouter, щоб гарно згрупувати методи у Swagger UI.
+  sequence: 2
+  target_lesson_id: lesson-portfolio-2
+  prerequisites:
+  - topic: API дизайн та документація
+    lesson_id: lesson-portfolio-2
+    lesson_title: API дизайн та документація
+    required: true
+    what_to_know: 'Проєктування REST API: чітка структура ресурсів (/api/v1/projects/{id}), правильний вибір методів GET/POST/PUT/DELETE,
+      стандартизовані коди відповідей 200, 201, 400, 404.'
+- id: task-portfolio-3
+  title: Проєктування та Міграції БД
+  brief: Створіть SQLAlchemy моделі для вашого проєкту та налаштуйте Alembic. Згенеруйте першу міграцію.
+  task_kind: code
+  estimated_minutes: 120
+  acceptance_criteria:
+  - Створено мінімум 2 пов'язані моделі (One-to-Many).
+  - Успішно ініціалізовано Alembic (alembic init).
+  - Згенеровано файли міграцій.
+  - Моделі використовують типи, сумісні з Postgres.
+  starter_code: "# src/models.py\nfrom sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship\nfrom sqlalchemy\
+    \ import String, ForeignKey\n\nclass Base(DeclarativeBase):\n    pass\n    \n# TODO: Напишіть ваші моделі тут\n"
+  hints:
+  - level: 1
+    content: Не забудьте імпортувати ваші моделі у `alembic/env.py`, інакше Alembic скаже, що змін немає.
+  sequence: 3
+  target_lesson_id: lesson-portfolio-3
+  prerequisites:
+  - topic: База даних та міграції для портфоліо
+    lesson_id: lesson-portfolio-3
+    lesson_title: База даних та міграції для портфоліо
+    required: true
+    what_to_know: 'Проєктування ER-моделі: зв''язки One-to-Many та Many-to-Many в SQLAlchemy, зовнішні ключі, генерація міграцій
+      Alembic (alembic revision --autogenerate).'
+- id: task-portfolio-4
+  title: Реалізація Seed-скрипта
+  brief: Напишіть скрипт, який заповнює вашу базу даних тестовими даними за допомогою бібліотеки Faker.
+  task_kind: code
+  estimated_minutes: 60
+  acceptance_criteria:
+  - Скрипт успішно підключається до БД.
+  - Скрипт створює мінімум 10 пов'язаних записів (наприклад, 2 користувачі і 8 замовлень).
+  - Дані виглядають реалістично завдяки Faker.
+  starter_code: "# scripts/seed.py\nimport asyncio\nfrom faker import Faker\n# імпортуйте ваші моделі та session_maker\n\n\
+    fake = Faker()\n\nasync def main():\n    # TODO: Реалізуйте логіку створення та збереження об'єктів у БД\n    pass\n \
+    \   \nif __name__ == \"__main__\":\n    asyncio.run(main())\n"
+  hints:
+  - level: 1
+    content: Використовуйте `session.add_all([obj1, obj2, ...])` для масового додавання.
+  sequence: 4
+  target_lesson_id: lesson-portfolio-3
+  prerequisites:
+  - topic: База даних та міграції для портфоліо
+    lesson_id: lesson-portfolio-3
+    lesson_title: База даних та міграції для портфоліо
+    required: true
+    what_to_know: 'Наповнення тестовими даними (Seeding): бібліотека Faker, генерація реалістичних імен, адрес, дат та масова
+      вставка у БД через session.add_all().'
+- id: task-portfolio-5
+  title: Покриття тестами (Integration Tests)
+  brief: Напишіть 3-4 інтеграційні тести для вашого API використовуючи pytest та httpx.AsyncClient.
+  task_kind: code
+  estimated_minutes: 120
+  acceptance_criteria:
+  - Налаштовано тестову базу даних у `conftest.py`.
+  - Є тест на успішний GET запит (перевірка статус коду 200).
+  - Є тест на створення ресурсу POST запитом (перевірка БД або відповіді 201).
+  - Є тест на помилку (наприклад, 404 або 422).
+  starter_code: "# tests/test_api.py\nimport pytest\nfrom httpx import AsyncClient\n\npytestmark = pytest.mark.asyncio\n\n\
+    async def test_get_items_empty(client: AsyncClient):\n    # TODO: зробити запит і перевірити, що список пустий\n    pass\n\
+    \    \nasync def test_create_item(client: AsyncClient):\n    # TODO: відправити POST і перевірити успіх\n    pass\n"
+  hints:
+  - level: 1
+    content: Використовуйте фікстуру `client`, яка ініціалізує `AsyncClient(app=app)`.
+  sequence: 5
+  target_lesson_id: lesson-portfolio-4
+  prerequisites:
+  - topic: Тестування та CI/CD пайплайн
+    lesson_id: lesson-portfolio-4
+    lesson_title: Тестування та CI/CD пайплайн
+    required: true
+    what_to_know: 'Інтеграційні тести API: фікстура httpx.AsyncClient(app=app), тестування повного ланцюжка створення сутності
+      (POST), перевірки (GET) та оновлення (PUT).'
+- id: task-portfolio-6
+  title: Налаштування CI через GitHub Actions
+  brief: Створіть `.github/workflows/ci.yml`, який запускатиме лінтери та тести на кожен пуш.
+  task_kind: code
+  estimated_minutes: 60
+  acceptance_criteria:
+  - Створено директорію `.github/workflows/`.
+  - Workflow налаштовано на події `push` та `pull_request`.
+  - Пайплайн встановлює Python, залежності та запускає `pytest`.
+  starter_code: "# .github/workflows/ci.yml\nname: CI\n\non: [push, pull_request]\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n\
+    \    steps:\n      # TODO: Додайте кроки Checkout, Setup Python, Install deps, Test\n"
+  hints:
+  - level: 1
+    content: Зверніться до прикладу з кроку 'Вступ до CI/CD'. Не забудьте `actions/checkout@v4`.
+  sequence: 6
+  target_lesson_id: lesson-portfolio-4
+  prerequisites:
+  - topic: Тестування та CI/CD пайплайн
+    lesson_id: lesson-portfolio-4
+    lesson_title: Тестування та CI/CD пайплайн
+    required: true
+    what_to_know: 'Конфігурація GitHub Actions (.github/workflows/ci.yml): матриця версій Python, запуск лінтерів Ruff, перевірки
+      mypy та виконання pytest з виходом за ненульовим кодом помилки.'
+- id: task-portfolio-7
+  title: Створення ідеального README
+  brief: Напишіть `README.md` для вашого проєкту, який буде готовий для показу рекрутерам.
+  task_kind: code
+  estimated_minutes: 45
+  acceptance_criteria:
+  - Є назва, опис та беджі технологій.
+  - Є розділ 'Features' (особливості).
+  - Є розділ 'Quick Start' з інструкцією по запуску через Docker.
+  - Використано форматування Markdown (таблиці, код-блоки).
+  starter_code: '# Назва проєкту
+
+
+    > Короткий опис в 1-2 речення.
+
+
+    ## Features
+
+    - [ ] Фіча 1
+
+
+    ## Tech Stack
+
+    - Python 3.12, FastAPI...
+
+
+    ## Quick Start
+
+    ```bash
+
+    # команди
+
+    ```
+
+    '
+  hints:
+  - level: 1
+    content: Подивіться на популярні репозиторії на GitHub (наприклад, сам FastAPI) для натхнення.
+  sequence: 7
+  target_lesson_id: lesson-portfolio-5
+  prerequisites:
+  - topic: Git-профіль та резюме
+    lesson_id: lesson-portfolio-5
+    lesson_title: Git-профіль та резюме
+    required: true
+    what_to_know: 'Стандарт інженерного README.md: бейджі статусу тестів, архітектурний огляд, стек технологій, швидкий старт
+      через docker compose up, приклади викликів curl.'
+- id: task-portfolio-8
+  title: Складання CV (Резюме)
+  brief: Створіть технічне резюме англійською мовою (1 сторінка) у форматі Markdown (щоб потім експортувати в PDF).
+  task_kind: code
+  estimated_minutes: 90
+  acceptance_criteria:
+  - Резюме написане англійською мовою.
+  - Об'єм строго 1 сторінка.
+  - Присутній блок 'Projects' з детальним описом вашого портфоліо.
+  - Опис проєкту використовує Action Verbs (Developed, Implemented, Designed).
+  starter_code: '# [First Name] [Last Name]
+
+    [City, Country] | [Email] | [LinkedIn URL] | [GitHub URL]
+
+
+    ## Summary
+
+    Junior Python Backend Developer with strong foundation in RESTful API design...
+
+
+    ## Technical Skills
+
+    - **Languages:** Python, SQL
+
+    - **Frameworks:** FastAPI, SQLAlchemy
+
+    - **Tools:** Docker, Git, PostgreSQL
+
+
+    ## Projects
+
+    **[Project Name]** | FastAPI, Postgres, Docker | [Link]
+
+    - Developed...
+
+    - Implemented...
+
+
+    ## Education
+
+    [Degree] in [Field], [University]
+
+    '
+  hints:
+  - level: 1
+    content: Фокусуйтеся на тому, ЩО ви зробили і ЯКІ технології використали. Уникайте абстрактних фраз на кшталт 'комунікабельний'.
+  sequence: 8
+  target_lesson_id: lesson-portfolio-5
+  prerequisites:
+  - topic: Git-профіль та резюме
+    lesson_id: lesson-portfolio-5
+    lesson_title: Git-профіль та резюме
+    required: true
+    what_to_know: 'Складання CV інженера: формат однієї сторінки, досягнення за формулою Google XYZ (''Зробив X за допомогою
+      Y з вимірним результатом Z''), посилання на GitHub та робоче демо.'
+- id: task-portfolio-9
+  title: Тренування STAR методу
+  brief: 'Напишіть відповідь-чернетку на поведінкове питання: ''Розкажіть про найскладнішу технічну проблему, яку ви вирішували''.'
+  task_kind: code
+  estimated_minutes: 30
+  acceptance_criteria:
+  - 'Відповідь чітко розбита на 4 абзаци: Situation, Task, Action, Result.'
+  - Action сфокусовано на ВАШИХ діях (використання 'Я', а не 'Ми').
+  - Result містить позитивний висновок або урок.
+  starter_code: '# Situation:
+
+    [Контекст]
+
+
+    # Task:
+
+    [Завдання або проблема]
+
+
+    # Action:
+
+    [Що конкретно я зробив]
+
+
+    # Result:
+
+    [Результат і висновок]
+
+    '
+  hints:
+  - level: 1
+    content: Проблема не обов'язково має бути з комерційного досвіду. Баг у вашому домашньому проєкті — це теж проблема!
+  sequence: 9
+  target_lesson_id: lesson-portfolio-7
+  prerequisites:
+  - topic: 'Підготовка до співбесіди: поведінкова частина та перші 90 днів'
+    lesson_id: lesson-portfolio-7
+    lesson_title: 'Підготовка до співбесіди: поведінкова частина та перші 90 днів'
+    required: true
+    what_to_know: 'Методологія STAR (Situation, Task, Action, Result): структура розповіді про розв''язання технічного інциденту
+      або конфлікту в команді з акцентом на власні конкретні дії.'
+- id: task-portfolio-10
+  title: Docker Compose для проєкту
+  brief: Створіть `docker-compose.yml`, який піднімає ваш бекенд та базу даних одним кліком.
+  task_kind: code
+  estimated_minutes: 60
+  acceptance_criteria:
+  - Описано сервіс `db` (postgres).
+  - Описано сервіс `api` (збірка з Dockerfile).
+  - Сервіс `api` залежить (depends_on) від `db`.
+  - Прокинуті порти.
+  starter_code: "version: '3.8'\n\nservices:\n  db:\n    image: postgres:15\n    # TODO: додати environment та ports\n   \
+    \ \n  api:\n    build: .\n    # TODO: додати ports, environment, depends_on\n"
+  hints:
+  - level: 1
+    content: Базі даних потрібно задати POSTGRES_USER, POSTGRES_PASSWORD та POSTGRES_DB в блоці environment.
+  sequence: 10
+  target_lesson_id: lesson-portfolio-2
+  prerequisites:
+  - topic: API дизайн та документація
+    lesson_id: lesson-portfolio-2
+    lesson_title: API дизайн та документація
+    required: true
+    what_to_know: 'Створення docker-compose.yml для портфоліо-проєкту: запуск API, PostgreSQL та Redis однією командою з автоматичним
+      виконанням міграцій alembic.'
+- id: task-portfolio-11
+  title: Аналіз ринку та підготовка до переговорів
+  brief: Проаналізуйте актуальні зарплатні вилки на DOU та Djinni і складіть власний план переговорів.
+  task_kind: code
+  estimated_minutes: 60
+  acceptance_criteria:
+  - Визначено мінімальну та цільову зарплату.
+  - Складено текст (скрипт) для озвучення зарплатних очікувань рекрутеру.
+  - Описано критерії оцінки бенефітів (окрім зарплати).
+  starter_code: '# negotiation_plan.md
+
+    # 1. Мій мінімум: $...
+
+    # 2. Моя ціль: $...
+
+    # 3. Вилка: $... - $...
+
+
+    # Скрипт для рекрутера:
+
+    # ...
+
+
+    # Оцінка бенефітів (що для мене важливо):
+
+    # ...
+
+    '
+  hints:
+  - Зайдіть на dou.ua/lenta/articles/salary-report... і знайдіть ваш рівень.
+  - Напишіть скрипт своїми словами, уникайте занадто офіційного або занадто фамільярного тону.
+  sequence: 11
+  target_lesson_id: lesson-portfolio-8
+  prerequisites:
+  - topic: Зарплатні переговори та оцінка оферів
+    lesson_id: lesson-portfolio-8
+    lesson_title: Зарплатні переговори та оцінка оферів
+    required: true
+    what_to_know: 'Аналітика зарплат: медіани зарплат за грейдами на DOU та Djinni, аргументація вилки на основі власних навичок,
+      психологія ведення переговорів про винагороду.'
+- id: task-portfolio-12
+  title: Шаблон плану 30/60/90 днів
+  brief: Створіть шаблонний план онбордингу, який ви зможете адаптувати під конкретну компанію.
+  task_kind: code
+  estimated_minutes: 45
+  acceptance_criteria:
+  - План розбитий на 3 етапи (30, 60, 90 днів).
+  - Кожен етап містить мінімум 3 конкретні цілі.
+  - Додано секцію для критеріїв успіху.
+  starter_code: "# onboarding_30_60_90.md\n\n## Перші 30 днів (Навчання та адаптація)\n- Цілі:\n  1. \n  2. \n  3. \n\n##\
+    \ 60 днів (Внесення вкладу)\n- Цілі:\n  1. \n  2. \n  3. \n\n## 90 днів (Самостійність)\n- Цілі:\n  1. \n  2. \n  3. \n"
+  hints:
+  - В перший місяць фокус на знайомстві з командою та кодовою базою.
+  - На 90 днів плануйте самостійне закриття фіч без значної допомоги.
+  sequence: 12
+  target_lesson_id: lesson-portfolio-9
+  prerequisites:
+  - topic: Перші 90 днів на роботі та кар'єрний розвиток
+    lesson_id: lesson-portfolio-9
+    lesson_title: Перші 90 днів на роботі та кар'єрний розвиток
+    required: true
+    what_to_know: 'План адаптації (30/60/90 днів): перші 30 днів (вивчення процесів та перші багфікси), 60 днів (самостійна
+      реалізація фічі), 90 днів (повна автономність та проактивність).'
+- id: task-portfolio-13
+  title: Написання технічної статті
+  brief: Напишіть чернетку невеликої технічної статті для вашого блогу чи LinkedIn.
+  task_kind: code
+  estimated_minutes: 90
+  acceptance_criteria:
+  - Стаття має заголовок, вступ, основну частину та висновки.
+  - Тема стосується технології, яку ви вивчили на курсі (напр. FastAPI, Docker).
+  - Присутні фрагменти коду.
+  starter_code: '# tech_blog_draft.md
+
+    # Тема: Як я налаштував CI/CD для свого FastAPI проєкту
+
+
+    ## Вступ
+
+    # ...
+
+
+    ## Проблема
+
+    # ...
+
+
+    ## Рішення (з кодом)
+
+    # ...
+
+
+    ## Висновки
+
+    # ...
+
+    '
+  hints:
+  - Не намагайтеся написати ідеальну статтю. Опишіть реальну проблему, з якою зіткнулися під час розробки портфоліо.
+  - Додайте скріншоти або логі помилок для наочності.
+  sequence: 13
+  target_lesson_id: lesson-portfolio-5
+  prerequisites:
+  - topic: Git-профіль та резюме
+    lesson_id: lesson-portfolio-5
+    lesson_title: Git-профіль та резюме
+    required: true
+    what_to_know: 'Написання технічної статті: вибір вузької практичної проблеми (наприклад, оптимізація запитів або налаштування
+      Celery), лістинги коду, графіки бенчмарків, публікація на DOU або dev.to.'
+- id: task-portfolio-14
+  title: План контриб'юції в Open Source
+  brief: Знайдіть 3 open-source проєкти на GitHub та опишіть, як ви можете зробити в них свій перший внесок.
+  task_kind: code
+  estimated_minutes: 60
+  acceptance_criteria:
+  - Вказано 3 посилання на репозиторії.
+  - Для кожного репозиторію знайдено 1 'good first issue' або місце для покращення.
+  - Описано короткий план дій для створення Pull Request.
+  starter_code: '# open_source_plan.md
+
+
+    ## Проєкт 1: [Назва](url)
+
+    - Issue: #...
+
+    - План дій: ...
+
+
+    ## Проєкт 2: [Назва](url)
+
+    - Issue: #...
+
+    - План дій: ...
+
+
+    ## Проєкт 3: [Назва](url)
+
+    - Issue: #...
+
+    - План дій: ...
+
+    '
+  hints:
+  - Шукайте проєкти з тегами `good first issue` або `help wanted`.
+  - Не ігноруйте документацію — виправлення описок та переклад також є чудовим першим кроком.
+  sequence: 14
+  target_lesson_id: lesson-portfolio-5
+  prerequisites:
+  - topic: Git-профіль та резюме
+    lesson_id: lesson-portfolio-5
+    lesson_title: Git-профіль та резюме
+    required: true
+    what_to_know: 'Внесок в Open Source: пошук issues з тегом ''good first issue'', комунікація в issue, дотримання кодстайлу
+      проєкту, написання тестів та оформлення Pull Request.'
+- id: task-portfolio-15
+  title: Презентація портфоліо проєкту
+  brief: Підготуйте 5-хвилинну текстову презентацію вашого головного портфоліо проєкту для співбесіди.
+  task_kind: code
+  estimated_minutes: 45
+  acceptance_criteria:
+  - Описано проблему, яку вирішує проєкт.
+  - Перелічено використаний стек технологій.
+  - Описано одну технічно складну задачу, яку вдалося вирішити.
+  - Презентація займає не більше 3 абзаців.
+  starter_code: '# project_pitch.md
+
+
+    # Elevator Pitch (1 хвилина):
+
+    # ...
+
+
+    # Технічний опис (стек та архітектура):
+
+    # ...
+
+
+    # Найбільший виклик та його вирішення:
+
+    # ...
+
+    '
+  hints:
+  - Використовуйте метод STAR (Situation, Task, Action, Result) для опису вирішення складної задачі.
+  - Уявіть, що розповідаєте це технічному ліду.
+  sequence: 15
+  target_lesson_id: lesson-portfolio-6
+  prerequisites:
+  - topic: 'Підготовка до співбесіди: технічна частина'
+    lesson_id: lesson-portfolio-6
+    lesson_title: 'Підготовка до співбесіди: технічна частина'
+    required: true
+    what_to_know: 'Технічна презентація проєкту: 5-хвилинний огляд архітектури, пояснення ключових інженерних рішень (вибір
+      PostgreSQL, асинхронність, кешування), готовність відповісти на питання про масштабування.'
+quizzes:
+- id: quiz-portfolio-1
+  prompt: Яку структуру URL вважають найкращою практикою для отримання конкретного замовлення у REST API?
+  options:
+  - /api/get_order?id=5
+  - /api/orders/5
+  - /api/order/5
+  - /api/orders/get/5
+  correct_index: 1
+  explanation: За REST конвенцією використовується множина (orders) та шлях з ідентифікатором ресурсу без дієслів.
+  difficulty: 1
+- id: quiz-portfolio-2
+  prompt: Чому важливо використовувати пагінацію при поверненні списків (наприклад, усіх користувачів)?
+  options:
+  - Це вимога протоколу HTTP.
+  - Щоб запобігти перевантаженню пам'яті сервера та БД при великій кількості записів.
+  - Тільки для того, щоб фронтенду було простіше малювати UI.
+  - Це покращує SEO.
+  correct_index: 1
+  explanation: Без пагінації запит `SELECT * FROM users` при мільйоні користувачів займе всю пам'ять сервера (OOM Kill) і
+    сповільнить базу.
+  difficulty: 1
+- id: quiz-portfolio-3
+  prompt: Ви зробили зміни у моделях SQLAlchemy. Що потрібно зробити перед тим, як запускати застосунок?
+  options:
+  - Видалити базу даних і створити нову.
+  - Запустити команду alembic revision --autogenerate і потім alembic upgrade head.
+  - Змінити код у файлі бази даних вручну.
+  - FastAPI автоматично оновить таблиці при старті.
+  correct_index: 1
+  explanation: В продакшені та серйозних проєктах завжди використовуються міграції (Alembic) для безпечної зміни схеми БД.
+  difficulty: 2
+- id: quiz-portfolio-4
+  prompt: Що таке Continuous Integration (CI)?
+  options:
+  - Автоматичне оновлення версії Python на сервері.
+  - Процес частого злиття коду з автоматичним запуском лінтерів та тестів.
+  - Автоматичне розгортання застосунку на сервери AWS.
+  - Ручне тестування коду перед релізом.
+  correct_index: 1
+  explanation: CI — це практика злиття коду та його автоматичної перевірки (тести, лінтери), щоб рано виявляти проблеми інтеграції.
+  difficulty: 1
+- id: quiz-portfolio-5
+  prompt: Для чого у резюме найкраще використовувати формат PDF?
+  options:
+  - Він займає менше місця.
+  - Це найбезпечніший формат.
+  - Щоб зберегти форматування та шрифти незалежно від того, де його відкривають (ATS системи, телефони).
+  - Тільки PDF підтримує гіперпосилання.
+  correct_index: 2
+  explanation: Формат Word (docx) може виглядати абсолютно по-різному на різних комп'ютерах. PDF гарантує, що резюме буде
+    виглядати так, як ви задумали.
+  difficulty: 1
+- id: quiz-portfolio-6
+  prompt: Що перевіряє оператор `is` у Python?
+  options:
+  - Чи мають об'єкти однакові значення (value equality).
+  - Чи вказують змінні на один і той самий об'єкт у пам'яті (identity).
+  - Чи є один об'єкт нащадком іншого.
+  - Чи мають об'єкти однаковий тип.
+  correct_index: 1
+  explanation: Оператор `is` перевіряє ідентичність об'єктів (ідентифікатор у пам'яті, функція `id()`). `==` перевіряє значення.
+  difficulty: 2
+- id: quiz-portfolio-7
+  prompt: Що таке проблема N+1 запиту (N+1 query problem) у контексті ORM?
+  options:
+  - Коли база даних потребує 1 додаткову міграцію.
+  - Виконання 1 запиту для отримання списку батьківських об'єктів і N додаткових запитів для отримання дочірніх об'єктів для
+    кожного батьківського.
+  - Коли API повертає на 1 елемент більше, ніж вказано у limit.
+  - Коли на кожен запит HTTP створюється N+1 конектів до БД.
+  correct_index: 1
+  explanation: Це класична проблема продуктивності. Замість одного JOIN запиту, ORM робить один запит для списку, а потім
+    в циклі окремо дістає пов'язані дані для кожного елемента.
+  difficulty: 2
+- id: quiz-portfolio-8
+  prompt: Який правильний порядок кроків при Live Coding (метод REACT)?
+  options:
+  - Code, Test, Repeat, Approach, Examples
+  - Approach, Code, Test, Examples, Repeat
+  - Repeat, Examples, Approach, Code, Test
+  - Test, Code, Examples, Approach, Repeat
+  correct_index: 2
+  explanation: Спочатку повторити умову (Repeat), придумати приклади (Examples), обговорити підхід (Approach), написати код
+    (Code), протестувати його (Test).
+  difficulty: 1
+- id: quiz-portfolio-9
+  prompt: Що означає літера 'A' у методі поведінкового інтерв'ю STAR?
+  options:
+  - Answer (Відповідь)
+  - Action (Дія - що конкретно ви зробили)
+  - Attitude (Ставлення)
+  - Agile (Гнучкість)
+  correct_index: 1
+  explanation: S (Situation), T (Task), A (Action), R (Result). Action - це ключовий етап, де ви описуєте свої особисті дії
+    щодо вирішення проблеми.
+  difficulty: 1
+- id: quiz-portfolio-10
+  prompt: Як краще запитати ментора (Senior'а) про проблему, що виникла?
+  options:
+  - Скинути скріншот з помилкою і чекати.
+  - Написати 'Привіт, є хвилинка?' і чекати відповіді.
+  - Описати контекст, що ви намагаєтесь зробити, текст помилки, та що ви вже спробували для її вирішення.
+  - Самостійно шукати рішення тижнями, щоб не турбувати колег.
+  correct_index: 2
+  explanation: Хороше питання містить контекст, логи та докази того, що ви намагалися вирішити проблему самі. Це поважає час
+    колег.
+  difficulty: 1
+- id: quiz-portfolio-11
+  options:
+  - DOU та Djinni
+  - StackOverflow Developer Survey
+  - Державна служба статистики
+  - Freelancehunt
+  explanation: DOU та Djinni надають найбільш точну та актуальну інформацію про зарплати на українському IT-ринку.
+  prompt: Який сервіс найкраще підходить для перевірки актуальних зарплат в українському IT?
+  correct_index: 0
+- id: quiz-portfolio-12
+  options:
+  - Одразу погодитись, щоб не передумали
+  - Подякувати і взяти 1-2 дні на роздуми та ознайомлення з деталями
+  - Збрехати, що є інший оффер на суму вдвічі більшу
+  - Відмовитись, щоб набити ціну
+  explanation: Завжди беріть час на ретельне вивчення умов (особливо випробувального терміну та бенефітів).
+  prompt: Що слід робити одразу після отримання офферу, якщо він вам подобається?
+  correct_index: 1
+- id: quiz-portfolio-13
+  options:
+  - Щоб вразити HR-відділ
+  - Щоб структурувати свій онбординг та узгодити очікування з менеджером
+  - Щоб отримати підвищення в перший місяць
+  - Щоб уникнути спілкування з командою
+  explanation: План допомагає вам і вашому менеджеру мати спільні критерії успішного проходження випробувального терміну.
+  prompt: Яка головна мета складання 30/60/90 Day Plan?
+  correct_index: 1
+- id: quiz-portfolio-14
+  options:
+  - Вміння писати код швидше за всіх
+  - Знання напам'ять документації фреймворків
+  - Самостійність, архітектурне бачення та розуміння бізнес-цінності коду
+  - Використання виключно складних патернів програмування
+  explanation: Мідл відрізняється здатністю самостійно вирішувати проблеми і розуміти, як його код впливає на продукт.
+  prompt: Що відрізняє Middle розробника від Junior?
+  correct_index: 2
+- id: quiz-portfolio-15
+  options:
+  - Ні, це лише для Senior розробників
+  - Так, це чудовий спосіб отримати досвід роботи з чужим кодом та покращити портфоліо
+  - Так, але тільки якщо за це платять
+  - Ні, це марна трата часу
+  explanation: Open Source - це ідеальне середовище для навчання та отримання код-рев'ю від досвідчених інженерів з усього
+    світу.
+  prompt: Чи варто джуніору контриб'ютити в Open Source?
+  correct_index: 1
+interview_questions:
+- id: iq-portfolio-1
+  category: Soft Skills
+  question: Розкажіть про себе (Tell me about yourself).
+  model_answer: 'Я Junior Python Backend розробник. Останній рік інтенсивно вивчав розробку веб-сервісів. Мій основний стек
+    — FastAPI, PostgreSQL та Docker. Нещодавно я розробив портфоліо-проєкт SmartLink (сервіс аналітики посилань), де налаштував
+    асинхронну взаємодію з базою та покрив логіку тестами. До айті я працював у [ваша сфера], що навчило мене [soft skill:
+    комунікації, роботі з клієнтами]. Зараз шукаю першу комерційну роль, де зможу приносити користь і швидко розвиватися у
+    команді професіоналів.'
+  difficulty: 1
+  grade: Junior
+  company_type: Будь-яка
+  key_points:
+  - Сфокусуватися на професійному досвіді/навчанні, а не на хобі.
+  - Згадати ключові технології.
+  - Згадати найважливіший проєкт.
+  - Показати мотивацію.
+  red_flags:
+  - Розповідь історії життя з дитинства.
+  - Надмірна розповідь про нерелевантний досвід.
+  star_example: Формат Elevator Pitch (Презентація за 1 хвилину).
+- id: iq-portfolio-2
+  category: Architecture
+  question: Як би ви спроєктували систему скорочення URL-адрес (bit.ly)? Який стек, БД, як забезпечити швидкість?
+  model_answer: Я б обрав FastAPI для бекенду через його швидкість та асинхронність. Для збереження мапінгу (короткий -> довгий
+    URL) я б використав PostgreSQL. Для генерації короткого ключа можна брати хеш від ID запису (Base62 енкодинг). Оскільки
+    система буде мати набагато більше операцій читання (редиректів), ніж запису (створення), я б додав Redis як шар кешування
+    між API та Postgres. Коли приходить запит на редирект, ми спочатку перевіряємо Redis. Якщо URL там є — редиректимо. Якщо
+    ні — йдемо в БД, забираємо URL, кладемо в Redis і редиректимо.
+  difficulty: 2
+  grade: Junior+
+  company_type: Product
+  key_points:
+  - Розуміння співвідношення Read/Write операцій.
+  - Використання Redis для кешування частих запитів.
+  - Розуміння підходів генерації унікальних ключів.
+  red_flags:
+  - Відсутність ідеї про кешування при високих навантаженнях.
+  star_example: Н/Д (System Design питання)
+- id: iq-portfolio-3
+  category: Python Core
+  question: Що таке декоратор у Python і як він працює? Напишіть простий декоратор для вимірювання часу виконання функції.
+  model_answer: "Декоратор — це функція, яка приймає іншу функцію як аргумент, додає до неї якусь нову поведінку і повертає\
+    \ нову (обгорнуту) функцію. Це застосування патерну Decorator. Під капотом синтаксис `@decorator` — це синтаксичний цукор\
+    \ для `func = decorator(func)`. \n\nПриклад:\n```python\nimport time\nfrom functools import wraps\n\ndef timer_decorator(func):\n\
+    \    @wraps(func)\n    def wrapper(*args, **kwargs):\n        start = time.perf_counter()\n        result = func(*args,\
+    \ **kwargs)\n        end = time.perf_counter()\n        print(f'{func.__name__} took {end - start} sec')\n        return\
+    \ result\n    return wrapper\n```"
+  difficulty: 2
+  grade: Junior
+  company_type: Будь-яка
+  key_points:
+  - Розуміння, що функції в Python — це об'єкти першого класу.
+  - Використання *args, **kwargs для універсальності.
+  - Згадка про `functools.wraps` (великий плюс).
+  red_flags:
+  - Невміння написати базовий синтаксис вкладеної функції wrapper.
+  star_example: Н/Д (Live coding / теорія)
+- id: iq-portfolio-4
+  category: Soft Skills
+  question: Розкажіть про ситуацію, коли ви не встигали зробити задачу до дедлайну. Що ви зробили?
+  model_answer: 'S: Під час роботи над фінальним проєктом курсу, мені потрібно було реалізувати інтеграцію з платіжним API
+    до п''ятниці.
+
+    T: За день до дедлайну я зрозумів, що документація платіжної системи застаріла і я стикаюся з постійними помилками автентифікації.
+    Стало очевидно, що я не встигну.
+
+    A: Я одразу зв''язався з ментором (в реальній роботі - менеджером). Я пояснив проблему, показав логи помилок і запропонував
+    альтернативу: до п''ятниці я випускаю версію з ''Mock'' платіжною системою (заглушкою), щоб інші частини системи можна
+    було тестувати, а реальну інтеграцію переношу на вівторок, поки саппорт сервісу відповість.
+
+    R: Менеджер погодився з планом. Проєкт не був заблокований, а у вівторок я успішно інтегрував справжнє API після відповіді
+    саппорту. Я навчився завчасно ескалювати проблеми та пропонувати ''План Б''.'
+  difficulty: 2
+  grade: Junior
+  company_type: Будь-яка
+  key_points:
+  - Комунікація проблеми ЗАВЧАСНО, а не після дедлайну.
+  - Пропонування рішення або компромісу (План Б).
+  - Брання відповідальності.
+  red_flags:
+  - Приховування проблеми до дедлайну.
+  - Звинувачення інших без спроб вирішити проблему.
+  star_example: S(Situation) - проєкт, T(Task) - неможливість інтеграції, A(Action) - попередження та mock, R(Result) - не
+    заблокував процес.
+- id: iq-portfolio-5
+  category: Databases
+  question: Що таке транзакції та принцип ACID?
+  model_answer: "Транзакція — це логічна одиниця роботи з БД, яка складається з одного або кількох SQL запитів, що мають бути\
+    \ виконані або всі разом (COMMIT), або жоден з них (ROLLBACK). ACID — це акронім принципів надійних транзакцій. \nA (Atomicity\
+    \ - Атомарність): Транзакція виконується повністю або не виконується взагалі. \nC (Consistency - Консистентність): Після\
+    \ транзакції БД переходить з одного правильного стану в інший правильний (перевіряються всі constraints, foreign keys).\
+    \ \nI (Isolation - Ізоляція): Транзакції, що виконуються паралельно, не повинні впливати одна на одну. \nD (Durability\
+    \ - Довговічність): Якщо ми отримали підтвердження COMMIT, дані не зникнуть навіть при знеструмленні сервера (вони записані\
+    \ на диск)."
+  difficulty: 2
+  grade: Junior
+  company_type: Будь-яка
+  key_points:
+  - Розуміння концепції COMMIT та ROLLBACK.
+  - Розшифровка всіх чотирьох літер ACID з простим поясненням.
+  red_flags:
+  - Незнання як транзакції рятують дані від часткових записів (наприклад, переказ грошей знімає з одного рахунку, але не додає
+    на інший через помилку).
+  star_example: Н/Д (Теорія)
+- id: iq-portfolio-6
+  question: Розкажіть про найскладнішу технічну проблему у вашому портфоліо-проєкті. Як ви її вирішили?
+  category: Soft Skills / Project
+  grade: Junior
+  company_type: Product / Outsourcing
+  difficulty: 2
+  model_answer: 'На співбесіді інтерв''юер хоче перевірити вашу здатність долати труднощі, інженерну логіку та комунікацію.
+    Відповідь має строго слідувати структурі STAR:
+
+    1. Situation (Контекст): Опишіть реальну технічну проблему в проєкті (наприклад, race condition при покупці товару або
+    зависання фонового парсера).
+
+    2. Task (Завдання): Яка конкретна технічна ціль стояла перед вами (запобігти оверселінгу, зберегти консистентність даних).
+
+    3. Action (Дія): Як ви діагностували проблему (логи, EXPLAIN в БД, профайлер), які альтернативи розглядали (песимістичне
+    vs оптимістичне блокування), і яке рішення обрали (SELECT FOR UPDATE SKIP LOCKED).
+
+    4. Result (Результат): Чіткий вимірюваний результат: 100% тестів на конкурентність проходять, нуль випадкових перезаписів
+    залишків.'
+  key_points:
+  - Структура відповіді строго за методом STAR
+  - Чіткий опис технічної проблеми, а не скарги на бібліотеки
+  - Пояснення альтернативних варіантів і чому обрали саме це рішення
+  red_flags:
+  - Відповідає 'у мене не було проблем, все працювало з першого разу'
+  - Звинувачує колег, документацію або інструменти замість фокусу на власному рішенні
+  star_example:
+    situation: У проєкті інтернет-магазину при одночасному замовленні останнього товару двома клієнтами баланс йшов у мінус.
+    task: Запобігти подвійному списанню залишків при високій конкурентності запитів.
+    action: Проаналізував рівні ізоляції транзакцій, замінив звичайний SELECT на SELECT ... FOR UPDATE у SQLAlchemy та додав
+      перевірку залишку всередині транзакції.
+    result: 'Написав навантажувальний тест на 50 паралельних запитів: рівно один клієнт отримав замовлення, решта отримала
+      коректну помилку 409 Conflict.'
+- id: iq-portfolio-7
+  question: Які ваші кар'єрні цілі на найближчі 1-3 роки?
+  category: Soft Skills / Career
+  grade: Junior
+  company_type: Product
+  difficulty: 1
+  model_answer: 'Відповідь на це запитання демонструє вашу зрілість, мотивацію та прагнення професійно розвиватися. Гарна
+    структура відповіді:
+
+    1. Короткострокова мета (перші 6-12 місяців): Швидко пройти онбординг, досконало вивчити кодову базу проєкту, стати автономним
+    контриб''ютором, писати надійний код з тестами та закривати завдання без постійного нагляду ментора.
+
+    2. Середньострокова мета (1-2 роки): Досягти впевненого грейду Middle Backend Developer, брати відповідальність за цілі
+    фічі, проектувати схеми баз даних та оптимізувати складні запити.
+
+    3. Довгостроковий напрямок (2-3 роки): Поглиблювати знання у розподілених системах, хмарній архітектурі (AWS/GCP, K8s)
+    та допомагати менторити новачків у команді.'
+  key_points:
+  - Баланс між бізнес-користю для компанії та особистим зростанням
+  - Реалістичність планів (не обіцяти стати CTO за 6 місяців)
+  - Прагнення до інженерної зрілості та автономності
+  red_flags:
+  - Каже 'хочу просто отримувати зарплату' або 'планую перейти в іншу сферу через рік'
+  - Не має жодного уявлення про те, куди хоче розвиватися
+  star_example:
+    situation: Під час співбесіди запитали про бачення розвитку в команді.
+    task: Продемонструвати амбітність і одночасно готовність до рутинної інженерної роботи.
+    action: Пояснив, що в перший рік фокусуюся на якості коду, вивченні внутрішніх процесів та закритті тасок, паралельно
+      вивчаючи асинхронні черги та PostgreSQL на глибшому рівні.
+    result: Отримав високу оцінку hiring-менеджера за зріле бачення та отримав офер.
+reinforcement_tasks:
+- id: rf-portfolio-1
+  title: Code Review Симуляція (N+1 проблема)
+  prompt: Виправте N+1 проблему в цьому коді використовуючи SQLAlchemy. Функція має повертати список користувачів та кількість
+    їхніх постів.
+  task_kind: code
+  starter_code: "from sqlalchemy.orm import Session\nfrom models import User\n\ndef get_users_with_post_count(session: Session):\n\
+    \    users = session.query(User).all()\n    result = []\n    for user in users:\n        # Це генерує додатковий запит\
+    \ на кожного юзера!\n        result.append({\n            \"name\": user.name,\n            \"posts\": len(user.posts)\n\
+    \        })\n    return result\n"
+  solution_criteria:
+  - Використано options(selectinload(User.posts)) або joinedload.
+  bonus_xp: 30
+  cooldown_days: 7
+- id: rf-portfolio-2
+  title: FastAPI Dependency Injection
+  prompt: Створіть залежність (dependency), яка перевіряє чи є переданий у header токен валідним ('secret_token'). Якщо ні
+    - викидає 401 HTTPException.
+  task_kind: code
+  starter_code: "from fastapi import FastAPI, Depends, Header, HTTPException\n\napp = FastAPI()\n\n# TODO: Напишіть функцію\
+    \ verify_token\n\n@app.get(\"/protected\")\ndef protected_route(token: str = Depends(verify_token)):\n    return {\"message\"\
+    : \"You have access\"}\n"
+  solution_criteria:
+  - 'Функція verify_token приймає x_token: str = Header().'
+  - Викидається HTTPException зі статусом 401.
+  bonus_xp: 30
+  cooldown_days: 7
+- id: rf-portfolio-3
+  title: Dockerizing Python App
+  prompt: Напишіть базовий, але оптимізований Dockerfile для FastAPI застосунку.
+  task_kind: code
+  starter_code: "# TODO: Напишіть Dockerfile\n# Вимоги: \n# 1. Використати python:3.12-slim\n# 2. Робоча директорія /app\n\
+    # 3. Скопіювати requirements.txt та встановити без кешу\n# 4. Скопіювати код\n# 5. Запустити uvicorn src.main:app --host\
+    \ 0.0.0.0\n"
+  solution_criteria:
+  - Використано легковидий базовий образ (-slim або -alpine).
+  - Установка залежностей передує копіюванню коду (щоб працював кеш Docker).
+  - Є правильна команда запуску (CMD).
+  bonus_xp: 30
+  cooldown_days: 7
+- id: rf-portfolio-4
+  title: 'Алгоритми: Валідатор дужок'
+  prompt: 'Напишіть функцію, яка перевіряє правильність вкладеності дужок: `()`, `[]`, `{}`. (Класична задача з інтерв''ю).'
+  task_kind: code
+  starter_code: "def is_valid_parentheses(s: str) -> bool:\n    # TODO: Реалізуйте перевірку за допомогою стеку (списку)\n\
+    \    pass\n    \n# Тести:\n# is_valid_parentheses(\"()\") == True\n# is_valid_parentheses(\"()[]{}\") == True\n# is_valid_parentheses(\"\
+    (]\") == False\n# is_valid_parentheses(\"([)]\") == False\n# is_valid_parentheses(\"{[]}\") == True\n"
+  solution_criteria:
+  - Використано структуру даних Стек (Python list).
+  - Складність часу O(n), пам'яті O(n).
+  bonus_xp: 50
+  cooldown_days: 7
+- id: rf-portfolio-5
+  title: 'Alembic: Ручне виправлення міграції'
+  prompt: Ви згенерували міграцію, але Alembic не зрозумів перейменування колонки і натомість видалив стару та створив нову.
+    Виправте код міграції вручну, щоб зберегти дані.
+  task_kind: code
+  starter_code: "from alembic import op\nimport sqlalchemy as sa\n\ndef upgrade():\n    # ПОГАНО: видалить дані!\n    # op.drop_column('users',\
+    \ 'first_name')\n    # op.add_column('users', sa.Column('full_name', sa.String(50)))\n    \n    # TODO: Замініть це на\
+    \ правильну команду перейменування колонки (alter_column)\n    pass\n"
+  solution_criteria:
+  - Використано op.alter_column('users', 'first_name', new_column_name='full_name').
+  bonus_xp: 30
+  cooldown_days: 7
+- id: rf-portfolio-6
+  title: Провести тренувальне інтерв'ю (Mock Interview)
+  prompt: Попросіть знайомого розробника або ментора провести з вами 45-хвилинне тренувальне інтерв'ю (Mock Interview) та
+    надати чесний фідбек.
+  solution_criteria:
+  - Завдання виконано згідно з інструкцією
+  - Отримано зворотний зв'язок або зафіксовано результат у репозиторії
+  bonus_xp: 35
+  cooldown_days: 7
+  task_kind: text
+  starter_code: ''
+- id: rf-portfolio-7
+  title: Зробити перший Open Source Pull Request
+  prompt: Знайдіть репозиторій з тегом 'good first issue' та зробіть свій перший успішний мерж. Це може бути навіть виправлення
+    документації.
+  solution_criteria:
+  - Завдання виконано згідно з інструкцією
+  - Отримано зворотний зв'язок або зафіксовано результат у репозиторії
+  bonus_xp: 35
+  cooldown_days: 7
+  task_kind: text
+  starter_code: ''

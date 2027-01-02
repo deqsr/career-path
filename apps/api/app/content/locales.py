@@ -1,0 +1,121 @@
+"""Read reviewed curriculum prose without mutating the shared curriculum or learner state."""
+
+import re
+from functools import lru_cache
+from pathlib import Path
+
+import yaml
+
+MODULES = Path(__file__).with_name("modules")
+SOURCE_LOCALE = "uk"
+_LOCALE = re.compile(r"[a-z]{2,3}(?:-[a-z0-9]{2,8})?")
+_MODULE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+
+
+@lru_cache(maxsize=32)
+def _read(path: Path) -> dict:
+    # Bundled content is immutable within a deployment. Restart on content updates.
+    try:
+        document = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, yaml.YAMLError):
+        return {}
+    return document if isinstance(document, dict) else {}
+
+
+def localize_lesson(detail: dict, locale: str) -> dict:
+    """Overlay reviewed titles, outcomes and step prose only; otherwise use the source."""
+    source = {**detail, "lesson_text_locale": SOURCE_LOCALE}
+    locale = locale.lower()
+    module = detail["node_id"]
+    if (
+        locale == SOURCE_LOCALE
+        or not _LOCALE.fullmatch(locale)
+        or not isinstance(module, str)
+        or not _MODULE.fullmatch(module)
+    ):
+        return source
+
+    path = MODULES / locale / f"{module}.yaml"
+    if not path.is_file():
+        return source
+    document = _read(path)
+    lessons = document.get("lessons")
+    if document.get("id") != module or not isinstance(lessons, list):
+        return source
+    candidates = [row for row in lessons if isinstance(row, dict) and row.get("id") == detail["id"]]
+    if len(candidates) != 1 or candidates[0].get("translation_status") != "reviewed":
+        return source
+
+    lesson = candidates[0]
+    steps = lesson.get("steps")
+    if not isinstance(steps, list) or len(steps) != len(detail["steps"]):
+        return source
+
+    title, outcome = lesson.get("title"), lesson.get("outcome", "")
+    if not isinstance(title, str) or not title.strip() or not isinstance(outcome, str):
+        return source
+    if detail.get("outcome") and not outcome.strip():
+        return source
+
+    localized_steps = []
+    markdown = [f"# {title}", outcome]
+    for original, translated in zip(detail["steps"], steps, strict=True):
+        if not isinstance(translated, dict):
+            return source
+        heading, body = translated.get("title"), translated.get("content", "")
+        if not isinstance(heading, str) or not heading.strip() or not isinstance(body, str):
+            return source
+        if original.get("content_markdown") and not body.strip():
+            return source
+        localized_steps.append({**original, "title": heading, "content_markdown": body})
+        markdown.extend([f"## {heading}", body])
+        if original.get("code_example"):
+            markdown.append(f"```python\n{original['code_example'].strip()}\n```")
+
+    # Standalone lessons may contain prose that cannot be reconstructed from steps.
+    full_text = lesson.get("content_markdown")
+    if full_text is not None and (not isinstance(full_text, str) or not full_text.strip()):
+        return source
+    if not steps and detail.get("content_markdown") and not full_text:
+        return source
+    return {
+        **detail,
+        "lesson_text_locale": locale,
+        "title": title,
+        "outcome": outcome,
+        "steps": localized_steps,
+        "content_markdown": full_text or "\n\n".join(part for part in markdown if part),
+    }
+
+
+def localize_module(detail: dict, locale: str) -> dict:
+    """Overlay independently reviewed module title and summary, never progress or curriculum."""
+    source = {**detail, "module_text_locale": SOURCE_LOCALE}
+    locale = locale.lower()
+    module = detail["id"]
+    if (
+        locale == SOURCE_LOCALE
+        or not _LOCALE.fullmatch(locale)
+        or not isinstance(module, str)
+        or not _MODULE.fullmatch(module)
+    ):
+        return source
+
+    path = MODULES / locale / f"{module}.yaml"
+    if not path.is_file():
+        return source
+    document = _read(path)
+    if (
+        document.get("id") != module
+        or document.get("module_translation_status") != "reviewed"
+        or document.get("sequence") != detail["sequence"]
+        or document.get("prerequisites") != detail["prerequisites"]
+    ):
+        return source
+
+    title, summary = document.get("title"), document.get("summary")
+    if not isinstance(title, str) or not title.strip() or not isinstance(summary, str):
+        return source
+    if detail.get("summary") and not summary.strip():
+        return source
+    return {**detail, "module_text_locale": locale, "title": title, "summary": summary}

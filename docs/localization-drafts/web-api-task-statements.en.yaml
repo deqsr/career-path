@@ -1,0 +1,131 @@
+# EDITORIAL REVIEW ONLY. This is not a runtime locale module.
+# Following the task-statement supplement format in #218, only display title
+# and brief are drafted; canonical code, acceptance criteria, and task behavior
+# are unchanged. Before applying translations to a locale module, validate
+# complete ordered task IDs and every other canonical task field exactly.
+# Never mark generated text reviewed without a separate human review.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: web-api
+source_locale: uk
+target_locale: en
+tasks:
+  - id: task-webapi-1
+    source_task_position: 1
+    target_lesson_id: lesson-webapi-2
+    source_title: "Мій перший FastAPI застосунок"
+    source_brief: "Створіть свій перший FastAPI сервер з роутом /health, який повідомляє, що сервіс працює."
+    title: "My first FastAPI application"
+    brief: "Create your first FastAPI server with a /health route that reports that the service is running."
+    task_translation_status: draft
+  - id: task-webapi-2
+    source_task_position: 2
+    target_lesson_id: lesson-webapi-3
+    source_title: "Pydantic моделі для нотаток"
+    source_brief: "Створіть Pydantic модель для нотатки (Note) з обов'язковими полями title та content, та необов'язковим tags (список рядків)."
+    title: "Pydantic models for notes"
+    brief: "Create a Pydantic model for a note (Note) with the required title and content fields and an optional tags field (a list of strings)."
+    task_translation_status: draft
+  - id: task-webapi-3
+    source_task_position: 3
+    target_lesson_id: lesson-webapi-4
+    source_title: "CRUD: Створення та читання"
+    source_brief: "Реалізуйте POST роут для створення Note та GET роут для її отримання."
+    title: "CRUD: Create and read"
+    brief: "Implement a POST route to create a Note and a GET route to retrieve it."
+    task_translation_status: draft
+  - id: task-webapi-4
+    source_task_position: 4
+    target_lesson_id: lesson-webapi-3
+    source_title: "Валідація за допомогою Field"
+    source_brief: "Додайте валідацію до моделі UserRegistration: username (від 3 до 20 символів), age (від 18 до 100)."
+    title: "Validation with Field"
+    brief: "Add validation to the UserRegistration model: username must be 3 to 20 characters long, and age must be between 18 and 100."
+    task_translation_status: draft
+  - id: task-webapi-5
+    source_task_position: 5
+    target_lesson_id: lesson-webapi-4
+    source_title: "Dependency Injection: Пагінація"
+    source_brief: "Створіть функцію-залежність pagination, яка приймає skip і limit, і додайте її в GET роут /items."
+    title: "Dependency injection: Pagination"
+    brief: "Create a pagination dependency function that accepts skip and limit, and use it in the GET /items route."
+    task_translation_status: draft
+  - id: task-webapi-6
+    source_task_position: 6
+    target_lesson_id: lesson-webapi-5
+    source_title: "Мідлвар для заміру часу"
+    source_brief: "Створіть HTTP middleware, який рахує час виконання запиту і додає його в заголовок X-Response-Time."
+    title: "Middleware for timing requests"
+    brief: "Create HTTP middleware that measures request execution time and adds it to the X-Response-Time header."
+    task_translation_status: draft
+  - id: task-webapi-7
+    source_task_position: 7
+    target_lesson_id: lesson-webapi-5
+    source_title: "Кастомний Exception Handler"
+    source_brief: "Створіть обробник для ValueError, який буде повертати JSON з помилкою і статус 400."
+    title: "Custom exception handler"
+    brief: "Create a handler for ValueError that returns JSON containing the error and HTTP status code 400."
+    task_translation_status: draft
+  - id: task-webapi-8
+    source_task_position: 8
+    target_lesson_id: lesson-webapi-6
+    source_title: "Хешування паролів"
+    source_brief: "Використовуючи passlib, напишіть дві функції: для хешування пароля і для його перевірки."
+    title: "Password hashing"
+    brief: "Using passlib, write two functions: one to hash a password and one to verify it."
+    task_translation_status: draft
+  - id: task-webapi-9
+    source_task_position: 9
+    target_lesson_id: lesson-webapi-7
+    source_title: "Background Task: Логування"
+    source_brief: "Реалізуйте роут, який приймає повідомлення, повертає 'OK' миттєво, а запис у файл відправляє в BackgroundTasks."
+    title: "Background task: Logging"
+    brief: "Implement a route that accepts a message, returns 'OK' immediately, and uses BackgroundTasks to write the message to a file."
+    task_translation_status: draft
+  - id: task-webapi-10
+    source_task_position: 10
+    target_lesson_id: lesson-webapi-4
+    source_title: "Міні-проєкт: API блогу"
+    source_brief: "Створіть роути для блогу: створення поста (POST), отримання всіх постів (GET). Додайте Pydantic модель Post (title, text). Дані зберігайте у глобальному списку posts."
+    title: "Mini-project: Blog API"
+    brief: "Create routes for a blog: create a post (POST) and retrieve all posts (GET). Add a Pydantic Post model with title and text fields. Store the data in the global posts list."
+    task_translation_status: draft
+  - id: task-webapi-11
+    source_task_position: 11
+    target_lesson_id: lesson-webapi-8
+    source_title: "Курсорна пагінація"
+    source_brief: "Реалізуйте роут GET /messages, який використовує курсорну пагінацію для видачі повідомлень."
+    title: "Cursor-based pagination"
+    brief: "Implement a GET /messages route that uses cursor-based pagination to return messages."
+    task_translation_status: draft
+  - id: task-webapi-12
+    source_task_position: 12
+    target_lesson_id: lesson-webapi-9
+    source_title: "Завантаження та валідація файлу"
+    source_brief: "Створіть POST роут /upload, що приймає UploadFile та перевіряє, щоб файл мав розширення .txt."
+    title: "File upload and validation"
+    brief: "Create a POST /upload route that accepts an UploadFile and checks that the file has a .txt extension."
+    task_translation_status: draft
+  - id: task-webapi-13
+    source_task_position: 13
+    target_lesson_id: lesson-webapi-9
+    source_title: "Простий WebSocket Chat"
+    source_brief: "Реалізуйте WebSocket роут /ws, який приймає повідомлення від клієнта та відправляє їх назад з префіксом 'Echo:'."
+    title: "Simple WebSocket chat"
+    brief: "Implement a WebSocket /ws route that receives messages from the client and sends them back with the 'Echo:' prefix."
+    task_translation_status: draft
+  - id: task-webapi-14
+    source_task_position: 14
+    target_lesson_id: lesson-webapi-4
+    source_title: "Версіювання API з APIRouter"
+    source_brief: "Створіть два роутери: v1_router і v2_router з різними префіксами та підключіть їх у main app."
+    title: "API versioning with APIRouter"
+    brief: "Create two routers, v1_router and v2_router, with different prefixes and include them in the main app."
+    task_translation_status: draft
+  - id: task-webapi-15
+    source_task_position: 15
+    target_lesson_id: lesson-webapi-8
+    source_title: "Повноцінний REST: Products API"
+    source_brief: "Реалізуйте CRUD для продуктів (Product) з використанням in-memory словника. Додайте Pydantic моделі та пагінацію (skip/limit) для GET /products."
+    title: "Complete REST: Products API"
+    brief: "Implement CRUD for products (Product) using an in-memory dictionary. Add Pydantic models and pagination (skip/limit) to GET /products."
+    task_translation_status: draft

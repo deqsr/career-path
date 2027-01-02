@@ -196,9 +196,8 @@ async def test_generated_questions_need_material_and_never_fallback(monkeypatch)
         note = (await client.post("/api/v1/notes", headers=headers, json={
             "title": "Порожня", "content_markdown": "Надто мало.",
         })).json()
-        generated = await client.post(f"/api/v1/notes/{note['id']}/recall-drafts/generate",
-                                      headers=headers, json={"count": 2, "ai_connection": {
-                                          "api_base_url": "https://example.com/v1", "model": "model", "api_key": "secret"}})
+        generated = await client.get(f"/api/v1/notes/{note['id']}/recall-drafts/preview",
+                                     headers=headers, params={"count": 2})
         assert generated.status_code == 422
         assert generated.json()["detail"]["code"] == "insufficient_material"
         old = await client.post("/api/v1/notes/quiz", headers=headers, json={"note_id": note["id"]})
@@ -255,11 +254,17 @@ async def test_generated_note_questions_require_real_source_quotes_and_owner_pub
             "title": "Списки", "content_markdown": source,
         })).json()
         path = f"/api/v1/notes/{note['id']}/recall-drafts/generate"
+        preview_path = f"/api/v1/notes/{note['id']}/recall-drafts/preview"
+        preview = await client.get(preview_path, headers=headers, params={"count": 2})
+        assert preview.status_code == 200 and preview.json()["source"]["content"] == source
+        digest = preview.json()["preview_digest"]
+        foreign_preview = await client.get(preview_path, headers=other_headers)
+        assert foreign_preview.status_code == 404
         denied = await client.post(path, headers=other_headers, json={
-            "count": 2, "ai_connection": ai_connection})
+            "count": 2, "consent": True, "preview_digest": digest, "ai_connection": ai_connection})
         assert denied.status_code == 404
         generated = await client.post(path, headers=headers, json={
-            "count": 2, "ai_connection": ai_connection})
+            "count": 2, "consent": True, "preview_digest": digest, "ai_connection": ai_connection})
         assert generated.status_code == 200, generated.text
         drafts = generated.json()["drafts"]
         assert len(drafts) == 2
@@ -283,8 +288,10 @@ async def test_generated_note_questions_require_real_source_quotes_and_owner_pub
             }]}, ensure_ascii=False)
 
         monkeypatch.setattr("app.services.note_recall.request_completion", invented_completion)
+        preview = await client.get(preview_path, headers=headers, params={"count": 1})
         rejected = await client.post(path, headers=headers, json={
-            "count": 1, "ai_connection": ai_connection})
+            "count": 1, "consent": True, "preview_digest": preview.json()["preview_digest"],
+            "ai_connection": ai_connection})
         assert rejected.status_code == 503
         assert rejected.json()["detail"]["code"] == "generation_unavailable"
         visible = await client.get(f"/api/v1/notes/{note['id']}/recall-drafts", headers=headers)
@@ -315,9 +322,12 @@ async def test_note_changed_during_generation_does_not_save_stale_drafts(monkeyp
         note = (await client.post("/api/v1/notes", headers=headers, json={
             "title": "Списки", "content_markdown": original_source,
         })).json()
+        preview = await client.get(f"/api/v1/notes/{note['id']}/recall-drafts/preview",
+                                   headers=headers, params={"count": 1})
         generation = asyncio.create_task(client.post(
             f"/api/v1/notes/{note['id']}/recall-drafts/generate", headers=headers, json={
-                "count": 1, "ai_connection": {"api_base_url": "https://example.com/v1",
+                "count": 1, "consent": True, "preview_digest": preview.json()["preview_digest"],
+                "ai_connection": {"api_base_url": "https://example.com/v1",
                                                "model": "stub-model", "api_key": "secret-key"},
             }))
         try:
@@ -507,6 +517,7 @@ async def test_note_deleted_during_ai_grading_cannot_restore_private_feedback(mo
             json={"expected_version": session["version"], "attempt_kind": "answer",
                   "answer_payload": {"kind": "short_answer", "text": "PRIVATE_ANSWER"},
                   "active_duration_seconds": 17,
+                  "ai_consent": True,
                   "ai_connection": {"api_base_url": "https://example.com/v1", "model": "stub-model",
                                     "api_key": "test-key"}},
         ))

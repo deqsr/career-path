@@ -9,10 +9,9 @@ import type {
 } from "@/lib/types";
 
 
-import { useAuthStore } from "@/lib/store";
+import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
-const authTokenKey = "career-path-auth-token";
 
 export type SubmissionReviewPreview = {
   digest: string;
@@ -35,55 +34,56 @@ export class ApiError extends Error {
   }
 }
 
-function getAccessToken() {
-  if (typeof window === "undefined") return null;
-  const token = window.localStorage.getItem(authTokenKey);
-  if (!token || token === "undefined" || token === "null" || token.trim() === "") {
-    return null;
-  }
-  return token;
-}
+const publicAuthPaths = new Set(["/auth/login", "/auth/register", "/auth/restore-dev-session", "/auth/demo"]);
 
-async function request<T>(path: string, init?: RequestInit, isRetry = false): Promise<T> {
-  const token = isRetry ? null : getAccessToken();
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const publicAuth = publicAuthPaths.has(path);
+  const auth = useAuthStore.getState();
+  const token = publicAuth ? null : auth.token;
+  const epoch = auth.sessionEpoch;
+  if (!publicAuth && (!auth.isAuthenticated || !token)) {
+    throw new ApiError("Потрібно увійти в акаунт.", 401, "auth_required");
+  }
+  const assertContext = () => {
+    if (!publicAuth && (!isCurrentAuthSession(epoch) || useAuthStore.getState().token !== token)) {
+      throw new ApiError("Акаунт змінився. Відкрийте потрібну сторінку знову.", 401, "auth_context_changed");
+    }
+  };
+  assertContext(); // Before send: memory and browser storage must agree.
+  const headers = new Headers(init?.headers);
+  headers.set("Content-Type", "application/json");
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  else headers.delete("Authorization");
   let response: Response;
   try {
     response = await fetch(`${apiUrl}/api/v1${path}`, {
       ...init,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...init?.headers,
-      },
+      headers,
       cache: "no-store",
     });
   } catch (err: unknown) {
+    assertContext();
     const error = err as Error;
     throw new Error(error.message || "Сервер тимчасово недоступний.");
   }
+  assertContext(); // Do not expose even a successful response from a prior account.
   if (!response.ok) {
-    if (response.status === 401) {
-      if (typeof window !== "undefined") {
-        window.localStorage.removeItem(authTokenKey);
-        window.localStorage.removeItem("career-path-auth-email");
+    if (response.status === 401 && !publicAuth) {
+      // A failed authenticated request must never be replayed anonymously (or
+      // under a newly selected account). A late failure for an older token
+      // must not sign out a newly authenticated account either.
+      if (token && isCurrentAuthSession(epoch) && useAuthStore.getState().token === token) {
         try {
           useAuthStore.getState().clearAuth();
         } catch {
-          // ignore
+          // Storage can be unavailable; still fail the original request.
         }
       }
-
-      // If token expired and this is first attempt, retry once without the dead token
-      if (token && !isRetry && !path.startsWith("/auth/")) {
-        try {
-          return await request<T>(path, init, true);
-        } catch {
-          // Fall through to throw standard error
-        }
-      }
+      throw new ApiError("Сесію не підтверджено. Увійдіть знову.", 401, "session_expired");
     }
 
     const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
+    assertContext();
     let detailMsg = "Не вдалося отримати дані.";
     if (body?.detail) {
       if (typeof body.detail === "string") {
@@ -104,7 +104,11 @@ async function request<T>(path: string, init?: RequestInit, isRetry = false): Pr
     }
     throw new ApiError(detailMsg, response.status);
   }
-  return response.json() as Promise<T>;
+  let data: T;
+  try { data = await response.json() as T; }
+  catch (failure) { assertContext(); throw failure; }
+  assertContext(); // JSON body decoding is another asynchronous boundary.
+  return data;
 }
 
 async function authRequest(path: string, body: Record<string, string>): Promise<{ access_token: string }> {
@@ -119,7 +123,53 @@ export const api = {
     uncovered_completed_lessons: number;
     code_available: boolean;
     quiz_modules: { module_id: string; title: string; question_count: number }[] }>("/retention/home"),
+  getCodeCheckStatus: () => request<{
+    status: "retention_disabled" | "code_checks_disabled" | "reachable_unverified" | "not_confirmed";
+    retention_enabled: boolean; code_checks_enabled: boolean; checker_verified: false;
+  }>("/analytics/code-check-status"),
   retentionMetrics: () => request<RetentionMetrics>("/retention/metrics"),
+  practiceFormats: () => request<{
+    status: "available" | "no_fresh_eligible_practice";
+    formats: {
+      kind: string; category: "regular" | "practice_only"; available_objectives: number;
+      choices: {
+        objective_id: string; skill: string; item_id: string; item_version: number;
+        estimated_seconds: number; independent_attempts: number; independent_accuracy: number | null;
+      }[];
+    }[];
+    variant_rechecked_on_start: boolean; difficulty_available: boolean;
+  }>("/retention/practice-formats"),
+  previewGapSelfCheck: (objectiveId: string, locale: "en" | "uk") => request<
+    { status: "ready"; preview: { objective_title: string; response_locale: "en" | "uk" };
+      preview_digest: string; verified_attempts: number; imperfect_attempts: number; graded: false; published: false }
+    | { status: "no_verified_gap"; preview: null }
+  >(`/retention/gap-self-check/${encodeURIComponent(objectiveId)}/preview?locale=${locale}`),
+  generateGapSelfCheck: (objectiveId: string, payload: {
+    consent: true; preview_digest: string; response_locale: "en" | "uk"; ai_connection: RetentionAIConnection;
+  }) => request<{
+    status: "ai_draft" | "rule_based_fallback" | "no_verified_gap";
+    draft: { question: string } | null; graded: false; published: false; verified: false;
+  }>(`/retention/gap-self-check/${encodeURIComponent(objectiveId)}/generate`, {
+    method: "POST", body: JSON.stringify(payload),
+  }),
+  gapPracticeRecommendations: () => request<{
+    status: "recommended" | "retention_disabled" | "no_evidence" | "no_observed_gap" | "no_fresh_eligible_practice";
+    recommendations: {
+      objective_id: string; skill: string; item_id: string; item_version: number;
+      kind: string; estimated_seconds: number; independent_attempts: number; independent_accuracy: number;
+    }[];
+  }>("/retention/gap-practice"),
+  startObjectivePractice: (objectiveId: string) => request<RetentionSnapshot>("/retention/sessions", {
+    method: "POST", body: JSON.stringify({ mode: "practice", objective_id: objectiveId, limit: 1 }),
+  }),
+  retentionBudgetRecommendation: () => request<{
+    status: "active_session" | "nothing_due_or_new" | "new_material" | "insufficient_evidence" | "observed_pace";
+    recommended_budget_seconds: 600 | 900 | null;
+    allowed_budget_seconds: (600 | 900)[];
+    due_count: number; new_count: number; sample_count: number; minimum_samples: number;
+    median_independent_seconds: number | null; estimated_due_workload_seconds: number | null;
+    estimate_excludes_new_items: boolean; active_session_id: string | null;
+  }>("/retention/budget-recommendation"),
   startRetentionSession: (budgetSeconds: 600 | 900) =>
     request<RetentionSnapshot>("/retention/sessions", {
       method: "POST", body: JSON.stringify({ mode: "daily", budget_seconds: budgetSeconds }),
@@ -170,6 +220,30 @@ export const api = {
     }),
   // Existing endpoints
   roadmap: () => request<{ nodes: RoadmapNode[] }>("/roadmap"),
+  roadmapRevisionSequence: (focusModuleId?: string) => request<{
+    status: "recommended" | "retention_disabled" | "no_evidence" | "no_eligible_evidence" | "no_observed_gap" | "no_evidence_in_focus" | "focus_unavailable";
+    focus_module_id?: string | null;
+    steps: {
+      objective_id: string; skill: string; lesson_id: string;
+      independent_attempts: number; independent_accuracy: number;
+      action: { kind: "revisit_lesson"; href: string }; prompt: string;
+      position: number; reason: "observed_imperfect_independent_accuracy";
+    }[];
+    ranking: "observed_accuracy_with_neutral_prior_and_sample_size";
+    evidence_scope: "historical_independent_answers"; changes_curriculum: false;
+  }>(`/roadmap/revision-sequence${focusModuleId ? `?focus_module_id=${encodeURIComponent(focusModuleId)}` : ""}`),
+  roadmapNextStep: () => request<{
+    status: "recommended" | "retention_disabled" | "no_evidence" | "no_eligible_evidence" | "no_observed_gap";
+    next_step: {
+      objective_id: string;
+      skill: string;
+      lesson_id: string;
+      independent_attempts: number;
+      independent_accuracy: number;
+      action: { kind: "revisit_lesson"; href: string };
+      prompt: string;
+    } | null;
+  }>("/roadmap/next-step"),
   dashboard: () => request<Dashboard>("/dashboard"),
   dailyPlan: () => request<DailyPlan>("/daily-plan"),
   updateTask: (taskId: string, status: TaskStatus, selfRating = 4, submittedCode?: string) =>
@@ -201,6 +275,12 @@ export const api = {
   register: (email: string, password: string) => authRequest("/auth/register", { email, password }),
   login: (email: string, password: string) => authRequest("/auth/login", { email, password }),
   restoreDevSession: () => authRequest("/auth/restore-dev-session", {}),
+  getModelReviewBenchmarkCases: () => request<{ cases: { case_id: string; requirement: string; code: string; rubric: { id: string; description: string }[]; limitations: string }[] }>("/ai/review-benchmark/cases"),
+  getModelReviewBenchmark: () => request<{ case_id: string; requirement: string; code: string; rubric: { id: string; description: string }[]; limitations: string }>("/ai/review-benchmark"),
+  runModelReviewBenchmark: (connection: RetentionAIConnection, caseId?: string) =>
+    request<{ case_id: string; checks: { id: string; description: string; met: boolean }[]; met_count: number; check_count: number; executed: boolean; limitations: string; server_elapsed_ms?: number }>(caseId ? `/ai/review-benchmark?case_id=${encodeURIComponent(caseId)}` : "/ai/review-benchmark", { method: "POST", body: JSON.stringify(connection) }),
+  preflightAIConnection: (connection: RetentionAIConnection) =>
+    request<{ status: "ok"; capability: "json_completion"; model_selection: "primary"; server_elapsed_ms?: number }>("/ai/connection/preflight", { method: "POST", body: JSON.stringify(connection) }),
   mentor: (payload: Record<string, unknown>) =>
     request<{ content: string; model: string }>("/mentor/message", { method: "POST", body: JSON.stringify(payload) }),
   mentorHistory: () =>
@@ -240,10 +320,19 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ note_id: noteId || null, node_id: nodeId || null }),
     }),
+  previewNoteTopicQuiz: (nodeId: string | null, lessonId: string | null) => {
+    const params = new URLSearchParams();
+    if (nodeId) params.set("node_id", nodeId);
+    if (lessonId) params.set("lesson_id", lessonId);
+    return request<{ preview_digest: string; scope: "module_notes";
+      sources: { source_label: string; title: string; content: string; truncated: boolean }[];
+      source_count: number; skipped_empty_count: number; topic_id: string; content_limit_chars: number }>(
+      `/notes/topic-quiz/preview?${params.toString()}`);
+  },
   generateNoteTopicQuiz: (nodeId: string | null, lessonId: string | null,
-    aiConnection: RetentionAIConnection) => request<NoteTopicQuiz>("/notes/topic-quiz", {
-      method: "POST", body: JSON.stringify({ node_id: nodeId, lesson_id: lessonId,
-        ai_connection: aiConnection }),
+    approval: { preview_digest: string; consent: true; ai_connection: RetentionAIConnection }) =>
+    request<NoteTopicQuiz>("/notes/topic-quiz", {
+      method: "POST", body: JSON.stringify({ node_id: nodeId, lesson_id: lessonId, ...approval }),
     }),
   noteRecallDrafts: (noteId: string) => request<{ drafts: NoteRecallDraft[] }>(`/notes/${noteId}/recall-drafts`),
   createNoteRecallDraft: (noteId: string, prompt: string, reference: string,
@@ -251,11 +340,15 @@ export const api = {
     request<NoteRecallDraft>(`/notes/${noteId}/recall-drafts/manual`, {
       method: "POST", body: JSON.stringify({ prompt, reference, rubric }),
     }),
-  generateNoteRecallDrafts: (noteId: string, aiConnection: {
-    api_base_url: string; model: string; api_key: string; fallback_models: string[];
-  }) => request<{ drafts: NoteRecallDraft[] }>(`/notes/${noteId}/recall-drafts/generate`, {
-    method: "POST", body: JSON.stringify({ count: 3, ai_connection: aiConnection }),
-  }),
+  previewNoteRecallDrafts: (noteId: string) =>
+    request<{ preview_digest: string; scope: "single_note"; count: number; content_limit_chars: number;
+      source: { title: string; content: string; truncated: boolean } }>(
+      `/notes/${noteId}/recall-drafts/preview?count=3`),
+  generateNoteRecallDrafts: (noteId: string,
+    approval: { preview_digest: string; consent: true; ai_connection: RetentionAIConnection }) =>
+    request<{ drafts: NoteRecallDraft[] }>(`/notes/${noteId}/recall-drafts/generate`, {
+      method: "POST", body: JSON.stringify({ count: 3, ...approval }),
+    }),
   editNoteRecallDraft: (draftId: string, prompt: string, reference: string,
                         rubric: { criterion_id: string; description: string }[]) =>
     request<NoteRecallDraft>(`/notes/recall-drafts/${draftId}`, {
@@ -265,7 +358,7 @@ export const api = {
     request<{ objective_id: string; status: string }>(`/notes/recall-drafts/${draftId}/publish`, { method: "POST" }),
     
   // Detailed learning endpoints
-  getLesson: (id: string) => request<LessonDetail>(`/lessons/${id}`),
+  getLesson: (id: string, locale?: string) => request<LessonDetail>(`/lessons/${id}${locale ? `?locale=${encodeURIComponent(locale)}` : ""}`),
   completeLesson: (lessonId: string, stepData?: Record<string, unknown>) =>
     request<{ status: string }>(`/lessons/${lessonId}/complete`, {
       method: "POST",
@@ -304,8 +397,16 @@ export const api = {
       body: JSON.stringify({ card_id: cardId, rating, duration_seconds: durationSeconds }),
     }),
   getReviewStats: () => request<ReviewStats>("/review/stats"),
+  getDetailedLearnerEvidence: () => request<{
+    objective_id: string; title: string; lesson_id: string | null; current_content_revision: number;
+    independent_attempts: number; independent_correct: number; independent_accuracy: number | null;
+    average_seconds: number | null; assisted_attempts: number; assisted_correct: number;
+    transfer_correct: number; delayed_correct: number;
+  }[]>("/analytics/learner-evidence"),
+  getLearnerEvidence: () => request<{ objective_id: string; attempts: number; accuracy: number; average_seconds: number }[]>("/analytics/learner-model"),
   getReadiness: () => request<ReadinessData>("/analytics/readiness"),
   getWeeklyStats: () => request<WeeklyStats>("/analytics/weekly"),
+  getDelayedRecall: () => request<{ kind: "observed_delayed_recall"; unit: "independent_daily_attempts_after_success"; windows: { min_gap_days: number; max_gap_days_exclusive: number | null; sample_count: number; correct: number; partial: number; incorrect: number; correct_percent: number | null }[] }>("/analytics/delayed-recall"),
   getModuleProgress: () => request<ModuleProgress[]>("/analytics/modules"),
   getInterviewQuestions: (category?: string, grade?: string) => {
     const params = new URLSearchParams();
@@ -332,7 +433,8 @@ export const api = {
     }),
   deleteNote: (id: string) =>
     request<{ success: boolean }>(`/notes/${id}`, { method: "DELETE" }),
-  getModule: (nodeId: string) => request<RoadmapNode>(`/modules/${nodeId}`),
+  getModule: (nodeId: string, locale?: "uk" | "en") =>
+    request<RoadmapNode & { module_text_locale?: string }>(`/modules/${nodeId}${locale ? `?locale=${encodeURIComponent(locale)}` : ""}`),
   
   // XP & Gamification
   xpProfile: () => request<XPProfile>("/xp/profile"),
@@ -356,11 +458,9 @@ export const api = {
   // Student Profile & Diagnostic Evaluations
   getProfile: () => request<ProfileResponse>("/profile"),
   getEvaluation: (id: string) => request<EvaluationDetail>(`/profile/evaluations/${id}`),
-  generateEvaluation: (payload?: { focus_notes?: string; evaluator_name?: string }) =>
+  generateEvaluation: (payload?: { focus_notes?: string; evaluator_name?: string; ai_connection?: RetentionAIConnection; ai_report_kind?: "question" | "action_narrative" }) =>
     request<EvaluationDetail>("/profile/evaluations/generate", {
       method: "POST",
       body: JSON.stringify(payload || {}),
     }),
 };
-
-

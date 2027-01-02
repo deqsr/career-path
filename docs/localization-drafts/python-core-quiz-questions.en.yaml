@@ -1,0 +1,266 @@
+# EDITORIAL REVIEW ONLY. This is not a runtime locale module.
+# Preserve quiz IDs, option order, answer indices and every grading field.
+# Canonical quiz rows have no lesson ID or difficulty field; null is not inferred metadata.
+# English prose remains draft; editorial clarifications require human review.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: python-core
+source_locale: uk
+target_locale: en
+quizzes:
+  - id: quiz-python-core-1
+    source_quiz_position: 1
+    source_lesson_id: null
+    source_prompt: "Яке значення та тип поверне операція 7 / 2 у Python 3?"
+    source_options: ["3 (тип int)", "3.5 (тип float)", "3.0 (тип float)", "Помилку TypeError"]
+    source_correct_index: 1
+    source_explanation: "У Python 3 оператор звичайного ділення / завжди повертає число з плаваючою крапкою float (7 / 2 = 3.5)."
+    source_difficulty: null
+    prompt: "What value and type does the expression 7 / 2 return in Python 3?"
+    options: ["3 (int)", "3.5 (float)", "3.0 (float)", "A TypeError"]
+    correct_index: 1
+    explanation: "For these integer operands, Python 3's true-division operator / returns a floating-point number: 7 / 2 = 3.5."
+    quiz_translation_status: draft
+    editorial_note: "Clarifies the source's blanket float statement for the actual operands; other numeric types can define division differently."
+  - id: quiz-python-core-2
+    source_quiz_position: 2
+    source_lesson_id: null
+    source_prompt: "Що поверне вираз 'Backend'[1:4]?"
+    source_options: ["'ack'", "'Bac'", "'acke'", "'Back'"]
+    source_correct_index: 0
+    source_explanation: "Зріз [1:4] бере символи з індексами 1, 2, 3 ('ack'). Кінцевий індекс 4 не включається."
+    source_difficulty: null
+    prompt: "What does the expression 'Backend'[1:4] return?"
+    options: ["'ack'", "'Bac'", "'acke'", "'Back'"]
+    correct_index: 0
+    explanation: "The slice [1:4] takes the characters at indices 1, 2 and 3 ('ack'). The end index 4 is excluded."
+    quiz_translation_status: draft
+  - id: quiz-python-core-3
+    source_quiz_position: 3
+    source_lesson_id: null
+    source_prompt: "Чому перевірку на None потрібно робити через 'x is None', а не 'x == None'?"
+    source_options: ["Оператор is перевіряє ідентичність об'єкта в пам'яті (None — це синглтон) і не може бути перевизначений через метод __eq__", "Оператор == не підтримує порівняння з None", "is працює лише в циклах", "Немає жодної різниці"]
+    source_correct_index: 0
+    source_explanation: "None — це унікальний об'єкт-синглтон. Оператор is порівнює адресу пам'яті і гарантує надійність навіть якщо в класі перевизначено __eq__."
+    source_difficulty: null
+    prompt: "Why should you check for None with 'x is None' rather than 'x == None'?"
+    options: ["The is operator checks object identity (None is a singleton), and its behavior cannot be overridden through __eq__.", "The == operator does not support comparisons with None.", "is only works in loops.", "There is no difference."]
+    correct_index: 0
+    explanation: "None is a unique singleton object. The is operator checks identity, so the result is reliable even if a class overrides __eq__."
+    quiz_translation_status: draft
+    editorial_note: "Uses object identity rather than assuming a particular implementation's memory-address representation."
+  - id: quiz-python-core-4
+    source_quiz_position: 4
+    source_lesson_id: null
+    source_prompt: "Коли виконується блок else у циклі for?"
+    source_options: ["Коли цикл завершився природним шляхом без виклику break", "Якщо список був порожнім", "Після кожної ітерації", "Тільки якщо стався виняток"]
+    source_correct_index: 0
+    source_explanation: "Блок else після циклу for/while виконується тільки тоді, коли цикл повністю пройшов усі ітерації без дострокового переривання через break."
+    source_difficulty: null
+    prompt: "When does the else block of a for loop execute?"
+    options: ["When the loop finishes normally without executing break.", "If the list was empty.", "After every iteration.", "Only if an exception occurs."]
+    correct_index: 0
+    explanation: "The else block after a for or while loop runs when the loop terminates normally without break. This includes an iterable with zero iterations."
+    quiz_translation_status: draft
+    editorial_note: "The empty-list option is a special case of normal completion, not the general rule; retain canonical answer index and flag for editorial review."
+  - id: quiz-python-core-5
+    source_quiz_position: 5
+    source_lesson_id: null
+    source_prompt: "Яка головна різниця між методами list.sort() та sorted(list)?"
+    source_options: ["list.sort() модифікує список на місці і повертає None, а sorted() створює новий відсортований список", "sorted() працює лише з числами", "list.sort() повертає новий список", "sorted() сортує швидше"]
+    source_correct_index: 0
+    source_explanation: ".sort() змінює оригінальний список in-place (повертаючи None), а функція sorted() повертає новий список, не змінюючи вихідний."
+    source_difficulty: null
+    prompt: "What is the main difference between list.sort() and sorted(list)?"
+    options: ["list.sort() modifies a list in place and returns None, while sorted() creates a new sorted list.", "sorted() works only with numbers.", "list.sort() returns a new list.", "sorted() sorts faster."]
+    correct_index: 0
+    explanation: ".sort() changes the original list in place and returns None, while sorted() returns a new list without changing the input."
+    quiz_translation_status: draft
+  - id: quiz-python-core-6
+    source_quiz_position: 6
+    source_lesson_id: null
+    source_prompt: "Чому кортеж (tuple) можна використовувати як ключ словника, а список (list) — ні?"
+    source_options: ["Кортеж незмінний (immutable) і має стабільний хеш, а список мутабельний і не підлягає хешуванню", "Кортеж займає більше пам'яті", "Список не підтримує індексацію", "Це обмеження знято в Python 3.12"]
+    source_correct_index: 0
+    source_explanation: "Ключем хеш-таблиці може бути лише об'єкт зі стабільним хешем (hashable). Списки мутабельні і не мають фіксованого хешу."
+    source_difficulty: null
+    prompt: "Why can a tuple be used as a dictionary key but a list cannot?"
+    options: ["A tuple is immutable and hashable if all its elements are hashable; a list is mutable and unhashable.", "A tuple occupies more memory.", "A list does not support indexing.", "This limitation was removed in Python 3.12."]
+    correct_index: 0
+    explanation: "A dictionary key must be hashable, with a stable hash while it is used as a key. Tuples are hashable only when their elements are hashable; lists are deliberately unhashable."
+    quiz_translation_status: draft
+    editorial_note: "Clarifies the source's broad claim about tuples without changing the answer index."
+  - id: quiz-python-core-7
+    source_quiz_position: 7
+    source_lesson_id: null
+    source_prompt: "Що поверне виклик my_dict.get('missing_key', 42), якщо ключа 'missing_key' немає в словнику?"
+    source_options: ["42", "None", "KeyError", "False"]
+    source_correct_index: 0
+    source_explanation: "Метод .get(key, default) повертає передане значення за замовчуванням (у цьому випадку 42), якщо ключ відсутній."
+    source_difficulty: null
+    prompt: "What does my_dict.get('missing_key', 42) return if 'missing_key' is not in the dictionary?"
+    options: ["42", "None", "KeyError", "False"]
+    correct_index: 0
+    explanation: "The .get(key, default) method returns the supplied default value (42 here) when the key is absent."
+    quiz_translation_status: draft
+  - id: quiz-python-core-8
+    source_quiz_position: 8
+    source_lesson_id: null
+    source_prompt: "Яка асимптотична складність перевірки входження елемента 'x in my_set' для множини set?"
+    source_options: ["O(1) в середньому", "O(N)", "O(log N)", "O(N^2)"]
+    source_correct_index: 0
+    source_explanation: "Завдяки структурі хеш-таблиці пошук у множині set виконується за постійний час O(1)."
+    source_difficulty: null
+    prompt: "What is the asymptotic complexity of the membership test 'x in my_set' for a set?"
+    options: ["O(1) on average", "O(N)", "O(log N)", "O(N^2)"]
+    correct_index: 0
+    explanation: "Thanks to the hash table structure, membership lookup in a Python set takes O(1) time on average."
+    quiz_translation_status: draft
+    editorial_note: "Retains the average-case qualification already present in the correct option."
+  - id: quiz-python-core-9
+    source_quiz_position: 9
+    source_lesson_id: null
+    source_prompt: "У чому небезпека оголошення функції з мутабельним значенням за замовчуванням 'def fn(items=[])'?"
+    source_options: ["Список створюється один раз при завантаженні модуля і розділяється між усіма наступними викликами функції", "Функція впаде з синтаксичною помилкою", "Список автоматично очищується після виклику", "Немає жодної небезпеки"]
+    source_correct_index: 0
+    source_explanation: "Дефолтні аргументи обчислюються один раз під час визначення функції. Один і той самий список модифікуватиметься між викликами."
+    source_difficulty: null
+    prompt: "What is the risk of defining a function with a mutable default value, such as 'def fn(items=[])'?"
+    options: ["The list is created once when the function definition executes and is shared by subsequent calls that use the default.", "The function raises a syntax error.", "The list is automatically cleared after each call.", "There is no risk."]
+    correct_index: 0
+    explanation: "Default arguments are evaluated once when the function is defined. The same list can be modified and reused across calls."
+    quiz_translation_status: draft
+    editorial_note: "Clarifies function-definition time, which is not necessarily module loading."
+  - id: quiz-python-core-10
+    source_quiz_position: 10
+    source_lesson_id: null
+    source_prompt: "Який блок у конструкції try/except/else/finally виконується ЗАВЖДИ?"
+    source_options: ["finally", "else", "except", "try"]
+    source_correct_index: 0
+    source_explanation: "Блок finally гарантовано виконується завжди — незалежно від того, чи сталася помилка, чи спрацював return."
+    source_difficulty: null
+    prompt: "Which block in a try/except/else/finally construct always runs during normal Python control flow?"
+    options: ["finally", "else", "except", "try"]
+    correct_index: 0
+    explanation: "The finally block runs when control leaves the try construct, including when an exception occurs or a return executes."
+    quiz_translation_status: draft
+    editorial_note: "Clarifies normal control flow; abrupt process termination is outside this quiz's scope."
+  - id: quiz-python-core-11
+    source_quiz_position: 11
+    source_lesson_id: null
+    source_prompt: "Що містить параметр *args усередині тіла функції?"
+    source_options: ["Кортеж (tuple) позиційних аргументів", "Словник (dict)", "Список (list)", "Рядок"]
+    source_correct_index: 0
+    source_explanation: "*args збирає всі додаткові позиційні параметри у незмінний кортеж (tuple)."
+    source_difficulty: null
+    prompt: "What does the *args parameter contain inside a function body?"
+    options: ["A tuple of positional arguments", "A dictionary (dict)", "A list", "A string"]
+    correct_index: 0
+    explanation: "*args collects additional positional arguments into a tuple."
+    quiz_translation_status: draft
+  - id: quiz-python-core-12
+    source_quiz_position: 12
+    source_lesson_id: null
+    source_prompt: "Для чого в декораторах використовують @functools.wraps(fn)?"
+    source_options: ["Щоб зберегти оригінальне ім'я (__name__) та документацію (__doc__) задекорованої функції", "Щоб функція виконувалася швидше", "Щоб автоматично перехоплювати всі винятки", "Це обов'язкова вимога синтаксису Python"]
+    source_correct_index: 0
+    source_explanation: "@functools.wraps копіює метадані вихідної функції (ім'я, docstring, анотації) у функцію-обгортку wrapper."
+    source_difficulty: null
+    prompt: "Why is @functools.wraps(fn) used in decorators?"
+    options: ["To preserve the decorated function's original name (__name__) and documentation (__doc__).", "To make the function run faster.", "To automatically catch every exception.", "It is required by Python syntax."]
+    correct_index: 0
+    explanation: "@functools.wraps copies metadata from the original function, such as its name, docstring and annotations, to the wrapper function."
+    quiz_translation_status: draft
+  - id: quiz-python-core-13
+    source_quiz_position: 13
+    source_lesson_id: null
+    source_prompt: "Чим відрізняється атрибут класу від атрибута екземпляра?"
+    source_options: ["Атрибут класу спільний для всіх екземплярів, а атрибут екземпляра унікальний для кожного конкретного об'єкта (self)", "Атрибут класу не можна змінювати", "Атрибути екземпляра оголошуються поза класом", "Немає різниці"]
+    source_correct_index: 0
+    source_explanation: "Атрибут класу оголошується в тілі класу і є спільним для всіх екземплярів. Атрибут self.attr належить конкретному об'єкту."
+    source_difficulty: null
+    prompt: "How does a class attribute differ from an instance attribute?"
+    options: ["A class attribute is shared through the class, while an instance attribute belongs to a particular object (self).", "Class attributes cannot be changed.", "Instance attributes are declared outside the class.", "There is no difference."]
+    correct_index: 0
+    explanation: "A class attribute is defined on the class and is accessible through its instances. An attribute such as self.attr belongs to the particular object."
+    quiz_translation_status: draft
+  - id: quiz-python-core-14
+    source_quiz_position: 14
+    source_lesson_id: null
+    source_prompt: "Що станеться, якщо клас успадкує abc.ABC, але не реалізує всі методи з @abc.abstractmethod?"
+    source_options: ["Спроба створити екземпляр класу викличе помилку TypeError", "Клас скомпілюється і методи повернуть None", "Методи автоматично видаляться", "Помилки не буде"]
+    source_correct_index: 0
+    source_explanation: "Python забороняє створювати екземпляри класів з нереалізованими абстрактними методами, викликаючи TypeError."
+    source_difficulty: null
+    prompt: "What happens if a class inherits abc.ABC but does not implement all methods decorated with @abc.abstractmethod?"
+    options: ["Trying to instantiate the class raises TypeError.", "The class compiles and its methods return None.", "The methods are automatically removed.", "No error occurs."]
+    correct_index: 0
+    explanation: "Python prevents instantiating a class that still has unimplemented abstract methods, raising TypeError."
+    quiz_translation_status: draft
+  - id: quiz-python-core-15
+    source_quiz_position: 15
+    source_lesson_id: null
+    source_prompt: "Які методи автоматично генерує декоратор @dataclass?"
+    source_options: ["__init__, __repr__, __eq__ на основі анотацій типів", "Лише __str__", "Тільки методи для бази даних", "Методи серіалізації в JSON"]
+    source_correct_index: 0
+    source_explanation: "@dataclass автоматично створює конструктор __init__, репрезентацію __repr__ та перевірку рівності __eq__."
+    source_difficulty: null
+    prompt: "Which methods does the @dataclass decorator generate automatically by default?"
+    options: ["__init__, __repr__, __eq__ based on type annotations", "Only __str__", "Only database methods", "JSON serialization methods"]
+    correct_index: 0
+    explanation: "By default, @dataclass creates an __init__ constructor, a __repr__ representation and an __eq__ equality comparison."
+    quiz_translation_status: draft
+    editorial_note: "Clarifies that these are default generation options; existing methods and dataclass parameters can change behavior."
+  - id: quiz-python-core-16
+    source_quiz_position: 16
+    source_lesson_id: null
+    source_prompt: "Чому функція print() не підходить для логування в реальному бекенд-додатку?"
+    source_options: ["Немає рівнів важливості (INFO/ERROR), блокує I/O потік, не додає мітки часу та контекст сервісу", "print() працює тільки в операційній системі Windows", "print() споживає терабайти пам'яті", "Він застарів у Python 3.10"]
+    source_correct_index: 0
+    source_explanation: "print() не підтримує рівні логів, форматування, ротацію файлів та передачу контексту запитів."
+    source_difficulty: null
+    prompt: "Why is print() unsuitable as a complete logging solution for a real backend application?"
+    options: ["It lacks severity levels (INFO/ERROR), can block on I/O, and does not automatically add timestamps or service context.", "print() works only on Windows.", "print() consumes terabytes of memory.", "It was deprecated in Python 3.10."]
+    correct_index: 0
+    explanation: "print() does not provide built-in logging levels, structured formatting, log rotation or request-context handling."
+    quiz_translation_status: draft
+    editorial_note: "Avoids implying that standard logging is necessarily non-blocking."
+  - id: quiz-python-core-17
+    source_quiz_position: 17
+    source_lesson_id: null
+    source_prompt: "Як правильно записати об'єднання типів (рядок або None) у Python 3.10+?"
+    source_options: ["str | None", "Optional[str]", "Union[str, None]", "str or None"]
+    source_correct_index: 0
+    source_explanation: "У Python 3.10+ стандартом є оператор пайп: str | None замість застарілого Optional[str]."
+    source_difficulty: null
+    prompt: "Which syntax uses the union operator introduced in Python 3.10 to express 'string or None'?"
+    options: ["str | None", "Optional[str]", "Union[str, None]", "str or None"]
+    correct_index: 0
+    explanation: "Python 3.10 introduced the pipe operator for type unions, so str | None is the expected answer. Optional[str] and Union[str, None] remain valid equivalent type annotations."
+    quiz_translation_status: draft
+    editorial_note: "Source question is ambiguous because options 2 and 3 are also valid; draft clarifies the intended union-operator syntax. Canonical answer index stays 0; requires human review before runtime publication."
+  - id: quiz-python-core-18
+    source_quiz_position: 18
+    source_lesson_id: null
+    source_prompt: "Що означає 'case _:' у конструкції match / case?"
+    source_options: ["Гілка за замовчуванням (wildcard), яка спрацьовує, якщо жоден попередній патерн не підійшов", "Помилка зіставлення", "Ігнорування наступних інструкцій", "Зіставлення з порожнім рядком"]
+    source_correct_index: 0
+    source_explanation: "case _: у match/case працює як default гілка (wildcard pattern)."
+    source_difficulty: null
+    prompt: "What does 'case _:' mean in a match / case statement?"
+    options: ["The wildcard/default branch, which matches if no earlier pattern matched.", "A matching error.", "Ignore all following instructions.", "Match an empty string."]
+    correct_index: 0
+    explanation: "case _: in match/case is the wildcard pattern, used as the default branch."
+    quiz_translation_status: draft
+  - id: quiz-python-core-19
+    source_quiz_position: 19
+    source_lesson_id: null
+    source_prompt: "Скільки приблизно секунд містить одна доба (для швидких розрахунків за методом Фермі)?"
+    source_options: ["86 400 (приблизно 10^5)", "3 600", "1 000 000", "500 000"]
+    source_correct_index: 0
+    source_explanation: "24 години * 60 хвилин * 60 секунд = 86 400 секунд (для Fermi Estimation округлюється до 10^5 секунд)."
+    source_difficulty: null
+    prompt: "Approximately how many seconds are in one day (for quick Fermi estimates)?"
+    options: ["86,400 (approximately 10^5)", "3,600", "1,000,000", "500,000"]
+    correct_index: 0
+    explanation: "24 hours × 60 minutes × 60 seconds = 86,400 seconds, which rounds to about 10^5 seconds for a Fermi estimate."
+    quiz_translation_status: draft

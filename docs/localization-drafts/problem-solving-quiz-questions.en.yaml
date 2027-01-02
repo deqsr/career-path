@@ -1,0 +1,209 @@
+# EDITORIAL REVIEW ONLY. This is not a runtime locale module.
+# Preserve quiz IDs, option order, answer indices, difficulty and all grading fields.
+# Canonical quiz rows have no lesson ID; null below is explicit, not an inferred mapping.
+# English prose remains draft; editorial clarifications require human review.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: problem-solving
+source_locale: uk
+target_locale: en
+quizzes:
+  - id: quiz-algo-1
+    source_quiz_position: 1
+    source_lesson_id: null
+    source_prompt: "Яка часова складність (Big O) доступу до елемента списку в Python за індексом, наприклад my_list[5]?"
+    source_options: ["O(1)", "O(n)", "O(log n)", "O(n²)"]
+    source_correct_index: 0
+    source_explanation: "Доступ за індексом у списку виконується миттєво (математичне обчислення адреси в пам'яті), тому складність константна - O(1)."
+    source_difficulty: 1
+    prompt: "What is the time complexity (Big O) of accessing a Python list element by index, for example my_list[5]?"
+    options: ["O(1)", "O(n)", "O(log n)", "O(n²)"]
+    correct_index: 0
+    explanation: "Indexing into a Python list uses direct address calculation, so the time complexity is constant: O(1)."
+    quiz_translation_status: draft
+  - id: quiz-algo-2
+    source_quiz_position: 2
+    source_lesson_id: null
+    source_prompt: "Чому бінарний пошук швидший за лінійний?"
+    source_options: ["Бо він написаний на мові C під капотом Python.", "Він відкидає половину даних на кожному кроці, замість перевірки кожного.", "Він використовує хеш-таблицю.", "Він використовує рекурсію."]
+    source_correct_index: 1
+    source_explanation: "Головна сила бінарного пошуку — на кожній ітерації він зменшує зону пошуку вдвічі, що забезпечує логарифмічну складність O(log n)."
+    source_difficulty: 1
+    prompt: "Why is binary search faster than linear search?"
+    options: ["Because it is written in C under the hood in Python.", "It discards half of the remaining data at each step instead of checking every element.", "It uses a hash table.", "It uses recursion."]
+    correct_index: 1
+    explanation: "Binary search halves the search range at each iteration, giving logarithmic time complexity O(log n)."
+    quiz_translation_status: draft
+  - id: quiz-algo-3
+    source_quiz_position: 3
+    source_lesson_id: null
+    source_prompt: "Ви намагаєтесь знайти слово у невідсортованому списку з 1 мільйона слів. Який алгоритм ви використаєте?"
+    source_options: ["Бінарний пошук.", "Сортування бульбашкою.", "Лінійний пошук.", "Bisect."]
+    source_correct_index: 2
+    source_explanation: "Оскільки список не відсортовано, бінарний пошук чи bisect не спрацюють. Нам доведеться перевіряти кожне слово підряд (лінійний пошук, O(n))."
+    source_difficulty: 2
+    prompt: "You need to find a word in an unsorted list of one million words. Which algorithm would you use?"
+    options: ["Binary search.", "Bubble sort.", "Linear search.", "Bisect."]
+    correct_index: 2
+    explanation: "The list is not sorted, so binary search and bisect are not suitable without preprocessing. Linear search checks the words in sequence and takes O(n) time in the worst case."
+    quiz_translation_status: draft
+  - id: quiz-algo-4
+    source_quiz_position: 4
+    source_lesson_id: null
+    source_prompt: "У чому головна відмінність між list.sort() та sorted()?"
+    source_options: ["list.sort() швидший за sorted().", "list.sort() сортує 'на місці', змінюючи оригінал, а sorted() повертає новий список.", "sorted() працює тільки з числами.", "Вони використовують різні алгоритми."]
+    source_correct_index: 1
+    source_explanation: "Обидва використовують Timsort, але .sort() не виділяє нову пам'ять і повертає None, в той час як sorted() повертає новий масив."
+    source_difficulty: 1
+    prompt: "What is the main difference between list.sort() and sorted()?"
+    options: ["list.sort() is faster than sorted().", "list.sort() sorts in place, modifying the original list, while sorted() returns a new list.", "sorted() only works with numbers.", "They use different sorting algorithms."]
+    correct_index: 1
+    explanation: "Both use Timsort in CPython. list.sort() modifies the original list and returns None, whereas sorted() returns a new list. In-place sorting avoids making a second result list, but may still use temporary memory."
+    quiz_translation_status: draft
+    editorial_note: "Clarifies the source's overbroad memory-allocation wording; the correct option and index are unchanged."
+  - id: quiz-algo-5
+    source_quiz_position: 5
+    source_lesson_id: null
+    source_prompt: "Який базовий тип даних у Python використовує хеш-таблицю, забезпечуючи O(1) для пошуку?"
+    source_options: ["List", "Dict та Set", "Tuple", "Deque"]
+    source_correct_index: 1
+    source_explanation: "І словники (dict), і множини (set) в Python базуються на хеш-таблицях."
+    source_difficulty: 1
+    prompt: "Which built-in Python data types use a hash table to provide O(1) lookup?"
+    options: ["List", "Dict and Set", "Tuple", "Deque"]
+    correct_index: 1
+    explanation: "Python dictionaries (dict) and sets (set) are based on hash tables, which provide expected average-case O(1) lookup."
+    quiz_translation_status: draft
+    editorial_note: "Clarifies expected average-case complexity in the explanation; source question and correct index are unchanged."
+  - id: quiz-algo-6
+    source_quiz_position: 6
+    source_lesson_id: null
+    source_prompt: "Чому не можна використати список як ключ у словнику?"
+    source_options: ["Списки займають багато пам'яті.", "Списки змінювані (mutable), тому їхній хеш може змінитися, що зруйнує логіку хеш-таблиці.", "Це викликає Stack Overflow.", "Можна, якщо список містить тільки числа."]
+    source_correct_index: 1
+    source_explanation: "Ключі хеш-таблиці мають бути незмінними (hashable). Якщо об'єкт зміниться, його хеш стане іншим, і ми більше не зможемо його знайти."
+    source_difficulty: 2
+    prompt: "Why can't you use a list as a dictionary key?"
+    options: ["Lists take up a lot of memory.", "Lists are mutable, so their contents can change; using a changing hash would break the hash table's logic.", "It causes a stack overflow.", "You can if the list contains only numbers."]
+    correct_index: 1
+    explanation: "Dictionary keys must be hashable, with a stable hash while used as keys. Lists are mutable and deliberately unhashable in Python; a changing hash would make lookup unreliable."
+    quiz_translation_status: draft
+    editorial_note: "Clarifies hashability without implying that Python computes a mutable list hash."
+  - id: quiz-algo-7
+    source_quiz_position: 7
+    source_lesson_id: null
+    source_prompt: "Яку структуру даних слід обрати для реалізації черги (FIFO) у Python для оптимальної швидкодії?"
+    source_options: ["Звичайний list", "Set", "collections.deque", "tuple"]
+    source_correct_index: 2
+    source_explanation: "collections.deque оптимізовано для додавання та видалення з обох кінців за O(1), тоді як видалення з початку списку (list.pop(0)) займає O(n)."
+    source_difficulty: 2
+    prompt: "Which data structure should you choose to implement a FIFO queue in Python for efficient performance?"
+    options: ["A regular list", "Set", "collections.deque", "tuple"]
+    correct_index: 2
+    explanation: "collections.deque supports efficient O(1) insertion and removal at both ends, whereas removing from the front of a list with list.pop(0) takes O(n)."
+    quiz_translation_status: draft
+  - id: quiz-algo-8
+    source_quiz_position: 8
+    source_lesson_id: null
+    source_prompt: "Що станеться, якщо у рекурсивної функції відсутній 'базовий випадок' (Base case)?"
+    source_options: ["Функція виконається успішно, але поверне None.", "Функція виконається 1 раз.", "Буде нескінченний цикл, який завершиться помилкою RecursionError.", "Пайтон оптимізує це у звичайний цикл for."]
+    source_correct_index: 2
+    source_explanation: "Без базового випадку рекурсія буде викликати себе, доки не переповнить стек викликів (Stack Overflow / RecursionError)."
+    source_difficulty: 1
+    prompt: "What happens if a recursive function has no base case?"
+    options: ["The function completes successfully but returns None.", "The function executes once.", "The recursive calls continue until a RecursionError occurs.", "Python optimizes it into a regular for loop."]
+    correct_index: 2
+    explanation: "Without a base case to stop the recursion, the function keeps calling itself until Python reaches its recursion limit and raises RecursionError."
+    quiz_translation_status: draft
+    editorial_note: "Uses the precise recursion-limit terminology rather than describing recursion as a literal infinite loop."
+  - id: quiz-algo-9
+    source_quiz_position: 9
+    source_lesson_id: null
+    source_prompt: "Який декоратор стандартної бібліотеки варто використати, щоб запам'ятати результати виконання функції (мемоізація)?"
+    source_options: ["@classmethod", "@staticmethod", "@property", "@functools.lru_cache"]
+    source_correct_index: 3
+    source_explanation: "functools.lru_cache (та @cache) автоматично кешують результати функції за її аргументами."
+    source_difficulty: 1
+    prompt: "Which standard-library decorator should you use to remember a function's results (memoization)?"
+    options: ["@classmethod", "@staticmethod", "@property", "@functools.lru_cache"]
+    correct_index: 3
+    explanation: "functools.lru_cache (and @cache) automatically cache function results based on their arguments."
+    quiz_translation_status: draft
+  - id: quiz-algo-10
+    source_quiz_position: 10
+    source_lesson_id: null
+    source_prompt: "У якому випадку алгоритм 'Ковзне вікно' є найбільш ефективним?"
+    source_options: ["Для сортування масиву.", "Для обходу дерева каталогів.", "Для пошуку суми чи метрики безперервного підмасиву певної довжини.", "Для пошуку елемента у словнику."]
+    source_correct_index: 2
+    source_explanation: "Ковзне вікно ідеальне, коли ми шукаємо щось на безперервному відрізку лінійних даних і хочемо робити це за O(n) замість O(n²)."
+    source_difficulty: 2
+    prompt: "When is the sliding-window algorithm most effective?"
+    options: ["Sorting an array.", "Traversing a directory tree.", "Finding a sum or metric over a contiguous subarray of a given length.", "Looking up an element in a dictionary."]
+    correct_index: 2
+    explanation: "A sliding window is well suited to processing a contiguous section of linear data while updating the metric incrementally, often in O(n) rather than O(n²) time."
+    quiz_translation_status: draft
+  - id: quiz-algo-11
+    source_quiz_position: 11
+    source_lesson_id: null
+    source_prompt: "Який алгоритм обходу графа завжди знаходить найкоротший шлях у незваженому графі?"
+    source_options: ["DFS (Пошук в глибину)", "BFS (Пошук в ширину)", "Лінійний пошук", "Бінарний пошук"]
+    source_correct_index: 1
+    source_explanation: "BFS перевіряє вузли шар за шаром, тому перше потрапляння у цільовий вузол завжди буде через мінімальну кількість кроків."
+    source_difficulty: 1
+    prompt: "Which graph traversal algorithm always finds a shortest path in an unweighted graph?"
+    options: ["DFS (depth-first search)", "BFS (breadth-first search)", "Linear search", "Binary search"]
+    correct_index: 1
+    explanation: "BFS explores vertices level by level. If the target is reachable, the first time it is reached is via a minimum number of edges."
+    quiz_translation_status: draft
+  - id: quiz-algo-12
+    source_quiz_position: 12
+    source_lesson_id: null
+    source_prompt: "Яку структуру даних зазвичай використовують під капотом для реалізації BFS?"
+    source_options: ["Стек (LIFO)", "Чергу (FIFO)", "Множину (Set)", "Хеш-таблицю"]
+    source_correct_index: 1
+    source_explanation: "BFS використовує чергу, щоб обробляти вузли в порядку їх виявлення."
+    source_difficulty: 2
+    prompt: "Which data structure is typically used to implement BFS?"
+    options: ["Stack (LIFO)", "Queue (FIFO)", "Set", "Hash table"]
+    correct_index: 1
+    explanation: "BFS uses a queue to process vertices in the order they are discovered."
+    quiz_translation_status: draft
+  - id: quiz-algo-13
+    source_quiz_position: 13
+    source_lesson_id: null
+    source_prompt: "Що вирішує 'Consistent Hashing' у розподілених системах?"
+    source_options: ["Шифрує паролі надійніше.", "Прискорює пошук у пам'яті.", "Мінімізує перерозподіл ключів при додаванні чи видаленні серверів кешування.", "Запобігає хеш-колізіям."]
+    source_correct_index: 2
+    source_explanation: "На відміну від звичайного хешування за модулем кількості серверів, узгоджене хешування зберігає більшість ключів на своїх місцях при зміні топології."
+    source_difficulty: 3
+    prompt: "What problem does consistent hashing address in distributed systems?"
+    options: ["It encrypts passwords more securely.", "It speeds up in-memory search.", "It minimizes key redistribution when cache servers are added or removed.", "It prevents hash collisions."]
+    correct_index: 2
+    explanation: "Unlike ordinary hashing modulo the number of servers, consistent hashing keeps most keys in place when the topology changes."
+    quiz_translation_status: draft
+  - id: quiz-algo-14
+    source_quiz_position: 14
+    source_lesson_id: null
+    source_prompt: "Яку особливість має Фільтр Блума (Bloom Filter)?"
+    source_options: ["Може повертати хибнопозитивні (False Positives) результати, але ніколи хибнонегативні.", "Дозволяє отримати список всіх елементів, що були додані.", "Потребує багато пам'яті для зберігання даних.", "Може повертати хибнонегативні результати, але ніколи хибнопозитивні."]
+    source_correct_index: 0
+    source_explanation: "Якщо Фільтр Блума каже, що елемента немає — його точно немає. Але якщо він каже 'є', то існує невелика ймовірність, що це колізія хешів."
+    source_difficulty: 3
+    prompt: "What is a characteristic of a Bloom filter?"
+    options: ["It can return false positives, but never false negatives.", "It can return a list of every element that was added.", "It requires a lot of memory to store data.", "It can return false negatives, but never false positives."]
+    correct_index: 0
+    explanation: "For a standard Bloom filter, a negative result means the element is absent. A positive result can be false because of hash collisions."
+    quiz_translation_status: draft
+    editorial_note: "Clarifies standard Bloom filter behavior without changing the correct option."
+  - id: quiz-algo-15
+    source_quiz_position: 15
+    source_lesson_id: null
+    source_prompt: "Коли алгоритм 'Жадібний' може бути поганим вибором?"
+    source_options: ["Коли потрібно швидко знайти приблизне рішення.", "Коли локальні найкращі рішення не ведуть до глобально оптимального.", "Коли працюємо з графами.", "Коли нам потрібне константне використання пам'яті."]
+    source_correct_index: 1
+    source_explanation: "Жадібні алгоритми дивляться лише на крок вперед. Якщо глобально оптимальний шлях вимагає спочатку зробити 'невигідний' крок, жадібний алгоритм його ніколи не знайде."
+    source_difficulty: 2
+    prompt: "When can a greedy algorithm be a poor choice?"
+    options: ["When you need to find an approximate solution quickly.", "When locally optimal choices do not lead to the globally optimal solution.", "When working with graphs.", "When you need constant memory usage."]
+    correct_index: 1
+    explanation: "Greedy algorithms make locally optimal choices. If the globally optimal solution requires taking a locally less attractive first step, a greedy algorithm may miss it."
+    quiz_translation_status: draft

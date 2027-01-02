@@ -1,8 +1,13 @@
 "use client";
 
+import { isDrawerOffline, useDrawerOffline } from "./connection";
+import { getMentorFallbackReason, mentorFallbackMessage, type MentorFallbackReason } from "./fallback";
 import { createClientId } from "@/lib/ids";
 import * as React from "react";
 import { api } from "@/lib/api";
+import { useMentorStore } from "@/lib/store";
+import Link from "next/link";
+import { useTranslation } from "@/lib/i18n";
 import {
   Sparkles,
   X,
@@ -34,8 +39,18 @@ interface Message {
   role: "assistant" | "user";
   content: string;
   model?: string;
+  fallbackReason?: MentorFallbackReason;
+  requestedModel?: string;
+  appDefaultRequested?: boolean;
   timestamp: string;
+  localNotice?: "welcome" | "error";
+  localeNotice?: { requested: "en" | "uk"; acknowledged: boolean };
+  contextReceipt?: { included: ContextGroup[]; omitted: ContextGroup[] };
 }
+
+type ResponseLanguage = "" | "app" | "en" | "uk";
+type ContextGroup = "task" | "theory" | "code" | "output";
+const contextGroups: ContextGroup[] = ["task", "theory", "code", "output"];
 
 interface AskAiDrawerProps {
   isOpen: boolean;
@@ -44,25 +59,57 @@ interface AskAiDrawerProps {
 }
 
 export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
+  const { locale } = useTranslation();
+  const english = locale === "en";
+  const offline = useDrawerOffline();
   const [messages, setMessages] = React.useState<Message[]>([]);
   const [inputMessage, setInputMessage] = React.useState("");
+  const [responseLanguage, setResponseLanguage] = React.useState<ResponseLanguage>("");
+  const [nextModel, setNextModel] = React.useState("");
+  const [settingsReady, setSettingsReady] = React.useState(false);
+  const mentorStore = useMentorStore();
+  const hydrateMentor = useMentorStore(state => state.hydrate);
+  const configured = Boolean(mentorStore.apiBaseUrl.trim() && mentorStore.model.trim() && mentorStore.apiKey.trim());
+  const fallbacks = mentorStore.fallbacks.split(",").map(value => value.trim()).filter(Boolean);
+  const configuredModels = Array.from(new Set([mentorStore.model, ...fallbacks])).filter(Boolean);
+  const selectionValid = !nextModel || (configured && configuredModels.includes(nextModel));
   const [isLoading, setIsLoading] = React.useState(false);
+  const [sendFailed, setSendFailed] = React.useState(false);
+  const [failedQuickPrompt, setFailedQuickPrompt] = React.useState<string | null>(null);
   const [showContextPreview, setShowContextPreview] = React.useState(false);
+  const [include, setInclude] = React.useState<Record<ContextGroup, boolean>>({ task: true, theory: true, code: true, output: true });
+  const available: Record<ContextGroup, boolean> = {
+    task: !!(context.taskTitle || context.taskPrompt), theory: !!(context.stepTitle || context.theoryContext),
+    code: !!context.currentCode, output: !!context.codeOutput,
+  };
+  const contextLabels = english
+    ? { task: "Task", theory: "Lesson theory", code: "Source code", output: "Terminal output" }
+    : { task: "Завдання", theory: "Теорія уроку", code: "Вихідний код", output: "Вивід термінала" };
+  const included = contextGroups.filter(group => available[group] && include[group]);
+  const omitted = contextGroups.filter(group => available[group] && !include[group]);
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const chatContainerRef = React.useRef<HTMLDivElement>(null);
   const isInitialScrollDoneRef = React.useRef(false);
+  const sendLock = React.useRef(false);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      hydrateMentor();
+      setSettingsReady(true);
+    }
+  }, [isOpen, hydrateMentor]);
 
   // Initialize with welcoming mentor message when opened
   React.useEffect(() => {
     if (isOpen && messages.length === 0) {
-      const topicName = context.stepTitle || context.taskTitle || "цього завдання";
       setMessages([
         {
           id: "welcome-1",
           role: "assistant",
-          content: `Привіт! Я твій **Senior Backend Mentor**. Я маю повний доступ до умови задачі, теорії та коду, який ти зараз пишеш у редакторі.\n\nЗапитай мене про архітектурний сенс концепції, чому виникає помилка, або як це працює в продакшні. Готових відповідей я не спойлерю, але допоможу тобі прийти до рішення самостійно! 💡`,
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          content: "",
+          localNotice: "welcome",
+          timestamp: new Date().toISOString(),
         },
       ]);
     }
@@ -126,7 +173,13 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
 
   const handleSendMessage = async (textToSend?: string) => {
     const query = (textToSend || inputMessage).trim();
-    if (!query || isLoading) return;
+    if (!query || isLoading || sendLock.current || !settingsReady || !selectionValid || isDrawerOffline()) return;
+    sendLock.current = true;
+    setSendFailed(false);
+    setFailedQuickPrompt(null);
+    const requestedModel = nextModel || undefined;
+    const appDefaultRequested = !configured;
+    const requestedLocale = responseLanguage === "app" ? locale : responseLanguage;
 
     isInitialScrollDoneRef.current = true;
 
@@ -134,23 +187,32 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
       id: createClientId("u"),
       role: "user",
       content: query,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      requestedModel,
+      appDefaultRequested,
+      contextReceipt: { included, omitted },
+      timestamp: new Date().toISOString(),
     };
 
-    setMessages((prev) => [...prev, userMsg]);
-    setInputMessage("");
+    // Keep the typed draft and next-request choices until a response is confirmed.
     setIsLoading(true);
 
     try {
       const res = await api.mentor({
+        ...(configured ? {
+          api_base_url: mentorStore.apiBaseUrl,
+          model: requestedModel ?? mentorStore.model,
+          api_key: mentorStore.apiKey,
+          fallback_models: requestedModel ? [] : fallbacks,
+        } : {}),
         message: query,
         node_id: context.nodeId || "python-core",
-        code: context.currentCode || undefined,
-        task_title: context.taskTitle || undefined,
-        task_prompt: context.taskPrompt || undefined,
-        step_title: context.stepTitle || undefined,
-        theory_context: context.theoryContext || undefined,
-        code_output: context.codeOutput || undefined,
+        code: include.code ? context.currentCode || undefined : undefined,
+        task_title: include.task ? context.taskTitle || undefined : undefined,
+        task_prompt: include.task ? context.taskPrompt || undefined : undefined,
+        step_title: include.theory ? context.stepTitle || undefined : undefined,
+        theory_context: include.theory ? context.theoryContext || undefined : undefined,
+        code_output: include.output ? context.codeOutput || undefined : undefined,
+        ...(requestedLocale ? { response_locale: requestedLocale } : {}),
       });
 
       const aiMsg: Message = {
@@ -158,21 +220,25 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
         role: "assistant",
         content: res.content,
         model: res.model,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        fallbackReason: getMentorFallbackReason(res) ?? undefined,
+        requestedModel,
+        appDefaultRequested,
+        localeNotice: requestedLocale ? {
+          requested: requestedLocale,
+          acknowledged: "response_locale_requested" in res && res.response_locale_requested === requestedLocale,
+        } : undefined,
+        timestamp: new Date().toISOString(),
       };
-      setMessages((prev) => [...prev, aiMsg]);
-    } catch (err: unknown) {
-      const error = err as Error;
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: createClientId("err"),
-          role: "assistant",
-          content: `⚠️ Не вдалося зв'язатися з наставником: ${error.message || "Спробуйте ще раз"}.`,
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        },
-      ]);
+      setMessages((prev) => [...prev, userMsg, aiMsg]);
+      if (textToSend === undefined) setInputMessage("");
+      setResponseLanguage("");
+      setNextModel("");
+    } catch {
+      setSendFailed(true);
+      // A quick-prompt failure must not overwrite a separately typed draft.
+      setFailedQuickPrompt(textToSend === undefined ? null : query);
     } finally {
+      sendLock.current = false;
       setIsLoading(false);
     }
   };
@@ -180,23 +246,23 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
   const quickPrompts = [
     {
       icon: Lightbulb,
-      label: "Для чого це в реальному бекенді?",
-      prompt: "Поясни простими словами, для чого ця концепція або задача потрібна в реальній розробці бекенду та як вона використовується в продакшні?",
+      label: english ? "Why does this matter in real backend work?" : "Для чого це в реальному бекенді?",
+      prompt: english ? "Explain in simple terms why this concept matters in backend engineering and how it is used in production." : "Поясни простими словами, для чого ця концепція або задача потрібна в реальній розробці бекенду та як вона використовується в продакшні?",
     },
     {
       icon: Bug,
-      label: "Чому мій код видає помилку?",
-      prompt: "Поглянь на мій поточний код та вивід терміналу. Де саме криється логічна або синтаксична помилка? Дай підказку до виправлення.",
+      label: english ? "Why does my code fail?" : "Чому мій код видає помилку?",
+      prompt: english ? "Review my current code and terminal output. Where might the logical or syntax error be? Give a hint for checking it; do not claim you ran the code." : "Поглянь на мій поточний код та вивід терміналу. Де саме криється логічна або синтаксична помилка? Дай підказку до виправлення.",
     },
     {
       icon: HelpCircle,
-      label: "Дай підказку до розв'язку",
-      prompt: "Підкажи концептуальний напрямок для розв'язання цієї задачі, але не пиши готовий код, щоб я розібрався сам.",
+      label: english ? "Give me a hint" : "Дай підказку до розв'язку",
+      prompt: english ? "Give me a conceptual direction for solving the task, but do not provide finished code; let me work it out." : "Підкажи концептуальний напрямок для розв'язання цієї задачі, але не пиши готовий код, щоб я розібрався сам.",
     },
     {
       icon: Cpu,
-      label: "Як це працює під капотом?",
-      prompt: "Поясни, як саме це реалізовано всередині Python (робота з пам'яттю, типами даних або протоколами)?",
+      label: english ? "How does this work under the hood?" : "Як це працює під капотом?",
+      prompt: english ? "Explain how this works internally in Python (memory, data types or protocols)." : "Поясни, як саме це реалізовано всередині Python (робота з пам'яттю, типами даних або протоколами)?",
     },
   ];
 
@@ -212,7 +278,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
 
       {/* Slide-over Drawer Panel */}
       <aside
-        aria-label="Панель ШІ-наставника"
+        aria-label={english ? "AI mentor drawer" : "Панель ШІ-наставника"}
         className="fixed right-0 top-0 bottom-0 z-50 w-full sm:max-w-md md:max-w-lg lg:max-w-xl bg-white shadow-2xl flex flex-col border-l border-stone-200 animate-in slide-in-from-right duration-250 ease-out"
       >
         {/* Header */}
@@ -224,14 +290,14 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <h3 className="font-bold text-stone-900 text-sm sm:text-base leading-tight">
-                  ШІ-Наставник
+                  {english ? "AI mentor" : "ШІ-Наставник"}
                 </h3>
                 <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
                   <Sparkles className="w-3 h-3 text-amber-500" /> Senior Backend
                 </span>
               </div>
               <p className="text-xs text-stone-500 truncate mt-0.5">
-                {context.stepTitle || context.taskTitle || "Консультація до матеріалу"}
+                {context.stepTitle || context.taskTitle || (english ? "Course assistance" : "Консультація до матеріалу")}
               </p>
             </div>
           </div>
@@ -240,7 +306,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
             type="button"
             onClick={onClose}
             className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 rounded-xl transition-colors cursor-pointer"
-            title="Закрити (Esc)"
+            title={english ? "Close (Esc)" : "Закрити (Esc)"}
           >
             <X className="w-5 h-5" />
           </button>
@@ -256,11 +322,11 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
             <div className="flex items-center gap-1.5 truncate">
               <FileCode2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
               <span className="truncate">
-                Контекст задачі та коду синхронізовано
+                {english ? `Context attached: ${included.length} of ${included.length + omitted.length}` : `Додано контекст: ${included.length} з ${included.length + omitted.length}`}
               </span>
             </div>
             <div className="flex items-center gap-1 text-[11px] text-indigo-600 shrink-0 ml-2">
-              <span>{showContextPreview ? "Приховати" : "Деталі"}</span>
+              <span>{showContextPreview ? (english ? "Hide" : "Приховати") : (english ? "Details" : "Деталі")}</span>
               {showContextPreview ? (
                 <ChevronUp className="w-3 h-3" />
               ) : (
@@ -269,33 +335,55 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
             </div>
           </button>
 
+          <fieldset disabled={isLoading} className="mt-2 grid grid-cols-2 gap-1 text-xs">
+            <legend className="sr-only">{english ? "Context for next request" : "Контекст наступного запиту"}</legend>
+            {contextGroups.map(group => (
+              <label key={group} className="flex items-center gap-1.5 text-stone-700">
+                <input type="checkbox" checked={available[group] && include[group]} disabled={!available[group] || isLoading}
+                  onChange={event => setInclude(previous => ({ ...previous, [group]: event.target.checked }))} />
+                {contextLabels[group]}
+                <span className="text-[10px] text-stone-500">
+                  {!available[group] ? (english ? "Unavailable" : "Немає даних")
+                    : include[group] ? (english ? "Included" : "Додано") : (english ? "Omitted" : "Вилучено")}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <p className="mt-2 text-[10px] text-stone-600">
+            {english
+              ? "Included fields and your message may be sent to the configured model. The server can retrieve related course material from the module hint. Choices stay until changed."
+              : "Додані поля й повідомлення можуть бути передані налаштованій моделі. Сервер може отримати пов’язаний матеріал курсу за кодом модуля. Вибір зберігається до зміни."}
+          </p>
           {showContextPreview && (
             <div className="mt-2.5 pt-2 border-t border-indigo-100 text-xs space-y-2 max-h-48 overflow-y-auto pr-1">
-              {context.stepTitle && (
+              <p><span className="font-bold text-stone-700">{english ? "Module hint (always included):" : "Код модуля (завжди додається):"}</span> {context.nodeId || "python-core"}</p>
+              {include.theory && context.stepTitle && (
                 <div>
-                  <span className="font-bold text-stone-700">Крок уроку:</span>{" "}
+                  <span className="font-bold text-stone-700">{english ? "Lesson step:" : "Крок уроку:"}</span>{" "}
                   <span className="text-stone-600">{context.stepTitle}</span>
                 </div>
               )}
-              {context.taskPrompt && (
+              {include.task && context.taskTitle && <p><span className="font-bold text-stone-700">{english ? "Task:" : "Завдання:"}</span> {context.taskTitle}</p>}
+              {include.theory && context.theoryContext && <p><span className="font-bold text-stone-700">{english ? "Lesson theory:" : "Теорія уроку:"}</span> {context.theoryContext}</p>}
+              {include.task && context.taskPrompt && (
                 <div>
-                  <span className="font-bold text-stone-700">Умова:</span>{" "}
-                  <span className="text-stone-600 line-clamp-2">
+                  <span className="font-bold text-stone-700">{english ? "Requirement:" : "Умова:"}</span>{" "}
+                  <span className="text-stone-600">
                     {context.taskPrompt}
                   </span>
                 </div>
               )}
-              {context.currentCode && (
+              {include.code && context.currentCode && (
                 <div>
-                  <span className="font-bold text-stone-700">Ваш код:</span>
+                  <span className="font-bold text-stone-700">{english ? "Your code:" : "Ваш код:"}</span>
                   <pre className="mt-1 p-2 bg-[#18181b] text-emerald-400 font-mono text-[11px] rounded-lg overflow-x-auto max-h-24">
                     {context.currentCode}
                   </pre>
                 </div>
               )}
-              {context.codeOutput && (
+              {include.output && context.codeOutput && (
                 <div>
-                  <span className="font-bold text-rose-700">Останній вивід/помилка:</span>
+                  <span className="font-bold text-rose-700">{english ? "Latest output/error:" : "Останній вивід/помилка:"}</span>
                   <pre className="mt-1 p-2 bg-rose-50 text-rose-800 font-mono text-[11px] rounded-lg overflow-x-auto max-h-20 border border-rose-200">
                     {context.codeOutput}
                   </pre>
@@ -305,6 +393,10 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
           )}
         </div>
 
+        {offline && <p role="status" className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+          {english ? "Your browser reports no connection. The draft, selected context, model, language and history stay in this open drawer. Reconnect to send manually; nothing is queued or resent automatically."
+            : "Браузер повідомляє про відсутність з’єднання. Чернетка, обраний контекст, модель, мова й історія залишаються в цій панелі. Після відновлення зв’язку надішліть вручну; автоматичного надсилання немає."}
+        </p>}
         {/* Messages Scroll Area */}
         <div ref={chatContainerRef} className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-4">
           {messages.map((m) => (
@@ -335,8 +427,40 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                     : "bg-stone-100/90 text-stone-900 border border-stone-200/80 rounded-tl-xs"
                 }`}
               >
+                {m.role === "assistant" && m.fallbackReason && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-950">
+                  <strong>{english ? "Rule-based guidance (not AI)." : "Підказка за правилами (не ШІ)."}</strong>{" "}
+                  {mentorFallbackMessage(m.fallbackReason, english)}{" "}
+                  <Link href="/settings" className="font-semibold underline">{english ? "Model settings" : "Налаштування моделі"}</Link>
+                </p>}
+                {m.localeNotice && <p role="status" className="text-xs text-stone-600">
+                  {m.localeNotice.requested === "en" ? "English" : "Українська"}:{" "}
+                  {m.localeNotice.acknowledged
+                    ? (english ? "Language request acknowledged; actual reply language is not verified." : "Запит мови підтверджено; фактичну мову відповіді не перевірено.")
+                    : (english ? "The server did not acknowledge the selected language." : "Сервер не підтвердив обрану мову.")}
+                </p>}
+                {m.appDefaultRequested && <p className={`text-xs ${m.role === "user" ? "text-stone-300" : "text-stone-600"}`} role="status">
+                  {english ? "App default requested; no configured model or AI response is guaranteed." : "Запитано стандартний режим застосунку; налаштована модель чи відповідь ШІ не гарантовані."}
+                </p>}
+                {m.requestedModel && <p role="status" className={`text-xs ${m.role === "user" ? "text-stone-300" : "text-stone-600"}`}>
+                  {english ? "Requested model: " : "Запитана модель: "}{m.requestedModel}.{" "}
+                  {m.role === "assistant" && (!m.fallbackReason && m.model === m.requestedModel
+                    ? (english ? "Server reported the requested ID; provider identity is not independently verified." : "Сервер повідомив запитаний ID; фактичного провайдера незалежно не перевірено.")
+                    : (english ? "No response from this model was confirmed. Rule-based guidance is not AI." : "Відповідь цієї моделі не підтверджено. Підказка за правилами не є ШІ."))}
+                </p>}
+                {m.contextReceipt && <p className="text-[10px] text-stone-300">
+                  {english ? "Selected context for request:" : "Обраний контекст запиту:"}{" "}
+                  {m.contextReceipt.included.length ? m.contextReceipt.included.map(group => contextLabels[group]).join(", ") : (english ? "none" : "немає")}.
+                  {m.contextReceipt.omitted.length > 0 && <>{" "}{english ? "Omitted:" : "Вилучено:"} {m.contextReceipt.omitted.map(group => contextLabels[group]).join(", ")}.</>}
+                </p>}
                 <div className="whitespace-pre-wrap font-sans">
-                  {renderFormattedContent(m.content)}
+                  {renderFormattedContent(m.localNotice === "welcome"
+                    ? (english
+                      ? "**AI mentor** — ask about a concept, an error or how to verify a solution. You choose which available task, lesson, code and output fields to include in the request. Review the details before sending. Model replies may be wrong: verify them before accepting code."
+                      : "**ШІ-наставник** — запитай про поняття, помилку чи перевірку рішення. Ти обираєш, які доступні поля задачі, уроку, коду та виводу додати до запиту. Перевір деталі перед надсиланням. Відповіді моделі можуть бути помилковими: перевіряй їх перед прийняттям коду.")
+                    : m.localNotice === "error"
+                      ? (english ? "⚠️ Could not contact the mentor. Try again." : "⚠️ Не вдалося зв’язатися з наставником. Спробуйте ще раз.")
+
+                      : m.content)}
                 </div>
 
                 <div
@@ -344,10 +468,11 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                     m.role === "user" ? "text-stone-400 justify-end" : "text-stone-400"
                   }`}
                 >
-                  <span>{m.timestamp}</span>
-                  {m.model && (
+                  <span>{new Date(m.timestamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}</span>
+                  {(m.fallbackReason || m.model) && (
                     <span className="text-[9px] bg-stone-200/70 text-stone-600 px-1.5 py-0.2 rounded font-mono">
-                      {m.model}
+                      {m.fallbackReason
+                        ? (english ? "Rule-based guidance (not AI)" : "Шаблонна підказка (не ШІ)") : m.model}
                     </span>
                   )}
                 </div>
@@ -363,12 +488,41 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
               </div>
               <div className="bg-stone-100 border border-stone-200 rounded-2xl rounded-tl-xs p-3.5 text-xs text-stone-600 flex items-center gap-2 shadow-2xs">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-600" />
-                <span>ШІ-Наставник аналізує код та контекст задачі...</span>
+                <span>{english ? "Waiting for the mentor response…" : "ШІ-Наставник аналізує код та контекст задачі..."}</span>
               </div>
             </div>
           )}
 
           <div ref={messagesEndRef} />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-stone-200 bg-white px-4 py-2 text-xs text-stone-600 shrink-0">
+          <label htmlFor="drawer-response-language" className="font-semibold">
+            {english ? "Next reply language" : "Мова наступної відповіді"}
+          </label>
+          <select id="drawer-response-language" value={responseLanguage} disabled={isLoading}
+            onChange={event => setResponseLanguage(event.target.value as ResponseLanguage)}
+            className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 disabled:opacity-50">
+            <option value="">{english ? "Model default" : "За замовчуванням моделі"}</option>
+            <option value="app">{english ? "Interface language" : "Мова інтерфейсу"}</option>
+            <option value="en">English</option>
+            <option value="uk">Українська</option>
+          </select>
+          <span>{english ? "New prose only; code and quotes stay original." : "Лише нове пояснення; код і цитати залишаються оригінальними."}</span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-stone-200 bg-white px-4 py-2 text-xs text-stone-600 shrink-0">
+          <label htmlFor="drawer-next-model" className="font-semibold">{english ? "Model for the next request" : "Модель для наступного запиту"}</label>
+          <select id="drawer-next-model" value={nextModel} disabled={isLoading || !settingsReady}
+            onChange={event => setNextModel(event.target.value)}
+            className="max-w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 disabled:opacity-50">
+            <option value="">{configured ? (english ? "Configured model chain" : "Налаштований ланцюжок") : (english ? "App default (model not configured)" : "Стандартний режим (модель не налаштовано)")}</option>
+            {!selectionValid && <option value={nextModel} disabled>{english ? "Selection is no longer configured" : "Обраної моделі більше немає в налаштуваннях"}</option>}
+            {configured && configuredModels.map(modelId => <option key={modelId} value={modelId}>{modelId}</option>)}
+          </select>
+          {!selectionValid ? <p role="status" className="text-amber-900">{english ? "Choose an available model or the default before sending." : "Перед надсиланням обери доступну модель або стандартний режим."}</p>
+            : !configured ? <p>{english ? "Send uses the app default and may return rule-based guidance. Configure a model in " : "Запит використовує стандартний режим і може повернути підказку за правилами. Налаштуй модель у "}<Link href="/settings" className="underline text-indigo-700">{english ? "Settings" : "Налаштуваннях"}</Link>.</p>
+            : <span>{english ? "Single model selection has no alternate model; rule-based guidance may still be returned." : "Для одного обраного ID немає іншої моделі; можлива підказка за правилами."}</span>}
         </div>
 
         {/* Quick Question Chips */}
@@ -380,7 +534,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                 key={idx}
                 type="button"
                 onClick={() => handleSendMessage(qp.prompt)}
-                disabled={isLoading}
+                disabled={isLoading || offline || !settingsReady || !selectionValid}
                 className="shrink-0 px-2.5 py-1 text-[11px] font-medium text-stone-700 bg-white hover:bg-stone-100 border border-stone-200/80 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Icon className="w-3 h-3 text-indigo-600" />
@@ -392,6 +546,11 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
 
         {/* Input Bar */}
         <div className="p-3 sm:p-4 border-t border-stone-200 bg-white shrink-0">
+          {sendFailed && <div role="alert" className="mb-2 space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
+            <p>{english ? "No mentor response was confirmed. The server may already have received the request; verify connectivity and model settings before retrying manually. Your draft and choices remain." : "Відповідь наставника не підтверджено. Сервер міг уже отримати запит; перевірте зв’язок і налаштування моделі перед ручним повтором. Чернетка й параметри залишилися."}</p>
+            {failedQuickPrompt && <><p className="whitespace-pre-wrap break-words">{failedQuickPrompt}</p>
+              <button type="button" disabled={offline || isLoading || !settingsReady || !selectionValid} onClick={() => void handleSendMessage(failedQuickPrompt)} className="font-semibold underline disabled:opacity-50">{english ? "Retry this quick question using current context choices" : "Повторити це швидке запитання з поточним вибором контексту"}</button></>}
+          </div>}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -405,12 +564,12 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   handleSendMessage();
                 }
               }}
-              placeholder="Поставте запитання наставнику (Enter для відправки)..."
+              placeholder={english ? "Ask the mentor (Enter to send)…" : "Поставте запитання наставнику (Enter для відправки)..."}
               disabled={isLoading}
               style={{ outline: "none", boxShadow: "none" }}
               className="flex-1 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs sm:text-sm text-stone-900 placeholder-stone-400 resize-none focus:border-indigo-500 focus:bg-white transition-colors"
@@ -418,15 +577,15 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
 
             <button
               type="submit"
-              disabled={isLoading || !inputMessage.trim()}
+              disabled={isLoading || offline || !settingsReady || !selectionValid || !inputMessage.trim()}
               className="p-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl disabled:opacity-40 transition-colors cursor-pointer shadow-xs shrink-0"
-              title="Надіслати повідомлення"
+              title={english ? "Send message" : "Надіслати повідомлення"}
             >
               <Send className="w-4 h-4" />
             </button>
           </form>
           <div className="text-[10px] text-stone-400 mt-1.5 text-center">
-            ШІ-наставник підказує та навчає мислити, не розкриваючи повний розв&apos;язок передчасно.
+            {english ? "Treat mentor replies as guidance, not proof. Remove secrets and personal data before sending." : "Сприймай відповіді як підказки, а не докази. Прибери секрети та персональні дані перед надсиланням."}
           </div>
         </div>
       </aside>

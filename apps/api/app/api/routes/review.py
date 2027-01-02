@@ -28,6 +28,12 @@ from app.api.schemas.retention import (
 from app.core.config import get_settings
 from app.db.models import ReviewCard, ReviewLog, UserActivity
 from app.services.card_generator import sync_user_cards
+from app.services.gap_practice import recommend_gap_practice
+from app.services.gap_self_check import (
+    GapSelfCheckRequest,
+    generate_gap_self_check,
+    preview_gap_self_check,
+)
 from app.services.review_session import (
     change_session,
     dispute_attempt,
@@ -55,6 +61,38 @@ router = APIRouter(tags=["review"])
 def _require_retention() -> None:
     if not get_settings().retention_enabled:
         raise HTTPException(status_code=503, detail={"code": "retention_not_enabled", "retryable": False})
+
+
+@router.get("/retention/gap-practice")
+async def get_gap_practice(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    """Preview targeted independent practice without starting a session."""
+    return await recommend_gap_practice(session, user_id)
+
+
+@router.get("/retention/practice-formats")
+async def get_practice_formats(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    """Preview formats of available authored examples; no session is started."""
+    _require_retention()
+    from app.services.practice_format_preview import practice_formats
+
+    return await practice_formats(session, user_id)
+
+
+@router.get("/retention/gap-self-check/{objective_id}/preview")
+async def get_gap_self_check_preview(objective_id: str, locale: str = Query("uk", pattern="^(en|uk)$"),
+                                     user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    return await preview_gap_self_check(session, user_id, objective_id, locale)
+
+
+@router.post("/retention/gap-self-check/{objective_id}/generate")
+async def post_gap_self_check(objective_id: str, payload: GapSelfCheckRequest,
+                              user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    from app.core.rate_limit import enforce_rate_limit
+
+    enforce_rate_limit(f"gap-self-check:{user_id}", maximum=4, window_seconds=60)
+    return await generate_gap_self_check(session, user_id, objective_id, payload)
 
 
 @router.get("/retention/home")
@@ -160,6 +198,14 @@ async def post_retention_reevaluate(attempt_id: str, payload: ReevaluateInput,
                                     user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
     _require_retention()
     return await reevaluate_attempt(session, user_id, attempt_id, payload)
+
+
+@router.get("/retention/budget-recommendation")
+async def get_budget_recommendation(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    _require_retention()
+    from app.services.adaptive_pace import recommend_budget
+
+    return await recommend_budget(session, user_id)
 
 
 def _format_card_dict(card: ReviewCard) -> dict:

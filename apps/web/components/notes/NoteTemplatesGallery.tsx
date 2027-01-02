@@ -1,3 +1,4 @@
+import { useTranslation } from "@/lib/i18n";
 import * as React from "react";
 import { NOTE_TEMPLATES, NoteTemplate } from "./NoteUtils";
 import { Sparkles, ArrowRight } from "lucide-react";
@@ -11,18 +12,20 @@ export function NoteTemplatesGallery({
   onSelectTemplate,
   onStartBlank,
 }: NoteTemplatesGalleryProps) {
+  const { locale } = useTranslation();
+  const t = (uk: string, en: string) => locale === "en" ? en : uk;
   return (
     <div className="py-8 px-4 sm:px-6 max-w-4xl mx-auto space-y-6">
       <div className="text-center space-y-2">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-xs font-semibold text-indigo-700">
           <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-          Інженерні структуровані шаблони
+          {t("Інженерні структуровані шаблони", "Structured engineering templates")}
         </div>
         <h3 className="text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">
-          Почніть нотатку з перевіреної структури
+          {t("Почніть нотатку з перевіреної структури", "Start with a structured note")}
         </h3>
         <p className="text-xs sm:text-sm text-stone-500 max-w-lg mx-auto">
-          Оберіть один із готових інженерних патернів або почніть із чистого аркуша.
+          {t("Оберіть один із готових інженерних патернів або почніть із чистого аркуша.", "Choose an engineering pattern or start from a blank page.")}
         </p>
       </div>
 
@@ -52,7 +55,7 @@ export function NoteTemplatesGallery({
             </div>
 
             <div className="pt-2 border-t border-stone-100 flex items-center text-xs font-semibold text-indigo-600 group-hover:translate-x-0.5 transition-transform">
-              <span>{tmpl.id === "blank" ? "Створити порожню" : "Застосувати шаблон"}</span>
+              <span>{tmpl.id === "blank" ? t("Створити порожню", "Start blank") : t("Застосувати шаблон", "Apply template")}</span>
               <ArrowRight className="w-3.5 h-3.5 ml-1" />
             </div>
           </button>

@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { lessonDraftKey, type DraftOwner } from "@/components/lessons/draftIdentity";
+import { isLessonOffline } from "@/components/lessons/connection";
 import { api } from "@/lib/api";
 import { LessonDetail, LessonStep, StepMicroTask } from "@/lib/types";
 
 const EMPTY_LESSON_STEPS: LessonStep[] = [];
 
-export function useLessonProgression(lesson: LessonDetail | null) {
+export function useLessonProgression(lesson: LessonDetail | null, draftOwner: DraftOwner | null, sessionCurrent: () => boolean) {
   const steps = lesson?.steps ?? EMPTY_LESSON_STEPS;
   const lessonId = lesson?.id || "";
 
@@ -32,22 +34,24 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     verificationSuccess?: boolean;
   } | null>(null);
 
-  const [isCompleted, setIsCompleted] = React.useState(lesson?.is_completed ?? false);
+  const [hydratedLesson, setHydratedLesson] = React.useState<LessonDetail | null>(null);
+  const hydrated = Boolean(lesson && hydratedLesson === lesson);
+  const [isCompleted, setIsCompleted] = React.useState(false);
   const [isCompleting, setIsCompleting] = React.useState(false);
+  const [completionFailed, setCompletionFailed] = React.useState(false);
+  const [progressSaveFailed, setProgressSaveFailed] = React.useState(false);
 
-  // Sync isCompleted from server-side lesson data whenever it arrives
-  React.useEffect(() => {
-    if (lesson?.is_completed) {
-      setIsCompleted(true);
-    }
-  }, [lesson?.is_completed]);
-
-  // Storage key
-  const storageKey = `cp_lesson_progression_${lessonId}`;
 
   // Load from local storage on mount / lesson load with smart starter_code synchronization
   React.useEffect(() => {
-    if (!lessonId || steps.length === 0) return;
+    if (!lessonId || !lesson || !sessionCurrent()) return;
+    // Do not persist a new key until all maps have been hydrated for that exact lesson.
+    if (steps.length === 0) {
+      setTheoryReadPerStep({}); setMicroTaskPassedPerStep({}); setAttemptsPerStep({}); setUserCodePerStep({});
+      setIsCompleted(Boolean(lesson.is_completed));
+      setHydratedLesson(lesson);
+      return;
+    }
 
     // Collect current official starter codes for all steps
     const currentStarterCodes: Record<number, string> = {};
@@ -62,10 +66,12 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     });
 
     try {
-      const savedRaw = localStorage.getItem(storageKey);
+      const storageKey = lessonDraftKey(draftOwner, lessonId);
+      const savedRaw = storageKey ? localStorage.getItem(storageKey) : null;
       const saved = savedRaw ? JSON.parse(savedRaw) : null;
       const backendData = lesson?.step_data;
-      const isLessonDone = Boolean(lesson?.is_completed || saved?.isCompleted);
+      // A cached completion bit cannot override the server’s completion state.
+      const isLessonDone = Boolean(lesson.is_completed);
 
       const resolvedTheory: Record<number, boolean> = {};
       const resolvedPassed: Record<number, boolean> = {};
@@ -112,19 +118,25 @@ export function useLessonProgression(lesson: LessonDetail | null) {
       setMicroTaskPassedPerStep(resolvedPassed);
       setAttemptsPerStep(resolvedAttempts);
       setUserCodePerStep(resolvedUserCodes);
-      if (isLessonDone) setIsCompleted(true);
+      setIsCompleted(isLessonDone);
+      setHydratedLesson(lesson);
       return;
     } catch {
       // ignore parse errors
     }
 
-    // Default if no storage found
+    // If the existing storage cannot be read, initialize only this lesson’s maps.
+    setTheoryReadPerStep({}); setMicroTaskPassedPerStep({}); setAttemptsPerStep({});
     setUserCodePerStep(currentStarterCodes);
-  }, [lessonId, lesson, steps, storageKey]);
+    setIsCompleted(Boolean(lesson.is_completed));
+    setHydratedLesson(lesson);
+  }, [lessonId, lesson, steps, draftOwner, sessionCurrent]);
 
   // Persist state to local storage with starterCode version tracking
   React.useEffect(() => {
-    if (!lessonId) return;
+    if (!lessonId || !hydrated || steps.length === 0 || !sessionCurrent()) return;
+    const storageKey = lessonDraftKey(draftOwner, lessonId);
+    if (!storageKey) return;
     try {
       const currentStarterCodes: Record<number, string> = {};
       steps.forEach((step, idx) => {
@@ -147,13 +159,15 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     }
   }, [
     lessonId,
+    hydrated,
     steps,
     theoryReadPerStep,
     microTaskPassedPerStep,
     userCodePerStep,
     attemptsPerStep,
     isCompleted,
-    storageKey,
+    draftOwner,
+    sessionCurrent,
   ]);
 
   // Clear output on step change
@@ -292,11 +306,12 @@ export function useLessonProgression(lesson: LessonDetail | null) {
 
   // Run playground code
   const handleRunPlayground = React.useCallback(async () => {
-    if (!currentStepCode.trim()) return;
+    if (!hydrated || !sessionCurrent() || isLessonOffline() || !currentStepCode.trim()) return;
     setIsRunningCode(true);
     setCodeOutput(null);
     try {
       const res = await api.runCode(currentStepCode);
+      if (!sessionCurrent()) return;
       if (res.status === "success" || res.status === "error" || res.status === "timeout") {
         setAttemptsPerStep((prev) => ({
           ...prev,
@@ -318,11 +333,11 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     } finally {
       setIsRunningCode(false);
     }
-  }, [currentStep, currentStepCode]);
+  }, [hydrated, currentStep, currentStepCode, sessionCurrent]);
 
   // Run verification tests
   const handleVerifySolution = React.useCallback(async () => {
-    if (!currentStepCode.trim()) return;
+    if (!hydrated || !sessionCurrent() || isLessonOffline() || !currentStepCode.trim()) return;
     setIsRunningCode(true);
     setCodeOutput(null);
 
@@ -332,6 +347,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
 
     try {
       const res = await api.runCode(codeToExecute);
+      if (!sessionCurrent()) return;
       if (res.status === "success" || res.status === "error" || res.status === "timeout") {
         setAttemptsPerStep((prev) => ({
           ...prev,
@@ -352,7 +368,9 @@ export function useLessonProgression(lesson: LessonDetail | null) {
         const nextCode = { ...userCodePerStep, [currentStep]: currentStepCode };
         setMicroTaskPassedPerStep(nextPassed);
         setTheoryReadPerStep(nextRead);
-        if (lessonId) {
+        if (!sessionCurrent()) return;
+        if (lessonId && isLessonOffline()) setProgressSaveFailed(true);
+        else if (lessonId) {
           api.saveLessonProgress(lessonId, {
             theoryRead: nextRead,
             microTaskPassed: nextPassed,
@@ -361,7 +379,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
               ...attemptsPerStep,
               [currentStep]: (attemptsPerStep[currentStep] || 0) + 1,
             },
-          }).catch(() => {});
+          }).then(() => setProgressSaveFailed(false)).catch(() => setProgressSaveFailed(true));
         }
       }
     } catch (err: unknown) {
@@ -376,7 +394,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     } finally {
       setIsRunningCode(false);
     }
-  }, [activeMicroTask, currentStep, currentStepCode, lessonId, microTaskPassedPerStep, theoryReadPerStep, userCodePerStep, attemptsPerStep]);
+  }, [hydrated, sessionCurrent, activeMicroTask, currentStep, currentStepCode, lessonId, microTaskPassedPerStep, theoryReadPerStep, userCodePerStep, attemptsPerStep]);
 
   const toggleHints = React.useCallback(() => {
     setShowHintsPerStep((prev) => ({
@@ -414,7 +432,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
   }, [attemptsPerStep, currentStep]);
 
   const requestAiReview = React.useCallback(async () => {
-    if (!activeMicroTask) return;
+    if (!hydrated || !sessionCurrent() || !activeMicroTask || isLessonOffline()) return;
     setAiFeedbackPerStep((prev) => ({
       ...prev,
       [currentStep]: { loading: true, text: null },
@@ -442,6 +460,7 @@ ${currentStepCode}
 
     try {
       const res = await api.mentor({ message: prompt });
+      if (!sessionCurrent()) return;
       setAiFeedbackPerStep((prev) => ({
         ...prev,
         [currentStep]: { loading: false, text: res.content },
@@ -455,10 +474,11 @@ ${currentStepCode}
         },
       }));
     }
-  }, [activeMicroTask, activeStep?.title, currentStep, currentStepCode]);
+  }, [hydrated, sessionCurrent, activeMicroTask, activeStep?.title, currentStep, currentStepCode]);
 
   const completeLesson = React.useCallback(async () => {
-    if (!lessonId) return;
+    if (!lessonId || !hydrated || !sessionCurrent() || isLessonOffline()) return false;
+    setCompletionFailed(false);
     setIsCompleting(true);
     try {
       const stepData = {
@@ -468,15 +488,20 @@ ${currentStepCode}
         attempts: attemptsPerStep,
       };
       await api.completeLesson(lessonId, stepData);
+      if (!sessionCurrent()) return false;
       setIsCompleted(true);
-    } catch (err) {
-      console.error("Failed to complete lesson", err);
+      setProgressSaveFailed(false);
+      return true;
+    } catch {
+      setCompletionFailed(true);
+      return false;
     } finally {
       setIsCompleting(false);
     }
-  }, [lessonId, theoryReadPerStep, microTaskPassedPerStep, userCodePerStep, attemptsPerStep]);
+  }, [lessonId, hydrated, sessionCurrent, theoryReadPerStep, microTaskPassedPerStep, userCodePerStep, attemptsPerStep]);
 
   return {
+    hydrated,
     currentStep,
     steps,
     activeStep,
@@ -493,6 +518,8 @@ ${currentStepCode}
     codeOutput,
     isCompleted,
     isCompleting,
+    completionFailed,
+    progressSaveFailed,
     completedSteps,
     partiallyCompletedSteps,
     isStepCompleted,
