@@ -1,7 +1,7 @@
 import re
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,13 +24,14 @@ from app.services.note_recall import (
     edit_draft,
     generate_drafts,
     note_revision,
+    preview_recall_source,
     publish_draft,
     reconcile_item,
     retention_schema_available,
     serialize_draft,
     suspend_note_questions,
 )
-from app.services.note_topic_quiz import generate_topic_quiz
+from app.services.note_topic_quiz import generate_topic_quiz, preview_topic_sources
 
 router = APIRouter(prefix="/notes", tags=["notes"])
 
@@ -203,12 +204,21 @@ async def post_manual_recall_draft(note_id: str, payload: NoteRecallDraftInput,
     return await create_manual_draft(session, user_id, note_id, payload)
 
 
+@router.get("/{note_id}/recall-drafts/preview")
+async def get_recall_source_preview(note_id: str, count: int = Query(default=3, ge=1, le=5),
+                                    user_id: str = Depends(current_user_id),
+                                    session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    return await preview_recall_source(session, user_id, note_id, count)
+
+
 @router.post("/{note_id}/recall-drafts/generate")
 async def post_generate_recall_drafts(note_id: str, payload: NoteRecallGenerateInput,
                                       user_id: str = Depends(current_user_id),
                                       session: AsyncSession = Depends(get_session)) -> dict:
     _require_retention()
-    return {"drafts": await generate_drafts(session, user_id, note_id, payload.count, payload.ai_connection)}
+    return {"drafts": await generate_drafts(session, user_id, note_id, payload.count, payload.ai_connection,
+                                            preview_digest=payload.preview_digest)}
 
 
 @router.put("/recall-drafts/{draft_id}")
@@ -236,6 +246,15 @@ async def post_reconcile_recall_item(note_id: str, item_id: str,
     return await reconcile_item(session, user_id, note_id, item_id, payload)
 
 
+@router.get("/topic-quiz/preview")
+async def get_topic_source_preview(node_id: str | None = Query(default=None, max_length=64),
+                                   lesson_id: str | None = Query(default=None, max_length=64),
+                                   user_id: str = Depends(current_user_id),
+                                   session: AsyncSession = Depends(get_session)) -> dict:
+    _require_retention()
+    return await preview_topic_sources(session, user_id, node_id=node_id, lesson_id=lesson_id)
+
+
 @router.post("/topic-quiz")
 async def post_topic_quiz(payload: NoteTopicQuizInput,
                           user_id: str = Depends(current_user_id),
@@ -243,7 +262,7 @@ async def post_topic_quiz(payload: NoteTopicQuizInput,
     _require_retention()
     return await generate_topic_quiz(session, user_id, node_id=payload.node_id,
                                      lesson_id=payload.lesson_id,
-                                     connection=payload.ai_connection)
+                                     connection=payload.ai_connection, preview_digest=payload.preview_digest)
 
 
 @router.post("/quiz", response_model=NoteQuizResponse)

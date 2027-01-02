@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -53,13 +54,17 @@ class NoteQuizResponse(BaseModel):
 
 class NoteRecallGenerateInput(BaseModel):
     count: int = Field(default=3, ge=1, le=5)
-    ai_connection: AIConnection
+    consent: Literal[True]
+    preview_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    ai_connection: AIConnection = Field(exclude=True)
 
 
 class NoteTopicQuizInput(BaseModel):
     node_id: str | None = Field(default=None, max_length=64)
     lesson_id: str | None = Field(default=None, max_length=64)
-    ai_connection: AIConnection
+    consent: Literal[True]
+    preview_digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    ai_connection: AIConnection = Field(exclude=True)
 
 
 class NoteRecallDraftInput(BaseModel):
