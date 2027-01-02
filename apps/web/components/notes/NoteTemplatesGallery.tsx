@@ -5,13 +5,9 @@ import { Sparkles, ArrowRight } from "lucide-react";
 
 interface NoteTemplatesGalleryProps {
   onSelectTemplate: (template: NoteTemplate) => void;
-  onStartBlank: () => void;
 }
 
-export function NoteTemplatesGallery({
-  onSelectTemplate,
-  onStartBlank,
-}: NoteTemplatesGalleryProps) {
+export function NoteTemplatesGallery({ onSelectTemplate }: NoteTemplatesGalleryProps) {
   const { locale } = useTranslation();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
   return (
