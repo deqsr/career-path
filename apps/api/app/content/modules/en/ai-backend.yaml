@@ -1021,6 +1021,85 @@ lessons:
       A real release requires owner authorisation, appropriate verification
       and team procedures. The next exercise checks a pure decision function;
       it does not call the network or modify files or real systems.
+- id: lesson-ai-14
+  translation_status: draft
+  title: "Reviewing AI-generated API changes: old and new client compatibility"
+  outcome: "Check the contract across client versions, distinguish compatible additions from lost fields, and explicitly reject conflicting input."
+  sequence: 14
+  steps:
+  - title: "Start from client contracts"
+    content: |
+      An assistant proposes replacing enabled with mode. The fictional old
+      client reads enabled: true or false. The new one distinguishes
+      mode: off, all, digest. Removing the old field can break the old
+      client even when new local tests pass.
+      
+      Ask the agent which readers and writers exist, what they expect, and
+      what checks demonstrate that. Do not assume the complete consumer
+      list is known from a diff. Require an explicit contract and mark
+      unknown consumers as unverified.
+  - title: "Retain the old response representation"
+    content: |
+      Under the toy response contract, both fields are present: mode is
+      the exact value, enabled is a boolean indicating that mode is not off.
+      It is a projection, not full representation: an old client cannot
+      distinguish all from digest. State this limitation and check types
+      and all three cases.
+    micro_task:
+      prompt: |
+        Реалізуй preferences_view(mode). mode має бути рядком
+        "off", "all" або "digest". Поверни словник із точним mode
+        та enabled як булевим значенням. Для іншого режиму
+        підніми ValueError. Не використовуй зовнішні виклики.
+      starter_code: |
+        def preferences_view(mode):
+            return {"mode": mode}
+      test_code: |
+        assert preferences_view("off") == {"mode": "off", "enabled": False}
+        assert preferences_view("all") == {"mode": "all", "enabled": True}
+        assert preferences_view("digest") == {"mode": "digest", "enabled": True}
+        assert type(preferences_view("off")["enabled"]) is bool
+        try:
+            preferences_view("unknown")
+        except ValueError:
+            pass
+        else:
+            assert False, "expected invalid mode rejection"
+      solution_code: |
+        def preferences_view(mode):
+            if mode not in ("off", "all", "digest"):
+                raise ValueError("invalid mode")
+            return {"mode": mode, "enabled": mode != "off"}
+      solution_explanation: Старе булеве поле збережене як проєкція нового режиму.
+      acceptance_criteria:
+      - Відповідь містить обидва поля та коректний булевий тип.
+      - Усі три дозволені значення зберігаються; невідомий режим відхиляється.
+      hints:
+      - level: 1
+        content: Не видаляй enabled; обчисли його порівнянням з off.
+  - title: "Make an input compatibility matrix"
+    content: |
+      For the toy input, enabled without mode means all or off. mode
+      without enabled selects its exact new mode. If both are supplied,
+      enabled must agree with mode != "off". For example, true + digest
+      is compatible; false + digest conflicts.
+      
+      Both fields absent, an invalid mode, or a non-boolean enabled are
+      errors, not reasons to guess a default. Do not replace explicit false
+      with a truthiness check. Ask AI to draft the case matrix first, then
+      verify its patch independently.
+  - title: "Separate addition from removal"
+    content: |
+      One change can introduce the new field while keeping the old one.
+      Removing the old field is a later decision, when consumers are known
+      to have migrated. Even an addition is not guaranteed compatible when
+      a client has a strict parser.
+      
+      Do not present toy tests as evidence for every real integration.
+      A real system needs authorised client checks, stored-data compatibility,
+      a rollback plan and a decision owner. In this exercise implement only
+      a pure normalisation function for fictional data, without real requests,
+      migrations or environment changes.
 tasks:
 - id: task-ai-1
   title: Перший виклик LLM
@@ -1539,6 +1618,58 @@ tasks:
     lesson_title: "Рішення про реліз змін, створених AI: докази, метрики та відкат"
     required: true
     what_to_know: Точна версія кандидата, обов'язкові перевірки та межі синтетичних доказів.
+- id: task-ai-20
+  title: "Нормалізація налаштувань двох версій вигаданого клієнта"
+  brief: |
+    Реалізуй normalize_preferences(payload) для вигаданого словника.
+    Якщо є лише enabled (точно bool), true означає "all", false —
+    "off". Якщо є mode, він має бути рядком "off", "all" або "digest".
+    Якщо є обидва поля, приймай лише сумісну пару enabled == (mode != "off").
+    Поверни точний рядок режиму. Для відсутності обох полів,
+    неприпустимого типу enabled, невідомого mode або суперечності
+    підніми ValueError. Інші ключі ігноруй; payload не змінюй.
+    Перевір незалежно старий, новий і змішаний клієнт; поясни, чому
+    локальна перевірка не доводить готовність реальної міграції.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Лише enabled True і False повертають all і off відповідно.
+  - Режими off, all, digest залишаються точними для нового клієнта.
+  - Сумісні пари приймаються, суперечливі та невалідні відхиляються.
+  - Відсутні поля та невалідні типи відхиляються; словник не змінюється.
+  starter_code: |
+    def normalize_preferences(payload):
+        return payload.get("mode") or "all"
+  solution_code: |
+    def normalize_preferences(payload):
+        has_enabled = "enabled" in payload
+        has_mode = "mode" in payload
+        if not has_enabled and not has_mode:
+            raise ValueError("missing preferences")
+        if has_enabled and type(payload["enabled"]) is not bool:
+            raise ValueError("invalid enabled")
+        if has_mode:
+            mode = payload["mode"]
+            if mode not in ("off", "all", "digest"):
+                raise ValueError("invalid mode")
+            if has_enabled and payload["enabled"] != (mode != "off"):
+                raise ValueError("conflicting preferences")
+            return mode
+        return "all" if payload["enabled"] else "off"
+  solution_explanation: Наявність ключа відокремлена від значення, а суперечливі поля не переписують одне одного.
+  hints:
+  - level: 1
+    content: Перевіряй наявність ключів через in, а не truthiness.
+  - level: 2
+    content: Якщо є обидва значення, перевір їх відповідність до повернення mode.
+  sequence: 20
+  target_lesson_id: lesson-ai-14
+  prerequisites:
+  - topic: Сумісність контрактів клієнтів
+    lesson_id: lesson-ai-14
+    lesson_title: "AI-рев'ю змін API: сумісність старих і нових клієнтів"
+    required: true
+    what_to_know: Відмінність між додаванням поля, проєкцією і суперечливим запитом.
 quizzes:
 - id: quiz-ai-1
   prompt: Яка роль повідомлення використовується для інструктажу моделі щодо її загальної поведінки та обмежень?
