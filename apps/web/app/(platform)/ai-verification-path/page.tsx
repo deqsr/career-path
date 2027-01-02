@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { useTranslation } from "@/lib/i18n";
 import type { RoadmapNode } from "@/lib/types";
+import { resolveCourseAccess } from "./courseAccess";
 
 type Bilingual = readonly [en: string, uk: string];
 type CourseItem = { module: string; kind: "lesson" | "task"; id: string; label: Bilingual };
@@ -160,17 +161,12 @@ export default function AiVerificationPath() {
         <button type="button" disabled={offline || status === "loading"} onClick={() => void checkAccess()} className="min-h-11 rounded-lg bg-indigo-700 px-3 text-sm font-semibold text-white disabled:opacity-50">{confirmed ? t("Refresh course access", "Оновити доступ до курсу") : t("Check course access", "Перевірити доступ до курсу")}</button>
         <p role="status" className="text-xs text-stone-600">{offline ? t("Offline; course access unconfirmed. Reconnect and check manually.", "Немає з’єднання; доступ не підтверджено. Підключіться та перевірте вручну.") : status === "loading" ? t("Checking current curriculum…", "Перевіряємо поточний курс…") : status === "error" ? t("Could not confirm access. No lesson or task link is enabled.", "Доступ не підтверджено. Посилання на уроки й задачі не активовано.") : confirmed ? t("Current roadmap access confirmed.", "Доступ за поточною картою підтверджено.") : t("Access is unknown until you check.", "Доступ невідомий до перевірки.")}</p>
         <ol className="space-y-2">{selected.course.map(item => {
-          const courseNode = confirmed ? nodes.find(node => node.id === item.module) : undefined;
-          const taskSource = item.kind === "task" ? courseNode?.tasks?.find(row => row.id === item.id) : undefined;
-          const source = item.kind === "lesson" ? courseNode?.lessons?.find(row => row.id === item.id) : taskSource;
-          const available = confirmed && courseNode?.unlocked === true && source !== undefined &&
-            (item.kind === "lesson" || taskSource?.is_unlocked === true);
-          const moduleFallback = confirmed && courseNode?.unlocked === true && item.kind === "task" && taskSource !== undefined && !available;
+          const access = resolveCourseAccess(nodes, confirmed, item);
           return <li key={item.id} className="rounded-lg border border-stone-200 p-3 text-sm">
             <p className="font-medium break-words">{text(item.label)}</p>
-            {available ? <><p className="text-xs text-stone-600 break-words">{source.title}</p><Link href={`/${item.kind === "lesson" ? "lessons" : "tasks"}/${encodeURIComponent(item.id)}`} className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{item.kind === "lesson" ? t("Open lesson", "Відкрити урок") : t("Open task", "Відкрити задачу")}</Link></> :
-              <><p className="text-xs text-stone-600">{!confirmed ? t("Access unknown", "Доступ невідомий") : courseNode && !courseNode.unlocked ? t("Locked: complete the existing module prerequisites first", "Закрито: спочатку виконайте передумови модуля") : moduleFallback ? taskSource?.is_unlocked === false ? t("Task locked: complete its prerequisite lesson first", "Задача закрита: спочатку завершіть потрібний урок") : t("Task access not confirmed by this roadmap response", "Доступ до задачі не підтверджено відповіддю карти") : t("Not found in current curriculum", "Не знайдено в поточному курсі")}</p>
-              {moduleFallback && <Link href={`/modules/${encodeURIComponent(item.module)}`} className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{t("Open module to check prerequisites", "Відкрити модуль і перевірити передумови")}</Link>}</>}
+            {access.status === "available" ? <><p className="text-xs text-stone-600 break-words">{access.title}</p><Link href={access.href} className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{item.kind === "lesson" ? t("Open lesson", "Відкрити урок") : t("Open task", "Відкрити задачу")}</Link></> :
+              <><p className="text-xs text-stone-600">{access.status === "unknown" ? t("Access unknown", "Доступ невідомий") : access.status === "module_locked" ? t("Locked: complete the existing module prerequisites first", "Закрито: спочатку виконайте передумови модуля") : access.status === "task_locked" ? t("Task locked: complete its prerequisite lesson first", "Задача закрита: спочатку завершіть потрібний урок") : access.status === "task_unknown" ? t("Task access not confirmed by this roadmap response", "Доступ до задачі не підтверджено відповіддю карти") : t("Not found in current curriculum", "Не знайдено в поточному курсі")}</p>
+              {(access.status === "task_locked" || access.status === "task_unknown") && <Link href={access.href} className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{t("Open module to check prerequisites", "Відкрити модуль і перевірити передумови")}</Link>}</>}
           </li>;
         })}</ol>
       </div>
