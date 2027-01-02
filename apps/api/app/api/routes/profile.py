@@ -26,7 +26,9 @@ from app.services.analytics import calculate_readiness
 from app.services.profile_report import (
     NO_DATA,
     coaching_action_narrative,
+    coaching_metadata,
     coaching_question,
+    pick_profile_focus,
     recent_evidence,
 )
 
@@ -137,6 +139,23 @@ async def get_profile(
     )
 
 
+@router.get("/evaluation-preview")
+async def preview_evaluation(
+    user_id: str = UserId,
+    session: AsyncSession = DBSession,
+) -> dict:
+    """A read-only snapshot of the bounded metadata eligible for optional AI coaching."""
+    enabled = get_settings().retention_enabled
+    evidence = await recent_evidence(session, user_id) if enabled else []
+    focus = pick_profile_focus(evidence)
+    return {
+        "retention_enabled": enabled,
+        "evidence_count": len(evidence),
+        "coaching_metadata": coaching_metadata(focus) if focus else None,
+        "snapshot": True,  # A future generation independently reads then-current evidence.
+    }
+
+
 @router.get("/evaluations/{evaluation_id}", response_model=EvaluationDetail)
 async def get_evaluation_by_id(
     evaluation_id: str,
@@ -187,7 +206,7 @@ async def generate_evaluation(
 ) -> EvaluationDetail:
     settings = get_settings()
     evidence = await recent_evidence(session, user_id) if settings.retention_enabled else []
-    focus = next((e for e in evidence if e.status != "correct"), evidence[0] if evidence else None)
+    focus = pick_profile_focus(evidence)
     question = None
     narrative = None
     if focus and payload.ai_connection:
