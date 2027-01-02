@@ -104,38 +104,54 @@
 
 ## ⚡ Швидкий старт
 
-### Варіант 1: Запуск у Docker Compose (Рекомендовано)
+### Варіант 1: Приватний локальний Docker preview (рекомендовано)
 
-1. Скопіюйте файл змінних оточення:
-   ```bash
-   cp .env.example .env
-   ```
-2. Запустіть усі сервіси:
-   ```bash
-   docker compose up --build
-   ```
-3. Відкрийте застосунок:
-   - Вебінтерфейс: [http://localhost:3000](http://localhost:3000)
-   - Swagger API документація: [http://localhost:8000/docs](http://localhost:8000/docs)
+Потрібні Docker Compose 2.24.4+, Bash і Python 3. У корені репозиторію:
 
-### Варіант 2: Локальний запуск для розробки
+```bash
+[ -f .env ] || cp .env.example .env
+bash scripts/local_preview.sh --check
+bash scripts/local_preview.sh --start
+```
+
+Перевірте налаштування розробки. `--check` нічого не запускає й не збирає;
+`--start` явно збирає та запускає окремий локальний проєкт. Зареєструйте локальний
+акаунт на <http://localhost:3000/register>. Web та API доступні через loopback,
+порт БД не публікується, Docker-runner без мережі. В іншому терміналі:
+
+```bash
+bash scripts/local_preview.sh --status
+```
+
+Це лише базова перевірка готовності сервісів, не тест реєстрації, збереження даних,
+виконання коду учня чи AI. Ctrl+C зупиняє foreground-процес. Звичайний
+`docker-compose.yml` запускає dev-сервери й відкриває порти хоста: це не публічний реліз.
+
+### Варіант 2: Локальний запуск для розробки (без перевірки ізоляції runner)
 
 #### 1. Backend (FastAPI)
 ```bash
 cd apps/api
-# Встановлення залежностей через uv (або pip)
 uv sync --all-extras
-# Запуск міграцій та сервера
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
-#### 2. Frontend (Next.js)
+#### 2. Frontend (Next.js, в іншому терміналі з кореня)
 ```bash
 cd apps/web
 npm install
 npm run dev
 ```
+
+Ці команди не запускають ізольований runner. Старі `start.sh` (macOS/Linux) та
+`start.bat` (Windows) можуть виконувати Git fetch/pull і повідомляють про запуск,
+а не підтверджену готовність. Shell-скрипт може запустити host-runner, якщо є готове
+віртуальне середовище API; Windows-скрипт runner не запускає. Не використовуйте ці
+скрипти як межу ізоляції або відтворювану перевірку релізу.
+
+Див. [локальний запуск](docs/SELF_HOSTING.md) та [read-only production preflight](docs/production-preflight.md).
+Ці інструкції не надають production-конфігурацію або публічний деплой.
 
 #### Локальна база даних
 
