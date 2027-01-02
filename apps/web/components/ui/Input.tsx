@@ -8,30 +8,37 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, helperText, ...props }, ref) => {
+  ({ className, label, error, helperText, id: providedId, "aria-describedby": describedBy, "aria-invalid": invalid, ...props }, ref) => {
+    const generatedId = React.useId();
+    const id = providedId ?? generatedId;
+    const messageId = error || helperText ? `${id}-message` : undefined;
+    const description = [describedBy, messageId].filter(Boolean).join(" ") || undefined;
     return (
       <div className="w-full flex flex-col gap-1.5">
         {label && (
-          <label className="text-sm font-medium text-stone-700">
+          <label htmlFor={id} className="text-sm font-medium text-text-secondary">
             {label}
           </label>
         )}
         <input
           ref={ref}
+          id={id}
+          aria-describedby={description}
+          aria-invalid={error ? true : invalid}
           className={cn(
-            "flex h-10 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50 transition-shadow",
+            "flex min-h-11 min-w-0 w-full rounded-md border border-control-border bg-surface-raised px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary-focus disabled:cursor-not-allowed disabled:opacity-50 transition-shadow",
             {
-              "border-rose-500 focus:ring-rose-500": error,
+              "border-rose-700 focus:ring-rose-700": error,
             },
             className
           )}
           {...props}
         />
         {(error || helperText) && (
-          <p
+          <p id={messageId}
             className={cn("text-xs", {
-              "text-rose-500": error,
-              "text-stone-500": !error && helperText,
+              "text-rose-700": error,
+              "text-text-muted": !error && helperText,
             })}
           >
             {error || helperText}

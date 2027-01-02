@@ -48,8 +48,8 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
 
   if (!hydrated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-stone-50" suppressHydrationWarning>
-        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+      <div className="flex min-h-screen items-center justify-center bg-surface" suppressHydrationWarning>
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -59,15 +59,15 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div key={sessionEpoch} className="min-h-screen bg-stone-50" suppressHydrationWarning>
-      <a href="#platform-main" className="sr-only focus:not-sr-only focus:fixed focus:z-[60] focus:top-2 focus:left-2 focus:rounded-md focus:bg-white focus:px-4 focus:py-3 focus:font-semibold focus:text-indigo-800 focus:ring-2 focus:ring-indigo-600" onClick={() => document.getElementById("platform-main")?.focus()}>
+    <div key={sessionEpoch} className="min-h-screen bg-surface" suppressHydrationWarning>
+      <a href="#platform-main" className="sr-only focus:not-sr-only focus:fixed focus:z-[60] focus:top-2 focus:left-2 focus:rounded-md focus:bg-surface-raised focus:px-4 focus:py-3 focus:font-semibold focus:text-primary-ink focus:ring-2 focus:ring-primary-focus" onClick={() => document.getElementById("platform-main")?.focus()}>
         {locale === "en" ? "Skip to main content" : "Перейти до основного вмісту"}
       </a>
       <Sidebar isOpen={mobileMenuOpen} isDesktop={desktop} onClose={closeMenu} />
       
       <div className="lg:pl-64 flex min-w-0 flex-col min-h-screen">
         <TopBar menuOpen={mobileMenuOpen} onMenuClick={() => setSidebarOpen(true)} />
-        <main id="platform-main" tabIndex={-1} className="flex-1 scroll-mt-16 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600">
+        <main id="platform-main" tabIndex={-1} className="flex-1 scroll-mt-16 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-focus">
           <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
             {children}
           </div>

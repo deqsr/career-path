@@ -20,15 +20,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || isLoading}
         className={cn(
-          "inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:pointer-events-none disabled:opacity-50",
+          "inline-flex min-w-0 items-center justify-center rounded-md font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-focus focus-visible:ring-offset-2 active:opacity-90 disabled:pointer-events-none disabled:opacity-50",
           {
-            "bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm": variant === "primary",
-            "border border-stone-200 bg-white text-stone-900 hover:bg-stone-50": variant === "secondary",
-            "text-stone-900 hover:bg-stone-100": variant === "ghost",
-            "bg-rose-600 text-white hover:bg-rose-700 shadow-sm": variant === "danger",
-            "h-8 px-3 text-xs": size === "sm",
-            "h-10 px-4 py-2 text-sm": size === "md",
-            "h-12 px-8 text-base": size === "lg",
+            "bg-primary text-white hover:bg-primary-hover": variant === "primary",
+            "border border-control-border bg-surface-raised text-text-primary hover:bg-surface-alt": variant === "secondary",
+            "text-text-primary hover:bg-surface-alt": variant === "ghost",
+            "bg-rose-700 text-white hover:bg-rose-800": variant === "danger",
+            "min-h-11 px-3 py-2 text-[13px]": size === "sm",
+            "min-h-11 px-4 py-2 text-sm": size === "md",
+            "min-h-12 px-6 py-3 text-base": size === "lg",
           },
           className
         )}

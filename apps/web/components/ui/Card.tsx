@@ -13,14 +13,14 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={cn(
-          "bg-white rounded-xl",
+          "min-w-0 rounded-lg bg-surface-raised",
           {
             "p-0": padding === "none",
             "p-3": padding === "sm",
             "p-5": padding === "md",
             "p-8": padding === "lg",
-            "shadow-sm": withShadow,
-            "border border-stone-200": withBorder,
+            "shadow-card": withShadow,
+            "border border-border": withBorder,
           },
           className
         )}
