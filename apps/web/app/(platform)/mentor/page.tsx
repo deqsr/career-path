@@ -33,14 +33,18 @@ type Message = {
   content: string;
   model?: string;
   modeNotice?: string;
+  styleNotice?: string;
   timestamp: string;
 };
+
+type ExplanationStyle = "" | "example" | "steps" | "conceptual";
 
 function MentorChatContent() {
   const searchParams = useSearchParams();
   const { locale } = useTranslation();
   const english = locale === "en";
   const [tutorMode, setTutorMode] = React.useState<TutorMode>("mentor");
+  const [explanationStyle, setExplanationStyle] = React.useState<ExplanationStyle>("");
   const [workflow, setWorkflow] = React.useState<MentorWorkflowId | null>(null);
   const [customInstruction, setCustomInstruction] = React.useState<string | null>(null);
   const initialPrompt = searchParams.get("prompt");
@@ -136,6 +140,7 @@ function MentorChatContent() {
     setInput("");
     setCodeSnippet("");
     setShowCodeInput(false);
+    setExplanationStyle("");
     setIsLoading(true);
 
     try {
@@ -150,6 +155,7 @@ function MentorChatContent() {
         fallback_models: fallbacksArray,
         message: userMsg.content,
         ...(tutorMode === "socratic" ? { mode: tutorMode } : {}),
+        ...(explanationStyle ? { explanation_style: explanationStyle } : {}),
       });
 
       const mentorMsg: Message = {
@@ -160,6 +166,10 @@ function MentorChatContent() {
         modeNotice: tutorMode === "socratic" && !("mode" in res && res.mode === "socratic")
           ? (english ? "The server did not confirm Socratic mode. This is not a confirmed Socratic response."
             : "Сервер не підтвердив сократівський режим. Цю відповідь не підтверджено як сократівську.")
+          : undefined,
+        styleNotice: explanationStyle
+          ? (english ? "Explanation format requested; the server does not confirm that the model followed it."
+            : "Формат пояснення запитано; сервер не підтверджує, що модель його дотрималася.")
           : undefined,
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
@@ -241,6 +251,7 @@ function MentorChatContent() {
             onClick={() => {
               isInitialScrollDoneRef.current = false;
               setTutorMode("mentor");
+              setExplanationStyle("");
               setMessages([
                 {
                   id: "welcome",
@@ -292,6 +303,7 @@ function MentorChatContent() {
                   }`}
                 >
                   {msg.modeNotice && <p role="status" className="mb-2 rounded-lg bg-amber-50 p-2 text-xs text-amber-900">{msg.modeNotice}</p>}
+                  {msg.styleNotice && <p className="mb-2 text-xs text-stone-600">{msg.styleNotice}</p>}
                   <div className={`prose prose-sm max-w-none ${isUser ? "prose-invert" : "prose-stone"}`}>
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
                   </div>
@@ -302,7 +314,7 @@ function MentorChatContent() {
                   {msg.model && msg.model !== "error" && (
                     <>
                       <span>•</span>
-                      <span>{msg.model === "rule-based-socratic" ? (english ? "Rule-based self-check (not AI)" : "Шаблон самоперевірки (не ШІ)") : msg.model}</span>
+                      <span>{(msg.model === "rule-based-socratic" || msg.model === "rule-based-explanation") ? (english ? "Rule-based self-check (not AI)" : "Шаблон самоперевірки (не ШІ)") : msg.model}</span>
                     </>
                   )}
                   {!isUser && (
@@ -343,6 +355,21 @@ function MentorChatContent() {
       </div>
 
       <TutorModePicker value={tutorMode} onChange={setTutorMode} english={english} disabled={isLoading} />
+      <div className="my-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-600">
+        <label htmlFor="mentor-explanation-style" className="font-semibold">
+          {english ? "Next answer format" : "Формат наступної відповіді"}
+        </label>
+        <select id="mentor-explanation-style" value={explanationStyle} disabled={isLoading}
+          onChange={(event) => setExplanationStyle(event.target.value as ExplanationStyle)}
+          className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 disabled:opacity-50">
+          <option value="">{english ? "Default" : "Стандартний"}</option>
+          <option value="example">{english ? "One example" : "Один приклад"}</option>
+          <option value="steps">{english ? "Step by step" : "Крок за кроком"}</option>
+          <option value="conceptual">{english ? "Conceptual model" : "Концептуальна модель"}</option>
+        </select>
+        {tutorMode === "socratic" && <span>{english ? "Shapes the hint or question, not a ready-made solution."
+          : "Змінює підказку чи запитання, а не дає готовий розв’язок."}</span>}
+      </div>
       <MentorWorkflowPicker
         locale={locale}
         selected={workflow}
