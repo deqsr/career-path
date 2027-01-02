@@ -39,3 +39,22 @@ test("shared contract and final evidence owner are required for a handoff", () =
   expect(handoff!.indexOf("Shared task contract")).toBeLessThan(handoff!.indexOf("Wave 1"));
   expect(handoff!.indexOf("Final integration checkpoint")).toBeGreaterThan(handoff!.indexOf("Wave 2"));
 });
+
+
+test("lexical relative path overlap across agents blocks the proposed handoff", () => {
+  const nested = [packet(1, "apps/web/components"), packet(2, "./apps/web/components/Widget.tsx")];
+  expect(analyzePackets(nested).pathOverlaps).toEqual([{ kind: "nested", scopes: ["apps/web/components", "apps/web/components/Widget.tsx"], ids: [1, 2] }]);
+  expect(composeHandoff(nested, true, contract)).toBeNull();
+  const aliases = [packet(1, "./src//api/"), packet(2, "src\\api")];
+  expect(analyzePackets(aliases).pathOverlaps).toEqual([{ kind: "equivalent", scopes: ["./src//api/", "src\\api"], ids: [1, 2] }]);
+  expect(composeHandoff(aliases, true, contract)).toBeNull();
+  expect(composeHandoff([packet(1, "."), packet(2, "src/a.ts")], true, contract)).toBeNull();
+});
+
+test("scope comparison respects segment boundaries and deduplicates each agent's own paths", () => {
+  const plan = [packet(1, "src/api\n./src/api/\nsrc/api/route.ts"), packet(2, "src/api-old/route.ts")];
+  expect(analyzePackets(plan).pathOverlaps).toEqual([]);
+  expect(composeHandoff(plan, true, contract)).toContain("Final integration checkpoint");
+  const distinct = [packet(1, "src/api"), packet(2, "src/apiv2")];
+  expect(analyzePackets(distinct).pathOverlaps).toEqual([]);
+});
