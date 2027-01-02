@@ -1,0 +1,303 @@
+# EDITORIAL REVIEW ONLY. Not a runtime locale module or approved answer bank.
+# Option order and correct_index are immutable. Review translations and validate
+# every non-display source field before any runtime transcription.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: portfolio-job
+source_locale: uk
+target_locale: en
+quizzes:
+  - id: quiz-portfolio-1
+    source_quiz_position: 1
+    source_prompt: "Яку структуру URL вважають найкращою практикою для отримання конкретного замовлення у REST API?"
+    source_options:
+      - "/api/get_order?id=5"
+      - "/api/orders/5"
+      - "/api/order/5"
+      - "/api/orders/get/5"
+    source_correct_index: 1
+    source_explanation: "За REST конвенцією використовується множина (orders) та шлях з ідентифікатором ресурсу без дієслів."
+    source_difficulty: 1
+    prompt: "Which URL structure is considered best practice for retrieving a specific order in a REST API?"
+    options:
+      - "/api/get_order?id=5"
+      - "/api/orders/5"
+      - "/api/order/5"
+      - "/api/orders/get/5"
+    correct_index: 1
+    explanation: "A REST convention is to use a plural resource name (orders) and a path containing the resource identifier, without verbs."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-2
+    source_quiz_position: 2
+    source_prompt: "Чому важливо використовувати пагінацію при поверненні списків (наприклад, усіх користувачів)?"
+    source_options:
+      - "Це вимога протоколу HTTP."
+      - "Щоб запобігти перевантаженню пам'яті сервера та БД при великій кількості записів."
+      - "Тільки для того, щоб фронтенду було простіше малювати UI."
+      - "Це покращує SEO."
+    source_correct_index: 1
+    source_explanation: "Без пагінації запит `SELECT * FROM users` при мільйоні користувачів займе всю пам'ять сервера (OOM Kill) і сповільнить базу."
+    source_difficulty: 1
+    prompt: "Why is pagination important when returning lists, such as all users?"
+    options:
+      - "It is required by the HTTP protocol."
+      - "To avoid overloading server and database memory when there are many records."
+      - "Only to make the UI easier for the frontend to render."
+      - "It improves SEO."
+    correct_index: 1
+    explanation: "Without pagination, a query such as `SELECT * FROM users` over a million users can consume excessive server memory, cause an out-of-memory termination, and slow the database."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-3
+    source_quiz_position: 3
+    source_prompt: "Ви зробили зміни у моделях SQLAlchemy. Що потрібно зробити перед тим, як запускати застосунок?"
+    source_options:
+      - "Видалити базу даних і створити нову."
+      - "Запустити команду alembic revision --autogenerate і потім alembic upgrade head."
+      - "Змінити код у файлі бази даних вручну."
+      - "FastAPI автоматично оновить таблиці при старті."
+    source_correct_index: 1
+    source_explanation: "В продакшені та серйозних проєктах завжди використовуються міграції (Alembic) для безпечної зміни схеми БД."
+    source_difficulty: 2
+    prompt: "You have changed your SQLAlchemy models. What should you do before starting the application?"
+    options:
+      - "Delete the database and create a new one."
+      - "Run alembic revision --autogenerate, then alembic upgrade head."
+      - "Manually change the code in the database file."
+      - "FastAPI automatically updates the tables on startup."
+    correct_index: 1
+    explanation: "Production and substantial projects use migrations such as Alembic to change the database schema safely. Review generated migrations before applying them."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-4
+    source_quiz_position: 4
+    source_prompt: "Що таке Continuous Integration (CI)?"
+    source_options:
+      - "Автоматичне оновлення версії Python на сервері."
+      - "Процес частого злиття коду з автоматичним запуском лінтерів та тестів."
+      - "Автоматичне розгортання застосунку на сервери AWS."
+      - "Ручне тестування коду перед релізом."
+    source_correct_index: 1
+    source_explanation: "CI — це практика злиття коду та його автоматичної перевірки (тести, лінтери), щоб рано виявляти проблеми інтеграції."
+    source_difficulty: 1
+    prompt: "What is Continuous Integration (CI)?"
+    options:
+      - "Automatically updating the Python version on the server."
+      - "Frequently integrating code with automated linter and test runs."
+      - "Automatically deploying the application to AWS servers."
+      - "Manually testing code before a release."
+    correct_index: 1
+    explanation: "CI is the practice of integrating code and automatically checking it with tests and linters to identify integration problems early."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-5
+    source_quiz_position: 5
+    source_prompt: "Для чого у резюме найкраще використовувати формат PDF?"
+    source_options:
+      - "Він займає менше місця."
+      - "Це найбезпечніший формат."
+      - "Щоб зберегти форматування та шрифти незалежно від того, де його відкривають (ATS системи, телефони)."
+      - "Тільки PDF підтримує гіперпосилання."
+    source_correct_index: 2
+    source_explanation: "Формат Word (docx) може виглядати абсолютно по-різному на різних комп'ютерах. PDF гарантує, що резюме буде виглядати так, як ви задумали."
+    source_difficulty: 1
+    prompt: "Why is PDF generally a useful format for a résumé?"
+    options:
+      - "It uses less storage."
+      - "It is the most secure format."
+      - "To preserve formatting and fonts across viewing environments, such as ATS systems and phones."
+      - "Only PDF supports hyperlinks."
+    correct_index: 2
+    explanation: "Word (docx) documents can render differently on different computers. PDF generally preserves the intended visual layout; check any employer's requested format and ATS compatibility."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-6
+    source_quiz_position: 6
+    source_prompt: "Що перевіряє оператор `is` у Python?"
+    source_options:
+      - "Чи мають об'єкти однакові значення (value equality)."
+      - "Чи вказують змінні на один і той самий об'єкт у пам'яті (identity)."
+      - "Чи є один об'єкт нащадком іншого."
+      - "Чи мають об'єкти однаковий тип."
+    source_correct_index: 1
+    source_explanation: "Оператор `is` перевіряє ідентичність об'єктів (ідентифікатор у пам'яті, функція `id()`). `==` перевіряє значення."
+    source_difficulty: 2
+    prompt: "What does the `is` operator check in Python?"
+    options:
+      - "Whether objects have equal values (value equality)."
+      - "Whether the variables refer to the same object (identity)."
+      - "Whether one object descends from another."
+      - "Whether the objects have the same type."
+    correct_index: 1
+    explanation: "The `is` operator checks object identity (see `id()`). `==` checks value equality."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-7
+    source_quiz_position: 7
+    source_prompt: "Що таке проблема N+1 запиту (N+1 query problem) у контексті ORM?"
+    source_options:
+      - "Коли база даних потребує 1 додаткову міграцію."
+      - "Виконання 1 запиту для отримання списку батьківських об'єктів і N додаткових запитів для отримання дочірніх об'єктів для кожного батьківського."
+      - "Коли API повертає на 1 елемент більше, ніж вказано у limit."
+      - "Коли на кожен запит HTTP створюється N+1 конектів до БД."
+    source_correct_index: 1
+    source_explanation: "Це класична проблема продуктивності. Замість одного JOIN запиту, ORM робить один запит для списку, а потім в циклі окремо дістає пов'язані дані для кожного елемента."
+    source_difficulty: 2
+    prompt: "What is the N+1 query problem in an ORM?"
+    options:
+      - "When the database needs one additional migration."
+      - "Running one query to fetch a list of parent objects, then N additional queries to fetch the child objects for each parent."
+      - "When the API returns one more item than specified by limit."
+      - "When N+1 database connections are created for every HTTP request."
+    correct_index: 1
+    explanation: "This is a classic performance problem. Instead of fetching related data together, the ORM queries the list once and then retrieves related data separately for each item in a loop."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-8
+    source_quiz_position: 8
+    source_prompt: "Який правильний порядок кроків при Live Coding (метод REACT)?"
+    source_options:
+      - "Code, Test, Repeat, Approach, Examples"
+      - "Approach, Code, Test, Examples, Repeat"
+      - "Repeat, Examples, Approach, Code, Test"
+      - "Test, Code, Examples, Approach, Repeat"
+    source_correct_index: 2
+    source_explanation: "Спочатку повторити умову (Repeat), придумати приклади (Examples), обговорити підхід (Approach), написати код (Code), протестувати його (Test)."
+    source_difficulty: 1
+    prompt: "What is the correct sequence of steps for live coding using the REACT method?"
+    options:
+      - "Code, Test, Repeat, Approach, Examples"
+      - "Approach, Code, Test, Examples, Repeat"
+      - "Repeat, Examples, Approach, Code, Test"
+      - "Test, Code, Examples, Approach, Repeat"
+    correct_index: 2
+    explanation: "First restate the problem (Repeat), work through examples (Examples), discuss an approach (Approach), write code (Code), and test it (Test)."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-9
+    source_quiz_position: 9
+    source_prompt: "Що означає літера 'A' у методі поведінкового інтерв'ю STAR?"
+    source_options:
+      - "Answer (Відповідь)"
+      - "Action (Дія - що конкретно ви зробили)"
+      - "Attitude (Ставлення)"
+      - "Agile (Гнучкість)"
+    source_correct_index: 1
+    source_explanation: "S (Situation), T (Task), A (Action), R (Result). Action - це ключовий етап, де ви описуєте свої особисті дії щодо вирішення проблеми."
+    source_difficulty: 1
+    prompt: "What does the letter 'A' stand for in the STAR behavioural interview method?"
+    options:
+      - "Answer"
+      - "Action (what you specifically did)"
+      - "Attitude"
+      - "Agile"
+    correct_index: 1
+    explanation: "S (Situation), T (Task), A (Action), R (Result). Action is the key stage where you describe your own actions in resolving the problem."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-10
+    source_quiz_position: 10
+    source_prompt: "Як краще запитати ментора (Senior'а) про проблему, що виникла?"
+    source_options:
+      - "Скинути скріншот з помилкою і чекати."
+      - "Написати 'Привіт, є хвилинка?' і чекати відповіді."
+      - "Описати контекст, що ви намагаєтесь зробити, текст помилки, та що ви вже спробували для її вирішення."
+      - "Самостійно шукати рішення тижнями, щоб не турбувати колег."
+    source_correct_index: 2
+    source_explanation: "Хороше питання містить контекст, логи та докази того, що ви намагалися вирішити проблему самі. Це поважає час колег."
+    source_difficulty: 1
+    prompt: "What is a good way to ask a mentor (senior colleague) about a problem?"
+    options:
+      - "Send a screenshot of the error and wait."
+      - "Write 'Hi, do you have a minute?' and wait for a response."
+      - "Describe the context, what you are trying to do, the error text, and what you have already tried to resolve it."
+      - "Spend weeks searching for a solution alone to avoid disturbing colleagues."
+    correct_index: 2
+    explanation: "A useful question contains context, relevant logs and evidence of your own troubleshooting attempts. This respects colleagues' time. Remove any sensitive information from logs before sharing."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-11
+    source_quiz_position: 11
+    source_prompt: "Який сервіс найкраще підходить для перевірки актуальних зарплат в українському IT?"
+    source_options:
+      - "DOU та Djinni"
+      - "StackOverflow Developer Survey"
+      - "Державна служба статистики"
+      - "Freelancehunt"
+    source_correct_index: 0
+    source_explanation: "DOU та Djinni надають найбільш точну та актуальну інформацію про зарплати на українському IT-ринку."
+    prompt: "Which service is most suitable for checking current salaries in the Ukrainian IT market?"
+    options:
+      - "DOU and Djinni"
+      - "StackOverflow Developer Survey"
+      - "State Statistics Service"
+      - "Freelancehunt"
+    correct_index: 0
+    explanation: "DOU and Djinni provide salary information focused on the Ukrainian IT market. Check the publication date, methodology and relevant role when interpreting it."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-12
+    source_quiz_position: 12
+    source_prompt: "Що слід робити одразу після отримання офферу, якщо він вам подобається?"
+    source_options:
+      - "Одразу погодитись, щоб не передумали"
+      - "Подякувати і взяти 1-2 дні на роздуми та ознайомлення з деталями"
+      - "Збрехати, що є інший оффер на суму вдвічі більшу"
+      - "Відмовитись, щоб набити ціну"
+    source_correct_index: 1
+    source_explanation: "Завжди беріть час на ретельне вивчення умов (особливо випробувального терміну та бенефітів)."
+    prompt: "What should you do immediately after receiving an offer you like?"
+    options:
+      - "Accept immediately so they do not change their mind."
+      - "Thank them and take 1–2 days to consider the offer and review its details."
+      - "Lie about having another offer worth twice as much."
+      - "Decline to drive up the price."
+    correct_index: 1
+    explanation: "Take time to review the terms carefully, especially probation and benefits."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-13
+    source_quiz_position: 13
+    source_prompt: "Яка головна мета складання 30/60/90 Day Plan?"
+    source_options:
+      - "Щоб вразити HR-відділ"
+      - "Щоб структурувати свій онбординг та узгодити очікування з менеджером"
+      - "Щоб отримати підвищення в перший місяць"
+      - "Щоб уникнути спілкування з командою"
+    source_correct_index: 1
+    source_explanation: "План допомагає вам і вашому менеджеру мати спільні критерії успішного проходження випробувального терміну."
+    prompt: "What is the main purpose of a 30/60/90-day plan?"
+    options:
+      - "To impress the HR department."
+      - "To structure your onboarding and align expectations with your manager."
+      - "To get promoted in the first month."
+      - "To avoid communicating with the team."
+    correct_index: 1
+    explanation: "The plan helps you and your manager agree on criteria for successful completion of the probation period."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-14
+    source_quiz_position: 14
+    source_prompt: "Що відрізняє Middle розробника від Junior?"
+    source_options:
+      - "Вміння писати код швидше за всіх"
+      - "Знання напам'ять документації фреймворків"
+      - "Самостійність, архітектурне бачення та розуміння бізнес-цінності коду"
+      - "Використання виключно складних патернів програмування"
+    source_correct_index: 2
+    source_explanation: "Мідл відрізняється здатністю самостійно вирішувати проблеми і розуміти, як його код впливає на продукт."
+    prompt: "What differentiates a mid-level developer from a junior developer?"
+    options:
+      - "The ability to write code faster than everyone else."
+      - "Knowing framework documentation by heart."
+      - "Independence, architectural thinking and understanding the business value of code."
+      - "Using only complex programming patterns."
+    correct_index: 2
+    explanation: "Mid-level developers are typically expected to solve problems more independently and understand how their code affects the product; expectations vary by team."
+    quiz_translation_status: draft
+  - id: quiz-portfolio-15
+    source_quiz_position: 15
+    source_prompt: "Чи варто джуніору контриб'ютити в Open Source?"
+    source_options:
+      - "Ні, це лише для Senior розробників"
+      - "Так, це чудовий спосіб отримати досвід роботи з чужим кодом та покращити портфоліо"
+      - "Так, але тільки якщо за це платять"
+      - "Ні, це марна трата часу"
+    source_correct_index: 1
+    source_explanation: "Open Source - це ідеальне середовище для навчання та отримання код-рев'ю від досвідчених інженерів з усього світу."
+    prompt: "Is contributing to open source worthwhile for a junior developer?"
+    options:
+      - "No, it is only for senior developers."
+      - "Yes, it is a good way to gain experience working with other people's code and improve your portfolio."
+      - "Yes, but only if you are paid."
+      - "No, it is a waste of time."
+    correct_index: 1
+    explanation: "Open-source projects can provide opportunities to learn and receive code review from experienced engineers around the world; participation does not guarantee feedback or employment."
+    quiz_translation_status: draft
