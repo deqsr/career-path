@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { Diagnostic } from "@/components/Diagnostic";
 import { RoadmapNode, XPProfile } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -24,6 +25,7 @@ import {
 } from "lucide-react";
 
 export default function RoadmapPage() {
+  const [diagnosticOpen, setDiagnosticOpen] = React.useState(false);
   const [nodes, setNodes] = React.useState<RoadmapNode[]>([]);
   const [xpProfile, setXpProfile] = React.useState<XPProfile | null>(null);
   const [expandedNodes, setExpandedNodes] = React.useState<Record<string, boolean>>({});
@@ -95,6 +97,15 @@ export default function RoadmapPage() {
           Послідовний інженерний трек від абсолютного нуля до комерційного офферу. Кожен модуль перевірений вимогами ринку праці.
         </p>
       </div>
+
+      {nodes.some(n => n.unlocked) && (
+        <section className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-5">
+          <h2 className="font-semibold text-stone-900">Не знаєте, з якого модуля почати?</h2>
+          <p className="mt-1 text-sm text-stone-600">Перевірте базу й оберіть, де потренувати перевірку коду, зокрема рішень ШІ.</p>
+          <button type="button" className="mt-3 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white" onClick={() => setDiagnosticOpen(true)}>Пройти діагностику</button>
+        </section>
+      )}
+      {diagnosticOpen && <Diagnostic nodes={nodes} onClose={() => setDiagnosticOpen(false)} />}
 
       {/* Gamification & Global Progress Dashboard */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
