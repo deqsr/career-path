@@ -1,0 +1,140 @@
+# EDITORIAL REVIEW ONLY. This is not a runtime locale module.
+# Before transcribing into locale YAML, extend validation to permit ONLY task
+# title, brief and independent task_translation_status differences, while
+# checking complete ordered IDs and every other canonical task field exactly.
+# Never mark generated text reviewed without a separate human review.
+# Canonical editorial follow-up (requirements remain unchanged here):
+# - Tasks 1/2 use parallel wording; asyncio in these examples is concurrency.
+# - Task 5 describes separate processes, but criteria ask for coroutines.
+# - Task 7 requires TTL 30s; prerequisite example uses 60s.
+# - Task 8 criteria name rate_limit_dependency; starter uses check_rate_limit.
+# - Task 9 criteria use /products; starter TODO uses /products/.
+# - Task 11 requires exponential delay; hint suggests fixed countdown=5.
+# - Task 13 criteria name CircuitBreaker; starter names SimpleCircuitBreaker.
+# - Task 15 says the whole pipeline is asynchronous; starter uses a synchronous
+#   Celery worker. Clarify the system-level distinction rather than changing it.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: async-architecture
+source_locale: uk
+target_locale: en
+tasks:
+  - id: task-async-1
+    source_task_position: 1
+    target_lesson_id: lesson-async-1
+    source_title: "Асинхронізація синхронного коду"
+    source_brief: "Перетворіть наданий блокуючий синхронний код на асинхронний, використовуючи asyncio. Ваша мета — зробити так, щоб функції виконувалися паралельно."
+    title: "Convert synchronous code to asynchronous code"
+    brief: "Convert the supplied blocking synchronous code to asynchronous code using asyncio. The goal is for the functions to run concurrently."
+    task_translation_status: draft
+  - id: task-async-2
+    source_task_position: 2
+    target_lesson_id: lesson-async-2
+    source_title: "Паралельні API запити з gather"
+    source_brief: "Напишіть скрипт, який одночасно робить запити до 'API' (імітується корутиною) для масиву ID. Поверніть відфільтрований список успішних результатів."
+    title: "Concurrent API requests with gather"
+    brief: "Write a script that makes concurrent requests to a simulated API (represented by a coroutine) for an array of IDs. Return a filtered list of successful results."
+    task_translation_status: draft
+  - id: task-async-3
+    source_task_position: 3
+    target_lesson_id: lesson-async-2
+    source_title: "Безпечне скасування з TaskGroup"
+    source_brief: "Використайте сучасний asyncio.TaskGroup для запуску 3 задач. Одна з них впаде з помилкою. Доведіть, що інші задачі були коректно скасовані."
+    title: "Safe cancellation with TaskGroup"
+    brief: "Use asyncio.TaskGroup to run three tasks. One of them will fail with an error. Demonstrate that the other tasks were cancelled correctly."
+    task_translation_status: draft
+  - id: task-async-4
+    source_task_position: 4
+    target_lesson_id: lesson-async-3
+    source_title: "Асинхронний обробник файлів"
+    source_brief: "Використовуючи бібліотеку aiofiles, напишіть програму, яка асинхронно читає великий лог-файл, фільтрує рядки зі словом 'ERROR' і записує їх у новий файл."
+    title: "Asynchronous file processing"
+    brief: "Using aiofiles, write a program that asynchronously reads a large log file, filters lines containing the word 'ERROR', and writes them to a new file."
+    task_translation_status: draft
+  - id: task-async-5
+    source_task_position: 5
+    target_lesson_id: lesson-async-4
+    source_title: "Система сповіщень через Redis Pub/Sub"
+    source_brief: "Реалізуйте систему на базі Redis, де один процес (Publisher) публікує системні алерти, а інший (Subscriber) їх слухає."
+    title: "Redis Pub/Sub notification system"
+    brief: "Implement a Redis-based system in which one process (the publisher) publishes system alerts and another (the subscriber) listens for them."
+    task_translation_status: draft
+  - id: task-async-6
+    source_task_position: 6
+    target_lesson_id: lesson-async-5
+    source_title: "WebSocket Chat у FastAPI"
+    source_brief: "Створіть простий чат-сервер на FastAPI з використанням WebSockets. Сервер повинен приймати повідомлення від клієнта і відправляти їх назад з префіксом 'Ехо:'."
+    title: "WebSocket chat in FastAPI"
+    brief: "Create a simple chat server in FastAPI using WebSockets. The server must receive messages from a client and send them back with the prefix 'Ехо:'."
+    task_translation_status: draft
+  - id: task-async-7
+    source_task_position: 7
+    target_lesson_id: lesson-async-6
+    source_title: "Оптимізація API через кеш Redis"
+    source_brief: "Реалізуйте патерн Cache-Aside у FastAPI ендпоінті. Ендпоінт повертає 'профіль користувача'. Дані повинні кешуватися в Redis на 30 секунд."
+    title: "Optimize an API with Redis caching"
+    brief: "Implement the Cache-Aside pattern in a FastAPI endpoint. The endpoint returns a sample user profile. Cache its data in Redis for 30 seconds."
+    task_translation_status: draft
+  - id: task-async-8
+    source_task_position: 8
+    target_lesson_id: lesson-async-6
+    source_title: "Rate Limiter на базі Redis"
+    source_brief: "Створіть FastAPI залежність (Dependency), яка обмежує кількість запитів до ендпоінту: максимум 5 запитів на хвилину для однієї IP-адреси, використовуючи Redis."
+    title: "Redis-based rate limiter"
+    brief: "Create a FastAPI dependency that limits requests to an endpoint using Redis: at most five requests per minute for each IP address."
+    task_translation_status: draft
+  - id: task-async-9
+    source_task_position: 9
+    target_lesson_id: lesson-async-7
+    source_title: "Реалізація Repository Pattern"
+    source_brief: "Розділіть наданий 'спагетті' роутер FastAPI на шари: Repository (для словника, що імітує БД), Service (бізнес-логіка валідації) та Router."
+    title: "Implement the Repository pattern"
+    brief: "Separate the supplied 'spaghetti' FastAPI router into layers: Repository (for a dictionary simulating a database), Service (business validation logic), and Router."
+    task_translation_status: draft
+  - id: task-async-10
+    source_task_position: 10
+    target_lesson_id: lesson-async-7
+    source_title: "Фінальний проект: Асинхронний моніторинг цін"
+    source_brief: "Об'єднайте вивчене! Створіть систему, де фонова задача перевіряє 'ціну біткоїна' і кладе її в Redis, а WebSocket-сервер розсилає оновлення підключеним клієнтам."
+    title: "Final project: asynchronous price monitoring"
+    brief: "Combine what you have learned! Create a system where a background task checks a simulated 'Bitcoin price' and stores it in Redis, while a WebSocket server broadcasts updates to connected clients."
+    task_translation_status: draft
+  - id: task-async-11
+    source_task_position: 11
+    target_lesson_id: lesson-async-8
+    source_title: "Celery task with retry"
+    source_brief: "Створіть Celery задачу для відправки email, яка у разі помилки (наприклад, таймауту SMTP) автоматично повторює спробу до 3 разів з експоненційною затримкою."
+    title: "Celery task with retry"
+    brief: "Create a Celery task that simulates sending email and automatically retries up to three times with exponential backoff when an error occurs (for example, an SMTP timeout)."
+    task_translation_status: draft
+  - id: task-async-12
+    source_task_position: 12
+    target_lesson_id: lesson-async-8
+    source_title: "Periodic task with Celery Beat"
+    source_brief: "Налаштуйте розклад Celery Beat для виконання задачі генерації щоденного звіту кожного дня о 23:59."
+    title: "Periodic task with Celery Beat"
+    brief: "Configure a Celery Beat schedule to run a daily report generation task every day at 23:59."
+    task_translation_status: draft
+  - id: task-async-13
+    source_task_position: 13
+    target_lesson_id: lesson-async-9
+    source_title: "Circuit breaker implementation"
+    source_brief: "Реалізуйте спрощений Circuit Breaker для захисту від каскадних збоїв при HTTP-запитах."
+    title: "Implement a circuit breaker"
+    brief: "Implement a simplified circuit breaker to protect against cascading failures during HTTP requests."
+    task_translation_status: draft
+  - id: task-async-14
+    source_task_position: 14
+    target_lesson_id: lesson-async-9
+    source_title: "API gateway routing"
+    source_brief: "Створіть простий API Gateway на FastAPI, який маршрутизує запити до двох мікросервісів на основі URL префіксу."
+    title: "API gateway routing"
+    brief: "Create a simple API gateway in FastAPI that routes requests to two microservices based on the URL prefix."
+    task_translation_status: draft
+  - id: task-async-15
+    source_task_position: 15
+    target_lesson_id: lesson-async-8
+    source_title: "Full async pipeline: API + Celery + Redis + WebSocket"
+    source_brief: "Поєднайте всі вивчені технології в одному пайплайні: FastAPI приймає запит на звіт, відправляє таску в Celery, а коли таска готова - публікує результат у Redis Pub/Sub, щоб WebSocket відправив його клієнту."
+    title: "Full async pipeline: API + Celery + Redis + WebSocket"
+    brief: "Combine all the technologies you have learned into one pipeline: FastAPI receives a report request and sends a task to Celery. When the task is complete, it publishes the result via Redis Pub/Sub so that a WebSocket can send it to the client."
+    task_translation_status: draft
