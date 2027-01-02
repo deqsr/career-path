@@ -27,6 +27,36 @@ export type SubmissionReviewResult = {
   findings: { line: number; quote: string; criterion_id: number; criterion: string; question: string }[];
 };
 
+export type ReviewPriority = {
+  objective_id: string;
+  objective_title: string;
+  lesson_id: string;
+  item_id: string;
+  item_version: number;
+  criterion_id: string;
+  criterion_description: string;
+  latest_status: "partial" | "missed";
+  latest_attempt_id: string;
+  latest_submitted_at: string;
+  observations: number;
+  missed: number;
+  partial: number;
+  met: number;
+  checklist: ("revisit_criterion" | "predict_new_case" | "verify_prediction")[];
+};
+
+export type ReviewPriorities =
+  | { status: "retention_disabled"; priorities: [] }
+  | {
+      status: "recommended" | "no_observed_unmet_criteria" | "no_evidence";
+      sample_attempts: number;
+      observed_criteria: number;
+      priority_count: number;
+      priorities: ReviewPriority[];
+      limits: { max_attempts: number; max_priorities: number; scope: string };
+      limitations: string[];
+    };
+
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code?: string,
               public sessionVersion?: number, public retryable = false) {
@@ -116,6 +146,8 @@ async function authRequest(path: string, body: Record<string, string>): Promise<
 }
 
 export const api = {
+  reviewPriorities: () => request<ReviewPriorities>("/review-priorities"),
+
   retentionHome: () => request<{ due_count: number; new_count: number; next_due_at: string | null;
     active_session_id: string | null; active_practice_session_id: string | null;
     recent_completed_session_id: string | null;
