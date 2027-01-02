@@ -21,3 +21,10 @@ test("finds architecture impact practice and identifies its active route", () =>
   expect(discoverNavigation("/change-impact", "/dashboard", "uk").map(i => i.href)).toEqual(["/change-impact"]);
   expect(discoverNavigation("", "/change-impact", "en").map(i => i.href)).toEqual(["/change-impact"]);
 });
+
+test("finds the curated AI verification path and shows its active destination", () => {
+  expect(discoverNavigation("curated path", "/dashboard", "en").map(i => i.href)).toEqual(["/ai-verification-path"]);
+  expect(discoverNavigation("маршрут перевірки", "/dashboard", "uk").map(i => i.href)).toEqual(["/ai-verification-path"]);
+  expect(discoverNavigation("/ai-verification-path", "/dashboard", "en").map(i => i.href)).toEqual(["/ai-verification-path"]);
+  expect(discoverNavigation("", "/ai-verification-path", "uk").map(i => i.href)).toEqual(["/ai-verification-path"]);
+});
