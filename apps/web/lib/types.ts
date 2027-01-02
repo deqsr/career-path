@@ -546,7 +546,7 @@ export type EvaluationSummary = {
   version_title: string;
   evaluator_name: string;
   evaluator_type: string;
-  overall_score: number;
+  overall_score: number | null;
   current_level_label: string;
   created_at: string;
 };
@@ -557,7 +557,7 @@ export type EvaluationDetail = {
   evaluator_type: string;
   evaluator_name: string;
   version_title: string;
-  overall_score: number;
+  overall_score: number | null;
   current_level_label: string;
   summary: string;
   radar_competencies: CompetencyItem[];
