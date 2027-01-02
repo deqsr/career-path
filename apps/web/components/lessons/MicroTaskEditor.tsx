@@ -405,19 +405,50 @@ export function MicroTaskEditor({
       )}
 
       {/* Code Execution / Test Output Terminal */}
-      {codeOutput && (
+      {codeOutput?.status === "runner_unavailable" ? (
+        <section aria-labelledby="lesson-runner-unavailable-title" className="min-w-0 space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 [overflow-wrap:anywhere]">
+          <h3 id="lesson-runner-unavailable-title" className="flex items-start gap-2 font-semibold">
+            <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-800" aria-hidden="true" />
+            {tr("Немає підтвердженого результату запуску", "No confirmed runner result")}
+          </h3>
+          <p>
+            {tr("Середовище виконання недоступне, це не помилка розв’язку. Цей запит не зараховано як спробу, і він не підтверджує правильність коду та не додає нового навчального результату.", "Runner unavailable, not a failed solution. This request did not count as an attempt, confirm code correctness, or record a new learning result.")}
+          </p>
+          <p className="font-medium">
+            {isPassed
+              ? tr("Попереднє завершення вправи залишається зафіксованим; поточну версію коду не перевірено.", "Earlier exercise completion remains recorded; the current code has not been verified.")
+              : tr("Для завершення цієї вправи все ще потрібна успішна перевірка розв’язку.", "Completing this exercise still requires a successful solution check.")}
+          </p>
+          <p>
+            {tr("Ваш код залишається у відкритому редакторі. Скористайтеся «Копіювати» перед виходом, а поки можете опрацювати критерії за допомогою плану самоперевірки. Це не замінює перевірку.", "Your code remains in the open editor. Use Copy before leaving; meanwhile, the self-check plan can help you work through the criteria. It does not replace verification.")}
+          </p>
+          <p>
+            {codeOutput.isVerification
+              ? tr("Коли середовище знову буде доступне, вручну натисніть «Перевірити розв’язок».", "When the runner is available again, select Verify solution manually.")
+              : tr("Коли середовище знову буде доступне, вручну натисніть «Запустити код».", "When the runner is available again, select Run code manually.")}{" "}
+            {tr("Якщо проблема повторюється, повідомте відповідального за навчальне середовище. Не змінюйте код лише через цю помилку сервісу.", "If this persists, report it to the person responsible for the learning environment. Do not change your code because of this service failure alone.")}
+          </p>
+          <p className="text-[13px] font-medium">{tr("Вивід програми та код виходу не підтверджено.", "Program output and exit code were not confirmed.")}</p>
+          {(codeOutput.stdout || codeOutput.stderr) && (
+            <details className="min-w-0 rounded-md border border-amber-200 bg-surface-raised px-3">
+              <summary className="min-h-11 cursor-pointer py-3 font-medium focus-visible:ring-2 focus-visible:ring-primary-focus">
+                {tr("Непідтверджені відомості сервісу", "Unconfirmed service details")}
+              </summary>
+              <div className="max-h-48 min-w-0 space-y-2 overflow-auto pb-3 font-mono text-xs text-text-secondary">
+                {codeOutput.stdout && <pre className="whitespace-pre-wrap [overflow-wrap:anywhere]">{codeOutput.stdout}</pre>}
+                {codeOutput.stderr && <pre className="whitespace-pre-wrap [overflow-wrap:anywhere]">{codeOutput.stderr}</pre>}
+              </div>
+            </details>
+          )}
+        </section>
+      ) : codeOutput && (
         <div className="space-y-2 pt-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
             <div className="flex items-center gap-1.5 text-stone-700">
               <Terminal className="w-3.5 h-3.5" />
               <span>{tr("Результат виконання:", "Execution output:")}</span>
             </div>
-            {codeOutput.status === "runner_unavailable" ? (
-              <span className="font-bold flex items-center gap-1 text-amber-600">
-                <AlertCircle className="w-3.5 h-3.5" />
-                {tr("Середовище виконання недоступне, це не помилка розв’язку. Спробуйте ще раз.", "Runner unavailable, not a failed solution. Try again.")}
-              </span>
-            ) : codeOutput.isVerification && (
+            {codeOutput.isVerification && (
               <span
                 className={`font-bold flex items-center gap-1 ${
                   codeOutput.verificationSuccess
@@ -442,9 +473,7 @@ export function MicroTaskEditor({
 
           <div
             tabIndex={0} role="region" aria-label={tr("Результат виконання", "Execution output")} className={`max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 p-4 rounded-xl border text-xs font-mono leading-relaxed overflow-x-auto ${
-              codeOutput.status === "runner_unavailable"
-                ? "bg-amber-950 text-amber-100 border-amber-800"
-                : codeOutput.isVerification
+              codeOutput.isVerification
                 ? codeOutput.verificationSuccess
                   ? "bg-emerald-950 text-emerald-100 border-emerald-800"
                   : "bg-rose-950 text-rose-100 border-rose-800"
@@ -460,8 +489,11 @@ export function MicroTaskEditor({
               </pre>
             )}
             {!codeOutput.stdout && !codeOutput.stderr && (
-              <span className="text-stone-400 italic">
-                {tr(`Програма завершилася без виводу (exit code: ${codeOutput.exit_code ?? 0})`, `Program exited without output (exit code: ${codeOutput.exit_code ?? 0})`)}
+              <span className="text-stone-300">
+                {tr("Вивід у stdout/stderr не отримано.", "No stdout/stderr was returned.")}{" "}
+                {typeof codeOutput.exit_code === "number"
+                  ? tr(`Код виходу: ${codeOutput.exit_code}.`, `Exit code: ${codeOutput.exit_code}.`)
+                  : tr("Код виходу не повідомлено.", "No exit code was reported.")}
               </span>
             )}
           </div>
