@@ -58,7 +58,7 @@ export function GapSelfCheck({ objectiveId, disabled }: { objectiveId: string; d
       });
       setDraft(result);
       focusTarget.current = result.draft ? "draft" : "preview";
-      if (result.status === "no_verified_gap") setPreview({ status: "no_verified_gap", preview: null });
+      if (result.status === "no_verified_gap" || result.status === "active_session") setPreview({ status: result.status, preview: null });
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 409) {
         setPreview(null); setError("stale");
@@ -79,6 +79,7 @@ export function GapSelfCheck({ objectiveId, disabled }: { objectiveId: string; d
         : error === "preview" ? t("Перегляд недоступний. Повторіть вручну.", "Preview unavailable. Retry manually.")
           : t("Не отримано чернетки. Повторіть вручну, якщо потрібно; стан попереднього запиту може бути невідомим.", "No draft received. Retry manually if needed; the earlier request may have an unknown outcome.")}
     </p>}
+    {preview?.status === "active_session" && <p ref={previewHeading} tabIndex={-1} role="status" className="mt-2 rounded-lg bg-amber-50 p-3 text-amber-950 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Є відкрита сесія повторення або практики. Запит до AI не надсилався. Поверніться до поточної сесії, завершіть її та оновіть попередній перегляд.", "A review or practice session is open. No AI request was sent. Return to the existing session, finish it, and refresh the preview.")}</p>}
     {preview?.status === "no_verified_gap" && <p ref={previewHeading} tabIndex={-1} role="status" className="mt-2 text-stone-600 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Немає підтвердженої прогалини для цієї цілі. Це не доказ засвоєння.", "No verified gap for this objective. This is not proof of mastery.")}</p>}
     {preview?.status === "ready" && <div className="mt-3 rounded-lg border border-stone-200 p-3">
       <p ref={previewHeading} tabIndex={-1} className="font-semibold focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Дані для налаштованої моделі", "Data sent to the configured model")}</p>
