@@ -13,6 +13,25 @@ import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
+export type AuthoredTaskContract = {
+  task_id: string;
+  title: string;
+  brief: string;
+  task_kind: string;
+  acceptance_criteria: string[];
+  starter_code: string | null;
+};
+
+export type AuthoredTaskBrief = {
+  kind: "authored_task_brief";
+  source_locale: "uk";
+  source_digest: string;
+  contract: AuthoredTaskContract;
+  copy_prompt: string;
+  provider_called: false;
+  learning_credit: false;
+};
+
 export type SubmissionReviewPreview = {
   digest: string;
   lines: { line: number; quote: string }[];
@@ -430,6 +449,8 @@ export const api = {
     }),
   getTask: (id: string, locale?: "uk" | "en") =>
     request<TaskDetail & { task_text_locale?: string }>(`/tasks/${id}${locale ? `?locale=${encodeURIComponent(locale)}` : ""}`),
+  getTaskAIBrief: (taskId: string) =>
+    request<AuthoredTaskBrief>(`/tasks/${encodeURIComponent(taskId)}/ai-brief`),
   getSubmissionReviewPreview: (taskId: string) =>
     request<SubmissionReviewPreview>(`/tasks/${encodeURIComponent(taskId)}/submission-review/preview`),
   requestSubmissionReview: (taskId: string, previewDigest: string, connection: RetentionAIConnection) =>
