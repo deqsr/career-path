@@ -1,4 +1,4 @@
-# Native closed-pilot profile (owner-only Day 0)
+# Native closed-pilot profile (owner-only rehearsal)
 
 This is a **local, loopback-only, no-key/no-code-grading rehearsal**, not a
 public deployment or evidence that the participant pilot is ready. Use the
@@ -85,6 +85,11 @@ create a socket, start a host runner or use the legacy start scripts.
    Run `alembic upgrade head` and `alembic check` using the **same checked**
    `DATABASE_URL` and the already-installed API interpreter in `apps/api`.
    Never use a legacy SQLite migration command. Do not import any historic data.
+   Before starting the candidate, seed the curriculum and separately install the
+   already-published Python Core lessons 1–3 review bank using the
+   [Day 0 runbook](retention-pilot.md#day-0-prepare-a-private-pilot-candidate-no-participants-needed-yet),
+   with its approved target, credential-safe installation and repeat-install
+   checks. Curriculum seeding alone does not make reviews eligible.
 2. In that same checked API shell, run the trusted preinstalled interpreter
    with `-m uvicorn app.main:app --host 127.0.0.1 --port 8110` from `apps/api`.
    No `--reload`. This starts the API on loopback; the application seeds the
@@ -107,12 +112,19 @@ create a socket, start a host runner or use the legacy start scripts.
    `/register` respond, and the named published course slice is seeded. An HTTP
    health response alone proves neither login nor reviews. Use a fresh local
    browser profile, not a profile containing another account or provider key.
-4. Use only the real owner's voluntary usability session (or synthetic isolated
-   rehearsal), then follow the [pilot runbook](retention-pilot.md) before any
-   participant invitation. Verify that deterministic lesson/review/feedback,
-   finish, reload/sign-in persistence and actual evidence projection work on
-   the chosen build. Don't publish draft items to fill missing reviews, invent
-   a result, or treat self-checks as independent evidence.
+4. **STOP for fresh learner Day 0:** this profile deliberately has no lesson
+   runner. Python Core lesson 1 requires verified microtasks, even with
+   retention code grading disabled. Test signup and the prerequisite boundary;
+   rehearse deterministic review, saved feedback, finish, reload/sign-in and
+   evidence projection only for already-eligible material. Wherever synthetic
+   prerequisite fixtures are used, restrict them to disposable accounts and
+   exclude their results from owner and cohort evidence. Before real fresh
+   learner Day 0, verify an approved isolated lesson sandbox on the intended
+   host (or a separately reviewed authored runner-free prerequisite path).
+   A successful review rehearsal cannot satisfy the Day 0 or cohort GO gate.
+   Follow the [pilot runbook](retention-pilot.md) for actual owner sessions,
+   backup restoration, consent and withdrawal. Don't publish draft items,
+   bypass learner prerequisites or treat self-checks as independent evidence.
 
 The profile disables **demo login, private AI endpoints, retention AI grading
 and retention code grading**, and intentionally leaves the local runner absent.
