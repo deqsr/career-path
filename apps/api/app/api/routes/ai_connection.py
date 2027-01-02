@@ -9,7 +9,7 @@ from app.api.deps import UserId
 from app.api.schemas.retention import AIConnection
 from app.core.config import get_settings
 from app.services.ai_gateway import GatewayUnavailable, request_completion
-from app.services.model_review_benchmark import CASE, grade_synthetic_review, review_prompt
+from app.services.model_review_benchmark import CASE, CASES, grade_synthetic_review, review_prompt
 
 router = APIRouter(tags=["ai"])
 _MAX_INPUT_BYTES = 4096
@@ -77,10 +77,22 @@ async def connection_preflight(request: Request, user_id: str = UserId) -> dict:
         raise _diagnostic_error("invalid_response") from None
     return {"status": "ok", "capability": "json_completion", "model_selection": "primary"}
 
+@router.get("/ai/review-benchmark/cases")
+async def list_review_benchmark_cases(user_id: str = UserId) -> dict:
+    """Catalog of authored case previews; no provider request."""
+    return {"cases": list(CASES.values())}
+
+
+def _benchmark_case(case_id: str) -> dict:
+    if case_id not in CASES:
+        raise HTTPException(status_code=404, detail="Зразок не знайдено")
+    return CASES[case_id]
+
+
 @router.get("/ai/review-benchmark")
-async def get_review_benchmark(user_id: str = UserId) -> dict:
+async def get_review_benchmark(case_id: str = CASE["case_id"], user_id: str = UserId) -> dict:
     """Show the fixed synthetic case and rubric without any provider call."""
-    return CASE
+    return _benchmark_case(case_id)
 
 
 @router.post(
@@ -89,14 +101,15 @@ async def get_review_benchmark(user_id: str = UserId) -> dict:
         "application/json": {"schema": AIConnection.model_json_schema()}
     }}},
 )
-async def run_review_benchmark(request: Request, user_id: str = UserId) -> dict:
+async def run_review_benchmark(request: Request, case_id: str = CASE["case_id"], user_id: str = UserId) -> dict:
     """One explicitly requested sample for the selected primary model."""
+    _benchmark_case(case_id)
     selected = await _selected_connection(request)
     try:
         content = await request_completion(
-            selected, review_prompt(), get_settings(), max_output_tokens=96, diagnostic=True,
+            selected, review_prompt(case_id), get_settings(), max_output_tokens=96, diagnostic=True,
         )
-        return grade_synthetic_review(content)
+        return grade_synthetic_review(content, case_id)
     except GatewayUnavailable as exc:
         raise _diagnostic_error(exc.reason) from None
     except ValueError:
