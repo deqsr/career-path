@@ -477,7 +477,7 @@ export default function ReviewsPage() {
         {t("Браузер повідомляє, що немає з’єднання. Введені відповіді залишаються в цій відкритій вкладці; не оновлюйте сторінку. Після відновлення з’єднання повторіть потрібну дію вручну. Автоматичного повторного надсилання немає; стан уже відправлених запитів може бути невідомим.", "Your browser reports no connection. Answers stay in this open tab; do not reload. When connectivity returns, retry the action yourself. There is no automatic retry; previously sent requests may have an unknown outcome.")}
       </p>}
       {!home && !snapshot && error && <button type="button" disabled={offline || busy} onClick={() => setHomeRetry((value) => value + 1)}
-        className="rounded-lg border border-indigo-300 px-4 py-2 text-sm font-semibold text-indigo-800 disabled:opacity-50">{t("Повторити завантаження", "Retry loading reviews")}</button>}
+        className="min-h-11 rounded-lg border border-control-border bg-surface-raised px-4 py-2 text-sm font-semibold text-primary-ink focus-visible:ring-2 focus-visible:ring-primary-focus disabled:opacity-50">{t("Повторити завантаження", "Retry loading reviews")}</button>}
       {error && <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-rose-900">{locale === "en" ? englishErrors[error] ?? error : error}</div>}
       {conflictAnswer && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
         <p className="font-semibold">{t("Локальна відповідь до зміни сесії", "Local answer before the session changed")}</p>
@@ -487,8 +487,6 @@ export default function ReviewsPage() {
         }</pre>
         <button type="button" onClick={() => { setConflictAnswer(null); document.getElementById("review-home-anchor")?.focus(); }} className="mt-2 min-h-11 text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Приховати", "Hide")}</button>
       </div>}
-      {((!snapshot && home && !quiz) || (snapshot?.status === "active" && snapshot.next_step?.kind === "code") || feedback?.item_kind === "code") &&
-        <CodeCheckStatus english={locale === "en"} offline={offline} />}
       {!snapshot && home && !quiz && coverageObjective && coverageEpoch === sessionEpoch && isCurrentAuthSession(sessionEpoch) && <section className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
         <h2 className="font-semibold">{t("Перевірка, обрана в охопленні", "Check selected from coverage")}</h2>
         <p className="text-sm">{t("Перевіримо, чи ціль ще доступна. Нова сесія не запускається без вашого натискання.", "Check whether the objective is still available. No new session starts without your click.")}</p>
@@ -497,14 +495,17 @@ export default function ReviewsPage() {
         {coverageStatus === "ready" ? <button type="button" disabled={busy || offline || Boolean(home.active_session_id || home.active_practice_session_id)} onClick={() => checkCoverageChoice(true)} className="min-h-11 rounded-lg bg-indigo-700 px-3 font-semibold text-white disabled:opacity-50">{t("Почати обрану практику", "Start selected practice")}</button> : <button type="button" disabled={busy || offline} onClick={() => checkCoverageChoice(false)} className="min-h-11 rounded-lg border border-indigo-300 px-3 font-semibold text-indigo-800 disabled:opacity-50">{t("Перевірити доступність", "Check eligibility")}</button>}
         <button type="button" disabled={busy} onClick={() => { setCoverageObjective(null); setCoverageChoice(null); setCoverageStatus("unchecked"); }} className="ml-2 min-h-11 text-sm text-stone-600 underline disabled:opacity-50">{t("Приховати вибір", "Dismiss selection")}</button>
       </section>}
+      {!snapshot && home && !quiz && <SessionStart home={home} busy={busy || offline} onStart={start}
+        onResume={() => resume()} onPractice={startPractice} onResumePractice={() => resume(true)} onHistory={openHistory} />}
+      {!snapshot && home && !quiz && !home.active_session_id && home.due_count + home.new_count > 0 && <BudgetRecommendation offline={offline} />}
+      {((!snapshot && home && !quiz) || (snapshot?.status === "active" && snapshot.next_step?.kind === "code") || feedback?.item_kind === "code") &&
+        <CodeCheckStatus english={locale === "en"} offline={offline} />}
+      {!snapshot && home && !quiz && <h2 className="border-t border-border pt-5 text-lg font-semibold text-text-primary">{t("Додаткова практика", "Additional practice")}</h2>}
       {!snapshot && home && !quiz && <GapPracticePanel offline={offline} busy={busy || offline}
         hasActivePractice={Boolean(home.active_practice_session_id)} hasActiveReview={Boolean(home.active_session_id)}
         onStart={startGapPractice} onResume={() => resume(true)} />}
       {!snapshot && home && !quiz && <PracticeFormatChooser offline={offline} busy={busy || offline}
         hasActivePractice={Boolean(home.active_practice_session_id)} onStart={startGapPractice} onStartSelected={startSelectedPractice} onResume={() => resume(true)} />}
-      {!snapshot && home && !quiz && !home.active_session_id && home.due_count + home.new_count > 0 && <BudgetRecommendation offline={offline} />}
-      {!snapshot && home && <SessionStart home={home} busy={busy || offline} onStart={start}
-        onResume={() => resume()} onPractice={startPractice} onResumePractice={() => resume(true)} onHistory={openHistory} />}
       {!snapshot && home && <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-3 sm:p-6">
         <h2 className="text-xl font-bold text-stone-900">{t("Квізи за пройденими темами", "Quizzes for completed topics")}</h2>
         <p className="mt-1 text-sm text-stone-600">{t("Конкретні питання з опублікованого банку. Новий запуск змінює порядок відповідей.", "Questions from the published bank. Starting again changes option order.")}</p>

@@ -57,13 +57,13 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
   const confirmDeparture = () => transitionDeparture({ kind: "confirm" });
 
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="min-w-0 space-y-4">
       {step.kind === "choice" ? (
         <fieldset className="min-w-0 space-y-2.5">
           <legend className="mb-3 text-sm font-bold text-stone-900">{t("Оберіть одну відповідь", "Choose one answer")}</legend>
           {(step.options ?? []).map((option) => (
-            <label key={option.option_id} className={`flex min-h-11 min-w-0 cursor-pointer items-start gap-3 rounded-2xl border p-3 sm:p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500 transition ${answer?.kind === "choice" && answer.option_id === option.option_id
-              ? "border-indigo-500 bg-indigo-50 ring-2 ring-indigo-100" : "border-stone-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40"}`}>
+            <label key={option.option_id} className={`flex min-h-11 min-w-0 cursor-pointer items-start gap-3 rounded-lg border p-3 sm:p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500 transition ${answer?.kind === "choice" && answer.option_id === option.option_id
+              ? "border-primary bg-primary-soft ring-1 ring-primary" : "border-control-border bg-surface-raised hover:bg-surface-alt"}`}>
               <input type="radio" name={`choice-${step.id}`} checked={answer?.kind === "choice" && answer.option_id === option.option_id}
                 disabled={busy} onChange={() => changeAnswer({ kind: "choice", option_id: option.option_id })} className="mt-1 size-5 shrink-0 accent-indigo-600" />
               <span className="min-w-0 [overflow-wrap:anywhere] font-medium text-stone-800">{option.text}</span>
@@ -74,7 +74,7 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
         <PracticePanel sessionId={sessionId} stepId={step.id} code={text}
           onCodeChange={(code) => changeAnswer({ kind: "code", code })} disabled={busy} offline={offline} />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           <label htmlFor={`answer-${step.id}`} className="block text-sm font-bold text-stone-900">
             {step.kind === "predict_output" ? t("Точний вивід", "Exact output") : t("Ваша відповідь", "Your answer")}
           </label>
@@ -88,7 +88,7 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
                 event.preventDefault(); onSubmit();
               }
             }}
-            className={`w-full min-w-0 max-w-full resize-y rounded-2xl border border-stone-200 bg-stone-50/60 p-4 text-sm shadow-inner transition placeholder:text-stone-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100 ${step.kind === "predict_output" ? "font-mono" : "font-sans"}`} />
+            className={`w-full min-w-0 max-w-full resize-y rounded-lg border border-control-border bg-surface-raised p-3 text-base text-text-primary placeholder:text-text-muted focus:border-primary-focus focus:outline-none focus:ring-2 focus:ring-primary-focus ${step.kind === "predict_output" ? "font-mono" : "font-sans"}`} />
           {step.kind === "predict_output" && (
             <label className="flex min-h-11 items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-700">
               <input type="checkbox" className="size-5 shrink-0 accent-indigo-600" checked={answer?.kind === "predict_output" && "no_output" in answer && answer.no_output === true}
@@ -98,13 +98,13 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
           )}
         </div>
       )}
-      <div className="flex flex-col gap-2 border-t border-stone-100 pt-5 sm:flex-row sm:flex-wrap">
+      <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center">
         <button ref={checkRef} type="button" disabled={!valid || busy || offline || !!departure} onClick={onSubmit}
-          className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-300">{step.kind === "short_answer" ? t("Перевірити без AI", "Check without AI") : t("Перевірити відповідь", "Check answer")}</button>
+          className="min-h-11 max-w-full rounded-lg bg-primary px-4 py-2.5 font-semibold text-white hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-primary-focus disabled:cursor-not-allowed disabled:opacity-50">{step.kind === "short_answer" ? t("Перевірити без AI", "Check without AI") : t("Перевірити відповідь", "Check answer")}</button>
         <button type="button" disabled={busy || offline || !!departure} onClick={() => requestDeparture("dont_remember")}
-          className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-semibold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50">{t("Поки не згадав", "Cannot recall yet")}</button>
+          className="min-h-11 max-w-full rounded-lg border border-control-border bg-surface-raised px-4 py-2.5 text-sm font-semibold text-text-secondary hover:bg-surface-alt focus-visible:ring-2 focus-visible:ring-primary-focus disabled:opacity-50">{t("Поки не згадав", "Cannot recall yet")}</button>
         <button type="button" disabled={busy || offline || !!departure} onClick={() => requestDeparture("skip")}
-          className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl border border-stone-200 bg-white px-4 py-3 font-semibold text-stone-600 transition hover:bg-stone-50 disabled:opacity-50">{t("Пропустити", "Skip")}</button>
+          className="min-h-11 max-w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-text-secondary underline underline-offset-4 hover:bg-surface-alt focus-visible:ring-2 focus-visible:ring-primary-focus disabled:opacity-50">{t("Пропустити", "Skip")}</button>
       </div>
       {departure && <section role="group" aria-labelledby={`depart-title-${step.id}`} aria-describedby={`depart-help-${step.id}`}
         className="min-w-0 space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-3 sm:p-4">
@@ -128,7 +128,11 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
           </button>
         </div>
       </section>}
-      {step.kind === "short_answer" && <section className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 sm:p-4">
+      <p className="text-sm leading-relaxed text-text-secondary">
+        {t("Якщо не згадали, оберіть відповідну дію; після пояснення спробуйте новий приклад.", "If you cannot recall, choose that action; try a new example after the explanation.")}{" "}
+        {t("Самоперевірка та правильна відповідь після допомоги не є самостійним підтвердженням знань.", "Self-checks and correct answers after help do not establish independent knowledge.")}
+      </p>
+      {step.kind === "short_answer" && <section className="border-t border-border pt-4">
         <h3 className="font-semibold text-stone-900">{t("Необов’язкова AI-перевірка", "Optional AI check")}</h3>
         <p className="mt-1 text-sm text-stone-700">{t("Звичайна перевірка не надсилає відповідь моделі. Без AI може бути доступна самоперевірка замість оцінки.", "Regular checking does not send your answer to a model. Without AI, self-check may be available instead of a grade.")}</p>
         {!aiModel || !aiEndpoint || !onSubmitAI ? <p className="mt-2 text-xs text-stone-600">{t("Щоб обрати AI-перевірку, налаштуйте безпечне дійсне з’єднання в меню ментора.", "Configure a valid, safe connection in mentor settings to choose AI checking.")}</p> : <>

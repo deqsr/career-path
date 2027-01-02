@@ -54,7 +54,7 @@ export function BudgetRecommendation({ offline }: { offline: boolean }) {
 
   const measured = result.status === "observed_pace";
   return (
-    <section className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 sm:p-5">
+    <section className="rounded-lg border border-border bg-surface-raised p-4 sm:p-5">
       <p className="text-xs font-semibold text-indigo-800">{t("Порада щодо тривалості", "Suggested review budget")}</p>
       <h2 className="mt-1 text-xl font-bold text-stone-900">
         {result.recommended_budget_seconds / 60} {t("хв", "min")}
@@ -86,7 +86,7 @@ export function BudgetRecommendation({ offline }: { offline: boolean }) {
         </p>
       )}
       <p className="mt-2 text-xs text-stone-600">
-        {t("Це рекомендація, не прогноз тривалості чи гарантія охоплення. Оберіть 10 або 15 хв нижче; план і оцінки не змінюються.", "This is a suggestion, not a time prediction or coverage guarantee. Choose 10 or 15 minutes below; schedules and grades are unchanged.")}
+        {t("Це рекомендація, не прогноз тривалості чи гарантія охоплення. Оберіть 10 або 15 хв; план і оцінки не змінюються.", "This is a suggestion, not a time prediction or coverage guarantee. Choose 10 or 15 minutes; schedules and grades are unchanged.")}
       </p>
     </section>
   );
