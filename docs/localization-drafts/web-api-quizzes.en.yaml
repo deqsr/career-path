@@ -1,0 +1,297 @@
+# EDITORIAL REVIEW ONLY. This is not a runtime locale module.
+# The canonical quizzes are module-level, without per-question lesson IDs.
+# Keep exact source IDs, positions, ordered options, correct indices and difficulty.
+# English display fields are drafts; no runtime grading or content changes.
+# Review the single-process Uvicorn question against current deployment guidance
+# before publication; the draft describes the single-process scenario without
+# asserting that any particular process manager is universally required.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: web-api
+source_locale: uk
+target_locale: en
+quizzes:
+  - id: quiz-webapi-1
+    source_quiz_position: 1
+    source_prompt: "Який HTTP метод використовується для часткового оновлення ресурсу?"
+    source_options:
+      - "GET"
+      - "POST"
+      - "PUT"
+      - "PATCH"
+    source_explanation: "PATCH використовується для часткового оновлення (наприклад, змінити лише статус), тоді як PUT повністю замінює ресурс."
+    correct_index: 3
+    difficulty: 1
+    prompt: "Which HTTP method is used to partially update a resource?"
+    options:
+      - "GET"
+      - "POST"
+      - "PUT"
+      - "PATCH"
+    explanation: "PATCH is used for partial updates (for example, changing only a status), whereas PUT replaces the entire resource."
+    quiz_translation_status: draft
+  - id: quiz-webapi-2
+    source_quiz_position: 2
+    source_prompt: "Який код статусу вказує на помилку на стороні сервера?"
+    source_options:
+      - "200"
+      - "404"
+      - "500"
+      - "301"
+    source_explanation: "500 (Internal Server Error) та інші 5xx коди означають, що сервер не зміг обробити запит через внутрішню помилку."
+    correct_index: 2
+    difficulty: 1
+    prompt: "Which status code indicates a server-side error?"
+    options:
+      - "200"
+      - "404"
+      - "500"
+      - "301"
+    explanation: "500 (Internal Server Error) and other 5xx status codes mean that the server could not process the request because of an internal error."
+    quiz_translation_status: draft
+  - id: quiz-webapi-3
+    source_quiz_position: 3
+    source_prompt: "Як у FastAPI визначити параметр шляху (path parameter)?"
+    source_options:
+      - "У URL як ?param=value"
+      - "У декораторі як {param} і в аргументах функції"
+      - "У тілі запиту JSON"
+      - "Через заголовок"
+    source_explanation: "Параметри шляху вказуються у фігурних дужках у шляху (наприклад, @app.get('/users/{user_id}')) і додаються як аргументи."
+    correct_index: 1
+    difficulty: 1
+    prompt: "How do you define a path parameter in FastAPI?"
+    options:
+      - "In the URL as ?param=value"
+      - "In the decorator as {param} and in the function arguments"
+      - "In the JSON request body"
+      - "Through a header"
+    explanation: "Path parameters are specified in curly braces in the path (for example, @app.get('/users/{user_id}')) and included as function arguments."
+    quiz_translation_status: draft
+  - id: quiz-webapi-4
+    source_quiz_position: 4
+    source_prompt: "Що станеться, якщо клієнт передасть рядок 'abc' у параметр шляху {user_id}, який типізовано як int у FastAPI?"
+    source_options:
+      - "Сервер впаде з помилкою TypeError"
+      - "FastAPI автоматично конвертує в 0"
+      - "FastAPI поверне HTTP 422 Unprocessable Entity"
+      - "Функція виконається, але user_id буде None"
+    source_explanation: "Завдяки Pydantic, FastAPI автоматично валідує типи і повертає 422 помилку з детальним описом, якщо дані не відповідають типу."
+    correct_index: 2
+    difficulty: 2
+    prompt: "What happens if a client passes the string 'abc' to the {user_id} path parameter declared as int in FastAPI?"
+    options:
+      - "The server crashes with a TypeError"
+      - "FastAPI automatically converts it to 0"
+      - "FastAPI returns HTTP 422 Unprocessable Entity"
+      - "The function runs, but user_id is None"
+    explanation: "With Pydantic, FastAPI automatically validates types and returns a 422 response with details when the data does not match the expected type."
+    quiz_translation_status: draft
+  - id: quiz-webapi-5
+    source_quiz_position: 5
+    source_prompt: "Яку бібліотеку FastAPI використовує під капотом для валідації даних?"
+    source_options:
+      - "Marshmallow"
+      - "Pydantic"
+      - "Cerberus"
+      - "Django Forms"
+    source_explanation: "FastAPI побудований на базі Pydantic для валідації та серіалізації даних."
+    correct_index: 1
+    difficulty: 1
+    prompt: "Which library does FastAPI use under the hood to validate data?"
+    options:
+      - "Marshmallow"
+      - "Pydantic"
+      - "Cerberus"
+      - "Django Forms"
+    explanation: "FastAPI uses Pydantic for data validation and serialization."
+    quiz_translation_status: draft
+  - id: quiz-webapi-6
+    source_quiz_position: 6
+    source_prompt: "Для чого використовується APIRouter?"
+    source_options:
+      - "Для налаштування CORS"
+      - "Для розбиття великого API на окремі файли/модулі"
+      - "Для підключення бази даних"
+      - "Для валідації JSON"
+    source_explanation: "APIRouter дозволяє структурувати проєкт, виносячи роути різних ресурсів в окремі модулі."
+    correct_index: 1
+    difficulty: 1
+    prompt: "What is APIRouter used for?"
+    options:
+      - "Configuring CORS"
+      - "Splitting a large API into separate files or modules"
+      - "Connecting to a database"
+      - "Validating JSON"
+    explanation: "APIRouter helps structure a project by placing routes for different resources into separate modules."
+    quiz_translation_status: draft
+  - id: quiz-webapi-7
+    source_quiz_position: 7
+    source_prompt: "Що таке Dependency Injection (Depends) у FastAPI?"
+    source_options:
+      - "Спосіб встановлення бібліотек через pip"
+      - "Механізм передачі спільних залежностей (наприклад, сесії БД) у роути перед їх виконанням"
+      - "Спеціальний мідлвар для кешування"
+      - "Бібліотека для тестування API"
+    source_explanation: "Depends дозволяє FastAPI автоматично викликати функцію і передавати її результат у ваш роут."
+    correct_index: 1
+    difficulty: 2
+    prompt: "What is Dependency Injection (Depends) in FastAPI?"
+    options:
+      - "A way to install libraries using pip"
+      - "A mechanism for providing shared dependencies (such as a database session) to routes before they run"
+      - "Special middleware for caching"
+      - "A library for testing APIs"
+    explanation: "Depends allows FastAPI to call a function automatically and pass its result to your route."
+    quiz_translation_status: draft
+  - id: quiz-webapi-8
+    source_quiz_position: 8
+    source_prompt: "Чому не можна використовувати Uvicorn як єдиний сервер у Production (без Gunicorn)?"
+    source_options:
+      - "Він платний"
+      - "Він запускає лише один процес, і якщо він впаде, API стане недоступним"
+      - "Він не підтримує HTTPS"
+      - "Він працює тільки на Windows"
+    source_explanation: "Uvicorn — це ASGI-сервер, який запускається в одному процесі. Gunicorn потрібен як менеджер процесів, щоб тримати кілька воркерів і перезапускати їх у разі падіння."
+    correct_index: 1
+    difficulty: 2
+    prompt: "Why is running Uvicorn as a single unsupervised production process (without Gunicorn) risky?"
+    options:
+      - "It requires payment"
+      - "Only one process is running, so if it fails, the API becomes unavailable"
+      - "It does not support HTTPS"
+      - "It runs only on Windows"
+    explanation: "In the single-process configuration described here, a failure makes the service unavailable. A process manager such as Gunicorn can supervise multiple workers and restart them if they fail."
+    quiz_translation_status: draft
+  - id: quiz-webapi-9
+    source_quiz_position: 9
+    source_prompt: "Як повернути помилку клієнту у FastAPI?"
+    source_options:
+      - "return {'error': 'Not found'}"
+      - "raise Exception('Not found')"
+      - "raise ValueError('Not found')"
+      - "raise HTTPException(status_code=404, detail='Not found')"
+    source_explanation: "Викидання HTTPException дозволяє FastAPI перехопити його і сформувати правильну HTTP-відповідь зі статусом і JSON-деталями."
+    correct_index: 3
+    difficulty: 1
+    prompt: "How do you return an error to a client in FastAPI?"
+    options:
+      - "return {'error': 'Not found'}"
+      - "raise Exception('Not found')"
+      - "raise ValueError('Not found')"
+      - "raise HTTPException(status_code=404, detail='Not found')"
+    explanation: "Raising HTTPException allows FastAPI to catch it and construct the appropriate HTTP response with a status code and JSON details."
+    quiz_translation_status: draft
+  - id: quiz-webapi-10
+    source_quiz_position: 10
+    source_prompt: "Для чого використовується BackgroundTasks?"
+    source_options:
+      - "Для запуску Uvicorn"
+      - "Для виконання довгих задач (відправка email) ПІСЛЯ того, як користувачу повернулась відповідь"
+      - "Для підключення до бази даних"
+      - "Для валідації Pydantic моделей"
+    source_explanation: "BackgroundTasks дозволяють швидко відповісти клієнту, а важкі операції виконати у фоновому режимі."
+    correct_index: 1
+    difficulty: 1
+    prompt: "What is BackgroundTasks used for?"
+    options:
+      - "Starting Uvicorn"
+      - "Running longer tasks (such as sending email) AFTER sending the response to the user"
+      - "Connecting to a database"
+      - "Validating Pydantic models"
+    explanation: "BackgroundTasks lets you respond promptly to the client and carry out additional work in the background."
+    quiz_translation_status: draft
+  - id: quiz-webapi-11
+    source_quiz_position: 11
+    source_prompt: "Який недолік використання offset/limit для пагінації у великих базах даних?"
+    source_options:
+      - "Вона не підтримується у FastAPI"
+      - "Вона дуже повільна на великих значеннях offset, оскільки БД повинна перебрати всі пропущені рядки"
+      - "Вона працює тільки для NoSQL баз даних"
+      - "Потребує додаткових бібліотек"
+    source_explanation: "При offset-based пагінації база зчитує всі рядки до потрібного offset і відкидає їх, що стає вкрай неефективним при мільйонах записів."
+    correct_index: 1
+    difficulty: 2
+    prompt: "What is a drawback of using offset/limit pagination with large databases?"
+    options:
+      - "It is not supported by FastAPI"
+      - "It becomes very slow at large offset values because the database must process the skipped rows"
+      - "It only works with NoSQL databases"
+      - "It requires additional libraries"
+    explanation: "With offset-based pagination, the database processes the rows before the requested offset and discards them. This becomes inefficient with millions of records."
+    quiz_translation_status: draft
+  - id: quiz-webapi-12
+    source_quiz_position: 12
+    source_prompt: "Для чого у FastAPI використовується UploadFile замість bytes?"
+    source_options:
+      - "Для більшої швидкості мережі"
+      - "Для збереження пам'яті (запобігає Out Of Memory помилкам) шляхом запису великих файлів на диск"
+      - "Щоб автоматично архівувати файли"
+      - "UploadFile є застарілим"
+    source_explanation: "UploadFile зберігає файл в SpooledTemporaryFile на диску, що запобігає використанню великого об'єму оперативної пам'яті."
+    correct_index: 1
+    difficulty: 2
+    prompt: "Why does FastAPI use UploadFile instead of bytes?"
+    options:
+      - "For faster network speeds"
+      - "To reduce memory use by spooling large files to disk, reducing the risk of out-of-memory errors"
+      - "To archive files automatically"
+      - "UploadFile is deprecated"
+    explanation: "UploadFile uses SpooledTemporaryFile, which can spool larger files to disk rather than retaining the entire upload in memory."
+    quiz_translation_status: draft
+  - id: quiz-webapi-13
+    source_quiz_position: 13
+    source_prompt: "Що таке WebSocket?"
+    source_options:
+      - "Оновлена версія HTTP"
+      - "Бібліотека Python для парсингу сайтів"
+      - "Протокол для постійного двостороннього з'єднання між клієнтом і сервером"
+      - "Аналог бази даних"
+    source_explanation: "WebSocket забезпечує постійний зв'язок без overhead від заголовків HTTP, дозволяючи серверу відправляти повідомлення в будь-який момент."
+    correct_index: 2
+    difficulty: 1
+    prompt: "What is WebSocket?"
+    options:
+      - "An updated version of HTTP"
+      - "A Python library for scraping websites"
+      - "A protocol for a persistent two-way connection between client and server"
+      - "A type of database"
+    explanation: "WebSocket maintains a persistent connection without the repeated HTTP header overhead for each message, allowing the server to send messages at any time."
+    quiz_translation_status: draft
+  - id: quiz-webapi-14
+    source_quiz_position: 14
+    source_prompt: "Яку функцію Pydantic варто використати, якщо ми хочемо відфільтрувати пароль з моделі перед тим, як повернути її клієнту?"
+    source_options:
+      - "Використати response_model у декораторі роуту"
+      - "Видалити поле пароля вручну через del"
+      - "Зашифрувати пароль"
+      - "Повернути JSONResponse"
+    source_explanation: "response_model дозволяє Pydantic та FastAPI автоматично відфільтрувати поля, які не входять у схему відповіді."
+    correct_index: 0
+    difficulty: 1
+    prompt: "Which Pydantic-related feature should we use to filter out a password from a model before returning it to the client?"
+    options:
+      - "Use response_model in the route decorator"
+      - "Remove the password field manually using del"
+      - "Encrypt the password"
+      - "Return JSONResponse"
+    explanation: "response_model allows Pydantic and FastAPI to filter out fields that are not included in the response schema."
+    quiz_translation_status: draft
+  - id: quiz-webapi-15
+    source_quiz_position: 15
+    source_prompt: "Навіщо потрібен патерн Repository?"
+    source_options:
+      - "Щоб зменшити кількість файлів"
+      - "Щоб інкапсулювати логіку доступу до бази даних та відділити її від HTTP логіки"
+      - "Щоб пришвидшити обробку HTTP запитів"
+      - "Для валідації JSON"
+    source_explanation: "Repository ізолює логіку роботи з даними. Завдяки цьому HTTP роут не знає, як дані зберігаються (в SQL, NoSQL чи in-memory), що полегшує тестування і підтримку."
+    correct_index: 1
+    difficulty: 2
+    prompt: "Why use the Repository pattern?"
+    options:
+      - "To reduce the number of files"
+      - "To encapsulate data access logic and separate it from HTTP logic"
+      - "To speed up the processing of HTTP requests"
+      - "To validate JSON"
+    explanation: "A Repository isolates data access logic. The HTTP route does not need to know how the data is stored (in SQL, NoSQL or in memory), making testing and maintenance easier."
+    quiz_translation_status: draft
