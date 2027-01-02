@@ -9,6 +9,7 @@ import remarkGfm from "remark-gfm";
 import { api } from "@/lib/api";
 import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { interviewDraftKey, useInterviewDraftIdentity } from "./draftIdentity";
+import { PracticeHandoff } from "./PracticeHandoff";
 import type { InterviewQuestion } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -536,6 +537,15 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
                         {drafts[q.id] && <button type="button" className="min-h-11 underline focus-visible:ring-2 focus-visible:ring-indigo-500" onClick={() => { updateDraft(q.id, ""); document.getElementById(`answer-${q.id}`)?.focus(); }}>{tr("Очистити чернетку", "Clear draft")}</button>}
                       </div>
                     </div>
+                    <PracticeHandoff
+                      epoch={epoch}
+                      locale={locale}
+                      question={q.question}
+                      answer={drafts[q.id] ?? ""}
+                      review={isRevealed ? rubric.map((point, i) => ({
+                        point, marked: checks[q.id]?.includes(i) ?? false,
+                      })) : undefined}
+                    />
                   </div>
                 )}
 
