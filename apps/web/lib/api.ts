@@ -155,6 +155,18 @@ export const api = {
     }),
   // Existing endpoints
   roadmap: () => request<{ nodes: RoadmapNode[] }>("/roadmap"),
+  roadmapNextStep: () => request<{
+    status: "recommended" | "retention_disabled" | "no_evidence" | "no_eligible_evidence" | "no_observed_gap";
+    next_step: {
+      objective_id: string;
+      skill: string;
+      lesson_id: string;
+      independent_attempts: number;
+      independent_accuracy: number;
+      action: { kind: "revisit_lesson"; href: string };
+      prompt: string;
+    } | null;
+  }>("/roadmap/next-step"),
   dashboard: () => request<Dashboard>("/dashboard"),
   dailyPlan: () => request<DailyPlan>("/daily-plan"),
   updateTask: (taskId: string, status: TaskStatus, selfRating = 4, submittedCode?: string) =>

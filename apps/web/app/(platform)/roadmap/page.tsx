@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { Diagnostic } from "@/components/Diagnostic";
+import { AdaptiveNextStep } from "./AdaptiveNextStep";
 import { RoadmapNode, XPProfile } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -97,6 +98,8 @@ export default function RoadmapPage() {
           Послідовний інженерний трек від абсолютного нуля до комерційного офферу. Кожен модуль перевірений вимогами ринку праці.
         </p>
       </div>
+
+      <AdaptiveNextStep />
 
       {nodes.some(n => n.unlocked) && (
         <section className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-5">
