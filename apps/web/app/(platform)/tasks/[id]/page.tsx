@@ -50,6 +50,8 @@ import { useTaskStatement } from "./statementLocale";
 import { resolveTaskDraft } from "./resolveTaskDraft";
 import { RunnerInputReceiptCard } from "./RunnerInputReceipt";
 import { TaskRunReceiptExport } from "./TaskRunReceiptExport";
+import { TaskRunSaveRecovery } from "./TaskRunSaveRecovery";
+import type { UnconfirmedRunSave } from "./runSaveSnapshotUtils";
 import { TaskStdoutPractice } from "./TaskStdoutPractice";
 import { captureStdoutExpectation, MAX_EXPECTED_STDOUT, type StdoutExpectation } from "./stdoutPracticeUtils";
 import { isRunnerInputReceipt, verifyRunnerInput, type RunnerInputReceipt } from "./runnerInputReceiptUtils";
@@ -118,7 +120,8 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
 
   const offline = useTaskOffline();
   const [loadFailed, setLoadFailed] = React.useState(false);
-  const [actionFailure, setActionFailure] = React.useState<"hint" | "progress" | "completion" | null>(null);
+  const [actionFailure, setActionFailure] = React.useState<"hint" | "completion" | null>(null);
+  const [unconfirmedRunSave, setUnconfirmedRunSave] = React.useState<UnconfirmedRunSave | null>(null);
   const sessionCurrent = React.useCallback(() => matchesSession(sessionToken, sessionEpoch), [sessionToken, sessionEpoch]);
   const transientDrafts = React.useRef<Partial<Record<TaskDraftKind, string>>>({});
   const [draftWriteReceipt, setDraftWriteReceipt] = React.useState<{ code: string; stored: boolean } | null>(null);
@@ -353,6 +356,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     // It remains in this workspace only and never enters a request payload.
     setCapturedStdout(captureStdoutExpectation(recordedStdoutRef.current, submittedCode, latestEditorCode.current));
     clearStdoutExpectation();
+    setUnconfirmedRunSave(null);
     setActionFailure(null);
     setIsRunning(true);
     setOutput(null);
@@ -394,16 +398,16 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
       // A runner outage must not create an attempt or advance task progress.
       if (task && (res.status === "success" || isCodeFailure)) {
         if (!sessionCurrent()) return;
-        if (isTaskOffline()) setActionFailure("progress");
+        if (isTaskOffline()) setUnconfirmedRunSave({ submittedCode, reason: "offline_before_save" });
         else {
           setIsSavingRun(true);
           try {
             const saved = await api.updateTask(task.id, "in_progress", undefined, submittedCode);
             if (sessionCurrent() && (saved.task_id !== task.id || !["in_progress", "completed"].includes(saved.status))) {
-              setActionFailure("progress");
+              setUnconfirmedRunSave({ submittedCode, reason: "unconfirmed_response" });
             }
           } catch {
-            if (sessionCurrent()) setActionFailure("progress");
+            if (sessionCurrent()) setUnconfirmedRunSave({ submittedCode, reason: "unconfirmed_response" });
           }
         }
       }
@@ -495,6 +499,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     }
     clearStdoutExpectation();
     setCapturedStdout(null);
+    setUnconfirmedRunSave(null);
     setOutput(null);
     setIsResetConfirmOpen(false);
   };
@@ -512,6 +517,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
       const saved = await api.updateTask(task.id, "completed", rating, code);
       if (!sessionCurrent()) return;
       if (saved.task_id !== task.id || saved.status !== "completed") { setActionFailure("completion"); return; }
+      setUnconfirmedRunSave(null);
       setRetainedLocal(false);
       setIsModalOpen(false);
       setIsCelebrationOpen(true);
@@ -562,9 +568,10 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
       </p>}
       {actionFailure && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
         {actionFailure === "hint" ? tr("Не вдалося отримати підказку. Повторіть запит вручну.", "Could not retrieve the hint. Retry manually.") :
-          actionFailure === "progress" ? tr("Збереження прогресу не підтверджено; результат запуску залишився в редакторі.", "Progress save was not confirmed; your run result remains in the editor.") :
           tr("Завершення завдання не підтверджено сервером. Ваша робота та оцінка залишилися у відкритій вкладці.", "Task completion was not confirmed by the server. Your work and rating remain in this open tab.")}
       </p>}
+      {unconfirmedRunSave && <TaskRunSaveRecovery run={unconfirmedRunSave} taskId={task.id} code={code}
+        locale={locale} offline={offline} busy={isRunning || isSubmittingRating} sessionCurrent={sessionCurrent} />}
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2.5">
