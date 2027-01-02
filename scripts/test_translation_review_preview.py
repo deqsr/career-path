@@ -11,6 +11,7 @@ from unittest.mock import patch
 import yaml
 
 from review_translation_preview import (
+    canonical_field_differences,
     inspect_module,
     inspect_module_metadata,
     lesson_source_sha256,
@@ -70,6 +71,54 @@ class TranslationPreviewTests(unittest.TestCase):
         problems = rows[0][3]
         for expected in ("step count", "authored ID", "non-prose", "invalid translated content"):
             self.assertTrue(any(expected in item for item in problems), problems)
+
+    def test_non_prose_types_and_nested_field_paths(self):
+        original, translated = self.source["lessons"][0], self.target["lessons"][0]
+        original["sequence"], translated["sequence"] = 1, True  # Python equality would miss this
+        original["steps"][0]["micro_task"] = {
+            "attempts": 1, "expected": [1], "remove": "SOURCE-ONLY-VALUE"
+        }
+        translated["steps"][0]["micro_task"] = {
+            "attempts": True, "expected": [1.0], "extra": "TRANSLATED-ONLY-VALUE"
+        }
+        original["steps"][0]["code_example"] = "SOURCE-CODE-FIXTURE"
+        translated["steps"][0]["code_example"] = "TRANSLATED-CODE-FIXTURE"
+        rows, module_warnings = inspect_module(self.source, self.target, "example")
+        self.assertEqual(module_warnings, [])
+        self.assertEqual(rows[0][2], "draft")
+        text = "\n".join(rows[0][3])
+        for expected in (
+            "lesson.sequence (type differs: int → bool)",
+            "step[1].micro_task.attempts (type differs: int → bool)",
+            "step[1].micro_task.expected[0] (type differs: int → float)",
+            "step[1].micro_task.remove (missing in translation)",
+            "step[1].micro_task.extra (unexpected in translation)",
+            "step[1].code_example (value differs)",
+        ):
+            self.assertIn(expected, text)
+        for value in ("SOURCE-ONLY-VALUE", "TRANSLATED-ONLY-VALUE", "SOURCE-CODE-FIXTURE", "TRANSLATED-CODE-FIXTURE"):
+            self.assertNotIn(value, text)
+
+    def test_canonical_path_reporting_bounded_and_escaped(self):
+        source = {f"field_{i:02}": "SECRET-ORIGINAL" for i in range(20)}
+        target = {key: "SECRET-CHANGED" for key in source}
+        paths = canonical_field_differences(source, target, "lesson")
+        self.assertEqual(len(paths), 9)  # eight details and the explicit bound notice
+        self.assertIn("further mismatches may exist", paths[-1])
+        self.assertNotIn("SECRET-", "\n".join(paths))
+        escaped = canonical_field_differences({"bad\x1bkey": 1}, {"bad\x1bkey": 2}, "lesson")
+        self.assertIn(r"\u001b", escaped[0])
+        self.assertNotIn("\x1b", escaped[0])
+        self.assertTrue(canonical_field_differences({1: "x"}, {1: "x"}, "lesson"))
+        self.assertTrue(canonical_field_differences(float("nan"), float("nan"), "lesson"))
+
+    def test_equal_valid_fields_and_recursive_alias_bound(self):
+        value = {"flag": True, "count": 1, "ratio": 1.0, "list": [None, "x"]}
+        self.assertEqual(canonical_field_differences(value, copy.deepcopy(value), "lesson"), [])
+        left, right = {}, {}
+        left["recursive"], right["recursive"] = left, right
+        paths = canonical_field_differences(left, right, "lesson")
+        self.assertTrue(any("comparison bound exceeded" in path for path in paths), paths)
 
     def test_reviewed_requires_current_source_fingerprint(self):
         item = self.target["lessons"][0]
@@ -172,6 +221,19 @@ class TranslationReviewBatchTests(unittest.TestCase):
             self.assertNotIn(marker, text)
         self.assertIn("WARNING example/lesson-c: source_record_sha256", text)
         self.assertIn("Next batch cursor: --after example/lesson-b", text)
+
+    def test_batch_reports_typed_mismatch_outside_visible_records(self):
+        original = self.source["lessons"][2]
+        translated = self.target["lessons"][2]
+        original["sequence"] = translated["sequence"] = 3
+        self.mark_reviewed("lesson-c")
+        translated["sequence"] = 3.0  # same Python value; different canonical type
+        self.write()
+        result, text = self.batch()
+        self.assertEqual(result, 1)
+        self.assertIn("WARNING example/lesson-c:", text)
+        self.assertIn("lesson.sequence (type differs: int → float)", text)
+        self.assertNotIn("CANONICAL_PROSE_c", text)
 
     def test_cursor_remains_anchored_when_previous_draft_becomes_reviewed(self):
         self.mark_reviewed("lesson-b")
