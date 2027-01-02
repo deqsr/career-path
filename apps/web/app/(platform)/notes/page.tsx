@@ -548,7 +548,7 @@ export default function NotesPage() {
             </div>
 
             <button type="button" disabled={offline || isLoading || protectDraft || isCreating || isDeleting} onClick={() => void loadNotes()} className="min-h-11 text-xs font-semibold text-indigo-700 underline disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Оновити список", "Refresh list")}</button>
-            <NoteMarkdownImport key={sessionEpoch} sessionEpoch={sessionEpoch}
+            <NoteMarkdownImport key={sessionEpoch} sessionEpoch={sessionEpoch} savedNotes={notes}
               canSave={!offline && !protectDraft && !isCreating && !isDeleting && !isLoading}
               onSave={handleSaveImportedNote} />
             <NoteSelectedBundle key={`bundle-${sessionEpoch}`} notes={notes} sessionEpoch={sessionEpoch}

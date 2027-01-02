@@ -4,10 +4,31 @@ import * as React from "react";
 import { useTranslation } from "@/lib/i18n";
 import { isCurrentAuthSession } from "@/lib/store";
 import { Button } from "@/components/ui/Button";
+import type { NoteDetail } from "@/lib/types";
 
 const MAX_BYTES = 200_000;
 const MAX_BODY = 50_000;
 const MAX_TITLE = 200;
+const MAX_DUPLICATE_SCAN = 300;
+const MAX_DUPLICATE_EXAMPLES = 3;
+
+type SavedNote = Pick<NoteDetail, "id" | "title" | "content_markdown">;
+
+// Advisory, exact-body comparison over the already loaded saved snapshots only.
+// Never request other notes, inspect unsaved editor state, or change a note.
+export function findMatchingSavedNotes(body: string, notes: readonly SavedNote[]) {
+  if (body.length > MAX_BODY || !body.trim()) return { checked: 0, count: 0, examples: [] as Pick<SavedNote, "id" | "title">[] };
+  const checked = Math.min(notes.length, MAX_DUPLICATE_SCAN);
+  let count = 0;
+  const examples: Pick<SavedNote, "id" | "title">[] = [];
+  for (let i = 0; i < checked; i++) {
+    const note = notes[i];
+    if (note.content_markdown !== body) continue;
+    count += 1;
+    if (examples.length < MAX_DUPLICATE_EXAMPLES) examples.push({ id: note.id, title: note.title });
+  }
+  return { checked, count, examples };
+}
 
 export type NoteImportDraft = { title: string; body: string };
 export type NoteImportResult = "saved" | "blocked" | "unconfirmed";
@@ -30,10 +51,11 @@ export function isValidNoteImport(draft: NoteImportDraft): boolean {
     !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(draft.body));
 }
 
-export function NoteMarkdownImport({ sessionEpoch, canSave, onSave }: {
+export function NoteMarkdownImport({ sessionEpoch, canSave, onSave, savedNotes }: {
   sessionEpoch: number;
   canSave: boolean;
   onSave: (draft: NoteImportDraft) => Promise<NoteImportResult>;
+  savedNotes: readonly SavedNote[];
 }) {
   const { locale } = useTranslation();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
@@ -43,6 +65,8 @@ export function NoteMarkdownImport({ sessionEpoch, canSave, onSave }: {
   const [status, setStatus] = React.useState("");
   const lock = React.useRef(false);
   const id = React.useId();
+  const draftBody = draft?.body ?? "";
+  const duplicates = React.useMemo(() => findMatchingSavedNotes(draftBody, savedNotes), [draftBody, savedNotes]);
 
   async function chooseFile(file?: File) {
     if (!file || draft || lock.current || !isCurrentAuthSession(sessionEpoch)) return;
@@ -113,11 +137,25 @@ export function NoteMarkdownImport({ sessionEpoch, canSave, onSave }: {
             onChange={(event) => setDraft({ ...draft, body: event.target.value })}
             className="w-full rounded-md border border-stone-300 bg-white p-2 font-mono text-xs" />
           <p className="text-xs text-stone-600">{draft.body.length.toLocaleString(locale)} / 50,000</p>
-          <p className="text-xs text-stone-600">{t("Лише «Створити нотатку» зберігає назву та текст у Career Path. Не додавайте ключі API або інші секрети.", "Only Create note saves the title and text to Career Path. Do not include API keys or other secrets.")}</p>
+          {duplicates.checked > 0 && <div role="status" className="space-y-1 text-xs">
+            <p className="text-stone-600">
+              {t("Перевірено збережених нотаток:", "Saved notes checked:")} {duplicates.checked} / {savedNotes.length}.
+              {" "}{t("Лише точний збіг тексту, без нових запитів.", "Exact text only; no additional requests.")}
+            </p>
+            {duplicates.count > 0 && <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-amber-950 space-y-1">
+              <p className="font-semibold">{t("Такий самий текст уже збережено. Збігів:", "This exact text is already saved. Matching notes:")} {duplicates.count}</p>
+              <ul className="list-disc pl-4 space-y-0.5">
+                {duplicates.examples.map(note => <li key={note.id} className="break-words">{note.title || t("Без назви", "Untitled")}</li>)}
+              </ul>
+              {duplicates.count > duplicates.examples.length && <p>{t("І ще:", "And more:")} {duplicates.count - duplicates.examples.length}</p>}
+              <p>{t("Можна створити ще одну нотатку, якщо копія потрібна.", "You can still create another note if you need a copy.")}</p>
+            </div>}
+          </div>}
+          <p className="text-xs text-stone-600">{t("Лише кнопка створення зберігає назву та текст у Career Path. Не додавайте ключі API або інші секрети.", "Only the create button saves the title and text to Career Path. Do not include API keys or other secrets.")}</p>
           {!canSave && <p className="text-xs text-amber-800">{t("Збереження потребує з’єднання та підтвердження поточної нотатки.", "Saving requires connectivity and a confirmed current note.")}</p>}
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" disabled={!canSave || saving || !isValidNoteImport(draft)} onClick={() => void save()}>
-              {t("Створити нотатку", "Create note")}
+              {duplicates.count > 0 ? t("Створити ще одну нотатку", "Create another note") : t("Створити нотатку", "Create note")}
             </Button>
             <Button type="button" size="sm" variant="secondary" disabled={saving} onClick={() => { setDraft(null); setStatus(""); }}>
               {t("Відкинути перегляд", "Discard preview")}
