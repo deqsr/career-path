@@ -4,6 +4,8 @@ Run with the API environment's PyYAML installed:
     python scripts/review_translation_preview.py
     python scripts/review_translation_preview.py --module python-core --lesson lesson-python-core-1
     python scripts/review_translation_preview.py --module python-core --show-prose
+    python scripts/review_translation_preview.py --review-batch 5 --show-prose
+    python scripts/review_translation_preview.py --review-batch 5 --after ai-backend/lesson-ai-5 --show-prose
 
     python scripts/review_translation_preview.py --tasks --module python-core
     python scripts/review_translation_preview.py --tasks --task py-task-calculator
@@ -26,6 +28,7 @@ import argparse
 import hashlib
 import json
 import re
+import shlex
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -187,7 +190,13 @@ def show_prose(source: dict, target: dict | None) -> None:
             show_field(f"translation {field}", b.get(field) if isinstance(b, dict) else None)
 
 
-def report(root: Path, locale: str, module: str | None, lesson: str | None, prose: bool) -> int:
+def report(
+    root: Path, locale: str, module: str | None, lesson: str | None, prose: bool,
+    *, review_batch: int | None = None, after: str | None = None,
+) -> int:
+    if (review_batch is not None and not 1 <= review_batch <= 20) or (after is not None and review_batch is None):
+        print("Invalid review batch bounds or cursor without a batch.")
+        return 1
     locale_dir = root / locale
     source_files = sorted(root.glob("*.yaml"))
     target_files = sorted(locale_dir.glob("*.yaml"))
@@ -200,6 +209,10 @@ def report(root: Path, locale: str, module: str | None, lesson: str | None, pros
     print(f"Human translation review preview: source → {locale}; markers are not approval.")
     counts: Counter[str] = Counter()
     pending = []
+    # Batch mode validates every matching source lesson while selecting only
+    # records requiring human review or structural re-check for prose display.
+    batch_candidates = []
+    cursor_found = after is None
     issues = 0
     for slug in slugs:
         source_path, target_path = root / f"{slug}.yaml", locale_dir / f"{slug}.yaml"
@@ -227,12 +240,26 @@ def report(root: Path, locale: str, module: str | None, lesson: str | None, pros
                 continue
             counts[status] += 1
             marker = repr(b["translation_status"]) if b is not None and "translation_status" in b else "<missing>"
-            print(f"  {slug}/{a['id']}: {status} (recorded marker: {marker})")
+            requires_review = status != "reviewed" or bool(warnings or module_warnings)
+            record_key = f"{slug}/{a['id']}"
+            if requires_review:
+                pending.append((slug, a["id"], status, bool(warnings or module_warnings)))
+            if review_batch is not None:
+                # A cursor identifies a canonical record, even if its marker
+                # changed to reviewed since the prior batch. Never use a moving
+                # offset into the pending-only list.
+                if cursor_found and requires_review:
+                    batch_candidates.append((record_key, a, b, status, marker))
+                if record_key == after:
+                    cursor_found = True
+                for warning in warnings:
+                    print(f"    WARNING {record_key}: {warning}")
+                    issues += 1
+                continue
+            print(f"  {record_key}: {status} (recorded marker: {marker})")
             for warning in warnings:
                 print(f"    WARNING: {warning}")
                 issues += 1
-            if status != "reviewed" or warnings or module_warnings:
-                pending.append((slug, a["id"], status, bool(warnings or module_warnings)))
             if prose:
                 print(f"    Current source_record_sha256: {lesson_source_sha256(a) or '<unavailable>'} (not approval)")
                 show_prose(a, b)
@@ -241,11 +268,26 @@ def report(root: Path, locale: str, module: str | None, lesson: str | None, pros
         return 1
     print("\nRecorded status counts:", ", ".join(f"{key}={count}" for key, count in sorted(counts.items())))
     print(f"Pending human review or structural re-check ({len(pending)}):")
-    for slug, lesson_id, status, structural in pending:
-        suffix = ", structural re-check" if structural else ""
-        print(f"  {slug}/{lesson_id}: {status}{suffix}")
+    if review_batch is None:
+        for slug, lesson_id, status, structural in pending:
+            suffix = ", structural re-check" if structural else ""
+            print(f"  {slug}/{lesson_id}: {status}{suffix}")
+    elif not cursor_found:
+        print("No matching batch cursor in the current canonical source scope. Restart without --after.")
+    else:
+        batch = batch_candidates[:review_batch]
+        print(f"Review batch: {len(batch)} of {len(batch_candidates)} pending records after the cursor; all matching lessons checked.")
+        for record_key, source, target, status, marker in batch:
+            print(f"  {record_key}: {status} (recorded marker: {marker})")
+            if prose:
+                print(f"    Current source_record_sha256: {lesson_source_sha256(source) or '<unavailable>'} (not approval)")
+                show_prose(source, target)
+        if len(batch_candidates) > len(batch):
+            print(f"Next batch cursor: --after {shlex.quote(batch[-1][0])}")
+        else:
+            print("No more pending records after this batch. Markers are not approval.")
     print(f"Structural warnings: {issues}. No files changed; no translation promoted.")
-    return 1 if issues else 0
+    return 1 if issues or (review_batch is not None and not cursor_found) else 0
 
 
 
@@ -1124,6 +1166,8 @@ def main() -> int:
     parser.add_argument("--module", help="canonical module ID")
     parser.add_argument("--lesson", help="exact authored lesson ID; also shows prose")
     parser.add_argument("--show-prose", action="store_true", help="show source and translated prose")
+    parser.add_argument("--review-batch", type=int, help="bundled lessons only: show up to 20 pending records, without hiding warnings")
+    parser.add_argument("--after", help="resume a lesson review batch after the exact module/lesson cursor")
     parser.add_argument("--tasks", action="store_true", help="inspect non-runtime task statement supplements")
     parser.add_argument("--task", help="exact authored task ID; also shows statement prose")
     parser.add_argument("--quizzes", action="store_true", help="inspect non-runtime quiz supplements")
@@ -1140,6 +1184,13 @@ def main() -> int:
                  bool(args.interviews or args.interview), bool(args.lesson), args.metadata))
     if modes > 1:
         parser.error("choose one of lesson, task, quiz, interview or metadata preview")
+    if args.after is not None and args.review_batch is None:
+        parser.error("--after requires --review-batch")
+    if args.review_batch is not None:
+        if not 1 <= args.review_batch <= 20:
+            parser.error("--review-batch requires 1–20 records")
+        if modes:
+            parser.error("--review-batch is for bundled lessons; do not combine it with an exact lesson or supplement mode")
     if args.metadata:
         return report_module_metadata(MODULES, _TASK_SUPPLEMENTS, args.locale, args.module, args.show_prose)
     if args.interviews or args.interview:
@@ -1155,7 +1206,8 @@ def main() -> int:
         return report_task_supplements(
             MODULES, _TASK_SUPPLEMENTS, args.locale, args.module, args.task, args.show_prose or bool(args.task),
         )
-    return report(MODULES, args.locale, args.module, args.lesson, args.show_prose or bool(args.lesson))
+    return report(MODULES, args.locale, args.module, args.lesson, args.show_prose or bool(args.lesson),
+                  review_batch=args.review_batch, after=args.after)
 
 
 if __name__ == "__main__":

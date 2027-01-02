@@ -2,10 +2,13 @@
 
 import copy
 import io
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
+
+import yaml
 
 from review_translation_preview import (
     inspect_module,
@@ -120,6 +123,98 @@ class TranslationPreviewTests(unittest.TestCase):
         self.assertIn("Current source_record_sha256:", text)
         self.assertIn("No files changed", text)
 
+
+class TranslationReviewBatchTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        (self.root / "en").mkdir()
+        self.source = {"id": "example", "lessons": [
+            {"id": f"lesson-{letter}", "title": f"CANONICAL_PROSE_{letter}",
+             "outcome": f"Outcome {letter}", "steps": []}
+            for letter in "abcd"
+        ]}
+        self.target = copy.deepcopy(self.source)
+        for row in self.target["lessons"]:
+            row["translation_status"] = "draft"
+            row["title"] = "Translated title " + row["id"]
+        self.mark_reviewed("lesson-a")
+        self.mark_reviewed("lesson-c")
+        self.target["lessons"][2]["source_record_sha256"] = "stale"
+        self.write()
+
+    def mark_reviewed(self, lesson_id):
+        original = next(row for row in self.source["lessons"] if row["id"] == lesson_id)
+        translated = next(row for row in self.target["lessons"] if row["id"] == lesson_id)
+        translated.update(translation_status="reviewed", source_record_sha256=lesson_source_sha256(original))
+
+    def write(self):
+        (self.root / "example.yaml").write_text(yaml.safe_dump(self.source), encoding="utf-8")
+        (self.root / "en/example.yaml").write_text(yaml.safe_dump(self.target), encoding="utf-8")
+
+    def batch(self, after=None, limit=1):
+        before = {path: path.read_bytes() for path in self.root.rglob("*.yaml")}
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = report(self.root, "en", None, None, True, review_batch=limit, after=after)
+        self.assertEqual(before, {path: path.read_bytes() for path in self.root.rglob("*.yaml")})
+        return result, output.getvalue()
+
+    def test_pending_batch_keeps_warnings_outside_the_visible_prose(self):
+        result, text = self.batch()
+        self.assertEqual(result, 1)  # stale reviewed record must still fail the full scan
+        self.assertIn("draft=2, reviewed=2", text)
+        self.assertIn("Pending human review or structural re-check (3)", text)
+        self.assertIn("Review batch: 1 of 3", text)
+        self.assertIn("CANONICAL_PROSE_b", text)
+        for marker in ("CANONICAL_PROSE_a", "CANONICAL_PROSE_c", "CANONICAL_PROSE_d"):
+            self.assertNotIn(marker, text)
+        self.assertIn("WARNING example/lesson-c: source_record_sha256", text)
+        self.assertIn("Next batch cursor: --after example/lesson-b", text)
+
+    def test_cursor_remains_anchored_when_previous_draft_becomes_reviewed(self):
+        self.mark_reviewed("lesson-b")
+        self.write()
+        result, text = self.batch(after="example/lesson-b")
+        self.assertEqual(result, 1)
+        self.assertIn("Review batch: 1 of 2", text)
+        self.assertIn("CANONICAL_PROSE_c", text)
+        self.assertNotIn("CANONICAL_PROSE_b", text)
+        self.assertIn("Next batch cursor: --after example/lesson-c", text)
+        result, text = self.batch(after="example/lesson-c")
+        self.assertEqual(result, 1)  # warning before cursor remains a blocker
+        self.assertIn("CANONICAL_PROSE_d", text)
+        self.assertIn("WARNING example/lesson-c:", text)
+        self.assertIn("No more pending records", text)
+        self.assertNotIn("Next batch cursor", text)
+
+    def test_invalid_cursor_and_no_pending_are_explicit(self):
+        result, text = self.batch(after="example/nonexistent")
+        self.assertEqual(result, 1)
+        self.assertIn("No matching batch cursor", text)
+        self.assertNotIn("CANONICAL_PROSE_", text)
+        for letter in "abcd":
+            self.mark_reviewed(f"lesson-{letter}")
+        self.write()
+        result, text = self.batch()
+        self.assertEqual(result, 0)
+        self.assertIn("Pending human review or structural re-check (0)", text)
+        self.assertIn("Review batch: 0 of 0", text)
+        self.assertNotIn("CANONICAL_PROSE_", text)
+        self.assertIn("Markers are not approval", text)
+        result, text = self.batch(after="example/nonexistent")
+        self.assertEqual(result, 1)
+        self.assertIn("Structural warnings: 0", text)
+
+    def test_cli_bounds_and_mode_conflicts(self):
+        for args in (["--review-batch", "0"], ["--review-batch", "21"],
+                     ["--after", "example/lesson-b"], ["--review-batch", "1", "--metadata"],
+                     ["--review-batch", "1", "--lesson", "lesson-b"]):
+            with (self.subTest(args=args), patch("sys.argv", ["preview", *args]),
+                  patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit) as stopped):
+                main()
+            self.assertEqual(stopped.exception.code, 2)
 
 
 class ModuleMetadataPreviewTests(unittest.TestCase):

@@ -20,3 +20,27 @@ The isolated regression fixtures can be run with:
 cd apps/api
 uv run python ../../scripts/test_course_author_preview.py
 ```
+
+
+## Small translation review batches
+
+For bundled lesson translations, review a bounded group of pending records rather
+than printing prose for every translated lesson:
+
+```sh
+cd apps/api
+uv run python ../../scripts/review_translation_preview.py --review-batch 5 --show-prose
+# Use the exact cursor printed at the end of your previous batch:
+uv run python ../../scripts/review_translation_preview.py --review-batch 5 --after ai-backend/lesson-ai-5 --show-prose
+```
+
+Choose 1–20 records and optionally add `--module` to constrain the source scope.
+Batches use sorted module slugs and canonical lesson order. They include records
+whose marker is not reviewed or that require a structural re-check. All lessons
+in the selected scope still count toward status totals, warnings and the exit
+code, including records outside the prose batch. A cursor names a canonical
+lesson, so changing its translation marker does not shift the continuation; if
+a source record disappears, restart without the cursor. Omit `--show-prose` for
+the short queue. The existing exact `--lesson`, task, quiz, interview and
+module-metadata preview modes remain separate. The preview never approves or
+updates a translation; human source review is still required.
