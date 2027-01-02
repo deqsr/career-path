@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useAuthStore, useMentorStore } from "@/lib/store";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { isCurrentAuthSession, useAuthStore, useMentorStore } from "@/lib/store";
 import type { RetentionAIConnection } from "@/lib/types";
 import { isNotesOffline } from "./connection";
 
@@ -18,6 +18,7 @@ export function useNoteAIPreview<T extends NoteAIPreview>(
   const mentor = useMentorStore();
   const authToken = useAuthStore(state => state.token);
   const authenticated = useAuthStore(state => state.isAuthenticated);
+  const sessionEpoch = useAuthStore(state => state.sessionEpoch);
   const fallback = mentor.fallbacks.split(",").map(value => value.trim()).filter(Boolean).slice(0, 1);
   let destination = "";
   try {
@@ -25,8 +26,15 @@ export function useNoteAIPreview<T extends NoteAIPreview>(
     if (endpoint.protocol === "https:" || endpoint.protocol === "http:") destination = endpoint.host;
   } catch { /* invalid settings */ }
   const configured = Boolean(mentor.apiKey.trim() && mentor.model.trim() && destination);
-  const context = useMemo(() => ({}), [
-    open, scopeKey, authToken, authenticated, mentor.apiBaseUrl, mentor.model, mentor.apiKey, mentor.fallbacks,
+  // Identity changes with any consent input; keep credentials out of the identity object.
+  const context = useMemo(() => ({
+    open, scopeKey, sessionEpoch, authenticated,
+    hasToken: Boolean(authToken),
+    connectionConfigured: Boolean(mentor.apiBaseUrl && mentor.model && mentor.apiKey),
+    hasFallbacks: Boolean(mentor.fallbacks),
+  }), [
+    open, scopeKey, sessionEpoch, authToken, authenticated,
+    mentor.apiBaseUrl, mentor.model, mentor.apiKey, mentor.fallbacks,
   ]);
   const currentContext = useRef<object | null>(null);
   const previewLock = useRef<object | null>(null);
@@ -37,7 +45,7 @@ export function useNoteAIPreview<T extends NoteAIPreview>(
   const [failed, setFailed] = useState<object | null>(null);
   const preview = result?.context === context ? result : null;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     currentContext.current = context;
     consentRef.current = null;
     setResult(null);
@@ -78,7 +86,7 @@ export function useNoteAIPreview<T extends NoteAIPreview>(
     try {
       if (localStorage.getItem("career-path-auth-token") !== authToken) return false;
     } catch { return false; }
-    return open && Boolean(scopeKey) && currentContext.current === context &&
+    return isCurrentAuthSession(sessionEpoch) && open && Boolean(scopeKey) && currentContext.current === context &&
       auth.isAuthenticated && auth.token === authToken && Boolean(authToken) &&
       settings.apiBaseUrl === mentor.apiBaseUrl && settings.model === mentor.model &&
       settings.apiKey === mentor.apiKey && settings.fallbacks === mentor.fallbacks;
