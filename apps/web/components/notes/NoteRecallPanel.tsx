@@ -10,7 +10,7 @@ import { NoteRecallEditor, type RecallCriterion } from "@/components/notes/NoteR
 import { api } from "@/lib/api";
 import type { NoteRecallDraft } from "@/lib/types";
 import { isCurrentAuthSession, useAuthStore, useMentorStore } from "@/lib/store";
-import { confirmsRecallSave, confirmsRecallPublish } from "./recallReceipts";
+import { confirmsRecallSave, confirmsRecallPublish, recallEditorFingerprint } from "./recallReceipts";
 import { NoteAIConsent } from "./NoteAIConsent";
 import { NoteSourceFinder } from "./NoteSourceFinder";
 import { useNoteAIPreview } from "./noteAIPreview";
@@ -44,9 +44,11 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
 
   React.useEffect(() => { if (isOpen) hydrateMentor(); }, [isOpen, hydrateMentor]);
   const scopeRef = React.useRef<object | null>(null);
-  const requestRef = React.useRef<{ scope: object } | null>(null);
+  const requestRef = React.useRef<{ scope: object; kind: "save" | "generate" | "publish" } | null>(null);
   const latestEditor = React.useRef("");
-  const fingerprint = JSON.stringify([editing, prompt, reference, rubric]);
+  const fingerprint = recallEditorFingerprint(editing, prompt, reference, rubric);
+  const emptyFingerprint = recallEditorFingerprint(null, "", "", emptyRubric());
+  const savedEditor = React.useRef(emptyFingerprint);
   const [notice, setNotice] = React.useState(false);
   React.useLayoutEffect(() => { latestEditor.current = fingerprint; }, [fingerprint]);
   React.useLayoutEffect(() => {
@@ -56,13 +58,14 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     setLoadingDrafts(Boolean(isOpen && noteId));
     setNotice(false);
     if (!isOpen || !noteId) return;
+    savedEditor.current = emptyFingerprint;
     setDrafts([]);
     setLoadedNoteId(null);
     setError(null);
     setEditing(null);
     setPrompt(""); setReference(""); setRubric(emptyRubric());
     return () => { scopeRef.current = null; requestRef.current = null; };
-  }, [isOpen, noteId, sessionEpoch]);
+  }, [isOpen, noteId, sessionEpoch, emptyFingerprint]);
   React.useEffect(() => {
     if (!isOpen || !noteId) return;
     let active = true;
@@ -80,9 +83,9 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
 
   const visibleDrafts = loadedNoteId === noteId ? drafts : [];
 
-  const beginOperation = () => {
+  const beginOperation = (kind: "save" | "generate" | "publish") => {
     if (!scopeRef.current || requestRef.current || !isCurrentAuthSession(sessionEpoch)) return null;
-    const request = { scope: scopeRef.current };
+    const request = { scope: scopeRef.current, kind };
     requestRef.current = request;
     setBusy(true); setError(null); setNotice(false);
     return request;
@@ -96,7 +99,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
   const save = async () => {
     if (isNotesOffline() || !noteId || !prompt.trim() || !reference.trim() ||
         !rubric.length || rubric.some((entry) => !entry.description.trim()) || busy || loadingDrafts) return;
-    const request = beginOperation();
+    const request = beginOperation("save");
     if (!request) return;
     const submittedFingerprint = fingerprint;
     const snapshot = { noteId, editing, prompt: prompt.trim(), reference: reference.trim(),
@@ -110,10 +113,12 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
       setDrafts((current) => [draft, ...(loadedNoteId === noteId ? current.filter((item) => item.id !== draft.id) : [])]);
       setLoadedNoteId(noteId);
       if (latestEditor.current === submittedFingerprint) {
+        savedEditor.current = emptyFingerprint;
         setPrompt(""); setReference(""); setRubric(emptyRubric()); setEditing(null);
       } else {
         // The confirmed question exists already. Preserve newer edits and update
         // that draft on the next explicit save, rather than creating a duplicate.
+        savedEditor.current = recallEditorFingerprint(draft.id, snapshot.prompt, snapshot.reference, snapshot.rubric);
         setEditing(draft.id);
         setNotice(true);
       }
@@ -125,7 +130,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     if (isNotesOffline() || !noteId || busy || loadingDrafts || requestRef.current) return;
     const approval = gate.takeConsent();
     if (!approval) return;
-    const request = beginOperation();
+    const request = beginOperation("generate");
     if (!request) return;
     try {
       const result = await api.generateNoteRecallDrafts(noteId, approval);
@@ -138,7 +143,7 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
 
   const publish = async (draftId: string) => {
     if (isNotesOffline() || busy) return;
-    const request = beginOperation();
+    const request = beginOperation("publish");
     if (!request) return;
     try {
       const receipt = await api.publishNoteRecallDraft(draftId);
@@ -149,27 +154,45 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     finally { endOperation(request); }
   };
 
+  const allowDiscard = () => {
+    if (!isCurrentAuthSession(sessionEpoch)) return true;
+    if (requestRef.current?.kind === "save") return window.confirm(t(
+      "Збереження питання ще не підтверджено. Залишити форму? Перед повтором оновіть список питань.",
+      "Question save is still unconfirmed. Leave the form? Reload the question list before retrying.",
+    ));
+    if (latestEditor.current === savedEditor.current) return true;
+    return window.confirm(t("Зміни питання не збережено. Відкинути зміни?", "Question edits are unsaved. Discard these changes?"));
+  };
+  const close = () => { if (allowDiscard()) onClose(); };
+
   const edit = (draft: NoteRecallDraft) => {
+    if (requestRef.current || !allowDiscard()) return;
+    const nextPrompt = draft.prompt || "";
+    const nextReference = draft.reference || "";
+    const nextRubric = draft.rubric.length ? draft.rubric.map(entry => ({ ...entry })) : emptyRubric();
+    savedEditor.current = recallEditorFingerprint(draft.id, nextPrompt, nextReference, nextRubric);
     setNotice(false);
     setEditing(draft.id);
-    setPrompt(draft.prompt || "");
-    setReference(draft.reference || "");
-    setRubric(draft.rubric.length ? draft.rubric.map((entry) => ({ ...entry })) : emptyRubric());
+    setPrompt(nextPrompt);
+    setReference(nextReference);
+    setRubric(nextRubric);
   };
 
   const cancelEdit = () => {
+    if (requestRef.current || !allowDiscard()) return;
+    savedEditor.current = emptyFingerprint;
     setNotice(false);
     setEditing(null); setPrompt(""); setReference(""); setRubric(emptyRubric());
   };
 
-  return <Modal isOpen={isOpen} onClose={onClose} title={t("Питання для активного пригадування", "Active recall questions")}>
+  return <Modal isOpen={isOpen} onClose={close} title={t("Питання для активного пригадування", "Active recall questions")}>
     <div className="max-h-[75vh] space-y-5 overflow-y-auto pr-1 text-sm">
       <p className="text-stone-600"><strong className="text-stone-900">{noteTitle || t("Нотатка", "Note")}</strong>: {t("перевірте джерело, питання, еталон і критерії перед додаванням у повторення.", "check the source, question, reference and criteria before adding to reviews.")}</p>
       {offline && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{t("Немає з’єднання. Чернетку можна редагувати; збереження, AI та додавання в повторення потребують зв’язку.", "No connection. You can edit your draft; saving, AI and adding to reviews need connectivity.")}</p>}
       {loadFailed && <p role="alert" className="text-amber-900">{t("Список питань не завантажено.", "Question list not loaded.")}</p>}
       <button type="button" disabled={offline || busy || loadingDrafts} onClick={() => { if (!isNotesOffline()) setLoadRetry(value => value + 1); }} className="text-indigo-700 underline disabled:opacity-50">{t("Оновити список", "Reload list")}</button>
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-rose-800">{error}</p>}
-      {notice && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{t("Попередню версію збережено. Нові зміни залишилися у формі; збережіть ще раз, щоб оновити це питання.", "The previous version was saved. Newer edits remain in the form; save again to update this question.")}</p>}
+      {notice && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">{t("Попередню версію збережено. Наступне збереження оновить це питання, а не створить нове.", "The previous version was saved. The next save updates this question rather than creating a new one.")}</p>}
       {gate.previewFailed && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-900">{t("Попередній перегляд не підтверджено. AI не викликано.", "Preview was not confirmed. No AI request was made.")}</p>}
       <NoteAIConsent
         scope={t("Одна поточна збережена нотатка: назва й до 12 000 символів вмісту. Запит створить до трьох чернеток.", "One selected saved note: title and up to 12,000 characters of content. The request proposes up to three drafts.") +
