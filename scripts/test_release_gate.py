@@ -1,11 +1,11 @@
 """Pure release-gate policy checks; never install or start a service."""
-from contextlib import redirect_stdout
 import io
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
 
 import release_gate as gate
@@ -75,9 +75,10 @@ class ReleaseGateTests(unittest.TestCase):
                 self.assertEqual(sorted(p.name for p in base.iterdir()), ["modules", "python"])
 
     def test_nonlinux_execution_never_falls_back(self):
-        with patch.object(gate.sys, "platform", "darwin"):
-            with self.assertRaisesRegex(RuntimeError, "namespace unavailable"):
-                gate.offline_namespace()
+        with patch.object(gate.sys, "platform", "darwin"), self.assertRaisesRegex(
+            RuntimeError, "namespace unavailable"
+        ):
+            gate.offline_namespace()
 
     def test_archive_is_exact_tracked_snapshot_not_worktree(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -85,7 +86,7 @@ class ReleaseGateTests(unittest.TestCase):
             repo.mkdir()
             def git(*args):
                 return subprocess.run(["git", "-C", str(repo), *args], check=True,
-                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                      capture_output=True)
             git("init")
             (repo / "tracked.txt").write_text("committed", encoding="utf-8")
             git("add", "tracked.txt")
