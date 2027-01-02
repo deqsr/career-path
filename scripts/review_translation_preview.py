@@ -14,7 +14,10 @@ Run with the API environment's PyYAML installed:
     python scripts/review_translation_preview.py --interviews --module ai-backend
     python scripts/review_translation_preview.py --interview iq-ai-1
 
-Reports markers, not editorial approval. Never writes drafts, status, or runtime data.
+Reports markers, not editorial approval. With --show-prose, the current canonical
+source_record_sha256 is displayed for the human reviewer to record after review.
+A reviewed lesson without that exact fingerprint is not runtime-eligible.
+Never writes drafts, status, or runtime data.
 """
 
 import argparse
@@ -30,14 +33,14 @@ from validate_translations import MODULES, lesson_shape
 
 _SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _LOCALE = re.compile(r"[a-z]{2,3}(?:-[a-z0-9]{2,8})?")
-_PROSE = {"title", "outcome", "content_markdown", "steps", "translation_status"}
+_PROSE = {"title", "outcome", "content_markdown", "steps", "translation_status", "source_record_sha256"}
 _STEP_PROSE = {"title", "content"}
 
 
 def read_module(path: Path) -> tuple[dict | None, str | None]:
     try:
-        document = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, yaml.YAMLError):
+        document = yaml.load(path.read_text(encoding="utf-8"), Loader=_UniqueKeyLoader)
+    except (OSError, UnicodeError, ValueError, RecursionError, yaml.YAMLError):
         return None, "cannot read or parse YAML"
     if not isinstance(document, dict):
         return None, "module must be a mapping"
@@ -73,8 +76,20 @@ def step_label(step: Any, position: int) -> str:
     return f"position {position} (no authored step ID)"
 
 
+def lesson_source_sha256(source: dict) -> str | None:
+    try:
+        raw = _record_json(source)
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest() if raw is not None else None
+    except (UnicodeError, RecursionError):
+        return None
+
+
 def lesson_warnings(source: dict, target: dict) -> list[str]:
     warnings = []
+    if target.get("translation_status") == "reviewed" or "source_record_sha256" in target:
+        fingerprint = lesson_source_sha256(source)
+        if fingerprint is None or target.get("source_record_sha256") != fingerprint:
+            warnings.append("source_record_sha256 missing or stale; human source re-review required")
     if fields_except(source, _PROSE) != fields_except(target, _PROSE):
         warnings.append("non-prose lesson fields differ (canonical metadata/exercises must be reviewed)")
     for field in ("title", "outcome", "content_markdown"):
@@ -87,7 +102,7 @@ def lesson_warnings(source: dict, target: dict) -> list[str]:
         return warnings + ["steps must be lists"]
     if len(original_steps) != len(translated_steps):
         warnings.append("step count differs")
-    for position, (original, translated) in enumerate(zip(original_steps, translated_steps), 1):
+    for position, (original, translated) in enumerate(zip(original_steps, translated_steps, strict=False), 1):
         if not isinstance(original, dict) or not isinstance(translated, dict):
             warnings.append(f"step {position}: source and translation must be mappings")
             continue
@@ -217,6 +232,7 @@ def report(root: Path, locale: str, module: str | None, lesson: str | None, pros
             if status != "reviewed" or warnings or module_warnings:
                 pending.append((slug, a["id"], status, bool(warnings or module_warnings)))
             if prose:
+                print(f"    Current source_record_sha256: {lesson_source_sha256(a) or '<unavailable>'} (not approval)")
                 show_prose(a, b)
     if not counts:
         print("No matching source lessons.")
