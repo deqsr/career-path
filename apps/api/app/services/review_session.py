@@ -39,6 +39,7 @@ from app.db.models import (
     SessionStep,
     UserLessonProgress,
 )
+from app.services.practice_follow_up import practice_follow_up_objectives
 from app.services.review_catalog import (
     available_objective_ids,
     enrol_user,
@@ -593,6 +594,7 @@ async def snapshot(db: AsyncSession, user_id: str, session_id: str) -> dict:
                     summary["pending"] += 1
             summary["finalized"] = (summary["independent"] + summary["assisted"] +
                                     summary["self_checked"] + summary["failed"])
+            summary["follow_up_objectives"] = await practice_follow_up_objectives(db, user_id, session_id)
             result["summary"] = summary
             return result
         finalizations = list((await db.scalars(select(CycleFinalization).join(
