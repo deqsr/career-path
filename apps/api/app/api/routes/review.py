@@ -28,6 +28,7 @@ from app.api.schemas.retention import (
 from app.core.config import get_settings
 from app.db.models import ReviewCard, ReviewLog, UserActivity
 from app.services.card_generator import sync_user_cards
+from app.services.gap_practice import recommend_gap_practice
 from app.services.review_session import (
     change_session,
     dispute_attempt,
@@ -55,6 +56,12 @@ router = APIRouter(tags=["review"])
 def _require_retention() -> None:
     if not get_settings().retention_enabled:
         raise HTTPException(status_code=503, detail={"code": "retention_not_enabled", "retryable": False})
+
+
+@router.get("/retention/gap-practice")
+async def get_gap_practice(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
+    """Preview targeted independent practice without starting a session."""
+    return await recommend_gap_practice(session, user_id)
 
 
 @router.get("/retention/home")
