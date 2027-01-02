@@ -1,4 +1,4 @@
-"""Record the current reinforcement listing contract and SQL shape before batching reads."""
+"""Keep the measured reinforcement contract while batching its SQL reads."""
 
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
@@ -155,23 +155,24 @@ async def _read_and_trace(db, engine, account: str, with_progress: bool):
         }
         # Keep just counts (not SQL parameters or private records), even if
         # the real route raises on a persisted SQLite datetime.
-        print(f"reinforcement baseline account={account} progress={with_progress}: "
+        print(f"reinforcement grouped account={account} progress={with_progress}: "
               f"statements={len(statements)} counts={counts}")
     assert counts == {
         "roadmap_nodes": 1,
-        "learning_tasks": 3,
-        "user_task_progress": 2,
+        "learning_tasks": 1,
+        "user_task_progress": 1,
         "reinforcement_tasks": 2,
-        "user_reinforcement_progress": 3,
+        "user_reinforcement_progress": 1,
     }
-    assert len(statements) == 11
+    assert len(statements) == 6
+    assert sum("join learning_tasks" in sql for sql in statements) == 1
     assert all(sql.startswith("select ") for sql in statements)
     assert not db.dirty and not db.new and not db.deleted
     return rows
 
 
 @pytest.mark.asyncio
-async def test_reinforcement_listing_baseline_without_reinforcement_progress():
+async def test_reinforcement_listing_without_reinforcement_progress():
     async with _fixture(with_progress=False) as (db, engine, order):
         for account in ("owner", "other"):
             rows = await _read_and_trace(db, engine, account, with_progress=False)
@@ -179,10 +180,57 @@ async def test_reinforcement_listing_baseline_without_reinforcement_progress():
 
 
 @pytest.mark.asyncio
-async def test_reinforcement_listing_baseline_with_real_persisted_cooldowns():
+async def test_reinforcement_listing_with_real_persisted_cooldowns():
     # Keep an independent case so an actual SQLite timestamp incompatibility
     # cannot obscure the no-progress query-count receipt.
     async with _fixture(with_progress=True) as (db, engine, order):
         for account in ("owner", "other"):
             rows = await _read_and_trace(db, engine, account, with_progress=True)
             assert rows == _expected(order, account, with_progress=True)
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("scenario", "expected_count"), [
+    ("empty", 1),
+    ("no-normal", 2),
+    ("no-reinforcement", 4),
+])
+async def test_reinforcement_listing_skips_empty_prefetches(scenario, expected_count):
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+        async with sessions() as db:
+            if scenario != "empty":
+                db.add(RoadmapNode(id="node", title="Node", summary="", sequence=1,
+                                   estimated_hours=1, prerequisites=[], market_relevance=""))
+            if scenario == "no-normal":
+                db.add(ReinforcementTask(id="excluded", node_id="node", title="Excluded",
+                                         prompt="Not eligible", task_kind="analysis"))
+            elif scenario == "no-reinforcement":
+                db.add(LearningTask(id="normal", node_id="node", title="Normal", brief="",
+                                    task_kind="code", estimated_minutes=5, sequence=1))
+            await db.commit()
+
+        async with sessions() as db:
+            statements = []
+
+            def record(_conn, _cursor, sql, _params, _ctx, _many):
+                statements.append(" ".join(sql.lower().split()))
+
+            event.listen(engine.sync_engine, "before_cursor_execute", record)
+            try:
+                rows = await get_available_reinforcement(user_id="owner", session=db)
+            finally:
+                event.remove(engine.sync_engine, "before_cursor_execute", record)
+            print(f"reinforcement empty scenario={scenario}: statements={len(statements)}")
+            assert rows == []
+            assert len(statements) == expected_count
+            assert all(sql.startswith("select ") for sql in statements)
+            assert not any("from user_reinforcement_progress" in sql for sql in statements)
+            if scenario != "no-reinforcement":
+                assert not any("from reinforcement_tasks" in sql for sql in statements)
+                assert not any("from user_task_progress" in sql for sql in statements)
+            assert not db.dirty and not db.new and not db.deleted
+    finally:
+        await engine.dispose()
