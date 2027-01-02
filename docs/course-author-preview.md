@@ -44,3 +44,16 @@ a source record disappears, restart without the cursor. Omit `--show-prose` for
 the short queue. The existing exact `--lesson`, task, quiz, interview and
 module-metadata preview modes remain separate. The preview never approves or
 updates a translation; human source review is still required.
+
+
+### Locate canonical field mismatches
+
+When a bundled lesson translation changes a non-prose field, the preview now
+reports the affected field paths and reason (missing/extra field, value, type,
+or list length). For example, `lesson.sequence (type differs: int → bool)`
+identifies a change that ordinary Python equality could miss, and
+`step[1].micro_task.expected[0]` identifies a nested exercise value. Step numbers
+are one-based; nested list indices are zero-based. Only paths are shown (up to
+eight per mismatching lesson/step group), not code or exercise values. Invalid
+or unusually deep records are flagged for manual inspection; these remain
+structural warnings and do not change translation review markers.

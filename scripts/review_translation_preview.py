@@ -89,14 +89,93 @@ def lesson_source_sha256(source: dict) -> str | None:
         return None
 
 
+_FIELD_PATH_LIMIT = 8
+_FIELD_DEPTH_LIMIT = 16
+_FIELD_NODE_LIMIT = 10_000
+
+
+def _field_segment(key: str) -> str:
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]{0,63}", key):
+        return "." + key
+    # Diagnostics contain paths, never field values; escape unusual mapping keys
+    # rather than inserting terminal controls from authored YAML.
+    encoded = json.dumps(key, ensure_ascii=True)
+    return "[" + (encoded if len(encoded) <= 96 else encoded[:96] + "…") + "]"
+
+
+def canonical_field_differences(source: Any, target: Any, root: str) -> list[str]:
+    """Bounded type-sensitive paths for canonical (non-prose) YAML fields.
+
+    Python's ordinary equality considers True == 1 == 1.0, which can hide a
+    changed exercise or metadata type. Compare canonical JSON scalar records
+    and traverse lists/mappings without printing their values.
+    """
+    differences: list[str] = []
+    visited = 0
+
+    def add(path: str, reason: str) -> None:
+        if len(differences) < _FIELD_PATH_LIMIT:
+            differences.append(f"{path} ({reason})")
+
+    def visit(left: Any, right: Any, path: str, depth: int) -> None:
+        nonlocal visited
+        if len(differences) >= _FIELD_PATH_LIMIT:
+            return
+        visited += 1
+        if visited > _FIELD_NODE_LIMIT or depth > _FIELD_DEPTH_LIMIT:
+            add(path, "comparison bound exceeded; inspect source manually")
+            return
+        if type(left) is not type(right):
+            add(path, f"type differs: {type(left).__name__} → {type(right).__name__}")
+        elif isinstance(left, dict):
+            if max(len(left), len(right)) > _FIELD_NODE_LIMIT:
+                add(path, "mapping comparison bound exceeded")
+                return
+            if any(type(key) is not str for key in left) or any(type(key) is not str for key in right):
+                add(path, "non-string mapping key")
+                return
+            for key in sorted(left.keys() | right.keys()):
+                if len(differences) >= _FIELD_PATH_LIMIT:
+                    break
+                field = path + _field_segment(key)
+                if key not in right:
+                    add(field, "missing in translation")
+                elif key not in left:
+                    add(field, "unexpected in translation")
+                else:
+                    visit(left[key], right[key], field, depth + 1)
+        elif isinstance(left, list):
+            if max(len(left), len(right)) > _FIELD_NODE_LIMIT:
+                add(path, "list comparison bound exceeded")
+                return
+            if len(left) != len(right):
+                add(path, "list length differs")
+            for index, (a, b) in enumerate(zip(left, right, strict=False)):
+                if len(differences) >= _FIELD_PATH_LIMIT:
+                    break
+                visit(a, b, f"{path}[{index}]", depth + 1)
+        else:
+            original, translated = _record_json(left), _record_json(right)
+            if original is None or translated is None:
+                add(path, "non-canonical JSON value")
+            elif original != translated:
+                add(path, "value differs")
+
+    visit(source, target, root, 0)
+    if len(differences) == _FIELD_PATH_LIMIT:
+        differences.append(f"showing at most {_FIELD_PATH_LIMIT} paths; further mismatches may exist")
+    return differences
+
+
 def lesson_warnings(source: dict, target: dict) -> list[str]:
     warnings = []
     if target.get("translation_status") == "reviewed" or "source_record_sha256" in target:
         fingerprint = lesson_source_sha256(source)
         if fingerprint is None or target.get("source_record_sha256") != fingerprint:
             warnings.append("source_record_sha256 missing or stale; human source re-review required")
-    if fields_except(source, _PROSE) != fields_except(target, _PROSE):
-        warnings.append("non-prose lesson fields differ (canonical metadata/exercises must be reviewed)")
+    lesson_differences = canonical_field_differences(fields_except(source, _PROSE), fields_except(target, _PROSE), "lesson")
+    if lesson_differences:
+        warnings.append("non-prose lesson fields differ (canonical metadata/exercises must be reviewed): " + "; ".join(lesson_differences))
     for field in ("title", "outcome", "content_markdown"):
         original = source.get(field, "")
         translated = target.get(field, "")
@@ -113,8 +192,11 @@ def lesson_warnings(source: dict, target: dict) -> list[str]:
             continue
         if original.get("id") != translated.get("id"):
             warnings.append(f"step {position}: authored ID differs")
-        if fields_except(original, _STEP_PROSE) != fields_except(translated, _STEP_PROSE):
-            warnings.append(f"step {position}: canonical non-prose fields differ")
+        step_differences = canonical_field_differences(
+            fields_except(original, _STEP_PROSE), fields_except(translated, _STEP_PROSE), f"step[{position}]"
+        )
+        if step_differences:
+            warnings.append(f"step {position}: canonical non-prose fields differ: " + "; ".join(step_differences))
         for field in ("title", "content"):
             value = translated.get(field, "")
             if not isinstance(value, str) or ((field == "title" or original.get(field)) and not value.strip()):
