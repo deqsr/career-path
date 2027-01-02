@@ -4,6 +4,7 @@ import * as React from "react";
 import { api, ApiError } from "@/lib/api";
 import { useTranslation } from "@/lib/i18n";
 import { useMentorStore } from "@/lib/store";
+import { validReviewAiConnection } from "@/components/review/aiConsent";
 import { isBrowserOffline } from "@/components/review/connection";
 
 type Preview = Awaited<ReturnType<typeof api.previewGapSelfCheck>>;
@@ -14,7 +15,7 @@ export function GapSelfCheck({ objectiveId, disabled }: { objectiveId: string; d
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const responseLocale = locale === "en" ? "en" : "uk";
   const mentor = useMentorStore();
-  const configured = Boolean(mentor.apiKey.trim() && mentor.apiBaseUrl.trim() && mentor.model.trim());
+  const configured = validReviewAiConnection(mentor);
   const [preview, setPreview] = React.useState<Preview | null>(null);
   const [draft, setDraft] = React.useState<Draft | null>(null);
   const [consent, setConsent] = React.useState(false);
@@ -53,7 +54,7 @@ export function GapSelfCheck({ objectiveId, disabled }: { objectiveId: string; d
     try {
       const result = await api.generateGapSelfCheck(objectiveId, {
         consent: true, preview_digest: preview.preview_digest, response_locale: preview.preview.response_locale,
-        ai_connection: { api_base_url: mentor.apiBaseUrl, model: mentor.model, api_key: mentor.apiKey,
+        ai_connection: { api_base_url: mentor.apiBaseUrl.trim(), model: mentor.model.trim(), api_key: mentor.apiKey,
           fallback_models: mentor.fallbacks.split(",").map(value => value.trim()).filter(Boolean).slice(0, 1) },
       });
       setDraft(result);
@@ -89,7 +90,7 @@ export function GapSelfCheck({ objectiveId, disabled }: { objectiveId: string; d
       </dl>
       <p className="mt-2 text-xs text-stone-600">{t("Модель також отримає стандартну інструкцію скласти одне питання. Відповіді, код, нотатки, ідентифікатори й результати спроб не надсилаються.", "The model also receives a fixed instruction to write one question. Answers, code, notes, identifiers and attempt results are not sent.")}</p>
       <p className="mt-2 text-xs text-stone-600">{t(`Враховано на сервері: ${preview.imperfect_attempts} неповних/неправильних із ${preview.verified_attempts} перевірених спроб. Ці числа не надсилаються.`, `Checked on server: ${preview.imperfect_attempts} partial/incorrect of ${preview.verified_attempts} verified attempts. These counts are not sent.`)}</p>
-      {!configured ? <p className="mt-2 text-stone-600">{t("Спершу налаштуйте модель у меню ментора.", "Configure a model in mentor settings first.")}</p> : <>
+      {!configured ? <p className="mt-2 text-stone-600">{t("Спершу налаштуйте дійсне безпечне з’єднання в меню ментора.", "Configure a valid, safe connection in mentor settings first.")}</p> : <>
         <label className="mt-3 flex items-start gap-2">
           <input type="checkbox" checked={consent} disabled={disabled || pending || !!draft?.draft} onChange={event => setConsent(event.target.checked)} className="mt-1 size-5 shrink-0 accent-indigo-600" />
           <span>{t("Дозволяю надіслати ці дані налаштованій моделі для однієї чернетки.", "I consent to send these data to my configured model for one draft.")}</span>

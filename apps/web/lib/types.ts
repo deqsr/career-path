@@ -90,6 +90,7 @@ export type RetentionAttemptRequest = {
   answer_payload?: RetentionAnswer;
   active_duration_seconds: number;
   effort?: "hard" | "good" | "easy";
+  ai_consent?: true;
   ai_connection?: RetentionAIConnection;
 };
 
@@ -589,4 +590,3 @@ export type ProfileResponse = {
   latest_evaluation: EvaluationDetail | null;
   evaluations_history: EvaluationSummary[];
 };
-

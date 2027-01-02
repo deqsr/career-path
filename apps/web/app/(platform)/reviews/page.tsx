@@ -8,7 +8,7 @@ import { useMentorStore } from "@/lib/store";
 import LegacyReviewsPage from "@/components/review/LegacyReviewsPage";
 import { SessionStart } from "@/components/review/SessionStart";
 import { SessionPlayer } from "@/components/review/SessionPlayer";
-import { buildReviewAiConnection, type ReviewAiConsent } from "@/components/review/aiConsent";
+import { buildReviewAiPayload, validReviewAiConnection, type ReviewAiConsent } from "@/components/review/aiConsent";
 import { ReviewFeedback } from "@/components/review/ReviewFeedback";
 import { SessionSummary } from "@/components/review/SessionSummary";
 import { MarkdownView } from "@/components/ui/MarkdownView";
@@ -29,7 +29,8 @@ const englishErrors: Record<string, string> = {
   "Для повторної AI-перевірки налаштуйте модель у меню ментора.": "Configure your model in mentor settings before repeating an AI check.",
   "AI-перевірка поки недоступна. Ваша відповідь збережена.": "AI check unavailable. Your answer is saved.",
   "Не вдалося відкрити квіз.": "Could not open quiz.",
-  "Не вдалося перевірити квіз.": "Could not check quiz."
+  "Не вдалося перевірити квіз.": "Could not check quiz.",
+  "Потрібне окреме підтвердження AI-перевірки.": "Separate AI-check consent is required."
 };
 
 export default function ReviewsPage() {
@@ -113,6 +114,9 @@ export default function ReviewsPage() {
           : "Сесія змінилася в іншій вкладці. Перевірте поточне завдання.");
         return;
       } catch { /* show the original error */ }
+    }
+    if (failure instanceof ApiError && ["ai_consent_required", "ai_consent_scope_invalid"].includes(failure.code ?? "")) {
+      setError("Потрібне окреме підтвердження AI-перевірки."); return;
     }
     if (failure instanceof ApiError && failure.code === "attempt_not_saved") {
       setError("Спробу не збережено. Відповідь залишилася тут; повторіть надсилання.");
@@ -209,8 +213,8 @@ export default function ReviewsPage() {
     const step = current?.next_step;
     if (!current || !step || busy) return;
     // Undefined is an ordinary non-AI attempt; null is stale/invalid consent.
-    const ai_connection = buildReviewAiConnection(kind, step, answer, aiPreview, mentor);
-    if (ai_connection === null) return;
+    const aiPayload = buildReviewAiPayload(kind, step, answer, aiPreview, mentor);
+    if (aiPayload === null) return;
     setBusy(true); setError(null);
     const key = keyRef.current ?? crypto.randomUUID();
     keyRef.current = key;
@@ -219,7 +223,7 @@ export default function ReviewsPage() {
       const result = await api.submitRetentionAttempt(current.id, step.id, key, {
         expected_version: current.version, attempt_kind: kind,
         answer_payload: kind === "answer" ? answer ?? undefined : undefined,
-        active_duration_seconds: duration, ai_connection,
+        active_duration_seconds: duration, ...(aiPayload ?? {}),
       });
       keyRef.current = null;
       setConflictAnswer(null);
@@ -300,14 +304,14 @@ export default function ReviewsPage() {
   };
   const reevaluate = async () => {
     if (isBrowserOffline() || busy || !feedback || !snapshot) return;
-    const configured = mentor.apiKey.trim() && mentor.apiBaseUrl.trim() && mentor.model.trim();
+    const configured = validReviewAiConnection(mentor);
     if (!configured) { setError("Для повторної AI-перевірки налаштуйте модель у меню ментора."); return; }
     setBusy(true); setError(null);
     try {
       const result = await api.reevaluateRetentionAttempt(feedback.attempt_id, snapshot.version, {
-        api_base_url: mentor.apiBaseUrl, model: mentor.model, api_key: mentor.apiKey,
+        api_base_url: mentor.apiBaseUrl.trim(), model: mentor.model.trim(), api_key: mentor.apiKey,
         fallback_models: mentor.fallbacks.split(",").map((value) => value.trim()).filter(Boolean).slice(0, 1),
-      });
+      }, true);
       setSnapshot(result.snapshot);
       setFeedback(await api.getRetentionFeedback(feedback.attempt_id));
       if (["disputed", "unavailable"].includes(result.evaluation_status))
@@ -410,7 +414,7 @@ export default function ReviewsPage() {
       {snapshot?.status === "active" && !feedback && snapshot.next_step && (
         <SessionPlayer snapshot={snapshot} step={snapshot.next_step} answer={answer} busy={busy} offline={offline}
           onChange={setAnswer} onSubmit={() => submit("answer")}
-          aiModel={mentor.apiKey.trim() && mentor.apiBaseUrl.trim() && mentor.model.trim() ? mentor.model.trim() : null}
+          aiModel={validReviewAiConnection(mentor) ? mentor.model.trim() : null}
           aiEndpoint={mentor.apiBaseUrl.trim()}
           aiFallback={mentor.fallbacks.split(",").map(value => value.trim()).filter(Boolean)[0] ?? null}
           onSubmitAI={preview => submit("answer", preview)}
