@@ -6,6 +6,7 @@ import { api, ApiError } from "@/lib/api";
 import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { useTranslation } from "@/lib/i18n";
 import RevisitObservations from "./RevisitObservations";
+import WeeklyReviewObservations from "./WeeklyReviewObservations";
 import { EvidenceSummaryExport } from "./EvidenceSummaryExport";
 
 type Detail = Awaited<ReturnType<typeof api.getDetailedLearnerEvidence>>[number];
@@ -148,6 +149,7 @@ export default function EvidencePage() {
         )}
       </section>
 
+      <WeeklyReviewObservations key={sessionEpoch} sessionEpoch={sessionEpoch} locale={english ? "en" : "uk"} offline={offline} />
       <RevisitObservations key={sessionEpoch} sessionEpoch={sessionEpoch} locale={english ? "en" : "uk"} offline={offline} />
       <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-3 sm:p-5">
         <h2 id="evidence-objectives" tabIndex={-1} className="text-lg font-bold text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500">{english ? "Individual learning objectives" : "Окремі цілі навчання"}</h2>
