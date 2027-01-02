@@ -3,6 +3,7 @@ export const DISCOVERY_ITEMS = [
   { href: "/review-readiness", en: "Review readiness", uk: "Готовність до рев’ю", aliases: "review claims verification PR перевірка тверджень ревью" },
   { href: "/evidence", en: "Evidence explorer", uk: "Докази навчання", aliases: "evidence explorer observations recall докази спостереження повторення" },
   { href: "/change-impact", en: "Trace change impact", uk: "Простежити вплив змін", aliases: "architecture dependency graph impact review архітектура залежності вплив зміни" },
+  { href: "/ai-verification-path", en: "AI verification learning path", uk: "Маршрут перевірки з AI", aliases: "curated path developer workflow roadmap маршрут перевірка розробник курс" },
 ] as const;
 
 export function normalizeNavSearch(value: string) {
