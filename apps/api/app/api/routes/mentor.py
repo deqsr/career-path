@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,11 +11,11 @@ from app.core.rate_limit import enforce_rate_limit
 from app.core.security import current_user_id
 from app.db.models import MentorConversation, UserActivity
 from app.db.session import get_session
-from app.services.analytics import calculate_readiness
-from app.services.mentor import ask_mentor
+from app.services.mentor import ask_mentor, has_explicit_connection
 from app.services.retrieval import index_chunks, retrieve_context
 
 router = APIRouter(prefix="/mentor", tags=["mentor"])
+_MAX_MENTOR_INPUT_BYTES = 600_000
 
 
 @router.get("/history")
@@ -32,38 +33,45 @@ async def mentor_history(
     return {"messages": conversation.messages if conversation else []}
 
 
-@router.post("/message")
+async def _mentor_payload(request: Request) -> MentorInput:
+    # Default FastAPI body-validation diagnostics may include the rejected
+    # credential or learner text. Parse locally and return only a fixed error.
+    try:
+        raw = bytearray()
+        async for chunk in request.stream():
+            if len(raw) + len(chunk) > _MAX_MENTOR_INPUT_BYTES:
+                raise ValueError("too large")
+            raw.extend(chunk)
+        return MentorInput.model_validate_json(raw)
+    except (ValidationError, ValueError):
+        raise HTTPException(status_code=422, detail="Некоректний запит наставника.") from None
+
+
+@router.post(
+    "/message",
+    openapi_extra={"requestBody": {"required": True, "content": {
+        "application/json": {"schema": MentorInput.model_json_schema()}
+    }}},
+)
 async def mentor_message(
-    payload: MentorInput,
+    request: Request,
     user_id: str = Depends(current_user_id),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     enforce_rate_limit(f"mentor:{user_id}", maximum=12, window_seconds=60)
+    payload = await _mentor_payload(request)
     settings = get_settings()
-    context = await retrieve_context(
-        session,
-        f"{payload.message} {payload.node_id or ''}",
-        settings.embedding_model,
-    )
+    context = []
+    if has_explicit_connection(payload):
+        context = await retrieve_context(
+            session,
+            f"{payload.message} {payload.node_id or ''}",
+            settings.embedding_model,
+        )
 
-    student_profile = {"current_module_id": payload.node_id} if payload.node_id else None
-    if not settings.retention_enabled:
-        try:
-            readiness_data = await calculate_readiness(user_id, session)
-            student_profile = {
-                "readiness_percent": readiness_data.get("overall_percent", 0),
-                "practice_percent": readiness_data.get("practice_percent", 0),
-                "quiz_percent": readiness_data.get("quiz_percent", 0),
-                "weakest_module": readiness_data.get("weakest_module_id"),
-                "strongest_module": readiness_data.get("strongest_module_id"),
-                "current_module_id": payload.node_id
-                or readiness_data.get("weakest_module_id")
-                or "python-core",
-            }
-        except Exception:
-            pass
-
-    res = await ask_mentor(payload, context, settings, student_profile=student_profile)
+    # Only explicitly submitted fields and authored retrieval context are sent
+    # to the model. Never infer or attach private progress from completion.
+    res = await ask_mentor(payload, context, settings)
 
     # Persist dialogue into MentorConversation
     conversation = await session.scalar(

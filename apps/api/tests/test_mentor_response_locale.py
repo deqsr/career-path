@@ -39,7 +39,7 @@ async def test_requested_locale_preserves_code_and_socratic_policy(monkeypatch, 
     monkeypatch.setattr(mentor.httpx, "AsyncClient", FakeClient)
     result = await mentor.ask_mentor(
         MentorInput(message="question", code="print('привіт')", mode="socratic",
-                    explanation_style="steps", response_locale=locale, api_key="fake"),
+                    explanation_style="steps", response_locale=locale, api_base_url="https://provider.example.invalid/v1", model="fixture-model", api_key="fake"),
         ["private_fixture"], Settings(ai_allow_private_endpoints=True),
     )
     assert result["response_locale_requested"] == locale
@@ -56,7 +56,7 @@ async def test_selected_locale_offline_fallback_is_honest(monkeypatch, locale, m
     monkeypatch.setattr(mentor.httpx, "AsyncClient", FakeClient)
     result = await mentor.ask_mentor(
         MentorInput(message="help", response_locale=locale, mode="socratic",
-                    explanation_style="example", api_key="fake"),
+                    explanation_style="example", api_base_url="https://provider.example.invalid/v1", model="fixture-model", api_key="fake"),
         [], Settings(ai_allow_private_endpoints=True),
     )
     assert result["model"] == "rule-based-socratic"
