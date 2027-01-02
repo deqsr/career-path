@@ -34,6 +34,7 @@ type Message = {
   model?: string;
   modeNotice?: boolean;
   styleNotice?: boolean;
+  attachmentReceipt?: { workflow: "included" | "omitted" | "none"; code: "included" | "omitted" | "none" };
   localeNotice?: { requested: "en" | "uk"; acknowledged: boolean };
   localNotice?: "welcome" | "cleared";
   timestamp: string;
@@ -66,6 +67,8 @@ function MentorChatContent() {
   const [input, setInput] = React.useState(initialPrompt || "");
   const [codeSnippet, setCodeSnippet] = React.useState("");
   const [showCodeInput, setShowCodeInput] = React.useState(false);
+  const [includeWorkflow, setIncludeWorkflow] = React.useState(true);
+  const [includeCode, setIncludeCode] = React.useState(true);
   const [isLoading, setIsLoading] = React.useState(false);
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
   const [isReindexing, setIsReindexing] = React.useState(false);
@@ -120,11 +123,13 @@ function MentorChatContent() {
 
   const preset = workflow ? mentorWorkflows[workflow][locale] : null;
   const instruction = preset ? (customInstruction ?? preset.instruction) : "";
-  const parts = [instruction.trim(), input.trim()];
-  if (codeSnippet.trim()) parts.push(`\`\`\`python\n${codeSnippet}\n\`\`\``);
+  const hasInstruction = Boolean(instruction.trim());
+  const hasCode = Boolean(codeSnippet.trim());
+  const parts = [includeWorkflow ? instruction.trim() : "", input.trim()];
+  if (includeCode && hasCode) parts.push(`\`\`\`python\n${codeSnippet}\n\`\`\``);
   const outgoing = parts.filter(Boolean).join("\n\n");
   const tooLong = Array.from(outgoing).length > 8_000;
-  const canSend = !isLoading && !tooLong && !!(input.trim() || codeSnippet.trim());
+  const canSend = !isLoading && !tooLong && !!(input.trim() || (includeCode && hasCode));
 
   const handleSend = async () => {
     if (!canSend) return;
@@ -136,15 +141,23 @@ function MentorChatContent() {
       id: createClientId(),
       sender: "user",
       content: outgoing,
+      attachmentReceipt: {
+        workflow: hasInstruction ? (includeWorkflow ? "included" : "omitted") : "none",
+        code: hasCode ? (includeCode ? "included" : "omitted") : "none",
+      },
       timestamp: new Date().toISOString(),
     };
 
     setMessages((prev) => [...prev, userMsg]);
-    setWorkflow(null);
-    setCustomInstruction(null);
+    if (includeWorkflow) {
+      setWorkflow(null);
+      setCustomInstruction(null);
+    }
     setInput("");
-    setCodeSnippet("");
-    setShowCodeInput(false);
+    if (includeCode) {
+      setCodeSnippet("");
+      setShowCodeInput(false);
+    }
     setExplanationStyle("");
     setResponseLanguage("");
     setIsLoading(true);
@@ -331,6 +344,14 @@ function MentorChatContent() {
                       ? (english ? "Language request acknowledged; the model’s actual response language is not verified." : "Сервер підтвердив запит мови; фактичну мову відповіді моделі не перевірено.")
                       : (english ? "The server did not acknowledge the requested language." : "Сервер не підтвердив запит обраної мови.")}
                   </p>}
+                  {msg.attachmentReceipt && (msg.attachmentReceipt.workflow !== "none" || msg.attachmentReceipt.code !== "none") && (
+                    <p className="mb-1 text-xs text-indigo-100">
+                      {english ? "Selected for request:" : "Обрано для запиту:"}{" "}
+                      {([["workflow", english ? "Instruction" : "Інструкція"], ["code", english ? "Code" : "Код"]] as const)
+                        .filter(([key]) => msg.attachmentReceipt?.[key] !== "none")
+                        .map(([key, label]) => `${label}: ${msg.attachmentReceipt?.[key] === "included" ? (english ? "included" : "додано") : (english ? "omitted" : "вилучено")}`).join(" · ")}
+                    </p>
+                  )}
                   <div className={`prose prose-sm max-w-none ${isUser ? "prose-invert" : "prose-stone"}`}>
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
                   </div>
@@ -429,7 +450,7 @@ function MentorChatContent() {
               onClick={() => setShowCodeInput(false)}
               className="text-stone-400 hover:text-stone-600"
             >
-              ✕ Закрити
+              {english ? "✕ Close" : "✕ Закрити"}
             </button>
           </div>
           <textarea
@@ -441,6 +462,32 @@ function MentorChatContent() {
           />
         </div>
       )}
+
+      {/* Outgoing message preview and attachment opt-outs */}
+      <div className="mb-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-600">
+        <fieldset disabled={isLoading} className="flex flex-wrap gap-x-3 gap-y-1">
+          <legend className="sr-only">{english ? "Optional material for next message" : "Додатковий матеріал наступного повідомлення"}</legend>
+          {hasInstruction && <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={includeWorkflow} onChange={event => setIncludeWorkflow(event.target.checked)} />
+            {english ? "Workflow instruction" : "Інструкція сценарію"} · {includeWorkflow ? (english ? "included" : "додано") : (english ? "omitted, kept in draft" : "вилучено, збережено в чернетці")}
+          </label>}
+          {hasCode && <label className="flex items-center gap-1.5">
+            <input type="checkbox" checked={includeCode} onChange={event => setIncludeCode(event.target.checked)} />
+            {english ? "Code attachment" : "Фрагмент коду"} · {includeCode ? (english ? "included" : "додано") : (english ? "omitted, kept in draft" : "вилучено, збережено в чернетці")}
+          </label>}
+        </fieldset>
+        <details className="mt-1">
+          <summary className="cursor-pointer font-semibold text-stone-700">
+            {english ? "Preview exact message" : "Переглянути точний текст повідомлення"} · {Array.from(outgoing).length}/8000
+          </summary>
+          <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded bg-white p-2 text-stone-800">{outgoing || (english ? "No message yet." : "Ще немає повідомлення.")}</pre>
+        </details>
+        <p className="mt-1">
+          {english
+            ? "This preview is the message body; your model settings and selected tutor options also apply. Text pasted into the question stays included; the server may retrieve course context. Review and remove secrets before sending."
+            : "Це попередній перегляд тексту повідомлення; також діють налаштування моделі й обрані параметри наставника. Вставлений у запит текст залишається доданим; сервер може отримати контекст курсу. Перевір і прибери секрети перед надсиланням."}
+        </p>
+      </div>
 
       {/* Input Area */}
       <div className="pt-2 border-t border-stone-200">
