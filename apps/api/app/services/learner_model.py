@@ -7,7 +7,7 @@ ignored, and an objective without such attempts has no estimate.
 
 from datetime import UTC, timedelta
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
@@ -24,56 +24,77 @@ VERIFIABLE_METHODS = ("deterministic", "ai_rubric", "sandbox")
 GRADED_STATUSES = ("correct", "partial", "incorrect")
 
 
-async def objective_mastery(session: AsyncSession, user_id: str) -> list[dict]:
-    rows = (
-        await session.execute(
-            select(ReviewState.objective_id, RetentionAttempt.id, RetentionEvaluation.status,
-                   RetentionEvaluation.method, RetentionEvaluation.revision,
-                   RetentionAttempt.active_duration_seconds)
-            .join(SessionStep, SessionStep.review_state_id == ReviewState.id)
-            .join(RetentionAttempt, RetentionAttempt.step_id == SessionStep.id)
-            .join(RetentionEvaluation, RetentionEvaluation.attempt_id == RetentionAttempt.id)
-            .where(
-                ReviewState.user_id == user_id,
-                RetentionAttempt.user_id == user_id,
-                RetentionAttempt.attempt_kind == "answer",
-                RetentionAttempt.hinted.is_(False),
-                RetentionAttempt.revealed_before_answer.is_(False),
-                SessionStep.retry_of_step_id.is_(None),
-            )
-            .order_by(RetentionEvaluation.revision)
-        )
-    ).all()
-    # Later revisions overwrite earlier ones for the same attempt.
-    latest = {attempt_id: (objective, status, method, seconds)
-              for objective, attempt_id, status, method, _, seconds in rows}
-    totals: dict[str, list[int]] = {}
-    for objective, status, method, seconds in latest.values():
-        if method not in VERIFIABLE_METHODS or status not in GRADED_STATUSES:
-            continue
-        total = totals.setdefault(objective, [0, 0, 0])
-        total[0] += 1
-        total[1] += status == "correct"
-        total[2] += seconds
-    return [
-        {"objective_id": objective, "attempts": n, "accuracy": round(correct / n, 3),
-         "average_seconds": round(seconds / n)}
-        for objective, (n, correct, seconds) in sorted(totals.items())
-    ]
-
-
-async def objective_evidence(session: AsyncSession, user_id: str) -> list[dict]:
-    """Historical, attributable observations; does not alter the mastery estimator."""
-    latest = (
+def _latest_evaluation_revision(user_id: str):
+    return (
         select(RetentionEvaluation.attempt_id, func.max(RetentionEvaluation.revision).label("revision"))
         .join(RetentionAttempt, RetentionEvaluation.attempt_id == RetentionAttempt.id)
         .where(RetentionAttempt.user_id == user_id)
         .group_by(RetentionEvaluation.attempt_id)
         .subquery()
     )
+
+
+async def objective_mastery(session: AsyncSession, user_id: str) -> list[dict]:
+    """Aggregate verified latest revisions in SQL, returning one row per objective."""
+    latest = _latest_evaluation_revision(user_id)
     rows = (await session.execute(
-        select(LearningObjective, RetentionAttempt, RetentionEvaluation, SessionStep,
-               ReviewSession.mode, ReviewItemVersion.practice_only)
+        select(
+            ReviewState.objective_id,
+            func.count(RetentionAttempt.id),
+            func.sum(case((RetentionEvaluation.status == "correct", 1), else_=0)),
+            func.sum(RetentionAttempt.active_duration_seconds),
+        )
+        .select_from(RetentionAttempt)
+        .join(SessionStep, SessionStep.id == RetentionAttempt.step_id)
+        .join(ReviewState, ReviewState.id == SessionStep.review_state_id)
+        .join(ReviewSession, ReviewSession.id == SessionStep.session_id)
+        .join(latest, latest.c.attempt_id == RetentionAttempt.id)
+        .join(RetentionEvaluation, and_(
+            RetentionEvaluation.attempt_id == latest.c.attempt_id,
+            RetentionEvaluation.revision == latest.c.revision,
+        ))
+        .where(
+            ReviewState.user_id == user_id,
+            RetentionAttempt.user_id == user_id,
+            ReviewSession.user_id == user_id,
+            RetentionAttempt.session_id == ReviewSession.id,
+            SessionStep.item_id == RetentionAttempt.item_id,
+            SessionStep.item_version == RetentionAttempt.item_version,
+            RetentionEvaluation.rubric_version == RetentionAttempt.item_version,
+            RetentionAttempt.attempt_kind == "answer",
+            RetentionAttempt.hinted.is_(False),
+            RetentionAttempt.revealed_before_answer.is_(False),
+            SessionStep.retry_of_step_id.is_(None),
+            RetentionEvaluation.method.in_(VERIFIABLE_METHODS),
+            RetentionEvaluation.status.in_(GRADED_STATUSES),
+            RetentionAttempt.evaluation_status == RetentionEvaluation.status,
+        )
+        .group_by(ReviewState.objective_id)
+        .order_by(ReviewState.objective_id)
+    )).all()
+    return [
+        {"objective_id": objective, "attempts": n, "accuracy": round(correct / n, 3),
+         "average_seconds": round(seconds / n)}
+        for objective, n, correct, seconds in rows
+    ]
+
+
+async def objective_evidence(session: AsyncSession, user_id: str) -> list[dict]:
+    """Historical, attributable observations; does not alter the mastery estimator."""
+    latest = _latest_evaluation_revision(user_id)
+    rows = (await session.execute(
+        select(
+            LearningObjective.id.label("objective_id"), LearningObjective.title,
+            LearningObjective.lesson_id, LearningObjective.content_revision,
+            RetentionAttempt.item_id, RetentionAttempt.item_version,
+            RetentionAttempt.attempt_kind, RetentionAttempt.evaluation_status,
+            RetentionAttempt.hinted, RetentionAttempt.revealed_before_answer,
+            RetentionAttempt.active_duration_seconds, RetentionAttempt.submitted_at,
+            RetentionEvaluation.method, RetentionEvaluation.status,
+            RetentionEvaluation.rubric_version, RetentionEvaluation.evaluated_at,
+            SessionStep.retry_of_step_id, ReviewSession.mode, ReviewItemVersion.practice_only,
+        )
+        .select_from(LearningObjective)
         .join(ReviewState, ReviewState.objective_id == LearningObjective.id)
         .join(SessionStep, SessionStep.review_state_id == ReviewState.id)
         .join(ReviewSession, ReviewSession.id == SessionStep.session_id)
@@ -90,6 +111,7 @@ async def objective_evidence(session: AsyncSession, user_id: str) -> list[dict]:
             ReviewState.user_id == user_id, ReviewSession.user_id == user_id,
             RetentionAttempt.user_id == user_id, ReviewSession.mode.in_(("daily", "practice")),
             ReviewItemVersion.owner_user_id.is_(None), ReviewItemVersion.source_type == "lesson",
+            ReviewItemVersion.source_id == LearningObjective.lesson_id,
             SessionStep.item_id == RetentionAttempt.item_id,
             SessionStep.item_version == RetentionAttempt.item_version,
         )
@@ -98,42 +120,44 @@ async def objective_evidence(session: AsyncSession, user_id: str) -> list[dict]:
     totals: dict[str, dict] = {}
     seen: set[tuple[str, str]] = set()
     last_verified = {}
-    for objective, attempt, evaluation, step, mode, practice_only in rows:
-        key = (objective.id, attempt.item_id)
+    for row in rows:
+        key = (row.objective_id, row.item_id)
         unseen = key not in seen
         seen.add(key)
-        if (attempt.attempt_kind != "answer" or evaluation is None
-                or attempt.evaluation_status in ("pending", "disputed")
-                or evaluation.method not in VERIFIABLE_METHODS
-                or evaluation.status not in GRADED_STATUSES):
+        if (row.attempt_kind != "answer"
+                or row.method not in VERIFIABLE_METHODS
+                or row.status not in GRADED_STATUSES
+                or row.evaluation_status != row.status
+                or row.rubric_version != row.item_version
+                or row.evaluated_at is None):
             continue
-        total = totals.setdefault(objective.id, {
-            "objective_id": objective.id, "title": objective.title, "lesson_id": objective.lesson_id,
-            "current_content_revision": objective.content_revision,
+        total = totals.setdefault(row.objective_id, {
+            "objective_id": row.objective_id, "title": row.title, "lesson_id": row.lesson_id,
+            "current_content_revision": row.content_revision,
             "independent_attempts": 0, "independent_correct": 0, "independent_accuracy": None,
             "average_seconds": None, "independent_seconds": 0,
             "assisted_attempts": 0, "assisted_correct": 0,
             "transfer_correct": 0, "delayed_correct": 0,
         })
-        if attempt.hinted or attempt.revealed_before_answer or step.retry_of_step_id is not None:
+        if row.hinted or row.revealed_before_answer or row.retry_of_step_id is not None:
             total["assisted_attempts"] += 1
-            total["assisted_correct"] += evaluation.status == "correct"
+            total["assisted_correct"] += row.status == "correct"
             continue
         total["independent_attempts"] += 1
-        total["independent_seconds"] += attempt.active_duration_seconds
-        total["independent_correct"] += evaluation.status == "correct"
-        if evaluation.status != "correct":
+        total["independent_seconds"] += row.active_duration_seconds
+        total["independent_correct"] += row.status == "correct"
+        if row.status != "correct":
             continue
-        prior = last_verified.get(objective.id)
-        submitted = attempt.submitted_at.replace(tzinfo=UTC) if attempt.submitted_at.tzinfo is None else attempt.submitted_at
-        evaluated = evaluation.evaluated_at.replace(tzinfo=UTC) if evaluation.evaluated_at.tzinfo is None else evaluation.evaluated_at
+        prior = last_verified.get(row.objective_id)
+        submitted = row.submitted_at.replace(tzinfo=UTC) if row.submitted_at.tzinfo is None else row.submitted_at
+        evaluated = row.evaluated_at.replace(tzinfo=UTC) if row.evaluated_at.tzinfo is None else row.evaluated_at
         if prior is not None:
             prior_time, prior_item = prior
-            if mode == "practice" and unseen and practice_only and prior_item != attempt.item_id and submitted >= prior_time:
+            if row.mode == "practice" and unseen and row.practice_only and prior_item != row.item_id and submitted >= prior_time:
                 total["transfer_correct"] += 1
-            if mode == "daily" and submitted - prior_time >= timedelta(hours=24):
+            if row.mode == "daily" and submitted - prior_time >= timedelta(hours=24):
                 total["delayed_correct"] += 1
-        last_verified[objective.id] = (evaluated, attempt.item_id)
+        last_verified[row.objective_id] = (evaluated, row.item_id)
     for total in totals.values():
         count = total["independent_attempts"]
         seconds = total.pop("independent_seconds")
