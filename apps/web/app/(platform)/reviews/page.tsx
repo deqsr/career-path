@@ -12,6 +12,7 @@ import { ReviewFeedback } from "@/components/review/ReviewFeedback";
 import { SessionSummary } from "@/components/review/SessionSummary";
 import { MarkdownView } from "@/components/ui/MarkdownView";
 import { GapPracticePanel } from "./GapPracticePanel";
+import { CodeCheckStatus } from "./CodeCheckStatus";
 
 type Home = Awaited<ReturnType<typeof api.retentionHome>>;
 const englishErrors: Record<string, string> = {
@@ -313,6 +314,8 @@ export default function ReviewsPage() {
         }</pre>
         <button type="button" onClick={() => setConflictAnswer(null)} className="mt-2 text-indigo-700 underline">{t("Приховати", "Hide")}</button>
       </div>}
+      {((!snapshot && home && !quiz) || (snapshot?.status === "active" && snapshot.next_step?.kind === "code") || feedback?.item_kind === "code") &&
+        <CodeCheckStatus english={locale === "en"} />}
       {!snapshot && home && !quiz && <GapPracticePanel busy={busy}
         hasActivePractice={Boolean(home.active_practice_session_id)}
         onStart={startGapPractice} onResume={() => resume(true)} />}

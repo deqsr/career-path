@@ -123,6 +123,10 @@ export const api = {
     uncovered_completed_lessons: number;
     code_available: boolean;
     quiz_modules: { module_id: string; title: string; question_count: number }[] }>("/retention/home"),
+  getCodeCheckStatus: () => request<{
+    status: "retention_disabled" | "code_checks_disabled" | "reachable_unverified" | "not_confirmed";
+    retention_enabled: boolean; code_checks_enabled: boolean; checker_verified: false;
+  }>("/analytics/code-check-status"),
   retentionMetrics: () => request<RetentionMetrics>("/retention/metrics"),
   gapPracticeRecommendations: () => request<{
     status: "recommended" | "retention_disabled" | "no_evidence" | "no_observed_gap" | "no_fresh_eligible_practice";
