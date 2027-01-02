@@ -87,7 +87,7 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
         <h3 id="model-readiness" className="font-semibold text-stone-900">{label("Model setup checklist", "Готовність налаштування моделей")}</h3>
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${valid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{valid ? label("Fields valid", "Поля коректні") : label("Review fields", "Перевір поля")}</span>
       </div>
-      <p className="text-xs leading-relaxed text-stone-500">{label("The checklist validates fields locally. Only the test below sends a small request to the provider.", "Список перевіряє поля локально. Лише тест нижче надсилає короткий запит провайдеру.")}</p>
+      <p className="text-xs leading-relaxed text-stone-500">{label("The checklist validates fields locally. Network checks run only when you request them. Testing these fields does not apply or save them.", "Список перевіряє поля локально. Мережеві перевірки запускаються лише за твоєю дією. Тестування цих полів не застосовує й не зберігає їх.")}</p>
       {offline && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{label("Your browser reports no connection. You can edit and save your local settings. Network tests are paused; reconnect and retry manually. Prior results describe only the tested configuration.", "Браузер повідомляє про відсутність з’єднання. Локальні налаштування можна редагувати й зберігати. Мережеві тести призупинено; віднови зв’язок і повтори вручну. Попередні результати стосуються лише перевіреної конфігурації.")}</p>}
       <div className="min-w-0 space-y-2 rounded-lg border border-stone-200 bg-white p-3">
         <h4 className="text-sm font-semibold">{label("Test the selected primary model", "Перевірити обрану основну модель")}</h4>
@@ -116,6 +116,43 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
   );
 }
 
+function ConnectionUseStatus({ applied, pending, english, onRestore }: {
+  applied: ModelDraft;
+  pending: boolean;
+  english: boolean;
+  onRestore: () => void;
+}) {
+  const label = (en: string, uk: string) => english ? en : uk;
+  const check = inspectModelDraft(applied);
+  const configured = check.endpointValid && check.modelValid && check.keyValid && check.fallbackValid;
+  return (
+    <section className="min-w-0 space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3" aria-labelledby="connection-use-status">
+      <h3 id="connection-use-status" className="text-sm font-semibold text-stone-900">
+        {label("Connection used by this tab", "Підключення, яке використовує ця вкладка")}
+      </h3>
+      <div role="status" aria-atomic="true" className="space-y-2 text-sm leading-relaxed">
+        {configured ? <p className="text-stone-700">
+          {label("Required connection fields are applied locally. This is not proof of provider access; see the manual test result below.", "Потрібні поля підключення застосовано локально. Це не підтвердження доступу до провайдера; перевір результат ручного тесту нижче.")}
+        </p> : <p className="text-amber-900">
+          {!applied.apiKey.trim()
+            ? label("No API key is applied in this tab. Enter your provider key and save the connection fields. After reloading or signing in again, enter the key again.", "У цій вкладці не застосовано ключ API. Введи ключ провайдера й збережи поля підключення. Після перезавантаження або повторного входу введи ключ знову.")
+            : label("The applied connection fields do not pass the local checklist. Review the fields below and save the corrected settings.", "Застосовані поля підключення не проходять локальну перевірку. Перевір поля нижче й збережи виправлені налаштування.")}
+        </p>}
+        {!configured && <p className="text-xs text-stone-600">
+          {label("You can still use authored lessons and notes without an AI provider key.", "Авторські уроки та нотатки доступні й без ключа AI-провайдера.")}
+        </p>}
+        {pending && <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-amber-950">
+          <p className="font-semibold">{label("Unsaved connection edits", "Незбережені зміни підключення")}</p>
+          <p className="mt-1 text-xs">{label("Tests below use the fields in this form. Other learning features still use the last applied settings until you select Save mentor settings.", "Тести нижче використовують поля цієї форми. Інші навчальні функції використовують останні застосовані налаштування, доки не вибереш «Зберегти налаштування наставника».")}</p>
+        </div>}
+      </div>
+      {pending && <Button type="button" size="sm" variant="secondary" className="h-auto min-h-11 max-w-full whitespace-normal py-2" onClick={onRestore}>
+        {label("Restore applied fields", "Відновити застосовані поля")}
+      </Button>}
+    </section>
+  );
+}
+
 export default function SettingsPage() {
   const { email } = useAuthStore();
   const { t, locale } = useTranslation();
@@ -130,10 +167,25 @@ export default function SettingsPage() {
     fallbacks: mentorStore.fallbacks,
   });
 
+  const appliedSettings: ModelDraft = {
+    apiBaseUrl: mentorStore.apiBaseUrl,
+    model: mentorStore.model,
+    apiKey: mentorStore.apiKey,
+    fallbacks: mentorStore.fallbacks,
+  };
+  const pendingConnectionEdits = (Object.keys(appliedSettings) as (keyof ModelDraft)[])
+    .some(field => mentorSettings[field] !== appliedSettings[field]);
+
   const [isSaved, setIsSaved] = React.useState(false);
   const [settingsRevision, setSettingsRevision] = React.useState(0);
   const editSettings = (field: keyof ModelDraft, value: string) => {
     setMentorSettings(previous => ({ ...previous, [field]: value }));
+    setSettingsRevision(previous => previous + 1);
+    setIsSaved(false);
+  };
+
+  const restoreAppliedSettings = () => {
+    setMentorSettings(appliedSettings);
     setSettingsRevision(previous => previous + 1);
     setIsSaved(false);
   };
@@ -187,6 +239,9 @@ export default function SettingsPage() {
                 {t("settings.mentor.description")}
               </p>
             </div>
+
+            <ConnectionUseStatus applied={appliedSettings} pending={pendingConnectionEdits}
+              english={locale === "en"} onRestore={restoreAppliedSettings} />
 
             <Input
               label="API Base URL"
