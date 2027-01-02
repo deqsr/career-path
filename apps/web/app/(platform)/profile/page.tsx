@@ -14,6 +14,7 @@ import { useMentorStore } from "@/lib/store";
 import type { EvaluationDetail, ProfileResponse } from "@/lib/types";
 import { PortfolioEvidenceExport } from "./PortfolioEvidenceExport";
 import { DelayedRecallCard } from "./DelayedRecallCard";
+import { ProfileCoachingPreviewCard } from "./ProfileCoachingPreviewCard";
 
 export default function ProfilePage() {
   const { locale } = useTranslation();
@@ -150,6 +151,7 @@ export default function ProfilePage() {
               <input type="checkbox" className="mt-1 size-5 shrink-0 accent-indigo-600" checked={withAI} disabled={busy} onChange={(e) => setWithAI(e.target.checked)} />
               <span>{t("Додати навчальну підказку від мого AI. Лише після натискання «Сформувати звіт» провайдер може отримати тему, вердикт і критерії однієї спроби без ідентифікаторів учня, відповіді, коду чи коментаря.", "Add coaching from my AI. Only after clicking Generate report may the provider receive one attempt’s topic, verdict and criteria, not learner identifiers, answers, code or comments.")}</span>
             </label>
+            {withAI && <ProfileCoachingPreviewCard offline={offline} disabled={busy} />}
             {withAI && <label className="block text-sm font-medium">{t("Формат навчальної підказки", "Coaching format")}
               <select disabled={busy} value={aiMode} onChange={event => setAiMode(event.target.value === "action_narrative" ? "action_narrative" : "question")}
                 className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-stone-200 p-2 text-sm focus-visible:ring-2 focus-visible:ring-indigo-500">
