@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import { CredentialFields } from "../CredentialFields";
+import { useAuthFormReady } from "../useAuthFormReady";
 import { Button } from "@/components/ui/Button";
 import styles from "../../publicEditorial.module.css";
 import { isAuthOffline, useAuthOffline } from "../connection";
@@ -18,6 +19,7 @@ function RegisterForm() {
   const { t, locale } = useTranslation();
   const english = locale === "en";
   const offline = useAuthOffline();
+  const ready = useAuthFormReady();
   const setAuth = useAuthStore((s) => s.setAuth);
   
   const [email, setEmail] = React.useState("");
@@ -40,7 +42,7 @@ function RegisterForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting.current || registered || isAuthOffline()) return;
+    if (!ready || submitting.current || registered || isAuthOffline()) return;
     setError("");
     setPasswordInvalid(false);
     
@@ -127,12 +129,13 @@ function RegisterForm() {
         </p>}
       </div>
 
-      <form className="mt-5 space-y-5" onSubmit={handleSubmit}>
+      <form method="post" className="mt-5 space-y-5" onSubmit={handleSubmit}>
+        {!ready && <p role="status" className="text-sm text-text-secondary">{english ? "Preparing the secure form. JavaScript is required to continue." : "Готуємо захищену форму. Для продовження потрібен JavaScript."}</p>}
         {offline && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{english ? "Your browser reports no connection. You can keep editing this form. Creating an account requires connectivity; retry manually when connected. Nothing is sent automatically." : "Браузер повідомляє про відсутність з’єднання. Можна редагувати форму. Створення облікового запису потребує зв’язку; повторіть вручну після відновлення. Нічого не надсилається автоматично."}</p>}
         <CredentialFields email={email} password={password} onEmailChange={setEmail}
           onPasswordChange={value => { setPassword(value); if (passwordInvalid) { setPasswordInvalid(false); setError(""); } }}
           passwordLabel={t("auth.password")} passwordHint={t("auth.password.hint")} mode="register" english={english}
-          busy={isLoading} passwordInvalid={passwordInvalid} passwordRef={passwordRef} errorId={error ? errorId : undefined} />
+          busy={isLoading} ready={ready} passwordInvalid={passwordInvalid} passwordRef={passwordRef} errorId={error ? errorId : undefined} />
 
         {error && (
           <div id={errorId} ref={errorRef} tabIndex={-1} role="alert" className="break-words text-sm text-rose-800 bg-rose-50 p-3 rounded-md border border-rose-200 focus-visible:ring-2 focus-visible:ring-rose-500">
@@ -140,7 +143,7 @@ function RegisterForm() {
           </div>
         )}
 
-        <Button type="submit" className={`min-h-12 w-full h-auto whitespace-normal py-2.5 text-base font-semibold shadow-none ${styles.primary}`} isLoading={isLoading} disabled={offline || isLoading}>
+        <Button type="submit" className={`min-h-12 w-full h-auto whitespace-normal py-2.5 text-base font-semibold shadow-none ${styles.primary}`} isLoading={isLoading} disabled={!ready || offline || isLoading}>
           {t("auth.register.submit")}
         </Button>
       </form>

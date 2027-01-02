@@ -16,11 +16,12 @@ type Props = {
   passwordRef?: React.Ref<HTMLInputElement>;
   errorId?: string;
   busy: boolean;
+  ready: boolean;
 };
 
 export function CredentialFields({
   email, password, onEmailChange, onPasswordChange, passwordLabel, english, mode,
-  passwordHint, passwordInvalid, passwordRef, errorId, busy,
+  passwordHint, passwordInvalid, passwordRef, errorId, busy, ready,
 }: Props) {
   const emailId = React.useId();
   const passwordId = React.useId();
@@ -30,19 +31,21 @@ export function CredentialFields({
   React.useEffect(() => { if (busy) setVisible(false); }, [busy]);
   const describedBy = [passwordHint ? hintId : undefined, errorId].filter(Boolean).join(" ") || undefined;
   const inputClass = `min-h-12 w-full min-w-0 px-3.5 py-2.5 text-base ${styles.field}`;
+  // Credentials are read from React state only. Keep inputs unnamed so a native
+  // form submission cannot serialize them, even if a handler is unavailable.
   return <div className="min-w-0 space-y-4">
     <div className="space-y-2">
       <label htmlFor={emailId} className="block text-sm font-medium text-text-primary">Email</label>
-      <input id={emailId} name="email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
-        required value={email} onChange={event => onEmailChange(event.target.value)} placeholder="you@example.com" className={inputClass} aria-describedby={passwordInvalid ? undefined : errorId} />
+      <input id={emailId} type="email" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck={false}
+        disabled={!ready} required value={email} onChange={event => onEmailChange(event.target.value)} placeholder="you@example.com" className={inputClass} aria-describedby={passwordInvalid ? undefined : errorId} />
     </div>
     <div className="space-y-2">
       <label htmlFor={passwordId} className="block text-sm font-medium text-text-primary">{passwordLabel}</label>
       <div className="relative min-w-0">
-        <input ref={passwordRef} id={passwordId} name="password" type={visible && !busy ? "text" : "password"} autoComplete={mode === "register" ? "new-password" : "current-password"}
-          autoCapitalize="none" spellCheck={false} required value={password} onChange={event => onPasswordChange(event.target.value)}
+        <input ref={passwordRef} id={passwordId} type={visible && !busy ? "text" : "password"} autoComplete={mode === "register" ? "new-password" : "current-password"}
+          autoCapitalize="none" spellCheck={false} disabled={!ready} required value={password} onChange={event => onPasswordChange(event.target.value)}
           aria-invalid={passwordInvalid || undefined} aria-describedby={describedBy} className={`${inputClass} pr-[8.5rem]`} />
-        <button type="button" aria-controls={passwordId} disabled={busy} onClick={() => setVisible(previous => !previous)}
+        <button type="button" aria-controls={passwordId} disabled={!ready || busy} onClick={() => setVisible(previous => !previous)}
           className={`absolute inset-y-0.5 right-1 flex min-h-11 items-center justify-center rounded-sm px-2 text-xs font-medium disabled:opacity-50 ${styles.link}`}>
           {visible && !busy ? (english ? "Hide password" : "Приховати пароль") : (english ? "Show password" : "Показати пароль")}
         </button>
