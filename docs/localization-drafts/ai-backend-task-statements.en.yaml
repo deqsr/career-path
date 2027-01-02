@@ -3,8 +3,8 @@
 # validation before insertion into the locale YAML; #170 checks lessons only.
 # Preserve complete ordered source IDs and every non-prose task field exactly;
 # only title, brief and independent task_translation_status may differ.
-# The source is the proposed AI Backend curriculum including lessons 10–14.
-source_commit: "b102cc37b9136bb201644257e595f117491ae4f2"
+# The source is the proposed AI Backend curriculum including lessons 10–14 and context-manifest practice.
+source_commit: "218589fd512e5e41d039ec5be5628f91f6d9f4c2"
 module_id: ai-backend
 source_locale: uk
 target_locale: en
@@ -168,4 +168,12 @@ tasks:
     source_brief: "Реалізуй normalize_preferences(payload) для вигаданого словника.\nЯкщо є лише enabled (точно bool), true означає \"all\", false —\n\"off\". Якщо є mode, він має бути рядком \"off\", \"all\" або \"digest\".\nЯкщо є обидва поля, приймай лише сумісну пару enabled == (mode != \"off\").\nПоверни точний рядок режиму. Для відсутності обох полів,\nнеприпустимого типу enabled, невідомого mode або суперечності\nпідніми ValueError. Інші ключі ігноруй; payload не змінюй.\nПеревір незалежно старий, новий і змішаний клієнт; поясни, чому\nлокальна перевірка не доводить готовність реальної міграції.\n"
     title: "Normalise preferences from two fictional client versions"
     brief: "Implement normalize_preferences(payload) for a fictional dictionary. If only enabled (strict bool) exists, true means \"all\", false means \"off\". If mode exists, it must be the string \"off\", \"all\", or \"digest\". If both fields exist, accept only the compatible pair enabled == (mode != \"off\"). Return the exact mode string. Raise ValueError for both fields absent, invalid enabled type, unknown mode, or conflict. Ignore unrelated keys; never mutate payload. Independently check old, new, and mixed client cases; explain why a local test does not establish readiness for a real migration."
+    task_translation_status: draft
+  - id: task-ai-21
+    source_task_position: 21
+    target_lesson_id: lesson-ai-11
+    source_title: "Маніфест мінімального контексту для AI-рев'ю"
+    source_brief: "Створи build_context_manifest(candidate, required, catalog) для\nвигаданих метаданих. candidate — ідентифікатор версії; required —\nсписок умовних назв потрібних артефактів. catalog — словник від\nназви до запису з commit, classification та approved. Тіла файлів\nвідсутні: функція не читає файли, не шукає секрети й нічого не надсилає.\n\nПоверни пару списків (included, omitted). included містить лише назви\nпотрібних записів поточної версії з classification == \"synthetic\" і\napproved is True. omitted містить кортежі (name, reason) для решти:\n\"missing\", \"wrong_commit\", \"not_synthetic\", \"not_approved\", у такому\nпорядку перевірок. Обидва списки зберігають порядок першої появи у\nrequired; повтори пропускай. Зайві записи catalog не використовуй.\nВхідні дані не змінюй.\n\nЯкщо omitted не порожній, потрібний контекст неповний: поясни, чого\nбракує, замість вигадувати висновок. Навіть порожній omitted означає\nлише відповідність умовним метаданим, а не підтвердження безпечності\nвмісту, дозволу на передачу чи правильності патча.\n"
+    title: "Build a minimal context manifest for AI review"
+    brief: "Implement build_context_manifest(candidate, required, catalog) using fictional metadata. candidate is a revision identifier; required is a list of fictional artifact names. catalog maps names to records with commit, classification and approved. No file bodies are present: the function reads no files, detects no secrets and transmits nothing.\n\nReturn two lists (included, omitted). included contains only names of required records at the current revision with classification == \"synthetic\" and approved is True. omitted contains (name, reason) tuples for the rest: \"missing\", \"wrong_commit\", \"not_synthetic\", \"not_approved\" in that check order. Both lists preserve first appearance in required; ignore duplicates and unrelated catalog entries. Do not mutate inputs.\n\nIf omitted is nonempty, the required context is incomplete: explain what is missing, rather than invent conclusions. Even an empty omitted list only satisfies fictional metadata conditions, not proof of safe content, permission to transmit it or correctness of a patch."
     task_translation_status: draft
