@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { interviewDraftKey, useInterviewDraftIdentity } from "./draftIdentity";
 import { PracticeHandoff } from "./PracticeHandoff";
+import { AnswerReflection } from "./AnswerReflection";
 import { chooseBlindQuestion, unseenQuestionIds } from "./blindDrill";
 import type { InterviewQuestion } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
@@ -152,7 +153,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
       bankHeadingRef.current?.focus();
     }
   }, [blindId]);
-  const focusIntent = React.useRef<{ id: string; target: "answer" | "reference" | "reveal" } | null>(null);
+  const focusIntent = React.useRef<{ id: string; target: "answer" | "reflection" } | null>(null);
   React.useEffect(() => {
     const intent = focusIntent.current;
     if (!intent) return;
@@ -219,21 +220,17 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
     return () => clearInterval(interval);
   }, []);
 
-  const startSimulator = (id: string, blind = false) => {
+  const startSimulator = (id: string) => {
     if (!isCurrentAuthSession(epoch) || pending.current.has(id)) return;
     focusIntent.current = { id, target: "answer" };
     setSimulators((prev) => ({ ...prev, [id]: {
       isActive: true, timeLeft: ROUND_SECONDS,
       deadline: Date.now() + ROUND_SECONDS * 1000, isFinished: false,
     } }));
-    setRevealedIds((prev) => {
-      const next = { ...prev };
-      // A blind round never reveals its answer automatically on timer expiry
-      // or when returning to the bank. Disclosure is a separate choice.
-      if (blind) next[id] = false;
-      else delete next[id];
-      return next;
-    });
+    // Give both standard and blind rounds a chance to reflect before
+    // looking at the reference. Neither timer expiration nor finishing
+    // implicitly reveals the solution.
+    setRevealedIds(prev => ({ ...prev, [id]: false }));
     setPracticedData((prev) => { const next = { ...prev }; delete next[id]; return next; });
     setSaveStatus((prev) => { const next = { ...prev }; delete next[id]; return next; });
     setAttemptedRating((prev) => { const next = { ...prev }; delete next[id]; return next; });
@@ -250,15 +247,14 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
     });
   };
 
-  const finishSimulator = (id: string, reveal = true) => {
-    focusIntent.current = { id, target: reveal ? "reference" : "reveal" };
+  const finishSimulator = (id: string) => {
+    focusIntent.current = { id, target: "reflection" };
     setSimulators((prev) => {
       const cur = prev[id];
       if (!cur) return prev;
       return { ...prev, [id]: { ...cur, isFinished: true, deadline: null,
         timeLeft: cur.deadline === null ? cur.timeLeft : secondsRemaining(cur.deadline) } };
     });
-    setRevealedIds((prev) => ({ ...prev, [id]: reveal }));
   };
 
   const handleSelfRating = async (id: string, rating: number) => {
@@ -301,7 +297,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
     const id = chooseBlindQuestion(unseenIds);
     if (id === null) return;
     setBlindId(id);
-    startSimulator(id, true);
+    startSimulator(id);
   };
 
   const leaveBlindRound = () => {
@@ -442,7 +438,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
           {visibleQuestions.map((q) => {
             const sim = simulators[q.id];
             const isBlind = blindId === q.id;
-            const isRevealed = isBlind ? revealedIds[q.id] === true : (revealedIds[q.id] ?? !!sim?.isFinished);
+            const isRevealed = revealedIds[q.id] === true;
             const rubric = q.key_points?.length ? q.key_points : locale === "en" ? ["I stated the main idea.", "I explained it using a specific example.", "I identified a limitation or verification method."] : DEFAULT_CHECKS;
             const busy = saveStatus[q.id] === "saving";
             const practiced = practicedData[q.id];
@@ -579,11 +575,11 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
                         <Button
                           variant="primary"
                           size="sm"
-                          onClick={() => finishSimulator(q.id, !isBlind)}
+                          onClick={() => finishSimulator(q.id)}
                           disabled={sim.isFinished}
                           className="h-auto min-h-11 max-w-full whitespace-normal px-3 py-2 text-xs bg-indigo-600 text-white hover:bg-indigo-700"
                         >
-                          <Check className="w-3.5 h-3.5 mr-1" /> {isBlind ? tr("Завершити спробу", "Finish attempt") : tr("Завершити й порівняти", "Finish and compare")}
+                          <Check className="w-3.5 h-3.5 mr-1" /> {tr("Завершити спробу", "Finish attempt")}
                         </Button>
                       </div>
                     </div>
@@ -626,6 +622,12 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
                         point, marked: checks[q.id]?.includes(i) ?? false,
                       })) : undefined}
                     />
+                  </div>
+                )}
+
+                {sim?.isFinished && (
+                  <div className="mb-4">
+                    <AnswerReflection epoch={epoch} locale={locale} headingId={`reflection-${q.id}`} />
                   </div>
                 )}
 
