@@ -507,6 +507,7 @@ async def test_note_deleted_during_ai_grading_cannot_restore_private_feedback(mo
             json={"expected_version": session["version"], "attempt_kind": "answer",
                   "answer_payload": {"kind": "short_answer", "text": "PRIVATE_ANSWER"},
                   "active_duration_seconds": 17,
+                  "ai_consent": True,
                   "ai_connection": {"api_base_url": "https://example.com/v1", "model": "stub-model",
                                     "api_key": "test-key"}},
         ))

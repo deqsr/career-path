@@ -6,7 +6,15 @@ from stored attempts, business hashes, and logs.
 
 from typing import Annotated, Literal
 
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AnyHttpUrl,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StringConstraints,
+    model_validator,
+)
 
 
 class StrictModel(BaseModel):
@@ -112,6 +120,7 @@ class AttemptCreate(StrictModel):
     answer_payload: AnswerPayload | None = None
     active_duration_seconds: int = Field(ge=0, le=3600)
     effort: Literal["hard", "good", "easy"] = "good"
+    ai_consent: StrictBool = Field(default=False, exclude=True)
     ai_connection: AIConnection | None = Field(default=None, exclude=True)
 
     @model_validator(mode="after")
@@ -149,4 +158,5 @@ class DisputeInput(StrictModel):
 
 class ReevaluateInput(StrictModel):
     expected_version: int = Field(ge=1)
+    ai_consent: StrictBool = Field(default=False, exclude=True)
     ai_connection: AIConnection = Field(exclude=True)
