@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 
 interface TheoryViewerProps {
   title: string;
+  contentLocale: "uk" | "en";
   content: string;
   codeExample?: string | null;
   stepNumber: number;
@@ -18,6 +19,7 @@ interface TheoryViewerProps {
 
 function TheoryViewerComponent({
   title,
+  contentLocale,
   content,
   codeExample,
   stepNumber,
@@ -96,12 +98,12 @@ function TheoryViewerComponent({
         )}
       </div>
 
-      <h2 className="[overflow-wrap:anywhere] text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">
+      <h2 id="lesson-theory-title" lang={contentLocale} className="[overflow-wrap:anywhere] text-xl sm:text-2xl font-bold text-stone-900 tracking-tight">
         {title}
       </h2>
 
       {/* Markdown Body */}
-      <div tabIndex={0} role="region" aria-label={tr("Матеріал уроку", "Lesson material")} className="min-w-0 max-w-full overflow-x-auto [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-indigo-500"><MarkdownView content={content} /></div>
+      <div tabIndex={0} role="region" aria-label={tr("Матеріал уроку", "Lesson material")} className="min-w-0 max-w-full overflow-x-auto [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-indigo-500"><div lang={contentLocale}><MarkdownView content={content} /></div></div>
 
       {/* Code Example if separate */}
       {codeExample && (
@@ -179,6 +181,7 @@ function TheoryViewerComponent({
 
 export const TheoryViewer = React.memo(TheoryViewerComponent, (prev, next) => {
   return (
+    prev.contentLocale === next.contentLocale &&
     prev.title === next.title &&
     prev.content === next.content &&
     prev.codeExample === next.codeExample &&
