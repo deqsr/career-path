@@ -226,10 +226,19 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ note_id: noteId || null, node_id: nodeId || null }),
     }),
+  previewNoteTopicQuiz: (nodeId: string | null, lessonId: string | null) => {
+    const params = new URLSearchParams();
+    if (nodeId) params.set("node_id", nodeId);
+    if (lessonId) params.set("lesson_id", lessonId);
+    return request<{ preview_digest: string; scope: "module_notes";
+      sources: { source_label: string; title: string; content: string; truncated: boolean }[];
+      source_count: number; skipped_empty_count: number; topic_id: string; content_limit_chars: number }>(
+      `/notes/topic-quiz/preview?${params.toString()}`);
+  },
   generateNoteTopicQuiz: (nodeId: string | null, lessonId: string | null,
-    aiConnection: RetentionAIConnection) => request<NoteTopicQuiz>("/notes/topic-quiz", {
-      method: "POST", body: JSON.stringify({ node_id: nodeId, lesson_id: lessonId,
-        ai_connection: aiConnection }),
+    approval: { preview_digest: string; consent: true; ai_connection: RetentionAIConnection }) =>
+    request<NoteTopicQuiz>("/notes/topic-quiz", {
+      method: "POST", body: JSON.stringify({ node_id: nodeId, lesson_id: lessonId, ...approval }),
     }),
   noteRecallDrafts: (noteId: string) => request<{ drafts: NoteRecallDraft[] }>(`/notes/${noteId}/recall-drafts`),
   createNoteRecallDraft: (noteId: string, prompt: string, reference: string,
@@ -237,11 +246,15 @@ export const api = {
     request<NoteRecallDraft>(`/notes/${noteId}/recall-drafts/manual`, {
       method: "POST", body: JSON.stringify({ prompt, reference, rubric }),
     }),
-  generateNoteRecallDrafts: (noteId: string, aiConnection: {
-    api_base_url: string; model: string; api_key: string; fallback_models: string[];
-  }) => request<{ drafts: NoteRecallDraft[] }>(`/notes/${noteId}/recall-drafts/generate`, {
-    method: "POST", body: JSON.stringify({ count: 3, ai_connection: aiConnection }),
-  }),
+  previewNoteRecallDrafts: (noteId: string) =>
+    request<{ preview_digest: string; scope: "single_note"; count: number; content_limit_chars: number;
+      source: { title: string; content: string; truncated: boolean } }>(
+      `/notes/${noteId}/recall-drafts/preview?count=3`),
+  generateNoteRecallDrafts: (noteId: string,
+    approval: { preview_digest: string; consent: true; ai_connection: RetentionAIConnection }) =>
+    request<{ drafts: NoteRecallDraft[] }>(`/notes/${noteId}/recall-drafts/generate`, {
+      method: "POST", body: JSON.stringify({ count: 3, ...approval }),
+    }),
   editNoteRecallDraft: (draftId: string, prompt: string, reference: string,
                         rubric: { criterion_id: string; description: string }[]) =>
     request<NoteRecallDraft>(`/notes/recall-drafts/${draftId}`, {
