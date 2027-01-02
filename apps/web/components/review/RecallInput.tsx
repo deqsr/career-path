@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslation } from "@/lib/i18n";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { PracticePanel } from "@/components/review/PracticePanel";
 import type { ReviewAiConsent } from "@/components/review/aiConsent";
@@ -23,6 +23,42 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
   const valid = answer?.kind === "choice" ? !!answer.option_id :
     answer?.kind === "predict_output" && "no_output" in answer ? answer.no_output === true :
       text.trim().length > 0;
+  const [pendingDeparture, setPendingDeparture] = useState<{ stepId: string; action: "skip" | "dont_remember" } | null>(null);
+  const departure = pendingDeparture?.stepId === step.id ? pendingDeparture.action : null;
+  const keepEditingRef = useRef<HTMLButtonElement>(null);
+  const checkRef = useRef<HTMLButtonElement>(null);
+  const returnToAnswer = useRef(false);
+
+  useEffect(() => {
+    if (departure) keepEditingRef.current?.focus();
+    else if (returnToAnswer.current) {
+      returnToAnswer.current = false;
+      (document.getElementById(`answer-${step.id}`) ?? checkRef.current)?.focus();
+    }
+  }, [departure, step.id]);
+
+  const changeAnswer = (value: RetentionAnswer | null) => {
+    // An edit invalidates any previous decision to leave the answer.
+    setPendingDeparture(null);
+    onChange(value);
+  };
+  const requestDeparture = (action: "skip" | "dont_remember") => {
+    if (busy || offline || departure) return;
+    if (valid) setPendingDeparture({ stepId: step.id, action });
+    else if (action === "skip") onSkip();
+    else onDontRemember();
+  };
+  const cancelDeparture = () => {
+    returnToAnswer.current = true;
+    setPendingDeparture(null);
+  };
+  const confirmDeparture = () => {
+    if (!departure || busy || offline) return;
+    setPendingDeparture(null);
+    if (departure === "skip") onSkip();
+    else onDontRemember();
+  };
+
   return (
     <div className="min-w-0 space-y-5">
       {step.kind === "choice" ? (
@@ -32,14 +68,14 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
             <label key={option.option_id} className={`flex min-h-11 min-w-0 cursor-pointer items-start gap-3 rounded-2xl border p-3 sm:p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500 transition ${answer?.kind === "choice" && answer.option_id === option.option_id
               ? "border-indigo-500 bg-indigo-50 ring-2 ring-indigo-100" : "border-stone-200 bg-white hover:border-indigo-300 hover:bg-indigo-50/40"}`}>
               <input type="radio" name={`choice-${step.id}`} checked={answer?.kind === "choice" && answer.option_id === option.option_id}
-                onChange={() => onChange({ kind: "choice", option_id: option.option_id })} className="mt-1 size-5 shrink-0 accent-indigo-600" />
+                disabled={busy} onChange={() => changeAnswer({ kind: "choice", option_id: option.option_id })} className="mt-1 size-5 shrink-0 accent-indigo-600" />
               <span className="min-w-0 [overflow-wrap:anywhere] font-medium text-stone-800">{option.text}</span>
             </label>
           ))}
         </fieldset>
       ) : step.kind === "code" ? (
         <PracticePanel sessionId={sessionId} stepId={step.id} code={text}
-          onCodeChange={(code) => onChange({ kind: "code", code })} disabled={busy} offline={offline} />
+          onCodeChange={(code) => changeAnswer({ kind: "code", code })} disabled={busy} offline={offline} />
       ) : (
         <div className="space-y-3">
           <label htmlFor={`answer-${step.id}`} className="block text-sm font-bold text-stone-900">
@@ -47,11 +83,11 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
           </label>
           <textarea id={`answer-${step.id}`} value={text} rows={step.kind === "predict_output" ? 3 : 5} disabled={busy}
             placeholder={step.kind === "predict_output" ? t("Введіть саме те, що з’явиться у консолі", "Enter exactly what appears in the console") : t("Сформулюйте відповідь своїми словами", "Answer in your own words")}
-            onChange={(event) => onChange(step.kind === "predict_output"
+            onChange={(event) => changeAnswer(step.kind === "predict_output"
               ? { kind: "predict_output", stdout: event.target.value }
               : { kind: "short_answer", text: event.target.value })}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && valid && !busy && !offline) {
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && valid && !busy && !offline && !departure && !event.nativeEvent.isComposing) {
                 event.preventDefault(); onSubmit();
               }
             }}
@@ -59,25 +95,47 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
           {step.kind === "predict_output" && (
             <label className="flex min-h-11 items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-700">
               <input type="checkbox" className="size-5 shrink-0 accent-indigo-600" checked={answer?.kind === "predict_output" && "no_output" in answer && answer.no_output === true}
-                onChange={(event) => onChange(event.target.checked ? { kind: "predict_output", no_output: true } : { kind: "predict_output", stdout: "" })} />
+                disabled={busy} onChange={(event) => changeAnswer(event.target.checked ? { kind: "predict_output", no_output: true } : { kind: "predict_output", stdout: "" })} />
               {t("Нічого не буде надруковано", "Nothing will be printed")}
             </label>
           )}
         </div>
       )}
-      <div className="flex flex-wrap gap-2 border-t border-stone-100 pt-5">
-        <button type="button" disabled={!valid || busy || offline} onClick={onSubmit}
+      <div className="flex flex-col gap-2 border-t border-stone-100 pt-5 sm:flex-row sm:flex-wrap">
+        <button ref={checkRef} type="button" disabled={!valid || busy || offline || !!departure} onClick={onSubmit}
           className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-indigo-300">{step.kind === "short_answer" ? t("Перевірити без AI", "Check without AI") : t("Перевірити відповідь", "Check answer")}</button>
-        <button type="button" disabled={busy || offline} onClick={onDontRemember}
+        <button type="button" disabled={busy || offline || !!departure} onClick={() => requestDeparture("dont_remember")}
           className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 font-semibold text-amber-900 transition hover:bg-amber-100 disabled:opacity-50">{t("Поки не згадав", "Cannot recall yet")}</button>
-        <button type="button" disabled={busy || offline} onClick={onSkip}
+        <button type="button" disabled={busy || offline || !!departure} onClick={() => requestDeparture("skip")}
           className="min-h-11 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl border border-stone-200 bg-white px-4 py-3 font-semibold text-stone-600 transition hover:bg-stone-50 disabled:opacity-50">{t("Пропустити", "Skip")}</button>
       </div>
+      {departure && <section role="group" aria-labelledby={`depart-title-${step.id}`} aria-describedby={`depart-help-${step.id}`}
+        className="min-w-0 space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-3 sm:p-4">
+        <h3 id={`depart-title-${step.id}`} className="font-semibold text-amber-950">
+          {departure === "skip" ? t("Пропустити цю відповідь?", "Skip this answer?") : t("Позначити, що не вдалося згадати?", "Record that you cannot recall?")}
+        </h3>
+        <p id={`depart-help-${step.id}`} className="text-sm text-amber-950">
+          {departure === "skip"
+            ? t("Після підтвердження це завдання буде пропущено, а введену відповідь не буде надіслано.", "Confirming will skip this task without submitting your current answer.")
+            : t("Після підтвердження буде записано спробу без вашої відповіді й відкрито пояснення.", "Confirming will record an attempt without your current answer and open the explanation.")}
+          {" "}{t("Продовжіть редагування, щоб залишити відповідь у цьому завданні.", "Keep editing to retain your answer on this task.")}
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <button ref={keepEditingRef} type="button" onClick={cancelDeparture}
+            className="min-h-11 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2">
+            {t("Продовжити редагування", "Keep editing")}
+          </button>
+          <button type="button" disabled={busy || offline} onClick={confirmDeparture}
+            className="min-h-11 rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-950 focus-visible:ring-2 focus-visible:ring-amber-500 disabled:opacity-50">
+            {departure === "skip" ? t("Підтвердити пропуск", "Confirm skip") : t("Підтвердити, що не згадав", "Confirm cannot recall")}
+          </button>
+        </div>
+      </section>}
       {step.kind === "short_answer" && <section className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 sm:p-4">
         <h3 className="font-semibold text-stone-900">{t("Необов’язкова AI-перевірка", "Optional AI check")}</h3>
         <p className="mt-1 text-sm text-stone-700">{t("Звичайна перевірка не надсилає відповідь моделі. Без AI може бути доступна самоперевірка замість оцінки.", "Regular checking does not send your answer to a model. Without AI, self-check may be available instead of a grade.")}</p>
         {!aiModel || !aiEndpoint || !onSubmitAI ? <p className="mt-2 text-xs text-stone-600">{t("Щоб обрати AI-перевірку, налаштуйте безпечне дійсне з’єднання в меню ментора.", "Configure a valid, safe connection in mentor settings to choose AI checking.")}</p> : <>
-          <button type="button" disabled={!valid || busy || offline} onClick={() => setAiPreview({
+          <button type="button" disabled={!valid || busy || offline || !!departure} onClick={() => setAiPreview({
             stepId: step.id, text, model: aiModel, endpoint: aiEndpoint, fallback: aiFallback ?? null,
           })} className="mt-3 min-h-11 rounded-lg border border-indigo-300 px-3 py-2 text-sm font-semibold text-indigo-800 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-indigo-500">
             {preview ? t("Оновити перегляд AI-запиту", "Refresh AI request preview") : t("Переглянути AI-запит", "Preview AI request")}
@@ -92,7 +150,7 @@ export function RecallInput({ sessionId, step, answer, onChange, onSubmit, onDon
             <p className="text-xs text-stone-600">{t("Сервер також передасть умову, еталон і критерії цього завдання. Якщо завдання з вашої нотатки, ці матеріали можуть містити її приватний зміст. Еталон приховано до спроби. Інші відповіді, сторонні нотатки й історія не надсилаються.", "The server also sends this item’s prompt, reference and grading criteria. If it comes from your note, those materials may contain private note-derived content. The reference stays hidden until the attempt. Other answers, unrelated notes and history are not sent.")}</p>
             {!previewMatches && <p role="status" className="text-sm text-amber-800">{t("Відповідь або з’єднання змінилися. Оновіть перегляд перед надсиланням.", "Your answer or connection changed. Refresh the preview before sending.")}</p>}
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={!previewMatches || !valid || busy || offline} onClick={() => {
+              <button type="button" disabled={!previewMatches || !valid || busy || offline || !!departure} onClick={() => {
                 if (!previewMatches) return;
                 setAiPreview(null);
                 onSubmitAI(preview);
