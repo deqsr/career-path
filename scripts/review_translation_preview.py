@@ -11,10 +11,15 @@ Run with the API environment's PyYAML installed:
     python scripts/review_translation_preview.py --quizzes --module python-core
     python scripts/review_translation_preview.py --quiz quiz-algo-1
 
+    python scripts/review_translation_preview.py --interviews --module ai-backend
+    python scripts/review_translation_preview.py --interview iq-ai-1
+
 Reports markers, not editorial approval. Never writes drafts, status, or runtime data.
 """
 
 import argparse
+import hashlib
+import json
 import re
 from collections import Counter
 from pathlib import Path
@@ -648,6 +653,317 @@ def report_quiz_supplements(
     return 1 if issues else 0
 
 
+
+_INTERVIEW_FILE = re.compile(
+    r"([a-z0-9]+(?:-[a-z0-9]+)*)-(interviews|interview-display|interview-bank)\.([a-z]{2,3}(?:-[a-z0-9]{2,8})?)\.yaml"
+)
+_INTERVIEW_ROOT = {"source_commit", "source_locale", "target_locale"}
+_INTERVIEW_TOP = _INTERVIEW_ROOT | {"module_id", "interview_questions"}
+_INTERVIEW_PROSE = {"question", "model_answer", "key_points", "red_flags", "star_example"}
+_INTERVIEW_METADATA = {"category", "difficulty", "grade", "company_type", "lesson_id"}
+_INTERVIEW_SOURCE = {"id"} | _INTERVIEW_PROSE | _INTERVIEW_METADATA
+_INTERVIEW_COMMON = {"id", "interview_translation_status"} | _INTERVIEW_PROSE
+
+
+def _record_json(value: Any) -> str | None:
+    try:
+        return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError):
+        return None
+
+
+def _same_record(a: Any, b: Any) -> bool:
+    left, right = _record_json(a), _record_json(b)
+    return left is not None and left == right
+
+
+def _identified_interviews(document: dict, label: str) -> tuple[list[dict], list[str]]:
+    rows = document.get("interview_questions")
+    if not isinstance(rows, list):
+        return [], [f"{label}: interview_questions must be a list"]
+    if any(not isinstance(row, dict) or not isinstance(row.get("id"), str) or not row["id"] for row in rows):
+        return [], [f"{label}: interview question is missing a valid ID or mapping"]
+    return rows, []
+
+
+def _valid_text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _star_shape_matches(source: Any, target: Any) -> bool:
+    if source is None:
+        return target is None
+    if isinstance(source, str):
+        return isinstance(target, str) and (not source.strip() or bool(target.strip()))
+    if isinstance(source, dict):
+        return (
+            isinstance(target, dict) and list(source) == list(target)
+            and all(isinstance(source[key], str) and isinstance(target[key], str)
+                    and (not source[key].strip() or bool(target[key].strip())) for key in source)
+        )
+    return False
+
+
+def _interview_source_problems(source: dict, target: dict, adapter: str, position: int) -> list[str]:
+    problems = []
+    base = _INTERVIEW_COMMON | {"source_interview_position"}
+    if set(source) - _INTERVIEW_SOURCE:
+        problems.append("source contains unsupported interview fields; extend adapter explicitly")
+    if adapter == "full-record":
+        expected = base | {"source_record"}
+        if not _same_record(source, target.get("source_record")):
+            problems.append("full canonical source record differs")
+    elif adapter == "digest":
+        expected = _INTERVIEW_COMMON | {
+            "source_question_position", "source_record_sha256", "source_question",
+            "source_key_points", "source_red_flags", "source_star_example",
+        } | ({"category", "difficulty", "grade", "company_type"} & set(source))
+        raw = _record_json(source)
+        digest = hashlib.sha256(raw.encode("utf-8")).hexdigest() if raw is not None else None
+        if target.get("source_record_sha256") != digest or digest is None:
+            problems.append("canonical source record SHA-256 differs")
+        for key in ("category", "difficulty", "grade", "company_type"):
+            if not _same_record(source.get(key), target.get(key)):
+                problems.append(f"canonical {key} differs")
+        if source.get("lesson_id") is not None:
+            problems.append("source lesson ID requires explicit metadata adapter")
+        for key in ("question", "key_points", "red_flags", "star_example"):
+            if not _same_record(source.get(key), target.get(f"source_{key}")):
+                problems.append(f"recorded source {key} differs")
+    elif adapter == "explicit":
+        # This observed format records exactly the authored fields, including
+        # presence/absence, without filling in a database default.
+        expected = base | {f"source_{key}" for key in source if key != "id"}
+        for key in source:
+            if key != "id" and not _same_record(source[key], target.get(f"source_{key}")):
+                problems.append(f"recorded source {key} differs")
+    elif adapter == "grouped":
+        expected = base | {f"source_{key}" for key in _INTERVIEW_PROSE | _INTERVIEW_METADATA} | {
+            "category_display", "company_type_display", "star_example_kind",
+        }
+        if "editorial_note" in target:
+            expected |= {"editorial_note"}
+            if not _valid_text(target["editorial_note"]):
+                problems.append("invalid editorial note")
+        for key in _INTERVIEW_PROSE | _INTERVIEW_METADATA:
+            if not _same_record(source.get(key), target.get(f"source_{key}")):
+                problems.append(f"recorded source {key} differs")
+        for key in ("category", "company_type"):
+            display = target.get(f"{key}_display")
+            if (source.get(key) is None and display is not None) or (
+                source.get(key) is not None and not _valid_text(display)
+            ):
+                problems.append(f"invalid {key} display metadata")
+        expected_kind = "illustrative_source_scenario" if source.get("star_example") is not None else None
+        if target.get("star_example_kind") != expected_kind:
+            problems.append("STAR kind must reflect illustrative source only")
+    else:
+        return ["unknown interview adapter"]
+    original_star = source.get("star_example")
+    recorded_star = (
+        target["source_record"].get("star_example")
+        if adapter == "full-record" and isinstance(target.get("source_record"), dict)
+        else target.get("source_star_example")
+    )
+    if isinstance(original_star, dict) and (
+        not isinstance(recorded_star, dict) or list(recorded_star) != list(original_star)
+    ):
+        problems.append("recorded source STAR field order differs")
+    if set(target) != expected:
+        problems.append("interview row has missing or unexpected fields; no runtime/scoring fields allowed")
+    pos_key = "source_question_position" if adapter == "digest" else "source_interview_position"
+    if type(target.get(pos_key)) is not int or target[pos_key] != position:
+        problems.append("source interview position differs")
+    return problems
+
+
+def inspect_interview_supplement(
+    original: dict, supplement: dict | None, slug: str, locale: str, adapter: str,
+) -> tuple[list[tuple[dict, dict | None, str, list[str]]], list[str]]:
+    source_rows, warnings = _identified_interviews(original, "source")
+    if original.get("id") != slug:
+        warnings.append("source module ID differs from filename")
+    if len({row["id"] for row in source_rows}) != len(source_rows):
+        return [], warnings + ["source: duplicate interview IDs"]
+    if supplement is None:
+        return [(row, None, "missing-translation", []) for row in source_rows], warnings
+    expected_top = _INTERVIEW_TOP | ({"source_path"} if adapter == "digest" else set())
+    if set(supplement) != expected_top:
+        warnings.append("interview supplement has missing or unexpected top-level fields")
+    if supplement.get("module_id") != slug:
+        warnings.append("interview supplement module ID differs")
+    if supplement.get("source_locale") != "uk" or supplement.get("target_locale") != locale:
+        warnings.append("interview supplement locale identity differs")
+    revision = supplement.get("source_commit")
+    if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}", revision):
+        warnings.append("source_commit must be a recorded 40-character Git SHA")
+    if adapter == "digest" and supplement.get("source_path") != f"apps/api/app/content/modules/{slug}.yaml":
+        warnings.append("recorded source path differs (never followed)")
+    target_rows, errors = _identified_interviews(supplement, "supplement")
+    warnings.extend(errors)
+    counts = Counter(row["id"] for row in target_rows)
+    if any(value > 1 for value in counts.values()):
+        warnings.append("supplement: duplicate interview IDs")
+    source_ids = [row["id"] for row in source_rows]
+    target_ids = [row["id"] for row in target_rows]
+    if set(target_ids) - set(source_ids):
+        warnings.append("supplement includes unknown interview IDs; current source may differ")
+    if target_ids != [item_id for item_id in source_ids if item_id in counts]:
+        warnings.append("supplement interview IDs or source order differ")
+    target_by_id = {row["id"]: row for row in target_rows if counts[row["id"]] == 1}
+    result = []
+    for position, source in enumerate(source_rows, 1):
+        target = target_by_id.get(source["id"])
+        if target is None:
+            result.append((source, None, "missing-translation", []))
+            continue
+        problems = _interview_source_problems(source, target, adapter, position)
+        for key in ("question", "model_answer"):
+            if not _valid_text(source.get(key)) or not _valid_text(target.get(key)):
+                problems.append(f"missing or invalid {key}")
+        for key in ("key_points", "red_flags"):
+            a, b = source.get(key), target.get(key)
+            if (
+                not isinstance(a, list) or not isinstance(b, list) or len(a) != len(b)
+                or not all(_valid_text(item) for item in a + b)
+            ):
+                problems.append(f"{key} cardinality or text differs from source shape")
+            elif any(item != a[index] and a.count(item) == 1 for index, item in enumerate(b)):
+                problems.append(f"source-identical {key} entry moved to another position")
+        if not _star_shape_matches(source.get("star_example"), target.get("star_example")):
+            problems.append("STAR example shape or ordered fields differ")
+        marker = target.get("interview_translation_status")
+        status = "draft" if marker == "draft" else "missing-status" if marker is None else "invalid-status"
+        if status != "draft":
+            problems.append("interview supplement is draft-only")
+        result.append((source, target, status, problems))
+    return result, warnings
+
+
+def _interview_candidates(drafts: Path, locale: str) -> tuple[dict, list[str]]:
+    candidates: dict[str, list[tuple[dict, str]]] = {}
+    warnings = []
+    for path in sorted(drafts.glob(f"*.{locale}.yaml")):
+        match = _INTERVIEW_FILE.fullmatch(path.name)
+        if not match or match[3] != locale:
+            continue
+        slug, file_format = match[1], match[2]
+        data, error = read_task_supplement(path)
+        if error or data is None:
+            warnings.append(f"{path.name}: malformed interview supplement")
+            continue
+        if file_format == "interview-bank":
+            if set(data) != _INTERVIEW_ROOT | {"modules"} or not isinstance(data.get("modules"), list):
+                warnings.append(f"{path.name}: invalid grouped interview convention")
+                continue
+            groups = data["modules"]
+            if any(
+                not isinstance(group, dict) or set(group) != {"module_id", "interview_questions"}
+                or not isinstance(group.get("module_id"), str) or not _SLUG.fullmatch(group["module_id"])
+                for group in groups
+            ):
+                warnings.append(f"{path.name}: invalid grouped module fields")
+                continue
+            module_ids = [group["module_id"] for group in groups]
+            if len(set(module_ids)) != len(module_ids) or "-".join(module_ids) != slug:
+                warnings.append(f"{path.name}: duplicate or filename-mismatched grouped modules")
+                continue
+            for group in groups:
+                normalized = {key: data[key] for key in _INTERVIEW_ROOT}
+                normalized.update(group)
+                candidates.setdefault(group["module_id"], []).append((normalized, "grouped"))
+        else:
+            adapter = "explicit" if file_format == "interview-display" else (
+                "digest" if "source_path" in data else "full-record"
+            )
+            candidates.setdefault(slug, []).append((data, adapter))
+    return candidates, warnings
+
+
+def show_interview_prose(source: dict, target: dict | None) -> None:
+    for key in ("question", "model_answer"):
+        show_field(f"source {key}", source.get(key))
+        show_field(f"translation {key}", (target or {}).get(key))
+    for key in ("key_points", "red_flags"):
+        a, b = source.get(key), (target or {}).get(key)
+        a = a if isinstance(a, list) else []
+        b = b if isinstance(b, list) else []
+        for index in range(max(len(a), len(b))):
+            show_field(f"source {key} {index + 1}", a[index] if index < len(a) else None)
+            show_field(f"translation {key} {index + 1}", b[index] if index < len(b) else None)
+    print("    STAR (illustrative source example, not learner evidence):")
+    for label, example in (("source", source.get("star_example")), ("translation", (target or {}).get("star_example"))):
+        if isinstance(example, dict):
+            canonical = source.get("star_example")
+            for key in canonical if isinstance(canonical, dict) else []:
+                show_field(f"{label} STAR {key}", example.get(key))
+        elif example is not None:
+            show_field(f"{label} STAR", example)
+    if isinstance((target or {}).get("editorial_note"), str):
+        show_field("editorial note (not runtime)", target["editorial_note"])
+
+
+def report_interview_supplements(
+    root: Path, drafts: Path, locale: str, module: str | None, interview: str | None, prose: bool,
+) -> int:
+    source_slugs = {path.stem for path in root.glob("*.yaml")}
+    candidates, file_warnings = _interview_candidates(drafts, locale)
+    slugs = sorted(source_slugs | set(candidates))
+    if module:
+        slugs = [slug for slug in slugs if slug == module]
+    if not slugs:
+        print("No matching interview supplement or source module files.")
+        return 1
+    print(f"Interview editorial preview: source → {locale}; drafts are not approval or learner evidence.")
+    counts: Counter[str] = Counter()
+    issues = len(file_warnings)
+    for warning in file_warnings:
+        print(f"WARNING: {warning}")
+    found = False
+    for slug in slugs:
+        source_path = root / f"{slug}.yaml"
+        if not source_path.is_file():
+            print(f"{slug}: WARNING: supplement has no current source module")
+            issues += 1
+            continue
+        original, error = read_module(source_path)
+        if error or original is None:
+            print(f"{slug}: WARNING: source {error}")
+            issues += 1
+            continue
+        supplement = None
+        adapter = ""
+        options = candidates.get(slug, [])
+        if len(options) > 1:
+            print(f"{slug}: WARNING: multiple interview supplements; no file selected")
+            issues += 1
+        elif options:
+            supplement, adapter = options[0]
+        rows, module_warnings = inspect_interview_supplement(original, supplement, slug, locale, adapter)
+        for warning in module_warnings:
+            print(f"{slug}: WARNING: {warning}")
+            issues += 1
+        coverage = sum(target is not None for _, target, _, _ in rows)
+        print(f"{slug}: interview coverage {coverage}/{len(rows)}; missing {len(rows) - coverage}")
+        for source, target, status, warnings in rows:
+            counts[status] += 1
+            issues += len(warnings)
+            if not interview or source["id"] == interview:
+                found = True
+                print(f"  {slug}/{source['id']}: {status}")
+                if prose:
+                    show_interview_prose(source, target)
+            for warning in warnings:
+                print(f"    WARNING {slug}/{source['id']}: {warning}")
+    if not found:
+        print("No matching source interview question.")
+        return 1
+    print("Recorded interview status counts:", ", ".join(f"{key}={count}" for key, count in sorted(counts.items())))
+    print(f"Pending human review or structural re-check: {sum(counts.values())}")
+    print(f"Structural warnings: {issues}. No files changed; no translation promoted.")
+    return 1 if issues else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--locale", default="en", help="bundled translation locale (default en)")
@@ -658,14 +974,22 @@ def main() -> int:
     parser.add_argument("--task", help="exact authored task ID; also shows statement prose")
     parser.add_argument("--quizzes", action="store_true", help="inspect non-runtime quiz supplements")
     parser.add_argument("--quiz", help="exact authored quiz ID; also shows question and options")
+    parser.add_argument("--interviews", action="store_true", help="inspect draft-only interview supplements")
+    parser.add_argument("--interview", help="exact authored interview ID; also shows coaching prose")
     args = parser.parse_args()
     if not _LOCALE.fullmatch(args.locale) or args.locale == "uk":
         parser.error("choose a non-source locale tag")
     if args.module and not _SLUG.fullmatch(args.module):
         parser.error("module must be a canonical slug")
-    modes = sum((bool(args.tasks or args.task), bool(args.quizzes or args.quiz), bool(args.lesson)))
+    modes = sum((bool(args.tasks or args.task), bool(args.quizzes or args.quiz),
+                 bool(args.interviews or args.interview), bool(args.lesson)))
     if modes > 1:
-        parser.error("choose one of lesson, task or quiz preview")
+        parser.error("choose one of lesson, task, quiz or interview preview")
+    if args.interviews or args.interview:
+        return report_interview_supplements(
+            MODULES, _TASK_SUPPLEMENTS, args.locale, args.module, args.interview,
+            args.show_prose or bool(args.interview),
+        )
     if args.quizzes or args.quiz:
         return report_quiz_supplements(
             MODULES, _TASK_SUPPLEMENTS, args.locale, args.module, args.quiz, args.show_prose or bool(args.quiz),
