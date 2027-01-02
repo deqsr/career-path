@@ -56,6 +56,7 @@ export type RetentionSummary = {
   failed: number;
   deferred: number;
   scheduled: { title: string; due_at: string; status: string }[];
+  follow_up_objectives?: { objective_id: string; title: string; lesson_id: string; observed_status: "partial" | "incorrect" }[];
 };
 
 export type RetentionAttemptResult = {
