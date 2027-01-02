@@ -48,7 +48,7 @@ import { AskAiDrawer } from "@/components/ai/AskAiDrawer";
 import { useTaskStatement } from "./statementLocale";
 import { resolveTaskDraft } from "./resolveTaskDraft";
 import { RunnerInputReceiptCard } from "./RunnerInputReceipt";
-import { isRunnerInputReceipt, verifyRunnerInput, type RunnerInputReceipt } from "./runnerInputReceipt";
+import { isRunnerInputReceipt, verifyRunnerInput, type RunnerInputReceipt } from "./runnerInputReceiptUtils";
 
 function WorkspaceKindBadge({ kind, english }: { kind?: string; english: boolean }) {
   if (!english) return <TaskKindBadge kind={kind} />;

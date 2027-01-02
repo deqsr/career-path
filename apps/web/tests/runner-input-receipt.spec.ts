@@ -1,6 +1,6 @@
 import { createHash, webcrypto } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { isRunnerInputReceipt, verifyRunnerInput } from "../app/(platform)/tasks/[id]/runnerInputReceipt";
+import { isRunnerInputReceipt, verifyRunnerInput } from "../app/(platform)/tasks/[id]/runnerInputReceiptUtils";
 
 const hex = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
 

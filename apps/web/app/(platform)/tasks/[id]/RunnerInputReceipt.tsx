@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { isRunnerInputReceipt, verifyRunnerInput, type InputIdentity } from "./runnerInputReceipt";
+import { isRunnerInputReceipt, verifyRunnerInput, type InputIdentity } from "./runnerInputReceiptUtils";
 
 export function RunnerInputReceiptCard({ receipt, code, stdin = "", locale }: {
   receipt: unknown; code: string; stdin?: string; locale: "uk" | "en";
