@@ -1,6 +1,7 @@
 """Explicit, non-mutating connectivity check with no learner data."""
 
 import json
+from time import perf_counter_ns
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import ValidationError
@@ -28,6 +29,11 @@ _MESSAGES = {
 def _diagnostic_error(reason: str, status_code: int = 503) -> HTTPException:
     code = reason if reason in _MESSAGES else "unconfirmed"
     return HTTPException(status_code=status_code, detail={"code": code, "message": _MESSAGES[code]})
+
+
+def _elapsed_ms(start_ns: int) -> int:
+    """Monotonic server handler time, including validation, retry and parsing."""
+    return max(0, (perf_counter_ns() - start_ns) // 1_000_000)
 
 
 async def _selected_connection(request: Request) -> AIConnection:
@@ -60,6 +66,7 @@ async def _selected_connection(request: Request) -> AIConnection:
 )
 async def connection_preflight(request: Request, user_id: str = UserId) -> dict:
     """Check only the selected primary model with a tiny, fixed JSON response."""
+    start_ns = perf_counter_ns()
     selected = await _selected_connection(request)
     messages = [{"role": "user", "content": 'Return exactly {"ok":true} as JSON. Nothing else.'}]
     try:
@@ -75,7 +82,8 @@ async def connection_preflight(request: Request, user_id: str = UserId) -> dict:
         raise _diagnostic_error(exc.reason) from None
     except ValueError:
         raise _diagnostic_error("invalid_response") from None
-    return {"status": "ok", "capability": "json_completion", "model_selection": "primary"}
+    return {"status": "ok", "capability": "json_completion", "model_selection": "primary",
+            "server_elapsed_ms": _elapsed_ms(start_ns)}
 
 @router.get("/ai/review-benchmark/cases")
 async def list_review_benchmark_cases(user_id: str = UserId) -> dict:
@@ -103,13 +111,15 @@ async def get_review_benchmark(case_id: str = CASE["case_id"], user_id: str = Us
 )
 async def run_review_benchmark(request: Request, case_id: str = CASE["case_id"], user_id: str = UserId) -> dict:
     """One explicitly requested sample for the selected primary model."""
+    start_ns = perf_counter_ns()
     _benchmark_case(case_id)
     selected = await _selected_connection(request)
     try:
         content = await request_completion(
             selected, review_prompt(case_id), get_settings(), max_output_tokens=96, diagnostic=True,
         )
-        return grade_synthetic_review(content, case_id)
+        result = grade_synthetic_review(content, case_id)
+        return {**result, "server_elapsed_ms": _elapsed_ms(start_ns)}
     except GatewayUnavailable as exc:
         raise _diagnostic_error(exc.reason) from None
     except ValueError:

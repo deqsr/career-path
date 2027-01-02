@@ -46,7 +46,10 @@ async def test_preflight_is_explicit_primary_only_and_does_not_expose_provider_d
         private = await client.post(URL, json={**body, "api_base_url": "http://127.0.0.1/v1"}, headers=headers)
         assert private.status_code == 503 and not calls
         result = await client.post(URL, json=body, headers=headers)
-        assert result.json() == {"status": "ok", "capability": "json_completion", "model_selection": "primary"}
+        receipt = result.json()
+        elapsed = receipt.pop("server_elapsed_ms")
+        assert type(elapsed) is int and elapsed >= 0
+        assert receipt == {"status": "ok", "capability": "json_completion", "model_selection": "primary"}
         assert len(calls) == 1
         response_mode = "invalid"
         result = await client.post(URL, json=body, headers=headers)
