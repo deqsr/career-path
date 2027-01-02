@@ -1,45 +1,131 @@
 import { create } from 'zustand';
 
+const AUTH_TOKEN_KEY = 'career-path-auth-token';
+const AUTH_EMAIL_KEY = 'career-path-auth-email';
+
 type AuthState = {
   token: string | null;
   email: string | null;
   isAuthenticated: boolean;
+  // In-memory, opaque generation; never a credential or identity in a React key.
+  sessionEpoch: number;
+  hasHydrated: boolean;
   setAuth: (token: string, email: string) => void;
   clearAuth: () => void;
   hydrate: () => void;
+  syncExternalSession: () => void;
 };
 
-export const useAuthStore = create<AuthState>((set, get) => ({
-  token: null,
-  email: null,
-  isAuthenticated: false,
-  setAuth: (token, email) => {
-    if (get().email !== email) useMentorStore.getState().clearSessionKey();
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('career-path-auth-token', token);
-      localStorage.setItem('career-path-auth-email', email);
-    }
-    set({ token, email, isAuthenticated: true });
-  },
-  clearAuth: () => {
+function readAuthStorage(): { token: string | null; email: string | null } | null {
+  try {
+    return { token: localStorage.getItem(AUTH_TOKEN_KEY), email: localStorage.getItem(AUTH_EMAIL_KEY) };
+  } catch {
+    return null;
+  }
+}
+
+function validAuthPair(pair: { token: string | null; email: string | null } | null): pair is { token: string; email: string } {
+  return !!pair?.token?.trim() && pair.token !== 'undefined' && pair.token !== 'null' && !!pair.email?.trim();
+}
+
+export const useAuthStore = create<AuthState>((set, get) => {
+  function invalidate() {
+    const current = get();
     useMentorStore.getState().clearSessionKey();
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('career-path-auth-token');
-      localStorage.removeItem('career-path-auth-email');
-    }
-    set({ token: null, email: null, isAuthenticated: false });
-  },
-  hydrate: () => {
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('career-path-auth-token');
-      const email = localStorage.getItem('career-path-auth-email');
-      if (token && email) {
-        if (get().email !== email) useMentorStore.getState().clearSessionKey();
-        set({ token, email, isAuthenticated: true });
+    set({
+      token: null, email: null, isAuthenticated: false, hasHydrated: true,
+      sessionEpoch: current.sessionEpoch + (current.token || current.isAuthenticated ? 1 : 0),
+    });
+  }
+  return {
+    token: null,
+    email: null,
+    isAuthenticated: false,
+    sessionEpoch: 0,
+    hasHydrated: false,
+    setAuth: (token, email) => {
+      if (!validAuthPair({ token, email })) {
+        invalidate();
+        throw new Error('Sign-in could not be confirmed.');
       }
-    }
-  },
-}));
+      const current = get();
+      const changed = current.token !== token || current.email !== email;
+      if (changed) useMentorStore.getState().clearSessionKey();
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(AUTH_EMAIL_KEY, email);
+          localStorage.setItem(AUTH_TOKEN_KEY, token);
+        } catch {
+          invalidate();
+          throw new Error('Sign-in storage is unavailable.');
+        }
+      }
+      set({ token, email, isAuthenticated: true, hasHydrated: true,
+        sessionEpoch: current.sessionEpoch + (changed ? 1 : 0) });
+    },
+    clearAuth: () => {
+      const current = get();
+      const stored = typeof window !== 'undefined' ? readAuthStorage() : null;
+      // Do not remove a newer session written by another tab.
+      invalidate();
+      if (stored && stored.token === current.token && stored.email === current.email) {
+        try {
+          localStorage.removeItem(AUTH_TOKEN_KEY);
+          localStorage.removeItem(AUTH_EMAIL_KEY);
+        } catch { /* The current tab still fails closed. */ }
+      }
+    },
+    hydrate: () => {
+      if (typeof window === 'undefined') return;
+      if (get().hasHydrated) {
+        get().syncExternalSession();
+        return;
+      }
+      const pair = readAuthStorage();
+      if (!validAuthPair(pair)) { invalidate(); return; }
+      // Initial document load retains the existing login/demo restoration flow.
+      useMentorStore.getState().clearSessionKey();
+      set({ ...pair, isAuthenticated: true, hasHydrated: true,
+        sessionEpoch: get().sessionEpoch + 1 });
+    },
+    syncExternalSession: () => {
+      if (typeof window === 'undefined' || !get().hasHydrated) return;
+      const current = get();
+      if (!current.isAuthenticated) return;
+      const pair = readAuthStorage();
+      // Never adopt a changed account/token in an already open document.
+      // Explicit sign-in establishes the next generation.
+      if (!pair || pair.token !== current.token || pair.email !== current.email) invalidate();
+    },
+  };
+});
+
+export function isCurrentAuthSession(epoch: number): boolean {
+  const current = useAuthStore.getState();
+  if (!current.isAuthenticated || current.sessionEpoch !== epoch || !current.token) return false;
+  const pair = typeof window !== 'undefined' ? readAuthStorage() : null;
+  return !!pair && pair.token === current.token && pair.email === current.email;
+}
+
+// The layout owns this listener lifecycle; the handler is also useful at
+// focus/pageshow after a suspended document has missed an event.
+export function subscribeAuthStorageChanges(): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const sync = () => useAuthStore.getState().syncExternalSession();
+  const onStorage = (event: StorageEvent) => {
+    if ((!event.storageArea || event.storageArea === localStorage) &&
+        (event.key === null || event.key === AUTH_TOKEN_KEY || event.key === AUTH_EMAIL_KEY)) sync();
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener('focus', sync);
+  window.addEventListener('pageshow', sync);
+  sync();
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener('focus', sync);
+    window.removeEventListener('pageshow', sync);
+  };
+}
 
 type MentorSettings = {
   apiBaseUrl: string;
