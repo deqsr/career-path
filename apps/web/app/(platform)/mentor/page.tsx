@@ -3,6 +3,7 @@
 import { isMentorOffline, useMentorOffline } from "./connection";
 import { getMentorFallbackReason, mentorFallbackMessage, type MentorFallbackReason } from "./fallback";
 import { MentorComparison } from "./MentorComparison";
+import { MentorConversationExport } from "./MentorConversationExport";
 import { useTranslation } from "@/lib/i18n";
 import { TutorModePicker, type TutorMode } from "./TutorModePicker";
 import { MentorWorkflowPicker, mentorWorkflows, type MentorWorkflowId } from "./MentorWorkflowPicker";
@@ -358,6 +359,11 @@ function MentorChatContent() {
         </button>
       </div>}
       <MentorComparison key={comparisonRevision} messages={messages.filter(message => message.sender === "mentor" && !message.localNotice && message.model !== "error" && Boolean(message.content.trim()))} english={english} />
+      <MentorConversationExport
+        key={JSON.stringify([comparisonRevision, messages.length, messages.at(-1)?.id, locale])}
+        messages={messages}
+        english={english}
+      />
       {!configured && <p role="status" className="mt-2 rounded-lg border border-stone-200 bg-stone-50 p-2 text-xs text-stone-700">
         {english ? "No usable model connection is configured for this tab. Sending requests generic rule-based help only, not AI or code analysis. Configure a model and re-enter your key in " : "Для цієї вкладки немає придатного підключення до моделі. Надсилання запитує лише загальну підказку за правилами, не ШІ чи аналіз коду. Налаштуй модель і введи ключ у "}
         <Link href="/settings" className="font-semibold underline">{english ? "Settings" : "Налаштуваннях"}</Link>.
