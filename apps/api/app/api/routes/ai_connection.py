@@ -124,3 +124,39 @@ async def run_review_benchmark(request: Request, case_id: str = CASE["case_id"],
         raise _diagnostic_error(exc.reason) from None
     except ValueError:
         raise _diagnostic_error("invalid_response") from None
+
+
+@router.post(
+    "/ai/review-benchmark/evaluate-pasted",
+    openapi_extra={"requestBody": {"required": True, "content": {
+        "application/json": {"schema": {"type": "object", "required": ["response"],
+            "additionalProperties": False, "properties": {
+                "response": {"type": "string", "minLength": 1, "maxLength": 512},
+            }}}
+    }}},
+)
+async def evaluate_pasted_review(
+    request: Request, case_id: str = CASE["case_id"], locale: str = "en", user_id: str = UserId,
+) -> dict:
+    """Apply only the authored synthetic rubric to an explicitly pasted JSON response."""
+    _benchmark_case(case_id)
+    if locale not in ("en", "uk"):
+        raise HTTPException(status_code=422, detail={"code": "unsupported_locale"})
+    try:
+        raw = bytearray()
+        async for chunk in request.stream():
+            if len(raw) + len(chunk) > _MAX_INPUT_BYTES:
+                raise ValueError("too large")
+            raw.extend(chunk)
+        body = json.loads(raw)
+        if not isinstance(body, dict) or set(body) != {"response"}:
+            raise ValueError("invalid response")
+        response = body["response"]
+        if not isinstance(response, str) or not response.strip() or len(response) > 512:
+            raise ValueError("invalid response")
+        result = grade_synthetic_review(response, case_id)
+    except (ValueError, RecursionError):
+        # Do not include any input, malformed JSON or provider prose in the error.
+        raise HTTPException(status_code=422, detail={"code": "invalid_pasted_response"}) from None
+    return {**result, "evaluation_kind": "deterministic_pasted_response",
+            "provider_called": False, "learning_credit": False, "rubric_locale": "en"}
