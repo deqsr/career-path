@@ -4,7 +4,8 @@ import * as React from "react";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { subscribeAuthStorageChanges, useAuthStore, useMentorStore } from "@/lib/store";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useTranslation } from "@/lib/i18n";
 import { Loader2 } from "lucide-react";
 
 const desktopQuery = "(min-width: 64rem)";
@@ -26,7 +27,7 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, sessionEpoch, hydrate: hydrateAuth } = useAuthStore();
   const { hydrate: hydrateMentor } = useMentorStore();
   const router = useRouter();
-  const pathname = usePathname();
+  const { locale } = useTranslation();
 
   React.useEffect(() => {
     hydrateAuth();
@@ -59,11 +60,14 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div key={sessionEpoch} className="min-h-screen bg-stone-50" suppressHydrationWarning>
+      <a href="#platform-main" className="sr-only focus:not-sr-only focus:fixed focus:z-[60] focus:top-2 focus:left-2 focus:rounded-md focus:bg-white focus:px-4 focus:py-3 focus:font-semibold focus:text-indigo-800 focus:ring-2 focus:ring-indigo-600" onClick={() => document.getElementById("platform-main")?.focus()}>
+        {locale === "en" ? "Skip to main content" : "Перейти до основного вмісту"}
+      </a>
       <Sidebar isOpen={mobileMenuOpen} isDesktop={desktop} onClose={closeMenu} />
       
       <div className="lg:pl-64 flex min-w-0 flex-col min-h-screen">
         <TopBar menuOpen={mobileMenuOpen} onMenuClick={() => setSidebarOpen(true)} />
-        <main className="flex-1">
+        <main id="platform-main" tabIndex={-1} className="flex-1 scroll-mt-16 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-600">
           <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
             {children}
           </div>
