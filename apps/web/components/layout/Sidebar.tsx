@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LayoutDashboard, Compass, Map as MapIcon, RotateCcw, StickyNote, Bot, Briefcase, Settings, LogOut, X, Sparkles, Zap, GraduationCap, Code2, Bug } from "lucide-react";
+import { LayoutDashboard, Compass, Map as MapIcon, RotateCcw, StickyNote, Bot, Briefcase, Settings, LogOut, X, Sparkles, Zap, GraduationCap, Code2, Bug, Search } from "lucide-react";
 import { useAuthStore } from "@/lib/store";
 import { cn } from "@/components/ui/Button";
 import { api } from "@/lib/api";
@@ -26,6 +26,16 @@ const NAV_ITEMS = [
 ] as const;
 
 
+function normalizeNavSearch(value: string) {
+  return value.toLocaleLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function matchesNavSearch(query: string, label: string, href: string) {
+  const tokens = normalizeNavSearch(query).split(" ").filter(Boolean);
+  const searchable = normalizeNavSearch(label + " " + href);
+  return tokens.every(token => searchable.includes(token));
+}
+
 export interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
@@ -37,6 +47,9 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const router = useRouter();
   const { email, clearAuth } = useAuthStore();
   const [xp, setXp] = React.useState<XPProfile | null>(null);
+  const [query, setQuery] = React.useState("");
+  const filteredItems = NAV_ITEMS.filter(item => matchesNavSearch(query, t(item.label), item.href));
+  const selectRoute = () => { setQuery(""); onClose(); };
 
   React.useEffect(() => {
     api.xpProfile().then(setXp).catch(() => null);
@@ -77,14 +90,39 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-          {NAV_ITEMS.map((item) => {
+        <div className="shrink-0 px-3 pt-3">
+          <label htmlFor="nav-quick-search" className="sr-only">{t("nav.search")}</label>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-stone-400" aria-hidden="true" />
+            <input id="nav-quick-search" type="search" autoComplete="off" value={query}
+              placeholder={t("nav.search")} aria-controls="platform-nav-links"
+              onChange={event => setQuery(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === "Escape" && query) { event.preventDefault(); setQuery(""); }
+                if (event.key === "Enter" && filteredItems.length === 1) {
+                  event.preventDefault();
+                  selectRoute();
+                  router.push(filteredItems[0].href);
+                }
+              }}
+              className="min-h-10 w-full rounded-lg border border-stone-200 bg-stone-50 py-2 pl-8 pr-2 text-sm focus-visible:outline-2 focus-visible:outline-indigo-600"
+            />
+          </div>
+          <p role="status" className="mt-1 min-h-4 text-xs text-stone-500">{query.trim() ? `${t("nav.matches")} ${filteredItems.length}` : ""}</p>
+        </div>
+        <nav id="platform-nav-links" aria-label={t("nav.platform")} className="flex-1 overflow-y-auto py-3 px-3 space-y-1">
+          {filteredItems.length === 0 && <div className="rounded-lg border border-dashed border-stone-200 p-3 text-sm text-stone-600">
+            <p>{t("nav.noMatches")}</p>
+            <button type="button" className="mt-2 text-indigo-700 font-semibold underline" onClick={() => setQuery("")}>{t("nav.clearSearch")}</button>
+          </div>}
+          {filteredItems.map((item) => {
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={onClose}
+                prefetch={false}
+                onClick={selectRoute}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors relative",
