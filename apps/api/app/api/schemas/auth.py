@@ -13,3 +13,7 @@ class LoginInput(RegisterInput):
 class TokenOutput(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class AuthIdentityOutput(BaseModel):
+    user_id: str
