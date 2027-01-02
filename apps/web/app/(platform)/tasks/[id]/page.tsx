@@ -37,6 +37,7 @@ import { SubmissionReview } from "@/components/tasks/SubmissionReview";
 import { TaskAIBrief } from "@/components/tasks/TaskAIBrief";
 import { TaskCodeDiff } from "@/components/tasks/TaskCodeDiff";
 import { TaskCandidateReview } from "@/components/tasks/TaskCandidateReview";
+import { TaskDraftSaveStatus } from "@/components/tasks/TaskDraftSaveStatus";
 import { TaskRunCoach, type TaskRunSnapshot } from "@/components/tasks/TaskRunCoach";
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 import { TaskDecompositionCard } from "@/components/tasks/TaskDecompositionCard";
@@ -118,6 +119,12 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   const [actionFailure, setActionFailure] = React.useState<"hint" | "progress" | "completion" | null>(null);
   const sessionCurrent = React.useCallback(() => matchesSession(sessionToken, sessionEpoch), [sessionToken, sessionEpoch]);
   const transientDrafts = React.useRef<Partial<Record<TaskDraftKind, string>>>({});
+  const [draftWriteReceipt, setDraftWriteReceipt] = React.useState<{ code: string; stored: boolean } | null>(null);
+  const storedCodeMatches = React.useCallback((value: string): boolean => {
+    const key = taskDraftKey(draftOwner, id, "code");
+    if (!key || !sessionCurrent()) return false;
+    try { return localStorage.getItem(key) === value; } catch { return false; }
+  }, [draftOwner, id, sessionCurrent]);
   const readDraft = React.useCallback((kind: TaskDraftKind) => {
     if (!sessionCurrent()) return null;
     if (transientDrafts.current[kind] !== undefined) return transientDrafts.current[kind] ?? null;
@@ -129,14 +136,64 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     if (!sessionCurrent()) return false;
     transientDrafts.current[kind] = value;
     const key = taskDraftKey(draftOwner, id, kind);
-    if (!key) return false;
-    try { localStorage.setItem(key, value); return true; } catch { return false; }
+    let stored = false;
+    if (key) {
+      try {
+        localStorage.setItem(key, value);
+        stored = kind !== "code" || localStorage.getItem(key) === value;
+      } catch { /* Keep the transient draft. */ }
+    }
+    if (kind === "code") setDraftWriteReceipt({ code: value, stored });
+    return stored;
   }, [draftOwner, id, sessionCurrent]);
   const [task, setTask] = React.useState<TaskDetail | null>(null);
   const statement = useTaskStatement(task, locale, sessionCurrent);
   const [code, setCode] = React.useState("");
   const latestEditorCode = React.useRef(code);
   React.useLayoutEffect(() => { latestEditorCode.current = code; }, [code]);
+  const draftStored = draftWriteReceipt?.code === code && draftWriteReceipt.stored;
+  const draftStarter = task?.starter_code || "# Напишіть ваше рішення тут\n";
+  const draftBaseline = task ? (task.status === "completed"
+    ? task.submitted_code ?? task.solution_code ?? draftStarter
+    : draftStarter) : null;
+  const shouldWarnDraftDeparture = React.useCallback(() => {
+    if (!sessionCurrent() || draftBaseline === null) return false;
+    const current = latestEditorCode.current;
+    return current !== draftBaseline && !storedCodeMatches(current);
+  }, [draftBaseline, sessionCurrent, storedCodeMatches]);
+  React.useEffect(() => {
+    const key = taskDraftKey(draftOwner, id, "code");
+    if (!key) return;
+    // Another tab may overwrite or clear this same scoped key. Never mistake
+    // an earlier successful write for proof that the current buffer is saved.
+    const onStorage = (event: StorageEvent) => {
+      if ((event.key !== key && event.key !== null) || !sessionCurrent()) return;
+      const current = latestEditorCode.current;
+      setDraftWriteReceipt({ code: current, stored: storedCodeMatches(current) });
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [draftOwner, id, sessionCurrent, storedCodeMatches]);
+  React.useEffect(() => {
+    // Browser reload/close only: keep normal saved-draft and unchanged
+    // starter navigation frictionless. Task links have their own guard.
+    if (draftStored || draftBaseline === null || code === draftBaseline) return;
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (!shouldWarnDraftDeparture()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => window.removeEventListener("beforeunload", beforeUnload);
+  }, [draftStored, draftBaseline, code, shouldWarnDraftDeparture]);
+  const confirmDraftDeparture = () => !shouldWarnDraftDeparture() || window.confirm(tr(
+    "Збереження цього коду в браузері не підтверджено. Якщо вийти, чернетку можна втратити. Вийти без локального збереження?",
+    "This code has not been confirmed saved in your browser. Leaving may lose your draft. Leave without a local save?",
+  ));
+  const guardTaskNavigation = (event: { preventDefault: () => void }) => {
+    if (!confirmDraftDeparture()) event.preventDefault();
+  };
+
   const [retainedLocal, setRetainedLocal] = React.useState(false);
   const [checkedCriteria, setCheckedCriteria] = React.useState<Record<number, boolean>>({});
   const [hints, setHints] = React.useState<{ hint_level: number; content: string }[]>([]);
@@ -250,6 +307,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
           // Establish the current starter once. Do not rewrite this identical
           // string on every editor keystroke; keep current code saved immediately.
           if (savedCode !== resolved.code) writeDraft("code", resolved.code);
+          else setDraftWriteReceipt({ code: resolved.code, stored: storedCodeMatches(resolved.code) });
           if (savedStarter !== officialStarter) writeDraft("starter", officialStarter);
           setCode(resolved.code);
           setRetainedLocal(resolved.retainedLocal);
@@ -261,7 +319,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
       })
       .catch(() => setLoadFailed(true))
       .finally(() => setIsLoading(false));
-  }, [id, readDraft, writeDraft, sessionCurrent]);
+  }, [id, readDraft, writeDraft, sessionCurrent, storedCodeMatches]);
 
   React.useEffect(() => {
     fetchTask();
@@ -487,7 +545,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
-            href={`/modules/${task.node_id}`}
+            href={`/modules/${task.node_id}`} onNavigate={guardTaskNavigation}
             className="inline-flex min-h-11 max-w-full items-center text-xs sm:text-sm font-medium text-stone-500 hover:text-stone-900 transition-colors"
           >
             <ArrowLeft className="w-4 h-4 mr-1.5" /> {tr("Модуль", "Module")}
@@ -496,7 +554,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
             <>
               <span className="text-stone-300">/</span>
               <Link
-                href={`/lessons/${task.target_lesson_id}`}
+                href={`/lessons/${task.target_lesson_id}`} onNavigate={guardTaskNavigation}
                 className="inline-flex items-center text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-900 border border-indigo-200/70 px-2.5 py-1 rounded-lg transition-colors min-h-11 min-w-0 max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500"
                 title={task.target_lesson_title || tr("Перейти до уроку", "Open lesson")}
               >
@@ -517,13 +575,13 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
 
         <div className="flex flex-wrap items-center gap-2">
           {task.prev_task && (
-            <Link href={`/tasks/${task.prev_task.id}`} aria-label={tr(`Попередня: ${task.prev_task.title}`, `Previous: ${task.prev_task.title}`)} className="inline-flex min-h-11 max-w-full items-center rounded-md px-3 py-2 text-xs text-stone-600 hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500">
+            <Link href={`/tasks/${task.prev_task.id}`} onNavigate={guardTaskNavigation} aria-label={tr(`Попередня: ${task.prev_task.title}`, `Previous: ${task.prev_task.title}`)} className="inline-flex min-h-11 max-w-full items-center rounded-md px-3 py-2 text-xs text-stone-600 hover:text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500">
                 <ArrowLeft className="w-3.5 h-3.5 mr-1" />
                 <span className="">{tr("Попередня", "Previous")}</span>
               </Link>
           )}
           {task.next_task && (
-            <Link href={`/tasks/${task.next_task.id}`} aria-label={tr(`Наступна: ${task.next_task.title}`, `Next: ${task.next_task.title}`)} className="inline-flex min-h-11 max-w-full items-center rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-100 focus-visible:ring-2 focus-visible:ring-indigo-500">
+            <Link href={`/tasks/${task.next_task.id}`} onNavigate={guardTaskNavigation} aria-label={tr(`Наступна: ${task.next_task.title}`, `Next: ${task.next_task.title}`)} className="inline-flex min-h-11 max-w-full items-center rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-700 hover:bg-indigo-100 focus-visible:ring-2 focus-visible:ring-indigo-500">
                 <span className="">{tr("Наступна", "Next")}</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Link>
@@ -572,18 +630,18 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
 
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {task.target_lesson_id && (
-              <Link href={`/lessons/${task.target_lesson_id}`} className="inline-flex min-h-11 max-w-full items-center justify-center rounded-md px-3 py-2 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-white border-emerald-300 text-emerald-900 hover:bg-emerald-100/60 text-xs font-semibold min-h-11">
+              <Link href={`/lessons/${task.target_lesson_id}`} onNavigate={guardTaskNavigation} className="inline-flex min-h-11 max-w-full items-center justify-center rounded-md px-3 py-2 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-white border-emerald-300 text-emerald-900 hover:bg-emerald-100/60 text-xs font-semibold min-h-11">
                   <BookOpen className="w-3.5 h-3.5 mr-1.5 text-emerald-700" />
                   {tr("До уроку", "Open lesson")}
                 </Link>
             )}
             {task.next_task ? (
-              <Link href={`/tasks/${task.next_task.id}`} className="inline-flex min-h-11 max-w-full items-center justify-center rounded-md px-3 py-2 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs min-h-11 shadow-xs">
+              <Link href={`/tasks/${task.next_task.id}`} onNavigate={guardTaskNavigation} className="inline-flex min-h-11 max-w-full items-center justify-center rounded-md px-3 py-2 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs min-h-11 shadow-xs">
                   <span>{tr("Наступна задача", "Next task")}</span>
                   <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
                 </Link>
             ) : (
-              <Link href={`/modules/${task.node_id}`} className="inline-flex min-h-11 max-w-full items-center justify-center rounded-md px-3 py-2 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs min-h-11 shadow-xs">
+              <Link href={`/modules/${task.node_id}`} onNavigate={guardTaskNavigation} className="inline-flex min-h-11 max-w-full items-center justify-center rounded-md px-3 py-2 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs min-h-11 shadow-xs">
                   <span>{tr("До списку завдань", "View tasks")}</span>
                   <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
                 </Link>
@@ -867,6 +925,15 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               />
             </div>
 
+            <TaskDraftSaveStatus
+              code={code}
+              saved={draftStored}
+              ownerConfirmed={draftOwner !== null}
+              sessionCurrent={sessionCurrent}
+              editorStillCurrent={() => latestEditorCode.current === code}
+              onRetry={() => { if (sessionCurrent() && latestEditorCode.current === code) writeDraft("code", code); }}
+            />
+
             <TaskCodeDiff
               starter={task.starter_code || "# Напишіть ваше рішення тут\n"}
               code={code}
@@ -1094,6 +1161,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
             {task.next_task && (
               <Button
                 onClick={() => {
+                  if (!confirmDraftDeparture()) return;
                   setIsCelebrationOpen(false);
                   router.push(`/tasks/${task.next_task!.id}`);
                 }}
@@ -1108,6 +1176,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               <Button
                 variant="secondary"
                 onClick={() => {
+                  if (!confirmDraftDeparture()) return;
                   setIsCelebrationOpen(false);
                   router.push(`/lessons/${task.target_lesson_id}`);
                 }}
@@ -1131,6 +1200,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                 variant="ghost"
                 size="sm"
                 onClick={() => {
+                  if (!confirmDraftDeparture()) return;
                   setIsCelebrationOpen(false);
                   router.push(`/modules/${task.node_id}`);
                 }}
