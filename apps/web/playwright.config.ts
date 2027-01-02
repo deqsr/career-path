@@ -5,7 +5,7 @@ const root = path.resolve(__dirname, "../..");
 
 export default defineConfig({
   testDir: "./tests",
-  testMatch: "retention.spec.ts",
+  testMatch: ["retention.spec.ts", "auth-hydration.spec.ts"],
   timeout: 60_000,
   fullyParallel: false,
   workers: 1,

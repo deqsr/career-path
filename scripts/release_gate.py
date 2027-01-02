@@ -41,7 +41,7 @@ PURE_WEB_SPECS = frozenset({
     "task-candidate-review.spec.ts", "task-draft-resolution.spec.ts",
     "workbench-review-discard.spec.ts",
 })
-BROWSER_WEB_SPECS = frozenset({"retention.spec.ts"})
+BROWSER_WEB_SPECS = frozenset({"auth-hydration.spec.ts", "retention.spec.ts"})
 PYTEST_OFFLINE = """
 import ipaddress
 import socket

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import { CredentialFields } from "../CredentialFields";
+import { useAuthFormReady } from "../useAuthFormReady";
 import { Button } from "@/components/ui/Button";
 import styles from "../../publicEditorial.module.css";
 import { isAuthOffline, useAuthOffline } from "../connection";
@@ -23,6 +24,7 @@ function LoginForm() {
   const { t, locale } = useTranslation();
   const english = locale === "en";
   const offline = useAuthOffline();
+  const ready = useAuthFormReady();
   const setAuth = useAuthStore((s) => s.setAuth);
   
   const [email, setEmail] = React.useState("");
@@ -36,7 +38,7 @@ function LoginForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isAuthOffline() || submitting.current) return;
+    if (!ready || isAuthOffline() || submitting.current) return;
     submitting.current = true;
     setError("");
     setIsLoading(true);
@@ -54,13 +56,13 @@ function LoginForm() {
   };
 
   const handleDemoLogin = () => {
-    if (!developmentQuickAccess) return;
+    if (!ready || !developmentQuickAccess) return;
     setAuth("demo-access-token", "demo@careerpath.local");
     router.push(destination);
   };
 
   const handleRestoreSession = async () => {
-    if (!developmentQuickAccess || isAuthOffline() || submitting.current) return;
+    if (!ready || !developmentQuickAccess || isAuthOffline() || submitting.current) return;
     submitting.current = true;
     setError("");
     setIsLoading(true);
@@ -92,10 +94,11 @@ function LoginForm() {
         </p>}
       </div>
 
-      <form className="mt-5 space-y-5" onSubmit={handleSubmit}>
+      <form method="post" className="mt-5 space-y-5" onSubmit={handleSubmit}>
+        {!ready && <p role="status" className="text-sm text-text-secondary">{english ? "Preparing the secure form. JavaScript is required to continue." : "Готуємо захищену форму. Для продовження потрібен JavaScript."}</p>}
         {offline && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{english ? "Your browser reports no connection. You can keep editing this form. Sign-in and session restoration need connectivity; retry manually when connected. Nothing is sent automatically." : "Браузер повідомляє про відсутність з’єднання. Можна редагувати форму. Вхід і відновлення сесії потребують зв’язку; повторіть вручну після відновлення. Нічого не надсилається автоматично."}</p>}
         <CredentialFields email={email} password={password} onEmailChange={setEmail} onPasswordChange={setPassword}
-          passwordLabel={t("auth.password")} mode="login" english={english} busy={isLoading} errorId={error ? errorId : undefined} />
+          passwordLabel={t("auth.password")} mode="login" english={english} busy={isLoading} ready={ready} errorId={error ? errorId : undefined} />
 
         {error && (
           <div id={errorId} ref={errorRef} tabIndex={-1} role="alert" className="break-words text-sm text-rose-800 bg-rose-50 p-3 rounded-md border border-rose-200 focus-visible:ring-2 focus-visible:ring-rose-500">
@@ -103,7 +106,7 @@ function LoginForm() {
           </div>
         )}
 
-        <Button type="submit" className={`min-h-12 w-full h-auto whitespace-normal py-2.5 text-base font-semibold shadow-none ${styles.primary}`} isLoading={isLoading} disabled={offline || isLoading}>
+        <Button type="submit" className={`min-h-12 w-full h-auto whitespace-normal py-2.5 text-base font-semibold shadow-none ${styles.primary}`} isLoading={isLoading} disabled={!ready || offline || isLoading}>
           {t("auth.register.signIn")}
         </Button>
 
@@ -122,7 +125,7 @@ function LoginForm() {
             type="button"
             className={`min-h-11 w-full h-auto whitespace-normal py-2 font-medium shadow-none ${styles.secondary}`}
             onClick={handleRestoreSession}
-            disabled={offline || isLoading}
+            disabled={!ready || offline || isLoading}
             isLoading={isLoading}
           >
             {t("auth.login.restore")}
@@ -133,6 +136,7 @@ function LoginForm() {
             variant="secondary"
             className={`min-h-11 w-full h-auto whitespace-normal py-2 text-xs font-medium shadow-none ${styles.secondary}`}
             onClick={handleDemoLogin}
+            disabled={!ready}
           >
             {t("auth.login.demo")}
           </Button>

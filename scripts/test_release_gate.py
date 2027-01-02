@@ -48,7 +48,8 @@ class ReleaseGateTests(unittest.TestCase):
             "apps/web/tests/api-auth-transport.spec.ts",
             "apps/web/tests/dashboard-practice-receipt.spec.ts",
             "apps/web/tests/note-recall-source-transport.spec.ts",
-            "apps/web/tests/retention.spec.ts", "apps/web/tests/new.spec.ts",
+            "apps/web/tests/auth-hydration.spec.ts", "apps/web/tests/retention.spec.ts",
+            "apps/web/tests/new.spec.ts",
             "apps/web/tests/server.test.mjs",
         })
         self.assertEqual(pure, ["api-auth-transport.spec.ts", "dashboard-practice-receipt.spec.ts",
