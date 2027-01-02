@@ -10,6 +10,8 @@ import { NoteRecallEditor, type RecallCriterion } from "@/components/notes/NoteR
 import { api } from "@/lib/api";
 import type { NoteRecallDraft } from "@/lib/types";
 import { useMentorStore } from "@/lib/store";
+import { NoteAIConsent } from "./NoteAIConsent";
+import { useNoteAIPreview } from "./noteAIPreview";
 
 const emptyRubric = (): RecallCriterion[] => [{ criterion_id: "core", description: "" }];
 
@@ -20,7 +22,6 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
   const { locale } = useTranslation();
   const offline = useNotesOffline();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
-  const mentor = useMentorStore();
   const hydrateMentor = useMentorStore((state) => state.hydrate);
   const [drafts, setDrafts] = React.useState<NoteRecallDraft[]>([]);
   const [loadingDrafts, setLoadingDrafts] = React.useState(false);
@@ -33,6 +34,10 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<string | null>(null);
+  const gate = useNoteAIPreview(isOpen, noteId ?? "", () => api.previewNoteRecallDrafts(noteId!), preview =>
+    preview.scope === "single_note" && preview.count === 3 && preview.content_limit_chars === 12000 &&
+      typeof preview.source?.title === "string" && typeof preview.source?.content === "string" &&
+      typeof preview.source?.truncated === "boolean");
 
   React.useEffect(() => { if (isOpen) hydrateMentor(); }, [isOpen, hydrateMentor]);
   React.useEffect(() => {
@@ -76,20 +81,16 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
   };
 
   const generate = async () => {
-    if (isNotesOffline() || !noteId || busy) return;
-    if (!mentor.apiKey.trim() || !mentor.apiBaseUrl.trim() || !mentor.model.trim()) {
-      setError(t("Налаштуйте AI у параметрах наставника або створіть питання вручну.", "Configure AI in mentor settings or create a question manually."));
-      return;
-    }
+    if (isNotesOffline() || !noteId || busy || loadingDrafts) return;
+    const approval = gate.takeConsent();
+    if (!approval) return;
     setBusy(true); setError(null);
     try {
-      const result = await api.generateNoteRecallDrafts(noteId, {
-        api_base_url: mentor.apiBaseUrl, model: mentor.model, api_key: mentor.apiKey,
-        fallback_models: mentor.fallbacks.split(",").map((value) => value.trim()).filter(Boolean).slice(0, 1),
-      });
+      const result = await api.generateNoteRecallDrafts(noteId, approval);
+      if (!gate.isCurrent()) return;
       setDrafts((current) => [...result.drafts, ...(loadedNoteId === noteId ? current : [])]);
       setLoadedNoteId(noteId);
-    } catch { setError(t("Створення чернеток не підтверджено. Оновіть список перед повторним AI-запитом.", "Draft generation was not confirmed. Reload the list before requesting AI again.")); }
+    } catch { if (gate.isCurrent()) setError(t("Створення чернеток не підтверджено. Оновіть список і перегляньте дані знову перед повтором.", "Draft generation was not confirmed. Reload the list and preview the data again before retrying.")); }
     finally { setBusy(false); }
   };
 
@@ -121,10 +122,17 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
       {loadFailed && <p role="alert" className="text-amber-900">{t("Список питань не завантажено.", "Question list not loaded.")}</p>}
       <button type="button" disabled={offline || busy || loadingDrafts} onClick={() => { if (!isNotesOffline()) setLoadRetry(value => value + 1); }} className="text-indigo-700 underline disabled:opacity-50">{t("Оновити список", "Reload list")}</button>
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-rose-800">{error}</p>}
-      <button type="button" onClick={generate} disabled={busy || loadingDrafts || offline || !noteId}
-        className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 font-semibold text-indigo-800 transition-colors hover:bg-indigo-100 disabled:opacity-50">
-        {busy ? t("Зачекайте…", "Please wait…") : t("Запропонувати 3 чернетки з AI", "Suggest 3 drafts with AI")}
-      </button>
+      {gate.previewFailed && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-amber-900">{t("Попередній перегляд не підтверджено. AI не викликано.", "Preview was not confirmed. No AI request was made.")}</p>}
+      <NoteAIConsent
+        scope={t("Одна поточна збережена нотатка: назва й до 12 000 символів вмісту. Запит створить до трьох чернеток.", "One selected saved note: title and up to 12,000 characters of content. The request proposes up to three drafts.") +
+          (gate.preview?.source.truncated ? t(" Вміст обрізано до показаного фрагмента.", " Content is truncated to the displayed excerpt.") : "")}
+        model={gate.model} fallbackModel={gate.fallbackModel} destination={gate.destination}
+        previewText={gate.preview ? `Count: 3\nNote title: ${gate.preview.source.title}\nNote content:\n${gate.preview.source.content}` : null}
+        previewLoading={gate.previewLoading} previewAvailable={gate.previewAvailable}
+        busy={busy || loadingDrafts} offline={offline} consent={gate.consent}
+        onPreview={gate.prepare} onConsent={gate.check} onSend={generate}
+        sendLabel={t("Підтвердити й створити чернетки", "Consent and generate drafts")}
+      />
       <NoteRecallEditor sourceExcerpt={(noteContent || "").slice(0, 500)} prompt={prompt}
         reference={reference} rubric={rubric} editing={Boolean(editing)} busy={busy || loadingDrafts} offline={offline}
         onPromptChange={setPrompt} onReferenceChange={setReference} onRubricChange={setRubric}
