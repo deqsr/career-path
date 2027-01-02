@@ -76,6 +76,7 @@ export default function AiWorkbenchPage() {
         <p className="text-stone-700 mt-2 max-w-2xl">{t("Turn an unclear idea into a task, prepare AI prompts and verify the changes yourself. Do not accept code you do not understand.", "Перетвори нечітку ідею на задачу, сформуй запити для AI та самостійно перевір зміни. Не приймай код, якого не розумієш.")}</p>
         <p className="text-sm text-stone-600 mt-3">{t("This is a local template, not AI output. Nothing is sent automatically or counted as mastery. Do not enter passwords, keys or private data.", "Це локальний шаблон, а не відповідь AI. Дані не надсилаються автоматично й не впливають на оцінку знань. Не вводь паролі, ключі або приватні дані.")}</p>
         <Link href="/review-readiness" className="mt-4 inline-block rounded-lg border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-700">{t("Review a PR claim by claim →", "Перевірити PR твердження за твердженням →")}</Link>
+        <Link href="/agent-plan" className="mt-4 ml-0 sm:ml-3 inline-block rounded-lg border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-700">{t("Coordinate multiple AI agents →", "Координувати кількох AI-агентів →")}</Link>
       </header>
       <div className="grid min-w-0 gap-6 lg:grid-cols-2">
         <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4">
