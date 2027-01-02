@@ -31,6 +31,67 @@ import {
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
 import { Task } from "@/lib/types";
 
+function CapabilityMap({ node }: { node: RoadmapNode }) {
+  const lessons = node.lessons ?? [];
+  const tasks = node.tasks ?? [];
+  const firstPractice = tasks.find(t => t.is_unlocked === true && t.status !== "completed");
+  const firstLesson = lessons.find(l => !l.is_completed);
+  const [selection, setSelection] = React.useState<string | null>(null);
+  const lesson = lessons.find(l => l.id === selection)
+    ?? lessons.find(l => l.id === firstPractice?.target_lesson_id)
+    ?? firstLesson ?? lessons[0];
+  const lessonTasks = lesson
+    ? tasks.filter(t => t.target_lesson_id === lesson.id)
+    : tasks;
+  const focusTask = lessonTasks.find(t => t.is_unlocked === true && t.status !== "completed")
+    ?? lessonTasks.find(t => t.is_unlocked === true)
+    ?? lessonTasks[0];
+  const criteria = focusTask?.acceptance_criteria ?? [];
+  const next = firstPractice
+    ? { href: `/tasks/${firstPractice.id}`, title: firstPractice.title, label: "Доступна практика" }
+    : firstLesson
+      ? { href: `/lessons/${firstLesson.id}`, title: firstLesson.title, label: "Наступний урок" }
+      : null;
+
+  return (
+    <section aria-labelledby="capability-heading" className="rounded-2xl border border-stone-200 bg-white overflow-hidden">
+      <div className="bg-stone-950 p-5 sm:p-7 text-white">
+        <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">Карта навичок · AI-рев’ю</p>
+        <h2 id="capability-heading" className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight">Що ти зможеш перевіряти в коді</h2>
+        <p className="mt-2 text-sm leading-relaxed text-stone-300">Обери тему, прочитай мету уроку й критерії реального завдання. Використовуй їх, щоб поставити задачу AI та оцінити його результат. Завершення уроку не доводить засвоєння.</p>
+      </div>
+      <div className="grid gap-5 p-5 sm:p-7 lg:grid-cols-2">
+        <div className="min-w-0">
+          <label htmlFor="capability-lesson" className="block text-xs font-semibold uppercase tracking-wide text-stone-500">Тема модуля</label>
+          {lessons.length > 0 && lesson ? <>
+            <select id="capability-lesson" className="mt-2 w-full rounded-lg border border-stone-300 bg-white p-3 text-sm text-stone-800" value={lesson.id} onChange={e => setSelection(e.target.value)}>
+              {lessons.map(l => <option key={l.id} value={l.id}>{l.title}</option>)}
+            </select>
+            <h3 className="mt-5 text-sm font-semibold text-stone-500">Мета уроку</h3>
+            <p className="mt-2 text-sm leading-relaxed text-stone-800">{lesson.outcome || "Мету для цього уроку не зазначено."}</p>
+            <Link href={`/lessons/${lesson.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:underline">Відкрити урок <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+          </> : <p className="mt-3 text-sm text-stone-600">Для модуля ще немає уроків.</p>}
+        </div>
+        <div className="min-w-0 rounded-xl bg-stone-50 border border-stone-200 p-4">
+          <h3 className="text-sm font-semibold text-stone-900">Що перевірити в змінах AI</h3>
+          {focusTask ? <>
+            <p className="mt-2 font-semibold text-stone-900">{focusTask.title}</p>
+            <p className="mt-1 text-xs text-stone-500">Авторські критерії приймання · не оцінка навички</p>
+            {criteria.length > 0 ? <ul className="mt-3 space-y-2 text-sm text-stone-700">{criteria.map((criterion, i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="mt-0.5 shrink-0 text-indigo-600">□</span><span>{criterion}</span></li>)}</ul> : <p className="mt-3 text-sm text-stone-600">У завданні не зазначено критеріїв.</p>}
+            {focusTask.is_unlocked === true ? <Link href={`/tasks/${focusTask.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:underline">Перейти до завдання <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link> : <p className="mt-3 text-xs text-stone-600">Практика ще не розблокована.</p>}
+          </> : <p className="mt-3 text-sm text-stone-600">Для цієї теми немає пов’язаного практичного завдання. Почни з мети уроку.</p>}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 bg-stone-50 px-5 py-4 sm:px-7">
+        {next ? <>
+          <div className="min-w-0"><p className="text-xs text-stone-500">{next.label}</p><p className="font-semibold text-stone-900">{next.title}</p></div>
+          <Link href={next.href} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-600 px-4 font-semibold text-white hover:bg-indigo-700">Продовжити <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+        </> : <><p className="text-sm text-stone-600">Немає наступної доступної практики чи незавершеного уроку. Переглянь матеріал або карту знань.</p><Link href="/roadmap" className="font-semibold text-indigo-700 hover:underline">До карти знань</Link></>}
+      </div>
+    </section>
+  );
+}
+
 export default function ModulePage() {
   const params = useParams();
   const id = params.id as string;
@@ -253,10 +314,12 @@ export default function ModulePage() {
           <p className="text-lg text-stone-600 mb-8">{node.summary}</p>
           
           <div className="max-w-md">
-            <ProgressBar progress={progress} label="Прогрес модуля (теорія + практика)" />
+            <ProgressBar progress={progress} label="Виконані уроки й завдання" />
           </div>
         </div>
       </div>
+
+      <CapabilityMap key={node.id} node={node} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
@@ -268,7 +331,7 @@ export default function ModulePage() {
                 Теоретичні уроки
               </h2>
               <span className="text-xs font-semibold text-stone-500">
-                Засвоєно: {doneLessons} з {totalLessons}
+                Завершено: {doneLessons} з {totalLessons}
               </span>
             </div>
             <div className="space-y-3">
