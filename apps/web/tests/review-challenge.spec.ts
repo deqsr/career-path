@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { evidenceClassifications, evidenceTriage } from "../app/(platform)/review-readiness/evidenceTriage";
 import { challenges, choiceFeedback } from "../app/review-challenge/cases";
 import { isReviewDemoSignup, REVIEW_DEMO_SIGNUP_HREF, welcomePaths } from "../lib/reviewSignupIntent";
 
@@ -21,4 +22,38 @@ test("only the fixed review-demo intent changes signup welcome ordering", () => 
   }
   expect(welcomePaths(true)).toEqual(["/change-impact", "/current", "/roadmap", "/dashboard"]);
   expect(welcomePaths(false)).toEqual(["/current", "/roadmap", "/change-impact", "/dashboard"]);
+});
+
+test("evidence triage teaches the same three distinct authored classifications in both locales", () => {
+  const reference = [["undated", "missing"], ["empty", "example-only"], ["filter", "contradiction"]];
+  expect(evidenceClassifications).toEqual(["example-only", "missing", "contradiction"]);
+  for (const locale of ["en", "uk"] as const) {
+    const scenario = evidenceTriage[locale];
+    expect(scenario.claims.map(claim => [claim.id, claim.reference])).toEqual(reference);
+    expect(scenario.claims.map(claim => claim.reference).sort()).toEqual([...evidenceClassifications].sort());
+    for (const claim of scenario.claims) {
+      for (const field of [claim.claim, claim.fixture, claim.criterion, claim.explanation, claim.nextCheck]) {
+        expect(field.trim().length).toBeGreaterThan(0);
+      }
+    }
+  }
+});
+
+test("authored evidence fixtures and follow-ups distinguish missing proof, matching example and contradiction", () => {
+  for (const locale of ["en", "uk"] as const) {
+    const [undated, empty, filter] = evidenceTriage[locale].claims;
+    expect(undated.fixture).toContain("test_sort_dated_rows: PASS");
+    expect(undated.fixture).toContain("A, B");
+    expect(undated.nextCheck).toContain("A, C, B");
+    expect(empty.fixture).toContain("test_empty_list: PASS");
+    expect(empty.fixture.match(/\[\]/g)).toHaveLength(2);
+    expect(empty.nextCheck).toContain(locale === "en" ? "actual test result" : "фактичний результат тесту");
+    expect(filter.fixture).toContain("[A, B]");
+    expect(filter.criterion).toContain("[A]");
+    expect(filter.nextCheck).toContain("[A]");
+    const followup = evidenceTriage[locale].followup;
+    expect(followup).toContain(locale === "en" ? "missing undated-task fixture" : "відсутній приклад без терміну");
+    expect(followup).toContain(locale === "en" ? "contradictory filter result" : "суперечливий результат фільтра");
+    expect(followup).toContain(locale === "en" ? "actual evidence" : "фактичні докази");
+  }
 });
