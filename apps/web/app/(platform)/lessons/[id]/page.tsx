@@ -267,13 +267,8 @@ function LessonWorkspace({ id, draftOwner, sessionToken }: { id: string; draftOw
               onToggleHints={progression.toggleHints}
               revealedHints={progression.revealedHintsPerStep[currentStep] || []}
               onRevealNextHint={progression.revealNextHint}
-              onRequestAiReview={progression.requestAiReview}
-              aiReviewState={
-                progression.aiFeedbackPerStep[currentStep] || {
-                  loading: false,
-                  text: null,
-                }
-              }
+              onToggleSelfCheck={progression.toggleSelfCheck}
+              selfCheckOpen={Boolean(progression.selfCheckPerStep[currentStep])}
               isPassed={isMicroTaskPassed}
             />
           )}

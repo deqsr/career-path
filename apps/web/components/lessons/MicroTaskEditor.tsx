@@ -50,8 +50,8 @@ interface MicroTaskEditorProps {
   onToggleHints: () => void;
   revealedHints: number[];
   onRevealNextHint: () => void;
-  onRequestAiReview: () => void;
-  aiReviewState: { loading: boolean; text: string | null };
+  onToggleSelfCheck: () => void;
+  selfCheckOpen: boolean;
   isPassed: boolean;
 }
 
@@ -75,8 +75,8 @@ export function MicroTaskEditor({
   onToggleHints,
   revealedHints,
   onRevealNextHint,
-  onRequestAiReview,
-  aiReviewState,
+  onToggleSelfCheck,
+  selfCheckOpen,
   isPassed,
 }: MicroTaskEditorProps) {
   const { locale } = useTranslation();
@@ -285,22 +285,24 @@ export function MicroTaskEditor({
             disabled={offline}
             onClick={() => { if (!isLessonOffline()) setIsAskAiOpen(true); }}
             className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-indigo-700 bg-indigo-50 border-indigo-200/90 hover:bg-indigo-100 font-semibold"
-            title={tr("Поставити конкретне запитання ШІ-наставнику з повним контекстом задачі та вашого коду", "Ask the mentor a question with your exercise and code context")}
+            title={tr("Відкрити наставника та обрати контекст перед надсиланням", "Open the mentor and choose context before sending")}
           >
             <Sparkles className="w-3.5 h-3.5 mr-1.5 text-amber-500" />
-            {tr("Спитати ШІ", "Ask AI")}
+            {tr("Спитати наставника", "Ask mentor")}
           </Button>
 
-          {/* AI Mentor Review Button */}
+          {/* Local self-check planning: deliberately no mentor request */}
           <Button
-            variant="ghost"
+            type="button"
+            variant="secondary"
             size="sm"
-            onClick={onRequestAiReview}
-            disabled={aiReviewState.loading || offline || !userCode.trim()}
-            className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-stone-600 hover:bg-stone-100"
+            onClick={onToggleSelfCheck}
+            aria-expanded={selfCheckOpen}
+            aria-controls={selfCheckOpen ? "lesson-local-self-check" : undefined}
+            className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-stone-700"
           >
-            <Sparkles className="w-3.5 h-3.5 mr-1.5 text-stone-400" />
-            {aiReviewState.loading ? tr("ШІ думає...", "AI is thinking...") : tr("Оцінити через ШІ", "Review with AI")}
+            <CheckCircle2 className="w-3.5 h-3.5 mr-1.5 text-indigo-600" aria-hidden="true" />
+            {selfCheckOpen ? tr("Сховати план самоперевірки", "Hide self-check plan") : tr("План самоперевірки", "Self-check plan")}
           </Button>
 
           {/* Solution Locked / Unlocked Button */}
@@ -338,17 +340,23 @@ export function MicroTaskEditor({
       </div>
 
       <p role="status" aria-atomic="true" className="sr-only">{isRunning ? tr("Виконуємо код…", "Running code…") : codeOutput?.status === "runner_unavailable" ? tr("Середовище виконання недоступне.", "Runner unavailable.") : codeOutput?.isVerification ? codeOutput.verificationSuccess ? tr("Перевірку пройдено.", "Verification passed.") : tr("Перевірку не пройдено.", "Verification did not pass.") : codeOutput ? tr("Результат виконання доступний.", "Execution output available.") : ""}</p>
-      {/* AI Mentor Feedback Box */}
-      {aiReviewState.text && (
-        <div className="p-4 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-2 text-xs sm:text-sm text-stone-800">
-          <div className="flex items-center gap-2 font-bold text-indigo-900">
-            <Sparkles className="w-4 h-4 text-amber-500" />
-            {tr("Аналіз ШІ-наставника:", "AI mentor feedback:")}
-          </div>
-          <div className="whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed">
-            {aiReviewState.text}
-          </div>
-        </div>
+      {selfCheckOpen && (
+        <section id="lesson-local-self-check" aria-labelledby="lesson-self-check-title" className="min-w-0 space-y-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 text-sm text-stone-800">
+          <h3 id="lesson-self-check-title" className="font-bold text-indigo-950">
+            {tr("Самоперевірка · локальний план, не ШІ", "Self-check · local plan, not AI")}
+          </h3>
+          <p className="text-xs text-stone-600">
+            {tr("Цей план не аналізує й не надсилає код. Він не є оцінкою, результатом тестів чи доказом знань.", "This plan does not inspect or send code. It is not a grade, a test result or evidence of mastery.")}
+          </p>
+          <ol className="list-decimal space-y-2 pl-5">
+            <li>{tr("Обери один критерій приймання. Запиши очікуваний результат для найпростішого прикладу до запуску.", "Choose an acceptance criterion. Write the expected result for the smallest example before running it.")}</li>
+            <li>{tr("Додай граничний або помилковий вхід, якщо він має сенс для умови. Передбач результат і поясни припущення.", "Choose a boundary or invalid input if relevant. Predict the result and explain your assumption.")}</li>
+            <li>{tr("Коли є з’єднання, запусти код і порівняй фактичне з очікуваним. Якщо є розбіжність, перевір одне припущення й повтори перевірку вправи.", "When connected, run the code and compare observed with expected behavior. If they differ, check one assumption and repeat the exercise verification.")}</li>
+          </ol>
+          <p className="text-xs text-stone-600">
+            {tr("Для окремої консультації відкрий наставника. Переглянь обраний контекст і прибери секрети перед явним надсиланням; підказка наставника не замінює перевірку.", "For separate guidance, open the mentor. Review selected context and remove secrets before explicitly sending; mentor guidance does not replace verification.")}
+          </p>
+        </section>
       )}
 
       {/* Reference Solution Drawer */}

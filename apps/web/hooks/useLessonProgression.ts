@@ -20,9 +20,7 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
   const [revealedHintsPerStep, setRevealedHintsPerStep] = React.useState<Record<number, number[]>>({});
   const [showHintsPerStep, setShowHintsPerStep] = React.useState<Record<number, boolean>>({});
   const [showSolutionPerStep, setShowSolutionPerStep] = React.useState<Record<number, boolean>>({});
-  const [aiFeedbackPerStep, setAiFeedbackPerStep] = React.useState<
-    Record<number, { loading: boolean; text: string | null }>
-  >({});
+  const [selfCheckPerStep, setSelfCheckPerStep] = React.useState<Record<number, boolean>>({});
 
   const [isRunningCode, setIsRunningCode] = React.useState(false);
   const [codeOutput, setCodeOutput] = React.useState<{
@@ -431,50 +429,12 @@ export function useLessonProgression(lesson: LessonDetail | null, draftOwner: Dr
     }));
   }, [attemptsPerStep, currentStep]);
 
-  const requestAiReview = React.useCallback(async () => {
-    if (!hydrated || !sessionCurrent() || !activeMicroTask || isLessonOffline()) return;
-    setAiFeedbackPerStep((prev) => ({
-      ...prev,
-      [currentStep]: { loading: true, text: null },
-    }));
-
-    const prompt = `Ти — технічний ментор і Senior Python інженер. Оціни розв'язок студента до мікрозадачі.
-Тема кроку: "${activeStep?.title}"
-Категорія навички: "${activeMicroTask.skill_category || "hard_skills"}"
-Умова задачі: "${activeMicroTask.prompt}"
-Критерії прийомки: ${JSON.stringify(activeMicroTask.acceptance_criteria || [])}
-Еталонний зразок:
-\`\`\`python
-${activeMicroTask.solution_code || ""}
-\`\`\`
-
-Код студента:
-\`\`\`python
-${currentStepCode}
-\`\`\`
-
-Дай коротку, підбадьорливу та інженерно точну оцінку (до 3-4 речень):
-1. Чи відповідає код стандарту Python 3.14 (чистота, типізація, стиль PEP 8).
-2. Що зроблено відмінно, а що можна покращити.
-3. Порада для розвитку інженерного мислення.`;
-
-    try {
-      const res = await api.mentor({ message: prompt });
-      if (!sessionCurrent()) return;
-      setAiFeedbackPerStep((prev) => ({
-        ...prev,
-        [currentStep]: { loading: false, text: res.content },
-      }));
-    } catch {
-      setAiFeedbackPerStep((prev) => ({
-        ...prev,
-        [currentStep]: {
-          loading: false,
-          text: "Не вдалося отримати відповідь від ШІ-наставника. Спробуйте пізніше.",
-        },
-      }));
-    }
-  }, [hydrated, sessionCurrent, activeMicroTask, activeStep?.title, currentStep, currentStepCode]);
+  // Local planning aid only. It does not inspect code, call a model, or
+  // transmit the reference solution; the separate mentor drawer owns sends.
+  const toggleSelfCheck = React.useCallback(() => {
+    if (!hydrated || !sessionCurrent() || !activeMicroTask) return;
+    setSelfCheckPerStep(previous => ({ ...previous, [currentStep]: !previous[currentStep] }));
+  }, [hydrated, sessionCurrent, activeMicroTask, currentStep]);
 
   const completeLesson = React.useCallback(async () => {
     if (!lessonId || !hydrated || !sessionCurrent() || isLessonOffline()) return false;
@@ -513,7 +473,7 @@ ${currentStepCode}
     revealedHintsPerStep,
     showHintsPerStep,
     showSolutionPerStep,
-    aiFeedbackPerStep,
+    selfCheckPerStep,
     isRunningCode,
     codeOutput,
     isCompleted,
@@ -539,7 +499,7 @@ ${currentStepCode}
     toggleHints,
     revealNextHint,
     toggleSolution,
-    requestAiReview,
+    toggleSelfCheck,
     completeLesson,
   };
 }
