@@ -345,3 +345,51 @@ tasks:
     title: "Check whether required permissions are present"
     brief: "A defensive authorization exercise checks whether a user has all permissions required for an operation.\n\nInitial data:\n- assigned_permissions = {\"read:posts\", \"write:posts\", \"read:users\"}\n- required_permissions = {\"read:posts\", \"delete:posts\", \"export:data\"}\n\nYour task:\n1. Use set operations to identify the required permissions the user lacks. Store them in missing_permissions.\n2. Identify assigned permissions that are not required for this operation in extra_permissions.\n3. Determine the Boolean has_all_required, which is True only when missing_permissions is empty (length zero).\n4. Print missing_permissions, extra_permissions and has_all_required to the console.\n\nThis is a local permission-policy example, not an instruction to grant, bypass or change access."
     task_translation_status: draft
+  - id: py-task-email-dedup
+    source_task_position: 43
+    target_lesson_id: lesson-python-core-8
+    source_title: "Регістронезалежна дедуплікація підписників розсилки"
+    source_brief: "База підписників містить дублікати адрес у різному регістрі.\nПочаткові дані:\n- raw_emails = [\"test@ua.fm\", \"user@gmail.com\", \"TEST@UA.FM\", \"admin@corp.ua\", \"user@gmail.com\"]\n\nВаше завдання:\n1. Створіть множину unique_emails, що містить нормалізовані до нижнього регістру унікальні email-адреси.\n2. Підрахуйте кількість видалених повторних адрес у duplicates_count як різницю між початковою кількістю адрес та кількістю елементів у множині.\n3. Виведіть unique_emails та duplicates_count у консоль."
+    title: "Case-insensitive deduplication of mailing-list subscribers"
+    brief: "A subscriber-list exercise contains duplicate addresses with differing letter case.\nInitial data:\n- raw_emails = [\"test@ua.fm\", \"user@gmail.com\", \"TEST@UA.FM\", \"admin@corp.ua\", \"user@gmail.com\"]\n\nYour task:\n1. Create unique_emails, a set containing unique addresses normalized to lowercase under the supplied exercise convention.\n2. Calculate duplicates_count as the initial number of addresses minus the number of elements in the set.\n3. Print unique_emails and duplicates_count to the console.\n\nUse only the sample values; do not send email or process actual subscriber records."
+    task_translation_status: draft
+  - id: py-task-order-service
+    source_task_position: 44
+    target_lesson_id: lesson-python-core-9
+    source_title: "Проектування функції розрахунку вартості замовлення"
+    source_brief: "Створіть чисту бекенд-функцію для підрахунку вартості клієнтського замовлення.\n\nВимоги до функції calculate_order_total:\n1. Приймає параметри:\n   - items_subtotal (float): вартість товарів.\n   - discount_percent (float, за замовчуванням 0.0): відсоток знижки на товари.\n   - shipping_cost (float, за замовчуванням 50.0): вартість доставки.\n   - tax_rate (float, за замовчуванням 0.20): ставка податку (20%).\n2. Розрахунок виконується за правилами:\n   - Спочатку обчислюється вартість товарів після вирахування знижки.\n   - Податок нараховується на суму товарів після знижки.\n   - До результату додається вартість доставки (доставка не оподатковується).\n3. Функція повертає підсумкову вартість до сплати у вигляді числа float, округленого до 2 знаків після коми за допомогою round(..., 2).\n4. Продемонструйте виклик функції з різними параметрами."
+    title: "Design an order-total calculation function"
+    brief: "Create a pure backend function for calculating a customer's order cost.\n\nRequirements for calculate_order_total:\n1. Accept these parameters:\n   - items_subtotal (float): item cost.\n   - discount_percent (float, default 0.0): percentage discount on items.\n   - shipping_cost (float, default 50.0): delivery cost.\n   - tax_rate (float, default 0.20): illustrative tax rate (20%).\n2. Apply the rules:\n   - First calculate the item cost after the discount.\n   - Calculate tax on the discounted item total.\n   - Add shipping to the result; under this exercise's rules, shipping is not taxed.\n3. Return the final payable amount as a float rounded to two decimal places using round(..., 2).\n4. Demonstrate calls with different arguments.\n\nThe supplied tax assumptions are exercise inputs, not current tax guidance."
+    task_translation_status: draft
+  - id: py-task-tax-calc-func
+    source_task_position: 45
+    target_lesson_id: lesson-python-core-9
+    source_title: "Функція розрахунку податку з безпечним значенням за замовчуванням"
+    source_brief: "Створіть функцію calculate_tax, що використовує безпечний патерн захисту від мутабельних аргументів.\n\nВимоги до функції:\n1. Приймає параметри:\n   - income (float): дохід до оподаткування.\n   - brackets (список кортежів (поріг, ставка), за замовчуванням None).\n2. Якщо brackets передано як None, функція всередині має встановити базову шкалу: [(10000.0, 0.10), (float('inf'), 0.20)].\n3. Алгоритм розрахунку податку:\n   - Дохід до 10000 оподатковується за ставкою 10%.\n   - Залишок доходу понад 10000 оподатковується за ставкою 20%.\n4. Повертає загальну суму податку, округлену до 2 знаків після коми."
+    title: "Tax calculation function with a safe default"
+    brief: "Create calculate_tax using a safe pattern that avoids mutable default arguments.\n\nRequirements:\n1. Accept:\n   - income (float): amount before deduction.\n   - brackets (list of (threshold, rate) tuples, default None).\n2. If brackets is None, initialize the default scale inside the function: [(10000.0, 0.10), (float('inf'), 0.20)].\n3. Under the sample calculation rules:\n   - Income up to 10000 is subject to a 10% rate.\n   - The remaining income above 10000 is subject to a 20% rate.\n4. Return the total amount rounded to two decimal places.\n\nThis is a synthetic arithmetic example, not current tax advice."
+    task_translation_status: draft
+  - id: py-task-currency-converter
+    source_task_position: 46
+    target_lesson_id: lesson-python-core-9
+    source_title: "Функція конвертації валют з урахуванням комісії банку"
+    source_brief: "Створіть функцію convert_currency для фінансового сервісу.\n\nВимоги до функції:\n1. Приймає параметри:\n   - amount (float): сума у вихідній валюті.\n   - exchange_rate (float): курс обміну.\n   - bank_fee_percent (float, за замовчуванням 1.5): відсоток банківської комісії.\n2. Сума спочатку конвертується за курсом обміну, а потім від неї віднімається банківська комісія.\n3. Повертає отриману суму у вигляді float, округлену до 2 знаків після коми."
+    title: "Currency conversion function with a bank fee"
+    brief: "Create convert_currency for a hypothetical financial-service calculation.\n\nRequirements:\n1. Accept:\n   - amount (float): amount in the original currency.\n   - exchange_rate (float): conversion rate.\n   - bank_fee_percent (float, default 1.5): percentage bank fee.\n2. First convert the amount using the supplied exchange rate, then subtract the fee from the converted amount.\n3. Return the resulting amount as a float rounded to two decimal places."
+    task_translation_status: draft
+  - id: py-task-audit-logger-func
+    source_task_position: 47
+    target_lesson_id: lesson-python-core-9
+    source_title: "Функція генерації структурованого запису аудиту"
+    source_brief: "Створіть функцію create_audit_record для фіксації дій користувачів.\n\nВимоги до функції:\n1. Приймає параметри:\n   - action (str): назва події (наприклад, \"USER_LOGIN\").\n   - entity_id (int): ідентифікатор цільового ресурсу.\n   - actor (str, за замовчуванням \"system\").\n   - metadata (dict, за замовчуванням None).\n2. Якщо metadata дорівнює None, замінити на порожній словник {}.\n3. Функція повертає словник структури:\n   {\n       \"action\": action,\n       \"entity_id\": entity_id,\n       \"actor\": actor,\n       \"metadata\": metadata,\n       \"status\": \"RECORDED\"\n   }"
+    title: "Generate a structured audit record"
+    brief: "Create create_audit_record to represent a user action.\n\nRequirements:\n1. Accept:\n   - action (str): event name, for example \"USER_LOGIN\".\n   - entity_id (int): target resource identifier.\n   - actor (str, default \"system\").\n   - metadata (dict, default None).\n2. If metadata is None, replace it with a new empty dictionary {}.\n3. Return a dictionary with this structure:\n```python\n{\n    \"action\": action,\n    \"entity_id\": entity_id,\n    \"actor\": actor,\n    \"metadata\": metadata,\n    \"status\": \"RECORDED\"\n}\n```\nUse synthetic event data; avoid including sensitive credentials or personal information in audit metadata."
+    task_translation_status: draft
+  - id: py-task-safe-converter
+    source_task_position: 48
+    target_lesson_id: lesson-python-core-10
+    source_title: "Безпечний конвертер типів для API-пейлоадів"
+    source_brief: "Створіть надійну бекенд-функцію safe_cast_to_int для безпечного приведення параметрів рядка запиту до цілого числа.\n\nВимоги:\n1. Приймає параметри:\n   - val: вхідне значення будь-якого типу (рядок, число, None тощо).\n   - default_value (int, за замовчуванням 0).\n2. За допомогою блоку try / except спробуйте перетворити val на ціле число через int(val).\n3. Якщо виникає виняток ValueError або TypeError, перехопіть його та поверніть default_value.\n4. Категорично заборонено використовувати «голий» except без зазначення типів помилок!\n5. Повертайте ціле число int."
+    title: "Safe type converter for API payloads"
+    brief: "Create safe_cast_to_int, a backend helper for safely converting query-string parameters to integers.\n\nRequirements:\n1. Accept:\n   - val: input of any type, such as a string, number or None.\n   - default_value (int, default 0).\n2. Use try/except to attempt int(val).\n3. If this raises ValueError or TypeError, catch it and return default_value.\n4. Do not use a bare except without specifying exception types.\n5. Return an integer."
+    task_translation_status: draft
