@@ -2,19 +2,23 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import { CredentialFields } from "../CredentialFields";
 import { Button } from "@/components/ui/Button";
 import { isAuthOffline, useAuthOffline } from "../connection";
 import { useTranslation } from "@/lib/i18n";
+import { isReviewDemoSignup, reviewAuthHref, reviewSignInDestination } from "@/lib/reviewSignupIntent";
 
 // Backend demo and local restore are development-only. Production builds never advertise them.
 const developmentQuickAccess = process.env.NODE_ENV === "development";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const search = useSearchParams().toString();
+  const demoArrival = isReviewDemoSignup(search);
+  const destination = reviewSignInDestination(search);
   const { t, locale } = useTranslation();
   const english = locale === "en";
   const offline = useAuthOffline();
@@ -39,7 +43,7 @@ export default function LoginPage() {
     try {
       const { access_token } = await api.login(email, password);
       setAuth(access_token, email);
-      router.push("/dashboard");
+      router.push(destination);
     } catch (err: unknown) {
       setError(isAuthOffline() ? (english ? "Sign-in was not confirmed. Reconnect and retry manually." : "Вхід не підтверджено. Відновіть з’єднання й повторіть вручну.") : err instanceof Error ? err.message : t("auth.login.error"));
     } finally {
@@ -51,7 +55,7 @@ export default function LoginPage() {
   const handleDemoLogin = () => {
     if (!developmentQuickAccess) return;
     setAuth("demo-access-token", "demo@careerpath.local");
-    router.push("/dashboard");
+    router.push(destination);
   };
 
   const handleRestoreSession = async () => {
@@ -62,7 +66,7 @@ export default function LoginPage() {
     try {
       const { access_token } = await api.restoreDevSession();
       setAuth(access_token, "local@careerpath.local");
-      router.push("/dashboard");
+      router.push(destination);
     } catch {
       setError(isAuthOffline() ? (english ? "Session restoration was not confirmed. Reconnect and retry manually." : "Відновлення сесії не підтверджено. Відновіть з’єднання й повторіть вручну.") : t("auth.login.restoreError"));
     } finally {
@@ -77,10 +81,14 @@ export default function LoginPage() {
         <h2 className="text-2xl font-bold tracking-tight text-stone-900">{t("auth.login.title")}</h2>
         <p className="mt-2 text-sm text-stone-600">
           {t("auth.login.or")}{" "}
-          <Link href="/register" className="inline-flex min-h-11 items-center font-medium text-indigo-700 hover:underline focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <Link href={reviewAuthHref("/register", search)} className="inline-flex min-h-11 items-center font-medium text-indigo-700 hover:underline focus-visible:ring-2 focus-visible:ring-indigo-500">
             {t("auth.login.createAccount")}
           </Link>
         </p>
+        {demoArrival && <p className="mt-3 text-sm text-indigo-700">
+          {english ? "Sign in to continue your AI review practice. No AI model connection is needed."
+            : "Увійдіть, щоб продовжити практику рев’ю AI. Підключення AI-моделі не потрібне."}
+        </p>}
       </div>
 
       <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
@@ -134,3 +142,10 @@ export default function LoginPage() {
   );
 }
 
+
+export default function LoginPage() {
+  const { locale } = useTranslation();
+  return <React.Suspense fallback={<p role="status" className="text-sm text-stone-600">{locale === "en" ? "Loading sign-in…" : "Завантажуємо вхід…"}</p>}>
+    <LoginForm />
+  </React.Suspense>;
+}
