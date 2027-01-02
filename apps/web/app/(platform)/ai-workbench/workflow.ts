@@ -8,6 +8,13 @@ export type Brief = {
   acceptance: string;
 };
 
+/** A changed brief must not silently discard prior manual review work. */
+export function reviewDiscardDecision(current: Brief, next: Brief, checks: readonly string[], evidence: string): "unchanged" | "confirm" | "replace" {
+  if (current.kind === next.kind && current.goal === next.goal && current.context === next.context &&
+      current.boundaries === next.boundaries && current.acceptance === next.acceptance) return "unchanged";
+  return checks.length > 0 || Boolean(evidence.trim()) ? "confirm" : "replace";
+}
+
 export const examples: Record<TaskKind, Omit<Brief, "kind">> = {
   feature: {
     goal: "Додати фільтр завершених завдань у список.",
