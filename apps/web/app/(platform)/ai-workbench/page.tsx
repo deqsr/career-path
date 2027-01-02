@@ -29,6 +29,8 @@ const fieldsEn = [
   ["acceptance", "How will you verify the result?", "Specific action and expected result"],
 ] as const;
 const initial: Brief = { kind: "feature", goal: "", context: "", boundaries: "", acceptance: "" };
+const sameBrief = (a: Brief, b: Brief) => a.kind === b.kind && a.goal === b.goal && a.context === b.context &&
+  a.boundaries === b.boundaries && a.acceptance === b.acceptance;
 const briefValues = (brief: Brief) => [brief.goal, brief.context, brief.boundaries, brief.acceptance, ...(brief.goal.trim() || brief.context.trim() || brief.boundaries.trim() || brief.acceptance.trim() ? [brief.kind] : [])];
 
 export default function AiWorkbenchPage() {
@@ -54,7 +56,14 @@ export default function AiWorkbenchPage() {
 
   const resetCopyState = () => { copyRevision.current += 1; setCopyState(null); };
 
-  function update(next: Brief) {
+  const hasReviewWork = checks.length > 0 || Boolean(evidence.trim());
+
+  function update(next: Brief, discardConfirmed = false) {
+    if (sameBrief(brief, next)) return;
+    if (hasReviewWork && !discardConfirmed && !window.confirm(t(
+      "Changing this task clears your manual checks and observations for the previous revision. Discard them?",
+      "Зміна задачі очистить ручні перевірки та спостереження попередньої версії. Відкинути їх?",
+    ))) return;
     setBrief(next);
     setChecks([]);
     setEvidence("");
@@ -93,10 +102,13 @@ export default function AiWorkbenchPage() {
             </select>
           </label>
           <button type="button" className="min-h-11 rounded-lg border border-indigo-200 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50" onClick={() => {
-            if (fields.some(([key]) => brief[key].trim()) && !window.confirm(t("Replace your current task with a learning example?", "Замінити поточну задачу навчальним прикладом?"))) return;
             const next = { kind: brief.kind, ...examples[brief.kind] };
+            if (sameBrief(brief, next)) return;
+            if ((fields.some(([key]) => brief[key].trim()) || hasReviewWork) && !window.confirm(hasReviewWork
+              ? t("Replace your task with a learning example and discard the previous checks and observations?", "Замінити задачу навчальним прикладом і відкинути попередні перевірки та спостереження?")
+              : t("Replace your current task with a learning example?", "Замінити поточну задачу навчальним прикладом?"))) return;
             setExampleBaseline([...briefValues(next), ""]);
-            update(next);
+            update(next, true);
           }}>{t("Fill with an example", "Заповнити навчальним прикладом")}</button>
           {fields.map(([key, label, placeholder]) => (
             <label key={key} className="block text-sm font-medium text-stone-700">
@@ -104,7 +116,7 @@ export default function AiWorkbenchPage() {
               <textarea value={brief[key]} onChange={(event) => update({ ...brief, [key]: event.target.value })} placeholder={placeholder} rows={3} maxLength={2000} className="mt-1 block min-w-0 max-w-full w-full resize-y rounded-lg border border-stone-300 p-2.5 text-sm" />
             </label>
           ))}
-          <p className="text-sm text-stone-500">{fields.filter(([key]) => brief[key].trim()).length} {t("of 4 fields complete. Changing the task resets your checklist.", "з 4 полів заповнено. Зміна задачі скидає ручний список перевірки.")}</p>
+          <p className="text-sm text-stone-500">{fields.filter(([key]) => brief[key].trim()).length} {t("of 4 fields complete. Changing the task resets your checklist and observations.", "з 4 полів заповнено. Зміна задачі скидає ручний список перевірки та спостереження.")}</p>
         </section>
         <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5 space-y-4">
           <h2 className="text-xl font-bold">{t("Prompts for AI", "Запити для AI")}</h2>
