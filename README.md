@@ -31,7 +31,7 @@
 - **Untrusted code is isolated** in a separate sandbox with no network and no secrets.
 - **Content as code:** 91 lessons in reviewable YAML, changed through pull requests.
 
-📖 [Self-hosting](docs/SELF_HOSTING.md) · [Learning with Codex & ChatGPT](docs/guides/ai-coding-assistants.md) (Ukrainian)
+📖 [Self-hosting](docs/SELF_HOSTING.md) · [Learning with Codex & ChatGPT](docs/guides/ai-coding-assistants.md) (Ukrainian) · [From an AI-assisted bug fix to a portfolio and interview](docs/guides/ai-assisted-job-ready-workflow.md) (Ukrainian)
 
 ## Why
 
