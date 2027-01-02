@@ -1,3 +1,4 @@
+import { isSettingsOffline } from "./connection";
 import { ApiError } from "@/lib/api";
 
 const messages = {
@@ -33,6 +34,10 @@ const messages = {
     "This model test is not available on the current Career Path server.",
     "Цей тест моделі недоступний на поточному сервері Career Path.",
   ],
+  browser_offline: [
+    "The browser reports no connection; the test result was not confirmed. This does not establish a provider failure. Reconnect and retry manually.",
+    "Браузер повідомляє про відсутність з’єднання; результат тесту не підтверджено. Це не підтверджує збій провайдера. Віднови зв’язок і повтори вручну.",
+  ],
   unconfirmed: [
     "Result not confirmed. Check provider access, URL, model and quota before retrying.",
     "Результат не підтверджено. Перед повтором перевір доступ провайдера, адресу, модель і ліміт.",
@@ -42,12 +47,12 @@ const messages = {
 export type ModelFailure = keyof typeof messages;
 
 export function classifyModelFailure(error: unknown): ModelFailure {
-  if (!(error instanceof ApiError)) return "unconfirmed";
+  if (!(error instanceof ApiError)) return isSettingsOffline() ? "browser_offline" : "unconfirmed";
   // Provider responses are translated to 503 by the model-test API.
   // Local 404/422 retain the older server compatibility behavior.
   if (error.status === 422) return "invalid_connection";
   if (error.status === 404) return "missing";
-  if (error.status !== 503) return "unconfirmed";
+  if (error.status !== 503) return isSettingsOffline() ? "browser_offline" : "unconfirmed";
   switch (error.code) {
     case "authorization_rejected":
     case "rate_limited":
@@ -57,7 +62,7 @@ export function classifyModelFailure(error: unknown): ModelFailure {
     case "invalid_response":
       return error.code;
     default:
-      return "unconfirmed";
+      return isSettingsOffline() ? "browser_offline" : "unconfirmed";
   }
 }
 

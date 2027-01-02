@@ -11,6 +11,7 @@ import { LanguageSelector } from "@/components/ui/LanguageSelector";
 import { api } from "@/lib/api";
 import { classifyModelFailure, modelFailureMessage, type ModelFailure } from "./modelTestFailure";
 import { ModelBenchmark } from "./ModelBenchmark";
+import { isSettingsOffline, useSettingsOffline } from "./connection";
 import { ModelTestElapsed } from "./ModelTestElapsed";
 
 type ModelDraft = { apiBaseUrl: string; model: string; apiKey: string; fallbacks: string };
@@ -35,6 +36,7 @@ function inspectModelDraft(draft: ModelDraft) {
 }
 
 function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; english: boolean; revision: number }) {
+  const offline = useSettingsOffline();
   const check = inspectModelDraft(draft);
   const label = (en: string, uk: string) => english ? en : uk;
   const warnings = [
@@ -47,15 +49,17 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
   ].filter(Boolean);
   const valid = check.endpointValid && check.modelValid && check.keyValid && check.fallbackValid;
   const [testing, setTesting] = React.useState(false);
-  const [result, setResult] = React.useState<{ revision: number; status: "ok" | ModelFailure; elapsed?: number } | null>(null);
+  const [result, setResult] = React.useState<{ revision: number; status: "ok"; elapsed?: number } | null>(null);
+  const [failure, setFailure] = React.useState<{ revision: number; status: ModelFailure } | null>(null);
   const locked = React.useRef(false);
   const visibleResult = result?.revision === revision ? result.status : null;
+  const visibleFailure = failure?.revision === revision ? failure.status : null;
 
   async function testPrimary() {
-    if (locked.current || !valid) return;
+    if (locked.current || !valid || isSettingsOffline()) return;
     locked.current = true;
     setTesting(true);
-    setResult(null);
+    setFailure(null);
     const testedRevision = revision;
     try {
       const response = await api.preflightAIConnection({
@@ -65,11 +69,11 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
         fallback_models: [],
       });
       const ok = response.status === "ok" && response.capability === "json_completion" && response.model_selection === "primary";
-      setResult(ok ? { revision: testedRevision, status: "ok", elapsed: response.server_elapsed_ms }
-        : { revision: testedRevision, status: "unconfirmed" });
+      if (ok) setResult({ revision: testedRevision, status: "ok", elapsed: response.server_elapsed_ms });
+      else setFailure({ revision: testedRevision, status: "unconfirmed" });
     } catch (failure: unknown) {
       // Never display upstream errors or the actual connection payload.
-      setResult({ revision: testedRevision, status: classifyModelFailure(failure) });
+      setFailure({ revision: testedRevision, status: classifyModelFailure(failure) });
     } finally {
       locked.current = false;
       setTesting(false);
@@ -83,23 +87,24 @@ function ModelReadiness({ draft, english, revision }: { draft: ModelDraft; engli
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${valid ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{valid ? label("Fields valid", "Поля коректні") : label("Review fields", "Перевір поля")}</span>
       </div>
       <p className="text-xs leading-relaxed text-stone-500">{label("The checklist validates fields locally. Only the test below sends a small request to the provider.", "Список перевіряє поля локально. Лише тест нижче надсилає короткий запит провайдеру.")}</p>
+      {offline && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{label("Your browser reports no connection. You can edit and save your local settings. Network tests are paused; reconnect and retry manually. Prior results describe only the tested configuration.", "Браузер повідомляє про відсутність з’єднання. Локальні налаштування можна редагувати й зберігати. Мережеві тести призупинено; віднови зв’язок і повтори вручну. Попередні результати стосуються лише перевіреної конфігурації.")}</p>}
       <div className="min-w-0 space-y-2 rounded-lg border border-stone-200 bg-white p-3">
         <h4 className="text-sm font-semibold">{label("Test the selected primary model", "Перевірити обрану основну модель")}</h4>
         <p className="text-xs leading-relaxed text-stone-600">{label("Uses the entered key and a tiny fixed JSON prompt via the server. No learner code, notes or fallback models. This may use provider quota. It tests JSON completion only, not quality or reliability.", "Сервер використовує введений ключ і короткий фіксований JSON-запит. Без коду, нотаток чи резервних моделей. Це може використати ліміт провайдера. Перевіряється лише JSON-відповідь, а не якість чи надійність.")}</p>
-        <Button type="button" variant="secondary" className="h-auto min-h-11 max-w-full whitespace-normal py-2" onClick={testPrimary} disabled={testing || !valid}>
+        <Button type="button" variant="secondary" className="h-auto min-h-11 max-w-full whitespace-normal py-2" onClick={testPrimary} disabled={testing || !valid || offline}>
           {testing ? label("Testing…", "Перевіряємо…") : label("Test primary model", "Перевірити основну модель")}
         </Button>
         <div role="status" aria-atomic="true" className="text-sm leading-relaxed">
-          {testing ? <p className="text-stone-600">{label("Waiting for the connection check…", "Очікуємо перевірки підключення…")}</p> :
-            visibleResult === "ok" ? <>
-              <p className="font-semibold text-emerald-800">{label("Primary model returned the required JSON. This is not a quality score.", "Основна модель повернула потрібний JSON. Це не оцінка якості.")}</p>
-              <ModelTestElapsed elapsed={result?.elapsed} english={english} />
-            </> :
-            visibleResult ? <p className="text-amber-900">{modelFailureMessage(visibleResult, english)}</p> :
-            <p className="text-stone-600">{label("Current settings are untested.", "Поточні налаштування не перевірено.")}</p>}
+          {testing && <p className="text-stone-600">{label("Waiting for the connection check…", "Очікуємо перевірки підключення…")}</p>}
+          {visibleFailure && <p className="text-amber-900">{modelFailureMessage(visibleFailure, english)}</p>}
+          {visibleResult === "ok" ? <>
+            {(testing || visibleFailure || offline) && <p className="text-stone-500 text-xs">{label("Previous confirmed observation for these settings:", "Попереднє підтверджене спостереження для цих налаштувань:")}</p>}
+            <p className="font-semibold text-emerald-800">{label("Primary model returned the required JSON. This is not a quality score.", "Основна модель повернула потрібний JSON. Це не оцінка якості.")}</p>
+            <ModelTestElapsed elapsed={result?.elapsed} english={english} />
+          </> : !testing && !visibleFailure && <p className="text-stone-600">{label("Current settings are untested.", "Поточні налаштування не перевірено.")}</p>}
         </div>
       </div>
-      <ModelBenchmark draft={draft} revision={revision} valid={valid} english={english} />
+      <ModelBenchmark draft={draft} revision={revision} valid={valid} english={english} offline={offline} />
       {warnings.length > 0 && <ul className="space-y-1 text-sm text-amber-900">{warnings.map((warning, index) => <li key={index}>• {warning}</li>)}</ul>}
       <div className="rounded-lg bg-white p-3 text-sm">
         <h4 className="font-semibold">{label("Mentor retry order", "Порядок моделей наставника")}</h4>
