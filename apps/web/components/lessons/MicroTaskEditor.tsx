@@ -81,7 +81,11 @@ export function MicroTaskEditor({
 }: MicroTaskEditorProps) {
   const { locale } = useTranslation();
   const tr = React.useCallback((uk: string, en: string) => locale === "en" ? en : uk, [locale]);
-  const [copiedCode, setCopiedCode] = React.useState(false);
+  const [copyStatus, setCopyStatus] = React.useState<{ kind: "copied" | "failed"; target: "editor" | "solution"; text: string } | null>(null);
+  const editorRef = React.useRef<HTMLTextAreaElement>(null);
+  const solutionRef = React.useRef<HTMLPreElement>(null);
+  const copyVersion = React.useRef(0);
+  const visibleCopy = copyStatus && (copyStatus.target === "editor" ? copyStatus.text === userCode : copyStatus.text === microTask.solution_code) ? copyStatus : null;
   const [isAskAiOpen, setIsAskAiOpen] = React.useState(false);
 
   const getSkillBadge = (skill?: string) => {
@@ -100,18 +104,39 @@ export function MicroTaskEditor({
   const skillInfo = getSkillBadge(microTask.skill_category);
   const isSolutionLocked = attemptsCount < 3;
 
-  const handleCopyCode = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
+  const handleCopyCode = async (text: string, target: "editor" | "solution") => {
+    const version = ++copyVersion.current;
+    const trigger = document.activeElement;
+    setCopyStatus(null);
+    try {
+      await navigator.clipboard.writeText(text);
+      if (version === copyVersion.current) setCopyStatus({ kind: "copied", target, text });
+    } catch {
+      if (version !== copyVersion.current) return;
+      const element = target === "editor" ? editorRef.current : solutionRef.current;
+      const currentText = element instanceof HTMLTextAreaElement ? element.value : element?.textContent;
+      if (!element || currentText !== text) return;
+      if (document.activeElement === trigger || document.activeElement === document.body) {
+        element.focus();
+        if (element instanceof HTMLTextAreaElement) element.select();
+        else {
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+        }
+      }
+      setCopyStatus({ kind: "failed", target, text });
+    }
   };
 
   return (
-    <div id="micro-task-editor" className="bg-white p-6 sm:p-8 rounded-2xl border-2 border-indigo-100 shadow-sm space-y-6">
+    <div id="micro-task-editor" tabIndex={-1} role="region" aria-label={tr("Мікрозадача до кроку", "Step exercise")} className="min-w-0 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-white p-3 sm:p-8 rounded-2xl border-2 border-indigo-100 shadow-sm space-y-6">
       {/* Task Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-stone-100">
-        <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-pulse"></span>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 motion-safe:animate-pulse"></span>
           <span className="text-xs font-bold uppercase tracking-wider text-indigo-900">
             {tr("Мікрозадача до кроку", "Step exercise")}
           </span>
@@ -135,7 +160,7 @@ export function MicroTaskEditor({
         <div className="text-xs font-semibold text-indigo-900 uppercase tracking-wide">
           {tr("Умова завдання:", "Exercise:")}
         </div>
-        <div className="text-sm sm:text-base text-stone-900 font-medium leading-relaxed whitespace-pre-line">
+        <div className="[overflow-wrap:anywhere] text-sm sm:text-base text-stone-900 font-medium leading-relaxed whitespace-pre-line">
           {microTask.prompt}
         </div>
 
@@ -144,7 +169,7 @@ export function MicroTaskEditor({
             <div className="text-xs font-bold text-stone-600">{tr("Критерії прийомки:", "Acceptance criteria:")}</div>
             <ul className="text-xs text-stone-700 space-y-1 list-disc pl-4">
               {microTask.acceptance_criteria.map((c, i) => (
-                <li key={i}>{c}</li>
+                <li key={i} className="[overflow-wrap:anywhere]">{c}</li>
               ))}
             </ul>
           </div>
@@ -164,23 +189,23 @@ export function MicroTaskEditor({
 
       {/* Code Editor */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs text-stone-500">
-          <span className="font-semibold text-stone-700">{tr("Ваш Python-код:", "Your Python code:")}</span>
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
+          <label htmlFor="lesson-python-code" className="font-semibold text-stone-700">{tr("Ваш Python-код:", "Your Python code:")}</label>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
             <button
-              onClick={() => handleCopyCode(userCode)}
-              className="hover:text-stone-900 transition-colors inline-flex items-center gap-1"
+              type="button" onClick={() => void handleCopyCode(userCode, "editor")}
+              className="min-h-11 hover:text-stone-900 transition-colors inline-flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
-              {copiedCode ? (
+              {visibleCopy?.kind === "copied" && visibleCopy.target === "editor" ? (
                 <Check className="w-3 h-3 text-emerald-600" />
               ) : (
                 <Copy className="w-3 h-3" />
               )}
-              {copiedCode ? tr("Скопійовано", "Copied") : tr("Копіювати", "Copy")}
+              {visibleCopy?.kind === "copied" && visibleCopy.target === "editor" ? tr("Скопійовано", "Copied") : tr("Копіювати", "Copy")}
             </button>
             <button
-              onClick={onResetCode}
-              className="hover:text-rose-600 transition-colors inline-flex items-center gap-1"
+              type="button" onClick={onResetCode}
+              className="min-h-11 hover:text-rose-600 transition-colors inline-flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
               <RotateCcw className="w-3 h-3" />
               {tr("Скинути до шаблону", "Reset to starter")}
@@ -189,7 +214,7 @@ export function MicroTaskEditor({
         </div>
 
         <div className="relative rounded-xl border border-stone-800 bg-stone-950 overflow-hidden shadow-inner">
-          <div className="px-4 py-2 bg-stone-900/80 border-b border-stone-800 flex items-center justify-between text-xs text-stone-400">
+          <div className="px-3 py-2 bg-stone-900/80 border-b border-stone-800 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-400">
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
               <span className="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
@@ -200,16 +225,17 @@ export function MicroTaskEditor({
           </div>
 
           <textarea
-            value={userCode}
-            onChange={(e) => onChangeCode(e.target.value)}
+            id="lesson-python-code" ref={editorRef} value={userCode}
+            onChange={(e) => { copyVersion.current += 1; setCopyStatus(null); onChangeCode(e.target.value); }}
             rows={Math.max(6, Math.min(18, userCode.split("\n").length + 2))}
-            className="w-full bg-transparent p-4 font-mono text-xs sm:text-sm text-stone-100 focus:outline-none resize-y leading-relaxed"
+            className="w-full min-w-0 max-w-full bg-transparent p-3 sm:p-4 font-mono text-xs sm:text-sm text-stone-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-300 resize-y leading-relaxed"
             placeholder={tr("# Напишіть ваш код тут...", "# Write your code here...")}
             spellCheck={false}
           />
         </div>
       </div>
 
+      <p role="status" aria-atomic="true" className="text-xs text-stone-600">{visibleCopy?.kind === "copied" ? tr("Код скопійовано.", "Code copied.") : visibleCopy?.kind === "failed" ? tr("Буфер обміну недоступний. Виділіть і скопіюйте код вручну.", "Clipboard unavailable. Select and copy the code manually.") : ""}</p>
       {/* Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -219,7 +245,7 @@ export function MicroTaskEditor({
             size="sm"
             onClick={onVerifySolution}
             disabled={isRunning || offline || !userCode.trim()}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs"
+            className="h-auto min-h-11 max-w-full whitespace-normal py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs"
           >
             <CheckCircle2 className="w-4 h-4 mr-1.5" />
             {isRunning ? tr("Перевіряємо...", "Checking...") : tr("Перевірити розв'язок", "Verify solution")}
@@ -231,7 +257,7 @@ export function MicroTaskEditor({
             size="sm"
             onClick={onRunPlayground}
             disabled={isRunning || offline || !userCode.trim()}
-            className="text-stone-700"
+            className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-stone-700"
           >
             <Play className="w-3.5 h-3.5 mr-1.5 text-stone-500" />
             {tr("Запустити код", "Run code")}
@@ -243,7 +269,7 @@ export function MicroTaskEditor({
               variant="ghost"
               size="sm"
               onClick={onToggleHints}
-              className="text-amber-800 hover:bg-amber-50"
+              className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-amber-800 hover:bg-amber-50"
             >
               <Lightbulb className="w-3.5 h-3.5 mr-1 text-amber-600" />
               {tr(`Підказки (${revealedHints.length}/${microTask.hints.length})`, `Hints (${revealedHints.length}/${microTask.hints.length})`)}
@@ -251,14 +277,14 @@ export function MicroTaskEditor({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {/* Ask AI Contextual Mentor Button */}
           <Button
             variant="secondary"
             size="sm"
             disabled={offline}
             onClick={() => { if (!isLessonOffline()) setIsAskAiOpen(true); }}
-            className="text-indigo-700 bg-indigo-50 border-indigo-200/90 hover:bg-indigo-100 font-semibold"
+            className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-indigo-700 bg-indigo-50 border-indigo-200/90 hover:bg-indigo-100 font-semibold"
             title={tr("Поставити конкретне запитання ШІ-наставнику з повним контекстом задачі та вашого коду", "Ask the mentor a question with your exercise and code context")}
           >
             <Sparkles className="w-3.5 h-3.5 mr-1.5 text-amber-500" />
@@ -271,7 +297,7 @@ export function MicroTaskEditor({
             size="sm"
             onClick={onRequestAiReview}
             disabled={aiReviewState.loading || offline || !userCode.trim()}
-            className="text-stone-600 hover:bg-stone-100"
+            className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-stone-600 hover:bg-stone-100"
           >
             <Sparkles className="w-3.5 h-3.5 mr-1.5 text-stone-400" />
             {aiReviewState.loading ? tr("ШІ думає...", "AI is thinking...") : tr("Оцінити через ШІ", "Review with AI")}
@@ -291,8 +317,8 @@ export function MicroTaskEditor({
               }
               className={
                 isSolutionLocked
-                  ? "text-stone-400 cursor-not-allowed text-xs"
-                  : "text-indigo-700 bg-indigo-50 border-indigo-200 hover:bg-indigo-100 text-xs"
+                  ? "h-auto min-h-11 max-w-full whitespace-normal py-2 text-stone-400 cursor-not-allowed text-xs"
+                  : "h-auto min-h-11 max-w-full whitespace-normal py-2 text-indigo-700 bg-indigo-50 border-indigo-200 hover:bg-indigo-100 text-xs"
               }
             >
               {isSolutionLocked ? (
@@ -311,6 +337,7 @@ export function MicroTaskEditor({
         </div>
       </div>
 
+      <p role="status" aria-atomic="true" className="sr-only">{isRunning ? tr("Виконуємо код…", "Running code…") : codeOutput?.status === "runner_unavailable" ? tr("Середовище виконання недоступне.", "Runner unavailable.") : codeOutput?.isVerification ? codeOutput.verificationSuccess ? tr("Перевірку пройдено.", "Verification passed.") : tr("Перевірку не пройдено.", "Verification did not pass.") : codeOutput ? tr("Результат виконання доступний.", "Execution output available.") : ""}</p>
       {/* AI Mentor Feedback Box */}
       {aiReviewState.text && (
         <div className="p-4 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-2 text-xs sm:text-sm text-stone-800">
@@ -318,7 +345,7 @@ export function MicroTaskEditor({
             <Sparkles className="w-4 h-4 text-amber-500" />
             {tr("Аналіз ШІ-наставника:", "AI mentor feedback:")}
           </div>
-          <div className="whitespace-pre-wrap leading-relaxed">
+          <div className="whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed">
             {aiReviewState.text}
           </div>
         </div>
@@ -327,20 +354,20 @@ export function MicroTaskEditor({
       {/* Reference Solution Drawer */}
       {showSolution && microTask.solution_code && !isSolutionLocked && (
         <div className="p-5 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-emerald-900 uppercase tracking-wider">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               {tr("Еталонний авторський розв'язок", "Authored reference solution")}
             </div>
             <button
-              onClick={() => handleCopyCode(microTask.solution_code || "")}
-              className="text-xs text-emerald-800 hover:underline inline-flex items-center gap-1"
+              type="button" onClick={() => void handleCopyCode(microTask.solution_code || "", "solution")}
+              className="min-h-11 text-xs text-emerald-800 hover:underline inline-flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
               <Copy className="w-3 h-3" />
               {tr("Копіювати код розв'язку", "Copy solution code")}
             </button>
           </div>
-          <pre className="p-4 bg-stone-900 text-stone-100 rounded-xl font-mono text-xs overflow-x-auto leading-relaxed border border-stone-800">
+          <pre ref={solutionRef} tabIndex={0} aria-label={tr("Еталонний код", "Reference code")} className="max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 p-4 bg-stone-900 text-stone-100 rounded-xl font-mono text-xs overflow-x-auto leading-relaxed border border-stone-800">
             <code>{microTask.solution_code}</code>
           </pre>
           {microTask.solution_explanation && (
@@ -355,7 +382,7 @@ export function MicroTaskEditor({
       {/* Code Execution / Test Output Terminal */}
       {codeOutput && (
         <div className="space-y-2 pt-2">
-          <div className="flex items-center justify-between text-xs font-semibold">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
             <div className="flex items-center gap-1.5 text-stone-700">
               <Terminal className="w-3.5 h-3.5" />
               <span>{tr("Результат виконання:", "Execution output:")}</span>
@@ -389,7 +416,7 @@ export function MicroTaskEditor({
           </div>
 
           <div
-            className={`p-4 rounded-xl border text-xs font-mono leading-relaxed overflow-x-auto ${
+            tabIndex={0} role="region" aria-label={tr("Результат виконання", "Execution output")} className={`max-w-full focus-visible:ring-2 focus-visible:ring-indigo-500 p-4 rounded-xl border text-xs font-mono leading-relaxed overflow-x-auto ${
               codeOutput.status === "runner_unavailable"
                 ? "bg-amber-950 text-amber-100 border-amber-800"
                 : codeOutput.isVerification
@@ -400,10 +427,10 @@ export function MicroTaskEditor({
             }`}
           >
             {codeOutput.stdout && (
-              <pre className="whitespace-pre-wrap">{codeOutput.stdout}</pre>
+              <pre className="whitespace-pre-wrap [overflow-wrap:anywhere]">{codeOutput.stdout}</pre>
             )}
             {codeOutput.stderr && (
-              <pre className="text-rose-400 whitespace-pre-wrap mt-1">
+              <pre className="text-rose-400 whitespace-pre-wrap [overflow-wrap:anywhere] mt-1">
                 {codeOutput.stderr}
               </pre>
             )}
