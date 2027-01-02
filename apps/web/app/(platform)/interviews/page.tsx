@@ -7,7 +7,8 @@ import { useTranslation } from "@/lib/i18n";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { api } from "@/lib/api";
-import { useAuthStore } from "@/lib/store";
+import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
+import { interviewDraftKey, useInterviewDraftIdentity } from "./draftIdentity";
 import type { InterviewQuestion } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -97,11 +98,25 @@ function secondsRemaining(deadline: number) {
 }
 
 export default function InterviewsPage() {
-  const email = useAuthStore((state) => state.email);
-  return <InterviewBank key={email} draftKey={email ? `career-path:interviews:tab-drafts:${email}` : null} />;
+  const epoch = useAuthStore(state => state.sessionEpoch);
+  const identity = useInterviewDraftIdentity();
+  const { locale } = useTranslation();
+  if (identity?.state === "changed") return (
+    <p role="alert" className="p-4 text-sm text-stone-600">
+      {locale === "en" ? "This account could not be confirmed. " : "Не вдалося підтвердити цей акаунт. "}
+      <Link href="/login" className="underline">{locale === "en" ? "Sign in again." : "Увійдіть знову."}</Link>
+    </p>
+  );
+  if (!identity) return (
+    <p role="status" className="p-4 text-sm text-stone-600">
+      {locale === "en" ? "Checking this login session before opening private practice drafts…" : "Перевіряємо поточний вхід перед відкриттям приватних чернеток практики…"}
+    </p>
+  );
+  return <InterviewBank key={epoch} epoch={epoch} ownerId={identity.state === "verified" ? identity.ownerId : null} />;
 }
 
-function InterviewBank({ draftKey }: { draftKey: string | null }) {
+function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | null }) {
+  const draftKey = interviewDraftKey(ownerId, epoch);
   const { locale } = useTranslation();
   const offline = useInterviewOffline();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
@@ -137,7 +152,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
 
   React.useEffect(() => {
     let active = true;
-    if (isInterviewOffline()) { setLoadFailed(true); setIsLoading(false); return; }
+    if (!isCurrentAuthSession(epoch) || isInterviewOffline()) { setLoadFailed(true); setIsLoading(false); return; }
     setIsLoading(true);
     setLoadFailed(false);
     api.getInterviewQuestions(
@@ -145,7 +160,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
       selectedGrade === "all" ? undefined : selectedGrade
     )
       .then((data) => {
-        if (!active) return;
+        if (!active || !isCurrentAuthSession(epoch)) return;
         if (!Array.isArray(data)) { setLoadFailed(true); return; }
         setQuestions(data);
         setLoadedFilter({ category: selectedCategory, grade: selectedGrade });
@@ -154,15 +169,17 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
       .catch(() => { if (active) setLoadFailed(true); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [selectedCategory, selectedGrade, reload]);
+  }, [selectedCategory, selectedGrade, reload, epoch]);
 
   const updateDraft = (id: string, value: string) => {
+    if (!isCurrentAuthSession(epoch)) return;
     const next = { ...drafts, [id]: value };
     if (!value) delete next[id];
     setDrafts(next);
     try {
-      if (draftKey) sessionStorage.setItem(draftKey, JSON.stringify(next));
-      setDraftStorageOk(!!draftKey);
+      const currentKey = interviewDraftKey(ownerId, epoch);
+      if (currentKey) sessionStorage.setItem(currentKey, JSON.stringify(next));
+      setDraftStorageOk(!!currentKey);
     } catch { setDraftStorageOk(false); }
   };
 
@@ -227,7 +244,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
 
   const handleSelfRating = async (id: string, rating: number) => {
     const sim = simulators[id];
-    if (isInterviewOffline() || !sim?.isFinished || ROUND_SECONDS - sim.timeLeft < 5 || pending.current.has(id) || practicedData[id]?.done) return;
+    if (!isCurrentAuthSession(epoch) || isInterviewOffline() || !sim?.isFinished || ROUND_SECONDS - sim.timeLeft < 5 || pending.current.has(id) || practicedData[id]?.done) return;
     pending.current.add(id);
     setAttemptedRating((prev) => ({ ...prev, [id]: rating }));
     setSaveStatus((prev) => ({ ...prev, [id]: "saving" }));
@@ -236,6 +253,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
         duration_seconds: ROUND_SECONDS - sim.timeLeft,
         self_rating: rating,
       });
+      if (!isCurrentAuthSession(epoch)) return;
       setPracticedData((prev) => ({ ...prev, [id]: { rating, done: true } }));
       setSaveStatus((prev) => { const next = { ...prev }; delete next[id]; return next; });
     } catch {
