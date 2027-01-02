@@ -1,4 +1,4 @@
-# English lesson prose draft: only lessons 1–3 translated; all lessons remain draft.
+# English lesson prose draft: only lessons 1–6 translated; all lessons remain draft.
 # Later lessons, code, exercises and other curriculum data retain canonical source content.
 id: delivery-security
 title: 'Доставка та безпека: Docker, логування та захист'
@@ -348,35 +348,23 @@ lessons:
       , \"pg_isready -U postgres\"]\n      interval: 5s\n      timeout: 5s\n      retries: 5\n"
 - id: lesson-delivery-4
   translation_status: draft
-  title: 'Логування: structlog та структуровані логи'
-  outcome: Розуміння важливості структурованого логування, налаштування structlog для JSON форматів та робота з correlation
-    ID.
+  title: "Logging: structlog and structured logs"
+  outcome: "Understand structured logging, configure structlog for JSON formats, and work with correlation IDs."
   sequence: 4
   steps:
-  - title: Проблема звичайного логування (Plain Text)
-    content: 'Стандартне текстове логування (`logger.info("User 123 logged in from IP 1.2.3.4")`) зручне для читання людиною.
-      Але в продакшені логи зазвичай відправляються в системи агрегації (Elasticsearch, Loki, Datadog).
+  - title: "The problem with plain-text logging"
+    content: |
+      Standard text logs such as `logger.info("User 123 logged in")` are easy for people to read. In production, logs are often sent to aggregation systems such as Elasticsearch, Loki or Datadog.
 
+      Searching such logs by a specific field may require fragile regular-expression parsing.
 
-      Щоб знайти всі логіни з певного IP, системі доведеться парсити рядки за допомогою регулярних виразів. Це повільно, крихко
-      і неефективно.
+      **Structured logging** addresses this problem by recording events as structured objects, usually JSON. Keep sensitive information and credentials out of logs.
 
-
-      **Структуроване логування** (Structured Logging) вирішує цю проблему. Замість вільного тексту, події записуються як
-      структуровані об''єкти (зазвичай JSON).
-
-
-
-      > **Продакшен порада**: У реальних системах завжди слідкуйте за тим, щоб застосовувати принцип найменших привілеїв.
-      Використовуйте сучасні CI/CD пайплайни для автоматизації.
-
-
-      > **Поширена помилка**: Багато розробників забувають налаштувати ліміти ресурсів (CPU, RAM), що призводить до падіння
-      всього хоста через один нестабільний процес.
-
-
-      У великих продуктових компаніях цей підхід є стандартом, який забезпечує стабільність, легке масштабування та передбачуваність
-      під час деплою. Завжди тестуйте ваші налаштування локально перед тим, як відправляти їх на staging або production середовища.'
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
     code_example: '# Plain Text (Складно аналізувати машиною)
 
       # [2024-01-01 12:00:00] INFO: User 123 purchased item 456 for $100
@@ -388,26 +376,17 @@ lessons:
       100}
 
       '
-  - title: Знайомство зі structlog
-    content: 'У Python стандартом де-факто для структурованого логування є бібліотека **`structlog`**. Вона дозволяє легко
-      додавати контекст до логів і форматувати їх у JSON.
+  - title: "Introducing structlog"
+    content: |
+      Python's `structlog` library supports structured logging, attaching context to events and rendering them as JSON.
 
+      `structlog` uses a pipeline of processors. Each event passes through processors that can add a timestamp, a log level and context before rendering it as JSON or human-readable console text.
 
-      `structlog` будується як пайплайн (processors). Подія проходить через низку процесорів: додається час, рівень логування,
-      контекст, і зрештою подія перетворюється на JSON або форматований текст для консолі.
-
-
-
-      > **Продакшен порада**: У реальних системах завжди слідкуйте за тим, щоб застосовувати принцип найменших привілеїв.
-      Використовуйте сучасні CI/CD пайплайни для автоматизації.
-
-
-      > **Поширена помилка**: Багато розробників забувають налаштувати ліміти ресурсів (CPU, RAM), що призводить до падіння
-      всього хоста через один нестабільний процес.
-
-
-      У великих продуктових компаніях цей підхід є стандартом, який забезпечує стабільність, легке масштабування та передбачуваність
-      під час деплою. Завжди тестуйте ваші налаштування локально перед тим, як відправляти їх на staging або production середовища.'
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
     code_example: 'import structlog
 
 
@@ -424,59 +403,39 @@ lessons:
       logger.error("db_connection_failed", host="localhost", retry_count=3)
 
       '
-  - title: Конфігурація процесорів (Processors)
-    content: 'Щоб `structlog` був дійсно корисним, його треба налаштувати. Зазвичай ми хочемо бачити людський (кольоровий)
-      вивід при розробці на локальній машині, і JSON вивід — у продакшені.
+  - title: "Configuring processors"
+    content: |
+      Configure `structlog` to suit each environment. During local development, readable console output can be convenient; production systems often use JSON output for log aggregation.
 
+      Configure a pipeline of `processors`. Examples:
 
-      Ми налаштовуємо пайплайн `processors`. Наприклад:
+      - `add_log_level`: adds the severity level, such as info or error.
+      - `TimeStamper`: adds a timestamp.
+      - `JSONRenderer` or `ConsoleRenderer`: produces the final output format.
 
-      `add_log_level` — додає рівень (info, error).
-
-      `TimeStamper` — додає час.
-
-      `JSONRenderer` або `ConsoleRenderer` — кінцевий формат.
-
-
-
-      > **Продакшен порада**: У реальних системах завжди слідкуйте за тим, щоб застосовувати принцип найменших привілеїв.
-      Використовуйте сучасні CI/CD пайплайни для автоматизації.
-
-
-      > **Поширена помилка**: Багато розробників забувають налаштувати ліміти ресурсів (CPU, RAM), що призводить до падіння
-      всього хоста через один нестабільний процес.
-
-
-      У великих продуктових компаніях цей підхід є стандартом, який забезпечує стабільність, легке масштабування та передбачуваність
-      під час деплою. Завжди тестуйте ваші налаштування локально перед тим, як відправляти їх на staging або production середовища.'
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
     code_example: "import structlog\nimport sys\n\ndef configure_logging(is_production: bool = True):\n    processors = [\n\
       \        structlog.processors.add_log_level,\n        structlog.processors.TimeStamper(fmt=\"iso\"),\n    ]\n    \n\
       \    if is_production:\n        processors.append(structlog.processors.JSONRenderer())\n    else:\n        processors.append(structlog.dev.ConsoleRenderer())\n\
       \        \n    structlog.configure(\n        processors=processors,\n        logger_factory=structlog.PrintLoggerFactory(),\n\
       \    )\n"
-  - title: Correlation ID та Context Variables
-    content: 'Коли користувач робить запит, він може генерувати десятки логів у різних функціях (роутер, сервіс, БД). Як зрозуміти,
-      що всі ці логи належать до одного запиту?
+  - title: "Correlation IDs and context variables"
+    content: |
+      One request can generate dozens of logs from different functions, such as routers, services and repositories. How can you tell that they belong to the same request?
 
+      A **correlation ID** (or request ID) is a unique identifier assigned at the beginning of a request and attached to every related log entry.
 
-      Рішення — **Correlation ID** (або Request ID). Це унікальний ідентифікатор, який генерується на початку запиту і додається
-      до *кожного* лога, пов''язаного з цим запитом.
+      Python's `contextvars` stores context associated with an asynchronous execution context. `structlog` can merge these values using `merge_contextvars`. Clear or reset request context at request boundaries and avoid putting secrets in it.
 
-      У Python для збереження такого контексту глобально для поточного асинхронного завдання (task) використовуються `contextvars`.
-      `structlog` підтримує їх з коробки через `merge_contextvars`.
-
-
-
-      > **Продакшен порада**: У реальних системах завжди слідкуйте за тим, щоб застосовувати принцип найменших привілеїв.
-      Використовуйте сучасні CI/CD пайплайни для автоматизації.
-
-
-      > **Поширена помилка**: Багато розробників забувають налаштувати ліміти ресурсів (CPU, RAM), що призводить до падіння
-      всього хоста через один нестабільний процес.
-
-
-      У великих продуктових компаніях цей підхід є стандартом, який забезпечує стабільність, легке масштабування та передбачуваність
-      під час деплою. Завжди тестуйте ваші налаштування локально перед тим, як відправляти їх на staging або production середовища.'
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
     code_example: "import structlog\nfrom uuid import uuid4\nfrom fastapi import Request\n\n# У налаштуваннях structlog треба\
       \ додати structlog.contextvars.merge_contextvars до процесорів!\n\n@app.middleware(\"http\")\nasync def correlation_id_middleware(request:\
       \ Request, call_next):\n    request_id = str(uuid4())\n    \n    # Очищаємо попередній контекст та встановлюємо новий\n\
@@ -485,33 +444,23 @@ lessons:
       \    return response\n"
 - id: lesson-delivery-5
   translation_status: draft
-  title: 'Безпека веб-застосунків: OWASP Top 10'
-  outcome: Розуміння критичних вразливостей веб-застосунків та методів їх запобігання у Python/FastAPI.
+  title: "Web application security: OWASP Top 10"
+  outcome: "Understand major web application security weaknesses and how to prevent them in Python/FastAPI."
   sequence: 5
   steps:
-  - title: Що таке OWASP Top 10
-    content: '**OWASP** (Open Worldwide Application Security Project) — це неприбуткова організація, що займається безпекою
-      ПЗ. Кожні кілька років вони публікують "OWASP Top 10" — список найнебезпечніших та найпоширеніших загроз для веб-застосунків.
+  - title: "What is the OWASP Top 10?"
+    content: |
+      The **OWASP** (Open Worldwide Application Security Project) foundation supports software security. Its OWASP Top 10 is an awareness resource describing major web application security risk categories.
 
+      Backend developers should recognize categories such as injection, broken access control and cryptographic failures. The exact categories evolve by edition.
 
-      Знання цього списку є стандартом для будь-якого бекенд розробника. До основних вразливостей належать: Injection (Ін''єкції),
-      Broken Access Control (Зламаний контроль доступу), Cryptographic Failures (Криптографічні помилки) та інші.
+      This lesson considers defensive practices for common API security risks. Apply security checks only in applications and environments you are authorized to assess.
 
-
-      Ми розглянемо найпоширеніші з них, які стосуються API.
-
-
-
-      > **Продакшен порада**: У реальних системах завжди слідкуйте за тим, щоб застосовувати принцип найменших привілеїв.
-      Використовуйте сучасні CI/CD пайплайни для автоматизації.
-
-
-      > **Поширена помилка**: Багато розробників забувають налаштувати ліміти ресурсів (CPU, RAM), що призводить до падіння
-      всього хоста через один нестабільний процес.
-
-
-      У великих продуктових компаніях цей підхід є стандартом, який забезпечує стабільність, легке масштабування та передбачуваність
-      під час деплою. Завжди тестуйте ваші налаштування локально перед тим, як відправляти їх на staging або production середовища.'
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
     code_example: '# Безпека — це не фіча, яку можна "додати пізніше".
 
       # Це процес, який інтегрується на етапі написання коду.
@@ -519,28 +468,19 @@ lessons:
       # (Security by design)
 
       '
-  - title: SQL Injection (SQLi)
-    content: '**SQL-ін''єкція** відбувається, коли недовірені дані від користувача вставляються прямо в SQL-запит без санітизації
-      або параметризації. Це дозволяє зловмиснику змінити логіку запиту, вкрасти або видалити дані.
+  - title: "SQL injection (SQLi)"
+    content: |
+      **SQL injection** is a vulnerability that occurs when untrusted input is treated as part of a SQL command rather than as data. This may compromise data confidentiality, integrity or availability.
 
+      > Never construct SQL statements by concatenating untrusted strings or interpolating untrusted values into f-strings.
 
-      > Ніколи, за жодних обставин, не формуйте SQL-запити через конкатенацію рядків або f-strings!
+      **Protection:** Use parameterized queries or ORM methods such as SQLAlchemy's parameter binding. Treat any raw SQL and dynamic identifiers carefully; an ORM does not automatically make arbitrary interpolated SQL safe.
 
-
-      **Захист:** Використання параметризованих запитів або ORM (SQLAlchemy). Вони автоматично екранують спеціальні символи.
-
-
-
-      > **Продакшен порада**: У реальних системах завжди слідкуйте за тим, щоб застосовувати принцип найменших привілеїв.
-      Використовуйте сучасні CI/CD пайплайни для автоматизації.
-
-
-      > **Поширена помилка**: Багато розробників забувають налаштувати ліміти ресурсів (CPU, RAM), що призводить до падіння
-      всього хоста через один нестабільний процес.
-
-
-      У великих продуктових компаніях цей підхід є стандартом, який забезпечує стабільність, легке масштабування та передбачуваність
-      під час деплою. Завжди тестуйте ваші налаштування локально перед тим, як відправляти їх на staging або production середовища.'
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
     code_example: '# ЖАХЛИВО (SQL Injection вразливість):
 
       # Якщо username = "admin'' --", запит стане: SELECT * FROM users WHERE username = ''admin'' --''
@@ -562,43 +502,35 @@ lessons:
       stmt = select(User).where(User.username == username)
 
       '
-  - title: XSS (Cross-Site Scripting)
-    content: "**XSS** — це вразливість, коли зловмисник впроваджує шкідливий JavaScript код на сторінку, яку переглядають\
-      \ інші користувачі. Для API це менш критично (оскільки API повертає JSON, а не HTML), але API є джерелом цих шкідливих\
-      \ даних.\n\n**Захист в API:** \n1. Валідація вхідних даних (відхиляти все, що схоже на скрипти, якщо це не потрібно\
-      \ за бізнес-логікою).\n2. (Головне) Frontend повинен екранувати (sanitize) дані перед рендерингом (React/Vue роблять\
-      \ це за замовчуванням).\n\n\n> \U0001F4A1 **Продакшен порада**: У реальних системах завжди слідкуйте за тим, щоб застосовувати\
-      \ принцип найменших привілеїв. Використовуйте сучасні CI/CD пайплайни для автоматизації.\n\n> **Поширена помилка**:\
-      \ Багато розробників забувають налаштувати ліміти ресурсів (CPU, RAM), що призводить до падіння всього хоста через один\
-      \ нестабільний процес.\n\nУ великих продуктових компаніях цей підхід є стандартом, який забезпечує стабільність, легке\
-      \ масштабування та передбачуваність під час деплою. Завжди тестуйте ваші налаштування локально перед тим, як відправляти\
-      \ їх на staging або production середовища."
+  - title: "Cross-site scripting (XSS)"
+    content: |
+      **XSS** occurs when untrusted content is interpreted as executable script in another user's browser. Even an API that returns JSON can supply content that a frontend later displays unsafely.
+
+      **Defensive measures:**
+      1. Validate input against the expected data shape and business rules.
+      2. Treat text as text, apply appropriate context-aware output encoding, and sanitize permitted HTML with a suitable sanitizer. Frameworks such as React and Vue escape ordinary text rendering by default, but unsafe HTML-rendering paths require particular care.
+
+      Do not rely on detecting script-like text as the only defense.
+
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
     code_example: "from pydantic import BaseModel, Field\n\nclass UserComment(BaseModel):\n    # Валідація: дозволяємо тільки\
       \ літери, цифри та базову пунктуацію, забороняємо теги < >\n    text: str = Field(..., pattern=r\"^[a-zA-Z0-9\\s\\.,!?]+$\"\
       )\n    \n# Якщо користувач надішле \"<script>alert(1)</script>\", Pydantic видасть помилку 422.\n"
-  - title: Rate Limiting та захист від Brute Force
-    content: 'Відсутність обмеження частоти запитів (Rate Limiting) дозволяє зловмисникам:
+  - title: "Rate limiting and protection against password guessing"
+    content: |
+      Without request rate controls, a service may become overwhelmed and its login endpoints may be exposed to repeated unauthorized password attempts.
 
-      1. Влаштувати (D)DoS-атаку (покласти ваш сервер мільйонами запитів).
+      Apply defensive rate limits and throttling to protect availability and authentication. In FastAPI applications, options include middleware or an integration such as `slowapi`, or enforcement at an API gateway or Nginx. Configure appropriate limits for your own application and avoid logging sensitive authentication values.
 
-      2. Підібрати паролі (Brute Force) до ендпоінтів логіну.
-
-
-      У FastAPI немає вбудованого Rate Limiter''а, але можна використовувати бібліотеку `slowapi` або налаштовувати ліміти
-      на рівні API Gateway / Nginx.
-
-
-
-      > **Продакшен порада**: У реальних системах завжди слідкуйте за тим, щоб застосовувати принцип найменших привілеїв.
-      Використовуйте сучасні CI/CD пайплайни для автоматизації.
-
-
-      > **Поширена помилка**: Багато розробників забувають налаштувати ліміти ресурсів (CPU, RAM), що призводить до падіння
-      всього хоста через один нестабільний процес.
-
-
-      У великих продуктових компаніях цей підхід є стандартом, який забезпечує стабільність, легке масштабування та передбачуваність
-      під час деплою. Завжди тестуйте ваші налаштування локально перед тим, як відправляти їх на staging або production середовища.'
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
     code_example: "from slowapi import Limiter, _rate_limit_exceeded_handler\nfrom slowapi.util import get_remote_address\n\
       from fastapi import Request\n\n# Ліміт на основі IP адреси\nlimiter = Limiter(key_func=get_remote_address)\napp.state.limiter\
       \ = limiter\napp.add_exception_handler(429, _rate_limit_exceeded_handler)\n\n@app.post(\"/login\")\n@limiter.limit(\"\
@@ -606,87 +538,60 @@ lessons:
       : \"Login successful\"}\n"
 - id: lesson-delivery-6
   translation_status: draft
-  title: Моніторинг та Health Checks
-  outcome: Налаштування ендпоінтів здоров'я та базове розуміння метрик.
+  title: "Monitoring and health checks"
+  outcome: "Configure health endpoints and understand basic monitoring metrics."
   sequence: 6
   steps:
-  - title: Health Check ендпоінти
-    content: 'Для оркестраторів (Docker Swarm, Kubernetes) або балансувальників (Nginx, AWS ALB) критично знати, чи живий
-      ваш застосунок. Для цього створюється спеціальний ендпоінт, зазвичай `/health` або `/ping`.
+  - title: "Health-check endpoints"
+    content: |
+      Orchestrators and load balancers, such as Kubernetes, Docker Swarm, Nginx or AWS ALB, need to determine whether an application can serve requests. Services often expose a dedicated `/health` or `/ping` endpoint.
 
+      Two types of checks:
+      1. **Liveness:** Is the process running and responding? A simple example returns `{"status": "ok"}`.
+      2. **Readiness:** Is it prepared to accept traffic? Check necessary dependencies such as the database or Redis, using bounded waits.
 
-      Існує два види перевірок:
+      Keep responses minimal and do not expose private infrastructure details.
 
-      1. **Liveness** (чи взагалі працює процес) — простий `return {"status": "ok"}`.
-
-      2. **Readiness** (чи готовий приймати трафік) — перевіряє підключення до БД, Redis та інших залежностей.
-
-
-
-      > **Продакшен порада**: У реальних системах завжди слідкуйте за тим, щоб застосовувати принцип найменших привілеїв.
-      Використовуйте сучасні CI/CD пайплайни для автоматизації.
-
-
-      > **Поширена помилка**: Багато розробників забувають налаштувати ліміти ресурсів (CPU, RAM), що призводить до падіння
-      всього хоста через один нестабільний процес.
-
-
-      У великих продуктових компаніях цей підхід є стандартом, який забезпечує стабільність, легке масштабування та передбачуваність
-      під час деплою. Завжди тестуйте ваші налаштування локально перед тим, як відправляти їх на staging або production середовища.'
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
     code_example: "@app.get(\"/health/liveness\", tags=[\"Health\"])\nasync def liveness():\n    return {\"status\": \"alive\"\
       }\n    \n@app.get(\"/health/readiness\", tags=[\"Health\"])\nasync def readiness(session: AsyncSession = Depends(get_db)):\n\
       \    try:\n        # Простий запит для перевірки з'єднання з БД\n        await session.execute(text(\"SELECT 1\"))\n\
       \        return {\"status\": \"ready\", \"db\": \"ok\"}\n    except Exception as e:\n        # Якщо БД лежить, сервіс\
       \ не готовий приймати трафік\n        raise HTTPException(status_code=503, detail=\"Database unavailable\")\n"
-  - title: Що таке метрики (Metrics)
-    content: 'Логи показують деталі окремих подій. Але для розуміння загального стану системи потрібні **метрики** — числові
-      показники в розрізі часу.
+  - title: "What are metrics?"
+    content: |
+      Logs describe individual events. **Metrics** provide numerical measurements over time so you can understand the overall system state.
 
+      The RED method tracks three key web-service signals:
 
-      Тріада базових метрик для веб-сервісу (RED метод):
+      - **Rate:** Number of requests per second (RPS).
+      - **Errors:** Error rate, for example the proportion of requests returning 5xx responses.
+      - **Duration:** Request processing time, often summarized by percentiles such as p95 = 200 ms.
 
-      - **Rate (Кількість)**: скільки запитів на секунду (RPS) ми отримуємо.
+      Prometheus is one widely used tool for collecting metrics.
 
-      - **Errors (Помилки)**: відсоток запитів, що завершуються 5xx помилками.
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
+  - title: "Integrating Prometheus into FastAPI"
+    content: |
+      Prometheus commonly uses a pull model, collecting metrics over HTTP from the application's `/metrics` endpoint.
 
-      - **Duration (Тривалість/Летенсі)**: як довго обробляються запити (зазвичай вимірюється в перцентилях, наприклад p95
-      = 200ms).
+      For FastAPI, an integration such as `prometheus-fastapi-instrumentator` can collect rate, error and duration metrics for routes.
 
+      Expose monitoring endpoints only to the intended monitoring system, not arbitrary public callers. Avoid sensitive or high-cardinality identifiers in metric labels.
 
-      Стандартом для збору метрик є **Prometheus**.
-
-
-
-      > **Продакшен порада**: У реальних системах завжди слідкуйте за тим, щоб застосовувати принцип найменших привілеїв.
-      Використовуйте сучасні CI/CD пайплайни для автоматизації.
-
-
-      > **Поширена помилка**: Багато розробників забувають налаштувати ліміти ресурсів (CPU, RAM), що призводить до падіння
-      всього хоста через один нестабільний процес.
-
-
-      У великих продуктових компаніях цей підхід є стандартом, який забезпечує стабільність, легке масштабування та передбачуваність
-      під час деплою. Завжди тестуйте ваші налаштування локально перед тим, як відправляти їх на staging або production середовища.'
-  - title: Інтеграція Prometheus у FastAPI
-    content: 'Prometheus працює за моделлю "pull" (сам приходить і забирає метрики з вашого застосунку по HTTP). Для цього
-      застосунок має виставляти ендпоінт `/metrics`.
-
-
-      У FastAPI найпростіше інтегрувати Prometheus за допомогою бібліотеки `prometheus-fastapi-instrumentator`. Вона автоматично
-      збирає метрики RED (Rate, Errors, Duration) для всіх ваших роутів.
-
-
-
-      > **Продакшен порада**: У реальних системах завжди слідкуйте за тим, щоб застосовувати принцип найменших привілеїв.
-      Використовуйте сучасні CI/CD пайплайни для автоматизації.
-
-
-      > **Поширена помилка**: Багато розробників забувають налаштувати ліміти ресурсів (CPU, RAM), що призводить до падіння
-      всього хоста через один нестабільний процес.
-
-
-      У великих продуктових компаніях цей підхід є стандартом, який забезпечує стабільність, легке масштабування та передбачуваність
-      під час деплою. Завжди тестуйте ваші налаштування локально перед тим, як відправляти їх на staging або production середовища.'
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
     code_example: 'from fastapi import FastAPI
 
       from prometheus_fastapi_instrumentator import Instrumentator
