@@ -1,0 +1,1505 @@
+# English lesson prose draft: only lessons 1–3 translated; all lessons remain draft.
+# Later lessons, code, exercises and other curriculum data retain canonical source content.
+id: async-architecture
+title: Асинхронне програмування та архітектура
+summary: Повне занурення в асинхронне програмування на Python, роботу з WebSockets, Redis та побудову масштабованої архітектури
+  бекенд-додатків.
+sequence: 8
+estimated_hours: 45
+prerequisites:
+- web-api
+- postgresql
+market_relevance: Асинхронний код та черги повідомлень — це стандарт для сучасних високонавантажених бекендів. Розуміння цих
+  концепцій відрізняє джуніора від спеціаліста рівня мідл та є обов'язковою вимогою для роботи з сучасними фреймворками на
+  кшталт FastAPI.
+lessons:
+- id: lesson-async-1
+  translation_status: draft
+  title: "Async/await fundamentals: how asynchronous programming works"
+  outcome: "Understand synchronous versus asynchronous code and write basic asynchronous functions."
+  sequence: 1
+  steps:
+  - title: "Synchronous versus asynchronous programming"
+    content: |
+      In traditional **synchronous** programming, code runs one step at a time. If an operation makes a database or network request, the executing thread blocks while waiting for the result.
+
+      **Asynchronous** programming allows the program to continue other work while it waits for a long-running operation, such as a server response.
+
+      > **Key concept:** Asynchrony does not necessarily mean simultaneous execution. It means avoiding idle waiting: when one task waits, another can run on the same processor core.
+
+      For I/O-bound tasks, asynchronous programming can greatly improve throughput.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
+    code_example: "import time\n\ndef sync_task(name, delay):\n    print(f\"Початок {name}\")\n    time.sleep(delay) # Блокує\
+      \ виконання всієї програми\n    print(f\"Кінець {name}\")\n    \n# Синхронне виконання: займе 3 секунди\nsync_task(\"\
+      Завдання 1\", 2)\nsync_task(\"Завдання 2\", 1)\n"
+  - title: "The event loop"
+    content: |
+      At the heart of Python's asynchronous programming is the **event loop**. Imagine a chef in a kitchen. They put a dish in the oven (a long I/O operation), but instead of watching it for forty minutes, they start chopping a salad (another task).
+
+      When the oven beeps (the operation completes), the chef returns to it as soon as the current work permits.
+
+      Python's `asyncio` library provides this event loop.
+
+      > **Important:** Blocking code such as `time.sleep` or `requests.get` should not run directly on the event loop. It blocks other asynchronous tasks.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
+    code_example: '# Псевдокод того, як працює Event Loop
+
+      # tasks = [task1, task2, task3]
+
+      # while tasks:
+
+      #     for task in tasks:
+
+      #         if task.is_ready():
+
+      #             task.run_until_await()
+
+      #         if task.is_done():
+
+      #             tasks.remove(task)
+
+      '
+  - title: "Syntax: async def and await"
+    content: |
+      Define an asynchronous function with `async def`. Calling a coroutine function creates a **coroutine object**; it does not execute the coroutine immediately. Use `await` to run it and wait for its result.
+
+      Within ordinary Python modules, `await` is used inside asynchronous functions defined with `async def`. It lets the event loop run other tasks when the awaited operation suspends.
+
+      Use nonblocking `asyncio.sleep()` instead of blocking `time.sleep()` in asynchronous code.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
+    code_example: "import asyncio\n\n# Визначаємо корутину\nasync def fetch_data(id: int):\n    print(f\"Початок завантаження\
+      \ даних {id}...\")\n    await asyncio.sleep(2) # Імітація довгого I/O (не блокує Event Loop!)\n    print(f\"Дані {id}\
+      \ завантажено!\")\n    return {\"id\": id, \"data\": \"success\"}\n\nasync def main():\n    print(\"Старт програми\"\
+      )\n    # Чекаємо на виконання корутини\n    result = await fetch_data(1)\n    print(f\"Результат: {result}\")\n\n# Точка\
+      \ входу в асинхронну програму\n# Запускає Event Loop і виконує main()\nif __name__ == \"__main__\":\n    asyncio.run(main())\n"
+  - title: "CPU-bound versus I/O-bound"
+    content: |
+      Distinguish two kinds of workload:
+
+      1. **I/O-bound (input/output):** The program waits for an external operation, such as a database query, a network request or a disk read. `asyncio` shines here because other tasks can run during the wait.
+      2. **CPU-bound:** The program performs expensive computation, such as mathematics, image processing or cryptography. Async alone cannot speed this up, and heavy computation on the event loop can block other tasks.
+
+      > For CPU-bound work, consider `multiprocessing` or a process pool rather than asynchrony alone.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
+    code_example: "import asyncio\nimport time\n\n# Це I/O-bound - ідеально для asyncio\nasync def io_bound_task():\n    await\
+      \ asyncio.sleep(1) \n\n# Це CPU-bound - ВБ'Є ВАШ EVENT LOOP\ndef cpu_bound_task():\n    # Важкі обчислення заблокують\
+      \ цикл подій\n    count = 0\n    for i in range(10**8):\n        count += i\n    return count\n\n# В асинхронному світі\
+      \ важкі обчислення треба делегувати\nasync def run_cpu_bound_correctly():\n    loop = asyncio.get_running_loop()\n \
+      \   # Запускаємо важку задачу в окремому пулі потоків/процесів\n    result = await loop.run_in_executor(None, cpu_bound_task)\n\
+      \    return result\n"
+- id: lesson-async-2
+  translation_status: draft
+  title: "Deep dive into asyncio: Tasks, gather, TaskGroup"
+  outcome: "Run asynchronous tasks concurrently, manage their execution, handle errors and timeouts."
+  sequence: 2
+  steps:
+  - title: "Creating tasks: asyncio.create_task()"
+    content: |
+      Writing `await task()` does not make it run concurrently with another sequential `await`. Each await completes before the next one begins.
+
+      To schedule a coroutine independently as an asyncio Task, use `asyncio.create_task()`. This schedules it on the event loop.
+
+      A Task allows us to begin a coroutine and continue through the code without waiting immediately for completion. We can await the Task later.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
+    code_example: "import asyncio\n\nasync def do_work(name, delay):\n    print(f\"{name} почав роботу\")\n    await asyncio.sleep(delay)\n\
+      \    print(f\"{name} закінчив\")\n    return f\"Результат {name}\"\n\nasync def main():\n    # Це НЕ паралельно\n  \
+      \  # await do_work(\"A\", 1)\n    # await do_work(\"B\", 1)\n    \n    # Це паралельно!\n    task_a = asyncio.create_task(do_work(\"\
+      Task A\", 2))\n    task_b = asyncio.create_task(do_work(\"Task B\", 1))\n    \n    print(\"Задачі заплановано, робимо\
+      \ щось інше...\")\n    \n    # Тепер чекаємо їх завершення (якщо потрібно отримати результат)\n    res_a = await task_a\n\
+      \    res_b = await task_b\n    print(f\"Отримали: {res_a}, {res_b}\")\n\nasyncio.run(main())\n"
+  - title: "Concurrent execution: asyncio.gather()"
+    content: |
+      When we have many tasks and want to await all of them concurrently, awaiting every coroutine sequentially is inconvenient and may waste time.
+
+      `asyncio.gather(*coroutines_or_tasks)` schedules awaitables concurrently and returns a list of results in the same order as the inputs.
+
+      > `gather` is a common way to overlap independent network requests, such as API or database calls, and reduce total waiting time. Respect any concurrency limits of the underlying service or connection.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
+    code_example: "import asyncio\n\nasync def fetch_user(user_id):\n    await asyncio.sleep(1) # Уявіть, що це запит до БД\n\
+      \    return {\"id\": user_id, \"name\": f\"User_{user_id}\"}\n\nasync def main():\n    user_ids = [1, 2, 3, 4, 5]\n\
+      \    \n    # Створюємо список корутин\n    coroutines = [fetch_user(uid) for uid in user_ids]\n    \n    # Запускаємо\
+      \ всі одночасно і чекаємо\n    # Займе ~1 секунду загалом, а не 5!\n    results = await asyncio.gather(*coroutines)\n\
+      \    \n    for user in results:\n        print(user)\n\nasyncio.run(main())\n"
+  - title: "Structured concurrency: TaskGroup (Python 3.11+)"
+    content: |
+      Python 3.11 introduced `asyncio.TaskGroup`, a structured context manager for managing groups of tasks and an alternative to `gather`.
+
+      Its main advantage is that if one task fails with a non-cancellation exception, the other tasks in the group are cancelled. This helps prevent abandoned background work and resource leaks.
+
+      The `async with asyncio.TaskGroup()` context manager waits for all tasks in the group to finish before exiting.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
+    code_example: "import asyncio\n\nasync def fetch(url, fail=False):\n    await asyncio.sleep(1)\n    if fail:\n       \
+      \ raise ValueError(f\"Помилка при завантаженні {url}\")\n    return f\"Дані з {url}\"\n\nasync def main():\n    try:\n\
+      \        async with asyncio.TaskGroup() as tg:\n            task1 = tg.create_task(fetch(\"url1.com\"))\n          \
+      \  task2 = tg.create_task(fetch(\"url2.com\", fail=True))\n            task3 = tg.create_task(fetch(\"url3.com\"))\n\
+      \            \n    # ExceptionGroup з'явився в Python 3.11 для обробки множинних помилок\n    except ExceptionGroup\
+      \ as e:\n        print(f\"Група задач впала з помилками!\")\n    \n    # task1 і task3 будуть скасовані через помилку\
+      \ в task2\n    print(f\"Task 1 cancelled: {task1.cancelled()}\")\n\nasyncio.run(main())\n"
+  - title: "Timeouts: asyncio.timeout()"
+    content: |
+      In network programming, never wait indefinitely for a response. A server can fail and leave your application waiting forever.
+
+      Python 3.11 introduced the `asyncio.timeout(delay)` context manager. It limits the time spent waiting in an asynchronous block that responds to cancellation.
+
+      When the deadline expires, a `TimeoutError` can be handled outside the context manager. Earlier Python versions used `asyncio.wait_for()`.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
+    code_example: "import asyncio\n\nasync def slow_api_call():\n    print(\"Відправка запиту...\")\n    await asyncio.sleep(5)\
+      \ # Занадто довго!\n    return \"Успіх\"\n\nasync def main():\n    try:\n        # Даємо API максимум 2 секунди на відповідь\n\
+      \        async with asyncio.timeout(2.0):\n            result = await slow_api_call()\n            print(result)\n \
+      \   except TimeoutError:\n        print(\"Помилка: API не відповів вчасно! Відміна операції.\")\n\nasyncio.run(main())\n"
+- id: lesson-async-3
+  translation_status: draft
+  title: "Asynchronous generators and context managers"
+  outcome: "Use asynchronous versions of for and with, and work with files without blocking the event loop."
+  sequence: 3
+  steps:
+  - title: "Asynchronous iterators (async for)"
+    content: |
+      Sometimes data arrives in chunks, such as streamed responses, database cursors or paginated APIs. Asynchronous generators are useful for processing it.
+
+      An asynchronous generator uses `yield` inside a function defined with `async def`. It can await work before yielding each value.
+
+      Iterate over such a generator using `async for`.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
+    code_example: "import asyncio\n\n# Асинхронний генератор\nasync def async_data_stream():\n    for i in range(3):\n   \
+      \     await asyncio.sleep(0.5) # Асинхронне очікування нової порції даних\n        yield f\"Шматок даних {i}\"\n\nasync\
+      \ def main():\n    print(\"Починаємо читати потік...\")\n    \n    # Асинхронна ітерація\n    async for chunk in async_data_stream():\n\
+      \        print(f\"Отримано: {chunk}\")\n        \nasyncio.run(main())\n"
+  - title: "Asynchronous context managers (async with)"
+    content: |
+      An ordinary `with` statement works well for safely closing resources such as files or connections. But what if opening or closing a resource requires a network operation?
+
+      Asynchronous context managers provide `async with` for that situation. They implement `__aenter__` and `__aexit__` instead of `__enter__` and `__exit__`.
+
+      > Asynchronous database integrations such as SQLAlchemy's async API or asyncpg, and HTTP clients such as aiohttp and httpx, use `async with` in resource management APIs.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
+    code_example: "import asyncio\n\nclass AsyncDatabaseConnection:\n    async def __aenter__(self):\n        print(\"Встановлення\
+      \ з'єднання з БД (асинхронно)...\")\n        await asyncio.sleep(1)\n        return self\n        \n    async def query(self,\
+      \ sql):\n        await asyncio.sleep(0.5)\n        return f\"Результат для: {sql}\"\n        \n    async def __aexit__(self,\
+      \ exc_type, exc_val, exc_tb):\n        print(\"Закриття з'єднання (асинхронно)...\")\n        await asyncio.sleep(0.5)\n\
+      \nasync def main():\n    async with AsyncDatabaseConnection() as db:\n        res = await db.query(\"SELECT * FROM users\"\
+      )\n        print(res)\n        # При виході з блоку автоматично викличеться __aexit__\n\nasyncio.run(main())\n"
+  - title: "Asynchronous file I/O (aiofiles)"
+    content: |
+      Python's built-in `open()` and standard file operations are **blocking**. Reading a large file directly on the event loop can stop other tasks from running.
+
+      The third-party library `aiofiles` supports asynchronous file operations by delegating blocking work to a thread pool under the hood, keeping the main event loop responsive.
+
+      > Install separately in a suitable project environment: `pip install aiofiles`.
+
+      > **Production experience:**
+      > Beginners often overlook how these concepts scale. Real projects require monitoring (such as Sentry or Prometheus) and network failure handling. Never assume the network is reliable. Use timeouts, appropriate retries (for example via `tenacity`) and log key steps of asynchronous operations without exposing sensitive data.
+      >
+      > **Tip:** Use asynchronous database drivers (such as asyncpg or motor) and HTTP clients (such as httpx or aiohttp) where appropriate. A synchronous `requests.get()` deep inside an async function can block the entire event loop and undo the benefits of an asynchronous architecture.
+    code_example: "import asyncio\nimport aiofiles # Потребує встановлення\n\nasync def process_file(filename: str):\n   \
+      \ # Використовуємо async with та aiofiles.open\n    async with aiofiles.open(filename, mode='w') as f:\n        await\
+      \ f.write(\"Записуємо перший рядок асинхронно\\n\")\n        \n    async with aiofiles.open(filename, mode='r') as f:\n\
+      \        # Асинхронно читаємо файл по рядках\n        async for line in f:\n            print(f\"Прочитано: {line.strip()}\"\
+      )\n\n# Примітка: для запуску потрібен встановлений aiofiles\n"
+- id: lesson-async-4
+  translation_status: draft
+  title: 'Черги повідомлень: Redis та патерни обміну'
+  outcome: Розуміння архітектури на базі повідомлень, використання Redis як брокера та реалізація патернів Publisher/Subscriber.
+  sequence: 4
+  steps:
+  - title: Що таке черги повідомлень (Message Queues)?
+    content: "Коли система росте, прямі синхронні запити між сервісами (API 1 викликає API 2) стають проблемою: що якщо API\
+      \ 2 впав? Або працює надто повільно?\n\n**Черги повідомлень** вирішують це. Сервіс A (Продюсер) відправляє повідомлення\
+      \ (\"Треба відправити імейл\") у чергу (Брокер). Сервіс B (Консюмер) читає з черги в своєму темпі і виконує задачу.\n\
+      \nПереваги:\n1. **Асинхронність на рівні архітектури**: Користувачу не треба чекати, поки відправиться імейл.\n2. **Масштабованість**:\
+      \ Якщо задач багато, можна запустити 10 Консюмерів.\n3. **Надійність**: Якщо Консюмер впав, повідомлення залишиться\
+      \ в черзі.\n\n\n> \U0001F3ED **З досвіду Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як ці\
+      \ концепції масштабуються. На реальних проектах вам завжди доведеться думати про моніторинг (Sentry, Prometheus) та\
+      \ обробку збоїв мережі. Ніколи не довіряйте мережі на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`)\
+      \ і логуйте ключові кроки асинхронних операцій.\n> \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся,\
+      \ що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()`\
+      \ глибоко в коді може заблокувати весь Event Loop і звести нанівець усі переваги архітектури."
+    code_example: '# Концепція Продюсер -> Брокер -> Консюмер
+
+      #
+
+      # [Web Server] --(HTTP)--> [FastAPI App] (Producer)
+
+      #                               |
+
+      #                          "Надіслати Email"
+
+      #                               v
+
+      #                      [ Redis / RabbitMQ ] (Broker)
+
+      #                               |
+
+      #                               v
+
+      #                      [ Celery / Worker ] (Consumer)
+
+      #                               |
+
+      #                               v
+
+      #                          [ SMTP Server ]
+
+      '
+  - title: 'Redis як Message Broker: Pub/Sub'
+    content: "Redis — це in-memory база даних, але він також підтримує патерн Publish/Subscribe (Публікація/Підписка).\n\n\
+      У Pub/Sub немає \"черги\", яка зберігає дані довго. Є **Канали (Channels)**. \nВидавець (Publisher) публікує повідомлення\
+      \ в канал, і всі Поточні Підписники (Subscribers) цього каналу миттєво його отримують. Якщо підписників немає в момент\
+      \ публікації, повідомлення втрачається!\n\nЦе ідеально для систем реального часу (чати, стрімінг котирувань акцій).\
+      \ Для Python використовується асинхронна бібліотека `redis.asyncio` (входить в пакет `redis`).\n\n\n> \U0001F3ED **З\
+      \ досвіду Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних\
+      \ проектах вам завжди доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте\
+      \ мережі на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних\
+      \ операцій.\n> \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor)\
+      \ та HTTP-клієнти (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати\
+      \ весь Event Loop і звести нанівець усі переваги архітектури."
+    code_example: "import asyncio\nfrom redis.asyncio import Redis\n\nasync def subscriber():\n    redis = Redis(host='localhost',\
+      \ port=6379)\n    pubsub = redis.pubsub()\n    # Підписуємось на канал 'news'\n    await pubsub.subscribe('news')\n\
+      \    \n    print(\"Слухаємо канал 'news'...\")\n    # Асинхронно чекаємо на нові повідомлення\n    async for message\
+      \ in pubsub.listen():\n        if message['type'] == 'message':\n            print(f\"Отримано новину: {message['data'].decode('utf-8')}\"\
+      )\n\nasync def publisher():\n    await asyncio.sleep(1) # Даємо час підписнику запуститися\n    redis = Redis(host='localhost',\
+      \ port=6379)\n    \n    # Публікуємо повідомлення\n    await redis.publish('news', 'Вийшов Python 3.14!')\n    await\
+      \ redis.publish('news', 'FastAPI оновився.')\n\nasync def main():\n    # Запускаємо обох одночасно\n    async with asyncio.TaskGroup()\
+      \ as tg:\n        tg.create_task(subscriber())\n        tg.create_task(publisher())\n"
+  - title: Патерн Task Queue (Черга завдань)
+    content: "На відміну від Pub/Sub, Черга Завдань (Task Queue) **зберігає** задачі, доки робітник (worker) їх не забере.\
+      \ Задачу має обробити тільки один робітник, а не всі.\n\nУ Redis це часто реалізується за допомогою списків (Lists)\
+      \ та команд `LPUSH` (додати зліва) і `BRPOP` (забрати справа, заблокувавши з'єднання, поки не з'явиться елемент).\n\n\
+      Це базовий механізм, на якому побудовані потужні фреймворки на кшталт Celery або RQ.\n\n\n> \U0001F3ED **З досвіду Production:**\n\
+      > Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах вам завжди\
+      \ доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%.\
+      \ Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n\
+      > \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти\
+      \ (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop\
+      \ і звести нанівець усі переваги архітектури."
+    code_example: "import asyncio\nimport json\nfrom redis.asyncio import Redis\n\nQUEUE_NAME = \"email_queue\"\n\nasync def\
+      \ worker():\n    redis = Redis(host='localhost', port=6379)\n    print(\"Робітник запущений. Очікування задач...\")\n\
+      \    \n    while True:\n        # BRPOP блокується, поки в черзі не з'явиться елемент\n        # Повертає кортеж (ім'я_черги,\
+      \ дані)\n        queue, data = await redis.brpop(QUEUE_NAME)\n        \n        task = json.loads(data)\n        print(f\"\
+      Обробка задачі: відправка email на {task['email']}\")\n        await asyncio.sleep(1) # Імітація роботи\n        print(f\"\
+      Email відправлено!\")\n\nasync def web_api():\n    redis = Redis(host='localhost', port=6379)\n    \n    tasks = [\n\
+      \        {\"email\": \"user1@test.com\", \"body\": \"Hello\"},\n        {\"email\": \"user2@test.com\", \"body\": \"\
+      Welcome\"}\n    ]\n    \n    for t in tasks:\n        # Додаємо задачу в чергу\n        await redis.lpush(QUEUE_NAME,\
+      \ json.dumps(t))\n        print(f\"Задача для {t['email']} додана в чергу\")\n        await asyncio.sleep(0.5)\n"
+- id: lesson-async-5
+  translation_status: draft
+  title: 'WebSocket: двосторонній зв''язок у реальному часі'
+  outcome: Розуміння протоколу WebSocket, інтеграція WebSockets у FastAPI, створення системи чату.
+  sequence: 5
+  steps:
+  - title: HTTP проти WebSocket
+    content: "Класичний HTTP працює за принципом \"Клієнт запитав - Сервер відповів\". Сервер не може сам ініціювати відправку\
+      \ даних клієнту.\n\n**WebSocket** — це протокол поверх TCP, який створює **постійне двостороннє** з'єднання. Клієнт\
+      \ і Сервер можуть надсилати дані одне одному в будь-який момент часу без накладних витрат на HTTP-заголовки.\n\nЦе ідеально\
+      \ для: чатів, онлайн-ігор, графіків у реальному часі (біржі), спільних редакторів (як Google Docs).\n\n\n> \U0001F3ED\
+      \ **З досвіду Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На\
+      \ реальних проектах вам завжди доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи\
+      \ не довіряйте мережі на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові\
+      \ кроки асинхронних операцій.\n> \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери\
+      \ БД (asyncpg, motor) та HTTP-клієнти (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в\
+      \ коді може заблокувати весь Event Loop і звести нанівець усі переваги архітектури."
+    code_example: '# HTTP (One-way request-response):
+
+      # Клієнт: "Дай нові повідомлення" -> Сервер
+
+      # Сервер: "Немає" -> Клієнт
+
+      # ...через 5 секунд...
+
+      # Клієнт: "Дай нові повідомлення" -> Сервер
+
+      # Сервер: "Ось одне" -> Клієнт
+
+
+      # WebSocket (Full-duplex persistent):
+
+      # Клієнт: "Відкрий з''єднання" -> Сервер
+
+      # Сервер: "Відкрито!" -> Клієнт
+
+      # ... (проходить година) ...
+
+      # Сервер: "Ось нове повідомлення!" -> Клієнт (сам ініціює!)
+
+      '
+  - title: WebSockets у FastAPI
+    content: "FastAPI має чудову вбудовану підтримку WebSockets завдяки бібліотеці Starlette.\n\nЩоб створити ендпоінт WebSocket,\
+      \ використовується декоратор `@app.websocket()`. Замість повернення відповіді `return`, ви працюєте з об'єктом `WebSocket`:\
+      \ приймаєте з'єднання (`accept`), читаєте повідомлення (`receive_text`) та відправляєте (`send_text`).\n\n\n> \U0001F3ED\
+      \ **З досвіду Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На\
+      \ реальних проектах вам завжди доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи\
+      \ не довіряйте мережі на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові\
+      \ кроки асинхронних операцій.\n> \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери\
+      \ БД (asyncpg, motor) та HTTP-клієнти (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в\
+      \ коді може заблокувати весь Event Loop і звести нанівець усі переваги архітектури."
+    code_example: "from fastapi import FastAPI, WebSocket, WebSocketDisconnect\n\napp = FastAPI()\n\n@app.websocket(\"/ws/echo\"\
+      )\nasync def websocket_endpoint(websocket: WebSocket):\n    # 1. Приймаємо з'єднання\n    await websocket.accept()\n\
+      \    try:\n        while True:\n            # 2. Чекаємо на повідомлення від клієнта\n            data = await websocket.receive_text()\n\
+      \            # 3. Відправляємо відповідь\n            await websocket.send_text(f\"Сервер отримав: {data}\")\n    except\
+      \ WebSocketDisconnect:\n        # Цей виняток виникає, коли клієнт закриває з'єднання\n        print(\"Клієнт відключився\"\
+      )\n"
+  - title: Управління з'єднаннями (Connection Manager)
+    content: "У реальному додатку (наприклад, чаті) у вас буде багато підключених клієнтів. Коли один користувач пише повідомлення,\
+      \ сервер повинен розіслати (broadcast) його всім іншим.\n\nДля цього створюють клас `ConnectionManager`, який зберігає\
+      \ активні з'єднання у списку або словнику. Він відповідає за додавання, видалення та розсилку повідомлень.\n\n\n> \U0001F3ED\
+      \ **З досвіду Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На\
+      \ реальних проектах вам завжди доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи\
+      \ не довіряйте мережі на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові\
+      \ кроки асинхронних операцій.\n> \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери\
+      \ БД (asyncpg, motor) та HTTP-клієнти (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в\
+      \ коді може заблокувати весь Event Loop і звести нанівець усі переваги архітектури."
+    code_example: "from typing import List\nfrom fastapi import WebSocket\n\nclass ConnectionManager:\n    def __init__(self):\n\
+      \        # Зберігаємо всі активні вебсокети\n        self.active_connections: List[WebSocket] = []\n\n    async def\
+      \ connect(self, websocket: WebSocket):\n        await websocket.accept()\n        self.active_connections.append(websocket)\n\
+      \n    def disconnect(self, websocket: WebSocket):\n        self.active_connections.remove(websocket)\n\n    async def\
+      \ broadcast(self, message: str):\n        # Розсилаємо всім підключеним клієнтам\n        for connection in self.active_connections:\n\
+      \            await connection.send_text(message)\n\nmanager = ConnectionManager()\n\n# Далі у роутері:\n# await manager.connect(websocket)\n\
+      # await manager.broadcast(f\"Юзер пише: {data}\")\n"
+- id: lesson-async-6
+  translation_status: draft
+  title: Кешування з Redis
+  outcome: Розуміння стратегій кешування, типів даних Redis та реалізація кешування відповідей API.
+  sequence: 6
+  steps:
+  - title: Навіщо потрібне кешування?
+    content: "Звернення до бази даних (особливо складні SQL-запити з JOIN-ами) — це повільно. Якщо сотні користувачів щосекунди\
+      \ запитують одні й ті самі дані (наприклад, список топових статей), ваша БД може \"впасти\" від навантаження.\n\n**Кешування**\
+      \ — це збереження результату важкої операції у швидкій пам'яті (RAM), щоб наступні запити отримували дані миттєво.\n\
+      \nRedis (Remote Dictionary Server) — це найпопулярніша in-memory база даних для кешування. Вона зберігає дані у вигляді\
+      \ ключ-значення, працює неймовірно швидко (мікросекунди) і підтримує різні типи даних.\n\n\n> \U0001F3ED **З досвіду\
+      \ Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах\
+      \ вам завжди доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі\
+      \ на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n\
+      > \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти\
+      \ (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop\
+      \ і звести нанівець усі переваги архітектури."
+    code_example: '# Без кешу:
+
+      # User -> API -> Повільний запит до БД (500ms) -> Відповідь
+
+      # User2 -> API -> Той самий повільний запит (500ms) -> Відповідь
+
+
+      # З кешем:
+
+      # User -> API -> Кеш порожній -> Запит до БД (500ms) -> Зберегти в кеш -> Відповідь
+
+      # User2 -> API -> Взяти з кешу (2ms!) -> Відповідь
+
+      '
+  - title: Патерн Cache-Aside (Ліниве кешування)
+    content: "Найпоширеніша стратегія кешування в бекенді — Cache-Aside. \nЛогіка роботи:\n1. Додаток запитує дані з кешу\
+      \ (Redis) за ключем.\n2. Якщо дані є (Cache Hit) — повертаємо їх.\n3. Якщо даних немає (Cache Miss) — йдемо в основну\
+      \ БД (PostgreSQL), отримуємо дані, **записуємо їх в кеш** і повертаємо.\n\nДля ключів обов'язково встановлюють **TTL\
+      \ (Time To Live)** — час життя запису, після якого він автоматично видалиться (наприклад, кешувати на 1 годину). Це\
+      \ запобігає зберіганню застарілих даних.\n\n\n> \U0001F3ED **З досвіду Production:**\n> Найчастіша помилка новачків\
+      \ тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах вам завжди доведеться думати про моніторинг\
+      \ (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%. Використовуйте таймаути, ретраї\
+      \ (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n> \n> **Порада:** Якщо ви пишете\
+      \ асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти (httpx, aiohttp) також асинхронні.\
+      \ Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop і звести нанівець усі переваги архітектури."
+    code_example: "import json\nimport asyncio\nfrom redis.asyncio import Redis\n\nredis = Redis(host='localhost', port=6379,\
+      \ decode_responses=True)\n\n# Імітація бази даних\nasync def get_user_from_db(user_id):\n    await asyncio.sleep(1)\
+      \ # Повільний запит\n    return {\"id\": user_id, \"name\": \"John Doe\", \"role\": \"admin\"}\n\nasync def get_user(user_id:\
+      \ int):\n    cache_key = f\"user:{user_id}\"\n    \n    # 1. Шукаємо в кеші\n    cached_data = await redis.get(cache_key)\n\
+      \    \n    if cached_data:\n        print(\"CACHED HIT! Дані з Redis\")\n        return json.loads(cached_data)\n  \
+      \      \n    # 2. Якщо немає - йдемо в БД\n    print(\"CACHE MISS. Йдемо в БД...\")\n    user_data = await get_user_from_db(user_id)\n\
+      \    \n    # 3. Зберігаємо в кеш (серіалізуємо в JSON) на 60 секунд\n    await redis.set(cache_key, json.dumps(user_data),\
+      \ ex=60)\n    \n    return user_data\n"
+  - title: Типи даних у Redis
+    content: "Redis — це не просто сховище рядків. Він підтримує потужні структури даних, які виконуються на стороні сервера\
+      \ атомарно:\n\n- **Strings**: звичайні рядки або числа. (команди `SET`, `GET`, `INCR`).\n- **Hashes**: словники, ідеально\
+      \ для зберігання об'єктів (наприклад, даних профілю). (`HSET`, `HGETALL`).\n- **Lists**: двосторонні черги. (`LPUSH`,\
+      \ `RPOP`).\n- **Sets**: множини унікальних значень. (`SADD`, `SISMEMBER`).\n- **Sorted Sets (ZSET)**: множини, де кожен\
+      \ елемент має score (рейтинг). Ідеально для лідербордів. (`ZADD`, `ZREVRANGE`).\n\n\n> \U0001F3ED **З досвіду Production:**\n\
+      > Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах вам завжди\
+      \ доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%.\
+      \ Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n\
+      > \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти\
+      \ (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop\
+      \ і звести нанівець усі переваги архітектури."
+    code_example: "async def redis_types_demo():\n    # Strings (інкремент для лімітування запитів / лічильників)\n    await\
+      \ redis.incr(\"page:views\")\n    \n    # Hashes (зберігаємо об'єкт без JSON)\n    await redis.hset(\"session:123\"\
+      , mapping={\"user_id\": 1, \"status\": \"active\"})\n    session = await redis.hgetall(\"session:123\")\n    \n    #\
+      \ Sets (унікальні теги, перевірка чи користувач онлайн)\n    await redis.sadd(\"online_users\", \"user:1\", \"user:2\"\
+      )\n    is_online = await redis.sismember(\"online_users\", \"user:1\") # True\n    \n    # Sorted Sets (Рейтинг гравців)\n\
+      \    await redis.zadd(\"leaderboard\", {\"player1\": 100, \"player2\": 250})\n    # Топ 1 гравець\n    top_player =\
+      \ await redis.zrevrange(\"leaderboard\", 0, 0, withscores=True)\n"
+- id: lesson-async-7
+  translation_status: draft
+  title: Архітектурні патерни бекенду
+  outcome: Розуміння багатошарової архітектури, Repository pattern та Dependency Injection у контексті FastAPI.
+  sequence: 7
+  steps:
+  - title: Проблема 'Товстих Роутерів'
+    content: "Початківці часто пишуть весь код прямо у функціях роутера (ендпоінтах): і перевірку прав, і SQL запити через\
+      \ SQLAlchemy, і бізнес-логіку, і форматування відповіді.\n\nЦе називається \"Спагетті-код\". Його важко тестувати, неможливо\
+      \ перевикористовувати і складно підтримувати.\n\nРішення — **Багатошарова архітектура (Layered Architecture)**. Код\
+      \ ділиться на шари, де кожен шар відповідає тільки за свою частину роботи:\n1. **Routers/Controllers**: Приймають HTTP\
+      \ запит, перевіряють вхідні дані (Pydantic), викликають сервіс, повертають HTTP відповідь.\n2. **Service Layer**: Містить\
+      \ усю бізнес-логіку програми (\"перевести гроші\", \"розрахувати знижку\"). Нічого не знає про HTTP чи бази даних.\n\
+      3. **Repository / Data Access**: Відповідає виключно за спілкування з базою даних.\n\n\n> \U0001F3ED **З досвіду Production:**\n\
+      > Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах вам завжди\
+      \ доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%.\
+      \ Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n\
+      > \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти\
+      \ (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop\
+      \ і звести нанівець усі переваги архітектури."
+    code_example: '# ПОГАНИЙ ПРИКЛАД (Все в одному місці):
+
+      # @app.post("/users/")
+
+      # async def create_user(user: UserCreate, db: Session = Depends(get_db)):
+
+      #     if db.query(User).filter(User.email == user.email).first():
+
+      #         raise HTTPException(400)
+
+      #     new_user = User(email=user.email, hashed_password=hash(user.password))
+
+      #     db.add(new_user)
+
+      #     db.commit()
+
+      #     # А якщо треба створити юзера не з API, а з консольного скрипта?
+
+      #     # Доведеться дублювати весь цей код!
+
+      '
+  - title: Repository Pattern (Патерн Репозиторій)
+    content: "Патерн Репозиторій ізолює шар доступу до даних (ORM/SQL) від бізнес-логіки. \n\nВи створюєте клас, який надає\
+      \ зручний інтерфейс для роботи з сутністю (наприклад, `UserRepository` з методами `get_by_id`, `create`, `update`).\n\
+      \nСервісний шар викликає ці методи, не знаючи, яка база даних використовується під капотом (PostgreSQL, MongoDB чи навіть\
+      \ просто файл). Це дозволяє легко підміняти БД під час тестування (мокання).\n\n\n> \U0001F3ED **З досвіду Production:**\n\
+      > Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах вам завжди\
+      \ доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%.\
+      \ Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n\
+      > \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти\
+      \ (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop\
+      \ і звести нанівець усі переваги архітектури."
+    code_example: "# 1. Repository (Доступ до даних)\nclass UserRepository:\n    def __init__(self, session):\n        self.session\
+      \ = session\n        \n    async def get_by_email(self, email: str):\n        # Тут специфічний код SQLAlchemy\n   \
+      \     stmt = select(User).where(User.email == email)\n        result = await self.session.execute(stmt)\n        return\
+      \ result.scalar_one_or_none()\n        \n    async def create(self, user_data: dict):\n        user = User(**user_data)\n\
+      \        self.session.add(user)\n        await self.session.commit()\n        return user\n"
+  - title: Service Layer (Сервісний шар)
+    content: "Сервісний шар оркеструє роботу системи. Він приймає дані від роутера, використовує репозиторії для роботи з\
+      \ БД, застосовує бізнес-правила і повертає результат.\n\nГоловне правило: сервіс не повинен приймати `Request`, `Response`\
+      \ або інші HTTP-специфічні об'єкти. Він оперує звичайними моделями Python/Pydantic.\n\n\n> \U0001F3ED **З досвіду Production:**\n\
+      > Найчастіша помилка новачків тут — нерозуміння того, як ці концепції масштабуються. На реальних проектах вам завжди\
+      \ доведеться думати про моніторинг (Sentry, Prometheus) та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%.\
+      \ Використовуйте таймаути, ретраї (наприклад, бібліотеку `tenacity`) і логуйте ключові кроки асинхронних операцій.\n\
+      > \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся, що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти\
+      \ (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()` глибоко в коді може заблокувати весь Event Loop\
+      \ і звести нанівець усі переваги архітектури."
+    code_example: "# 2. Service (Бізнес-логіка)\nclass UserService:\n    # Впровадження залежностей (Dependency Injection)\n\
+      \    def __init__(self, user_repo: UserRepository, email_client):\n        self.user_repo = user_repo\n        self.email_client\
+      \ = email_client\n        \n    async def register_user(self, email: str, password: str):\n        # Бізнес-правило:\
+      \ унікальний email\n        existing = await self.user_repo.get_by_email(email)\n        if existing:\n            raise\
+      \ ValueError(\"Користувач вже існує\")\n            \n        # Бізнес-логіка хешування\n        hashed = hash_password(password)\n\
+      \        \n        # Збереження через абстракцію\n        user = await self.user_repo.create({\"email\": email, \"pwd\"\
+      : hashed})\n        \n        # Сторонній виклик\n        await self.email_client.send_welcome(email)\n        return\
+      \ user\n"
+  - title: Збираємо все разом у FastAPI (Dependency Injection)
+    content: "Dependency Injection (DI, Впровадження залежностей) — це коли ми не створюємо об'єкти (репозиторії, сервіси)\
+      \ всередині функцій, а передаємо їх як аргументи (залежності).\n\nУ FastAPI система `Depends` ідеально підходить для\
+      \ цього. Вона дозволяє автоматично створювати потрібні об'єкти (з'єднання з БД -> Репозиторій -> Сервіс) і передавати\
+      \ їх у роутер.\n\n\n> \U0001F3ED **З досвіду Production:**\n> Найчастіша помилка новачків тут — нерозуміння того, як\
+      \ ці концепції масштабуються. На реальних проектах вам завжди доведеться думати про моніторинг (Sentry, Prometheus)\
+      \ та обробку збоїв мережі. Ніколи не довіряйте мережі на 100%. Використовуйте таймаути, ретраї (наприклад, бібліотеку\
+      \ `tenacity`) і логуйте ключові кроки асинхронних операцій.\n> \n> **Порада:** Якщо ви пишете асинхронний код, переконайтеся,\
+      \ що всі ваші драйвери БД (asyncpg, motor) та HTTP-клієнти (httpx, aiohttp) також асинхронні. Один синхронний `requests.get()`\
+      \ глибоко в коді може заблокувати весь Event Loop і звести нанівець усі переваги архітектури."
+    code_example: "# 3. FastAPI DI Setup\n\n# Фабрика репозиторію\nasync def get_user_repository(session = Depends(get_db_session)):\n\
+      \    return UserRepository(session)\n    \n# Фабрика сервісу\nasync def get_user_service(repo: UserRepository = Depends(get_user_repository)):\n\
+      \    return UserService(repo, DummyEmailClient())\n\n# 4. Router (тільки HTTP)\n@app.post(\"/register\")\nasync def\
+      \ register(\n    payload: UserCreateDTO, \n    service: UserService = Depends(get_user_service) # Магія FastAPI!\n):\n\
+      \    try:\n        user = await service.register_user(payload.email, payload.password)\n        return {\"status\":\
+      \ \"success\", \"user_id\": user.id}\n    except ValueError as e:\n        raise HTTPException(status_code=400, detail=str(e))\n"
+- id: lesson-async-8
+  translation_status: draft
+  title: Celery та фонова обробка задач
+  outcome: Налаштування та використання Celery з Redis для фонових та періодичних задач.
+  sequence: 8
+  steps:
+  - title: Що таке Celery і навіщо він потрібен?
+    content: 'Celery — це розподілена система передачі повідомлень (Task Queue). Вона дозволяє виконувати ресурсомісткі задачі
+      у фоновому режимі (відправка email, генерація звітів, обробка зображень), не блокуючи основний потік веб-додатка.
+
+
+      > **Ключова концепція:** Замість того, щоб чекати 10 секунд на генерацію PDF, API повертає `202 Accepted` і ID задачі,
+      а Celery робить роботу у фоні.
+
+
+      Поширені помилки: використання складних об''єктів (наприклад, ORM моделей) як аргументів задач. Завжди передавайте прості
+      типи (ID записів, рядки), оскільки вони серіалізуються у JSON.
+
+
+      У реальних проектах Celery часто використовується разом з Redis або RabbitMQ як брокером повідомлень.'
+    code_example: "# worker.py\nfrom celery import Celery\n\napp = Celery(\"tasks\", broker=\"redis://localhost:6379/0\",\
+      \ backend=\"redis://localhost:6379/1\")\n\n@app.task(bind=True, max_retries=3)\ndef send_email_task(self, user_id: int):\n\
+      \    try:\n        print(f\"Відправка email юзеру {user_id}\")\n        # Імітація довгої роботи\n        return {\"\
+      status\": \"sent\"}\n    except Exception as exc:\n        self.retry(exc=exc, countdown=5)\n"
+  - title: Періодичні задачі (Celery Beat)
+    content: 'Celery Beat — це планувальник, який додає задачі в чергу через регулярні проміжки часу. Він працює подібно до
+      cron.
+
+
+      > **Важливо:** Celery Beat має бути запущений лише в ОДНОМУ екземплярі (одному процесі), інакше задачі будуть дублюватися.
+
+
+      У production Celery Beat використовують для:
+
+      - Очищення старих сесій о 3:00 ночі
+
+      - Щоденних розсилок дайджестів
+
+      - Агрегації статистики за день
+
+
+      Налаштування відбувається або через конфігурацію `app.conf.beat_schedule`, або динамічно через базу даних (django-celery-beat).'
+    code_example: "from celery.schedules import crontab\n\napp.conf.beat_schedule = {\n    \"daily_report\": {\n        \"\
+      task\": \"tasks.generate_daily_report\",\n        # Кожен день о 04:00 ранку\n        \"schedule\": crontab(hour=4,\
+      \ minute=0),\n        \"args\": (),\n    },\n    \"ping_every_10_seconds\": {\n        \"task\": \"tasks.ping\",\n \
+      \       \"schedule\": 10.0,\n    },\n}\n"
+- id: lesson-async-9
+  translation_status: draft
+  title: 'Мікросервіси vs моноліт: прийняття рішень'
+  outcome: Розуміння архітектурних стилів, їх переваг та недоліків, патернів інтеграції та моніторингу.
+  sequence: 9
+  steps:
+  - title: Монолітний підхід (Monolith First)
+    content: "Моноліт — це архітектура, де всі компоненти системи об'єднані в єдину кодову базу і розгортаються як один процес.\
+      \ \n\n> \U0001F4A1 **Мартін Фаулер рекомендує \"Monolith First\"**: починайте з добре структурованого моноліту (модульного\
+      \ моноліту), оскільки межі між мікросервісами на початку проекту ще невідомі.\n\nПереваги: легкий старт, просте розгортання,\
+      \ транзакції БД \"з коробки\".\nНедоліки: з часом кодова база стає важкою, один баг може покласти всю систему, складно\
+      \ масштабувати окремі частини (наприклад, тільки сервіс обробки фото).\n\nУ реальному світі, 80% стартапів починають\
+      \ з модульного моноліту на FastAPI/Django і розбивають його лише коли стикаються з реальними проблемами продуктивності\
+      \ або розміру команди (більше 20 розробників)."
+    code_example: '# Модульний моноліт у FastAPI
+
+      from fastapi import FastAPI
+
+      from app.orders.router import router as orders_router
+
+      from app.users.router import router as users_router
+
+      from app.billing.router import router as billing_router
+
+
+      app = FastAPI()
+
+
+      # Всі модулі в одному додатку, але логічно розділені
+
+      app.include_router(users_router, prefix="/users")
+
+      app.include_router(orders_router, prefix="/orders")
+
+      app.include_router(billing_router, prefix="/billing")
+
+      '
+  - title: API Gateway та Service Discovery
+    content: "Коли ви переходите до мікросервісів, клієнтським додаткам (мобільним апкам, вебу) стає складно знати всі IP-адреси\
+      \ ваших сервісів. \n\n**API Gateway** — це єдина точка входу. Він приймає запит від клієнта і маршрутизує його до правильного\
+      \ мікросервісу (Reverse Proxy), попутно роблячи rate limiting та аутентифікацію.\n\n**Service Discovery** (наприклад,\
+      \ Consul або Kubernetes DNS) — дозволяє мікросервісам знаходити один одного по імені (наприклад, `http://billing-service:8000`),\
+      \ замість хардкодингу IP-адрес.\n\n> **Пастка:** API Gateway може стати \"єдиною точкою відмови\" (Single Point of\
+      \ Failure). Він має бути максимально легким та масштабованим (Kong, Traefik, Nginx)."
+    code_example: "# Концептуальний приклад маршрутизації в API Gateway (FastAPI)\nimport httpx\nfrom fastapi import FastAPI,\
+      \ Request, Response\n\napp = FastAPI()\n\nSERVICES = {\n    \"users\": \"http://user-service:8001\",\n    \"orders\"\
+      : \"http://order-service:8002\"\n}\n\n@app.api_route(\"/{service_name}/{path:path}\", methods=[\"GET\", \"POST\", \"\
+      PUT\", \"DELETE\"])\nasync def gateway(service_name: str, path: str, request: Request):\n    if service_name not in\
+      \ SERVICES:\n        return Response(status_code=404)\n        \n    url = f\"{SERVICES[service_name]}/{path}\"\n  \
+      \  \n    async with httpx.AsyncClient() as client:\n        # Пересилаємо запит до відповідного сервісу\n        res\
+      \ = await client.request(\n            method=request.method,\n            url=url,\n            headers=request.headers,\n\
+      \            content=await request.body()\n        )\n    return Response(content=res.content, status_code=res.status_code,\
+      \ headers=dict(res.headers))\n"
+  - title: Патерн Circuit Breaker та Health Checks
+    content: 'В мікросервісах виклики по мережі часто фейляться (таймаути, мережеві лаги, падіння сервісів). Якщо сервіс А
+      постійно дзвонить в мертвий сервіс Б і чекає таймауту, він вичерпає свої ресурси і теж впаде (каскадний збій).
+
+
+      **Circuit Breaker (Запобіжник)** вирішує це. Якщо сервіс Б повертає помилки 5 разів підряд, Запобіжник "розмикається"
+      і відразу повертає помилку `503 Service Unavailable` без мережевого запиту до Б. Через деякий час він пропускає 1 тестовий
+      запит (Half-Open), і якщо той успішний — знову "замикається".
+
+
+      **Health Checks** — це спеціальні ендпоінти (`/health`), які моніторинг (Prometheus) або оркестратор (Kubernetes) опитує
+      кожні 10 секунд. Якщо Health Check падає, трафік перенаправляється на інший інстанс.'
+    code_example: "import asyncio\nimport httpx\n\nclass CircuitBreaker:\n    def __init__(self, max_failures=3, reset_timeout=10):\n\
+      \        self.failures = 0\n        self.max_failures = max_failures\n        self.state = \"CLOSED\" # CLOSED, OPEN,\
+      \ HALF_OPEN\n        self.reset_timeout = reset_timeout\n        \n    async def call(self, url: str):\n        if self.state\
+      \ == \"OPEN\":\n            raise Exception(\"Circuit Breaker is OPEN. Fast fail.\")\n            \n        try:\n \
+      \           async with httpx.AsyncClient() as client:\n                res = await client.get(url)\n               \
+      \ res.raise_for_status()\n                \n            # Успіх - скидаємо помилки\n            if self.state == \"\
+      HALF_OPEN\":\n                self.state = \"CLOSED\"\n            self.failures = 0\n            return res.json()\n\
+      \            \n        except Exception as e:\n            self.failures += 1\n            if self.failures >= self.max_failures:\n\
+      \                self.state = \"OPEN\"\n                print(\"Відкриваємо запобіжник!\")\n                # В реальності\
+      \ тут запускається фонова таска, яка через reset_timeout\n                # переведе стан у HALF_OPEN\n            raise\
+      \ e\n"
+tasks:
+- id: task-async-1
+  title: Асинхронізація синхронного коду
+  brief: Перетворіть наданий блокуючий синхронний код на асинхронний, використовуючи asyncio. Ваша мета — зробити так, щоб
+    функції виконувалися паралельно.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Функція get_user_data повинна бути корутиною (async def)
+  - time.sleep замінено на asyncio.sleep
+  - Функція main повинна використовувати asyncio.gather для паралельного виконання
+  - Загальний час виконання програми має бути ~2 секунди (а не 6)
+  starter_code: "import time\n\ndef get_user_data(user_id, delay):\n    print(f\"Запит даних для юзера {user_id}...\")\n \
+    \   time.sleep(delay)\n    print(f\"Дані отримано для {user_id}\")\n    return {\"id\": user_id, \"data\": \"secret\"\
+    }\n\ndef main():\n    start_time = time.time()\n    \n    u1 = get_user_data(1, 2)\n    u2 = get_user_data(2, 2)\n   \
+    \ u3 = get_user_data(3, 2)\n    \n    print(f\"Результати: {u1}, {u2}, {u3}\")\n    print(f\"Час виконання: {time.time()\
+    \ - start_time:.2f} сек\")\n\nmain()\n"
+  hints:
+  - level: 1
+    content: Додайте `async` перед визначенням функцій та `await` перед викликом асинхронних операцій.
+  - level: 2
+    content: Замість `time.sleep(delay)` використовуйте `await asyncio.sleep(delay)`.
+  - level: 3
+    content: У `main` створіть список завдань і використайте `results = await asyncio.gather(get_user_data(1, 2), ...)`.
+  sequence: 1
+  target_lesson_id: lesson-async-1
+  prerequisites:
+  - topic: 'Основи async/await: як працює асинхронність'
+    lesson_id: lesson-async-1
+    lesson_title: 'Основи async/await: як працює асинхронність'
+    required: true
+    what_to_know: 'Перетворення блокуючого коду: заміна блокуючих викликів time.sleep() на await asyncio.sleep(), запуск циклу
+      подій через asyncio.run(main()).'
+- id: task-async-2
+  title: Паралельні API запити з gather
+  brief: Напишіть скрипт, який одночасно робить запити до 'API' (імітується корутиною) для масиву ID. Поверніть відфільтрований
+    список успішних результатів.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - Використано asyncio.gather для паралельного виконання масиву корутин
+  - Корутина fetch_post обробляє ID; якщо ID парне — повертає дані, якщо непарне — піднімає ValueError
+  - У gather використано параметр return_exceptions=True
+  - Функція main фільтрує винятки і повертає тільки успішні словники
+  starter_code: "import asyncio\n\nasync def fetch_post(post_id: int):\n    # TODO: імітуйте затримку 0.5с\n    # TODO: якщо\
+    \ post_id непарне - raise ValueError(\"Not found\")\n    # TODO: поверніть {\"post_id\": post_id, \"title\": f\"Post {post_id}\"\
+    }\n    pass\n\nasync def main():\n    post_ids = [1, 2, 3, 4, 5, 6]\n    # TODO: паралельно викличте fetch_post для всіх\
+    \ id з post_ids\n    # TODO: відфільтруйте результати від помилок\n    pass\n\nif __name__ == \"__main__\":\n    # asyncio.run(main())\n\
+    \    pass\n"
+  sequence: 2
+  target_lesson_id: lesson-async-2
+  prerequisites:
+  - topic: 'asyncio глибоко: Tasks, gather, TaskGroup'
+    lesson_id: lesson-async-2
+    lesson_title: 'asyncio глибоко: Tasks, gather, TaskGroup'
+    required: true
+    what_to_know: 'Конкурентне виконання: виклик asyncio.gather(*tasks, return_exceptions=True), збереження порядку результатів
+      та обробка помилок окремих корутин.'
+- id: task-async-3
+  title: Безпечне скасування з TaskGroup
+  brief: Використайте сучасний asyncio.TaskGroup для запуску 3 задач. Одна з них впаде з помилкою. Доведіть, що інші задачі
+    були коректно скасовані.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - 'Використано конструкцію async with asyncio.TaskGroup() as tg:'
+  - Запущено три задачі. Друга повинна викликати виняток через 1 секунду
+  - Перша і третя задача мають очікувати 3 секунди
+  - Блок обробляє ExceptionGroup або базовий Exception, щоб програма не впала
+  starter_code: "import asyncio\n\nasync def safe_worker(name, delay, fail=False):\n    try:\n        print(f\"Worker {name}\
+    \ started\")\n        await asyncio.sleep(delay)\n        if fail:\n            raise RuntimeError(f\"Worker {name} failed!\"\
+    )\n        print(f\"Worker {name} finished\")\n    except asyncio.CancelledError:\n        print(f\"Worker {name} was\
+    \ CANCELLED!\")\n        raise\n\nasync def main():\n    # TODO: Реалізуйте логіку з TaskGroup тут\n    # Worker 1: 3s\n\
+    \    # Worker 2: 1s, fail=True\n    # Worker 3: 3s\n    pass\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n"
+  sequence: 3
+  target_lesson_id: lesson-async-2
+  prerequisites:
+  - topic: 'asyncio глибоко: Tasks, gather, TaskGroup'
+    lesson_id: lesson-async-2
+    lesson_title: 'asyncio глибоко: Tasks, gather, TaskGroup'
+    required: true
+    what_to_know: 'Структурована конкурентність: контекстний менеджер async with asyncio.TaskGroup() as tg:, створення задач
+      tg.create_task(), автоматичне скасування інших задач при падінні однієї.'
+- id: task-async-4
+  title: Асинхронний обробник файлів
+  brief: Використовуючи бібліотеку aiofiles, напишіть програму, яка асинхронно читає великий лог-файл, фільтрує рядки зі словом
+    'ERROR' і записує їх у новий файл.
+  task_kind: code
+  estimated_minutes: 30
+  acceptance_criteria:
+  - Використано aiofiles.open() для читання та запису
+  - Читання файлу відбувається порядково через async for
+  - Фільтрація не блокує цикл подій
+  - Результат записано у файл 'errors.log'
+  starter_code: "import asyncio\n# import aiofiles\n\n# Уявіть, що цей файл вже існує\nMOCK_LOG = \"INFO: app started\\nERROR:\
+    \ db connection timeout\\nINFO: user logged in\\nERROR: missing token\\n\"\n\nasync def filter_errors(input_file: str,\
+    \ output_file: str):\n    # TODO: Відкрити input_file на читання, output_file на запис асинхронно\n    # TODO: Прочитати\
+    \ рядки, якщо 'ERROR' в рядку -> записати в output_file\n    pass\n\nasync def main():\n    # Для тестування створіть\
+    \ файл синхронно\n    with open(\"app.log\", \"w\") as f:\n        f.write(MOCK_LOG)\n        \n    await filter_errors(\"\
+    app.log\", \"errors.log\")\n\nif __name__ == \"__main__\":\n    # asyncio.run(main())\n    pass\n"
+  sequence: 4
+  target_lesson_id: lesson-async-3
+  prerequisites:
+  - topic: Асинхронні генератори та контекстні менеджери
+    lesson_id: lesson-async-3
+    lesson_title: Асинхронні генератори та контекстні менеджери
+    required: true
+    what_to_know: 'Асинхронний ввід/вивід файлів з aiofiles: конструкція async with aiofiles.open(''file.log'', ''r'') as
+      f:, цикл async for line in f: для неблокуючого читання великих файлів.'
+- id: task-async-5
+  title: Система сповіщень через Redis Pub/Sub
+  brief: Реалізуйте систему на базі Redis, де один процес (Publisher) публікує системні алерти, а інший (Subscriber) їх слухає.
+  task_kind: code
+  estimated_minutes: 40
+  acceptance_criteria:
+  - Створено корутину publisher, що публікує 3 повідомлення в канал 'system_alerts' з інтервалом 1с
+  - Створено корутину subscriber, що слухає канал 'system_alerts' і друкує повідомлення
+  - Використано бібліотеку redis.asyncio
+  - Обидві корутини запущені паралельно через TaskGroup або gather
+  starter_code: "import asyncio\n# from redis.asyncio import Redis\n\nasync def publisher():\n    # TODO: Підключитися до\
+    \ Redis (localhost)\n    # TODO: Опублікувати 3 повідомлення в канал 'system_alerts' з паузами\n    pass\n\nasync def\
+    \ subscriber():\n    # TODO: Підключитися до Redis\n    # TODO: Створити pubsub об'єкт, підписатися на 'system_alerts'\n\
+    \    # TODO: Через async for listen() читати та принтити повідомлення (обмежте до 3 щоб вийти)\n    pass\n\nasync def\
+    \ main():\n    # Запустіть їх паралельно\n    pass\n\nif __name__ == \"__main__\":\n    # asyncio.run(main())\n    pass\n"
+  sequence: 5
+  target_lesson_id: lesson-async-4
+  prerequisites:
+  - topic: 'Черги повідомлень: Redis та патерни обміну'
+    lesson_id: lesson-async-4
+    lesson_title: 'Черги повідомлень: Redis та патерни обміну'
+    required: true
+    what_to_know: 'Redis Pub/Sub: підключення redis.asyncio, створення підписника pubsub = r.pubsub(), await pubsub.subscribe(''channel''),
+      публікація await r.publish(''channel'', message).'
+- id: task-async-6
+  title: WebSocket Chat у FastAPI
+  brief: Створіть простий чат-сервер на FastAPI з використанням WebSockets. Сервер повинен приймати повідомлення від клієнта
+    і відправляти їх назад з префіксом 'Ехо:'.
+  task_kind: code
+  estimated_minutes: 35
+  acceptance_criteria:
+  - Створено FastAPI додаток з роутом @app.websocket('/ws')
+  - Реалізовано прийняття з'єднання (await websocket.accept())
+  - Налаштовано безкінечний цикл для прийому повідомлень (receive_text)
+  - Надіслано відповідь з префіксом (send_text)
+  - Оброблено WebSocketDisconnect для коректного закриття з'єднання
+  starter_code: "from fastapi import FastAPI, WebSocket, WebSocketDisconnect\n\napp = FastAPI()\n\n@app.websocket(\"/ws\"\
+    )\nasync def websocket_chat(websocket: WebSocket):\n    # TODO: Прийняти з'єднання\n    try:\n        # TODO: Безкінечний\
+    \ цикл\n        pass\n    except WebSocketDisconnect:\n        # TODO: Обробити відключення\n        pass\n"
+  sequence: 6
+  target_lesson_id: lesson-async-5
+  prerequisites:
+  - topic: 'WebSocket: двосторонній зв''язок у реальному часі'
+    lesson_id: lesson-async-5
+    lesson_title: 'WebSocket: двосторонній зв''язок у реальному часі'
+    required: true
+    what_to_know: 'Менеджер з''єднань ConnectionManager: список active_connections = [], метод broadcast(message) для відправки
+      повідомлень усім підключеним клієнтам одночасно.'
+- id: task-async-7
+  title: Оптимізація API через кеш Redis
+  brief: Реалізуйте патерн Cache-Aside у FastAPI ендпоінті. Ендпоінт повертає 'профіль користувача'. Дані повинні кешуватися
+    в Redis на 30 секунд.
+  task_kind: code
+  estimated_minutes: 45
+  acceptance_criteria:
+  - Ендпоінт GET /users/{user_id} спочатку перевіряє наявність ключа 'user:{user_id}' в Redis
+  - Якщо дані є — повертає їх відразу (JSON)
+  - Якщо немає — імітує повільний запит (sleep 2с), зберігає результат у Redis з TTL=30 і повертає
+  - Використано redis.asyncio.Redis для взаємодії
+  starter_code: "import asyncio\nimport json\nfrom fastapi import FastAPI\n# from redis.asyncio import Redis\n\napp = FastAPI()\n\
+    # redis_client = Redis(...)\n\nasync def slow_db_query(user_id: int):\n    await asyncio.sleep(2)\n    return {\"id\"\
+    : user_id, \"name\": f\"User {user_id}\", \"email\": \"test@test.com\"}\n\n@app.get(\"/users/{user_id}\")\nasync def get_user_profile(user_id:\
+    \ int):\n    cache_key = f\"user:{user_id}\"\n    \n    # TODO: 1. Перевірити кеш\n    # TODO: 2. Якщо є - повернути\n\
+    \    # TODO: 3. Якщо немає - викликати slow_db_query\n    # TODO: 4. Зберегти в кеш з TTL 30с\n    # TODO: 5. Повернути\
+    \ дані\n    pass\n"
+  sequence: 7
+  target_lesson_id: lesson-async-6
+  prerequisites:
+  - topic: Кешування з Redis
+    lesson_id: lesson-async-6
+    lesson_title: Кешування з Redis
+    required: true
+    what_to_know: 'Патерн Cache-Aside: спроба читання з кешу await redis.get(key), десеріалізація JSON, при відсутності —
+      запит до бази даних та збереження await redis.set(key, val, ex=60).'
+- id: task-async-8
+  title: Rate Limiter на базі Redis
+  brief: 'Створіть FastAPI залежність (Dependency), яка обмежує кількість запитів до ендпоінту: максимум 5 запитів на хвилину
+    для однієї IP-адреси, використовуючи Redis.'
+  task_kind: code
+  estimated_minutes: 50
+  acceptance_criteria:
+  - Написано функцію rate_limit_dependency, що використовується у FastAPI Depends
+  - 'Формат ключа Redis: ''rate_limit:{ip_address}'''
+  - Використовується INCR для збільшення лічильника та EXPIRE для встановлення вікна в 60с
+  - Якщо лічильник > 5, піднімається HTTPException(429, 'Too Many Requests')
+  starter_code: "from fastapi import FastAPI, Depends, HTTPException, Request\n# from redis.asyncio import Redis\n\napp =\
+    \ FastAPI()\n# redis = Redis(...)\n\nasync def check_rate_limit(request: Request):\n    client_ip = request.client.host\n\
+    \    key = f\"rate_limit:{client_ip}\"\n    \n    # TODO: Збільшити лічильник за ключем\n    # TODO: Якщо це перший запит\
+    \ (значення 1) - встановити термін дії ключа на 60 сек\n    # TODO: Якщо значення > 5 - raise HTTPException з кодом 429\n\
+    \    pass\n\n@app.get(\"/limited-resource\", dependencies=[Depends(check_rate_limit)])\nasync def get_resource():\n  \
+    \  return {\"data\": \"This is rate limited\"}\n"
+  sequence: 8
+  target_lesson_id: lesson-async-6
+  prerequisites:
+  - topic: Кешування з Redis
+    lesson_id: lesson-async-6
+    lesson_title: Кешування з Redis
+    required: true
+    what_to_know: 'Атомарний Rate Limiting: атомарний інкремент ключа await redis.incr(key), виставлення TTL await redis.expire(key,
+      60) на першому запиті, перевірка ліміту count > max_requests.'
+- id: task-async-9
+  title: Реалізація Repository Pattern
+  brief: 'Розділіть наданий ''спагетті'' роутер FastAPI на шари: Repository (для словника, що імітує БД), Service (бізнес-логіка
+    валідації) та Router.'
+  task_kind: code
+  estimated_minutes: 40
+  acceptance_criteria:
+  - Створено клас ProductRepository з методами get_by_id та create
+  - Створено клас ProductService з методом create_product, який перевіряє, що ціна > 0
+  - Роутер @app.post('/products') приймає ProductService через FastAPI Depends
+  - Роутер не містить прямої роботи з БД (словником) і бізнес-логіки
+  starter_code: "from fastapi import FastAPI, HTTPException, Depends\nfrom pydantic import BaseModel\n\napp = FastAPI()\n\n\
+    # Імітація бази даних\nfake_db = {}\n\nclass Product(BaseModel):\n    id: int\n    name: str\n    price: float\n\n# ---\
+    \ ПЕРЕПИШІТЬ ЦЕЙ КОД ---\n@app.post(\"/products_old/\")\nasync def create_product_old(product: Product):\n    if product.price\
+    \ <= 0:\n        raise HTTPException(400, \"Price must be positive\")\n    if product.id in fake_db:\n        raise HTTPException(400,\
+    \ \"Product already exists\")\n    \n    fake_db[product.id] = product.dict()\n    return fake_db[product.id]\n# ---------------------------\n\
+    \n# TODO: Клас ProductRepository\n# TODO: Клас ProductService\n# TODO: DI функції (get_repository, get_service)\n# TODO:\
+    \ Новий чистий роутер @app.post(\"/products/\")\n"
+  sequence: 9
+  target_lesson_id: lesson-async-7
+  prerequisites:
+  - topic: Архітектурні патерни бекенду
+    lesson_id: lesson-async-7
+    lesson_title: Архітектурні патерни бекенду
+    required: true
+    what_to_know: 'Repository Pattern: виділення класу репозиторію для доступу до даних (UserRepository), шару бізнес-логіки
+      (UserService) та ізоляція роутера від деталей сховища.'
+- id: task-async-10
+  title: 'Фінальний проект: Асинхронний моніторинг цін'
+  brief: Об'єднайте вивчене! Створіть систему, де фонова задача перевіряє 'ціну біткоїна' і кладе її в Redis, а WebSocket-сервер
+    розсилає оновлення підключеним клієнтам.
+  task_kind: code
+  estimated_minutes: 60
+  acceptance_criteria:
+  - Фонова корутина генерує випадкову ціну кожні 2 секунди і зберігає в Redis (ключ 'btc_price')
+  - ConnectionManager управляє WebSocket клієнтами
+  - Фонова корутина публікує нову ціну через Redis Pub/Sub
+  - Окрема фонова задача слухає Pub/Sub і викликає broadcast для всіх WebSocket-клієнтів
+  starter_code: "import asyncio\nimport random\nfrom fastapi import FastAPI, WebSocket\n\napp = FastAPI()\n\nclass ConnectionManager:\n\
+    \    def __init__(self):\n        self.active_connections = []\n        \n    # TODO: Реалізуйте connect, disconnect,\
+    \ broadcast\n    \nmanager = ConnectionManager()\n\nasync def btc_price_updater():\n    # TODO: Безкінечний цикл, генерує\
+    \ ціну 50000-60000, зберігає в Redis, паблішить в Pub/Sub\n    pass\n    \nasync def ws_broadcaster():\n    # TODO: Слухає\
+    \ Redis Pub/Sub, коли приходить нова ціна -> manager.broadcast()\n    pass\n    \n@app.on_event(\"startup\")\nasync def\
+    \ startup_event():\n    # Запускаємо фонові задачі\n    # asyncio.create_task(btc_price_updater())\n    # asyncio.create_task(ws_broadcaster())\n\
+    \    pass\n    \n@app.websocket(\"/ws/btc\")\nasync def btc_endpoint(websocket: WebSocket):\n    # TODO: Підключити клієнта,\
+    \ чекати на відключення\n    pass\n"
+  sequence: 10
+  target_lesson_id: lesson-async-7
+  prerequisites:
+  - topic: Основи async/await та паралелізм
+    lesson_id: lesson-async-2
+    lesson_title: 'asyncio глибоко: Tasks, gather, TaskGroup'
+    required: true
+    what_to_know: Створення довгоживучої фонової задачі asyncio.create_task(monitor_prices()).
+  - topic: Кешування з Redis
+    lesson_id: lesson-async-6
+    lesson_title: Кешування з Redis
+    required: true
+    what_to_know: Збереження актуальних цін у Redis та сповіщення підписників.
+- id: task-async-11
+  title: Celery task with retry
+  brief: Створіть Celery задачу для відправки email, яка у разі помилки (наприклад, таймауту SMTP) автоматично повторює спробу
+    до 3 разів з експоненційною затримкою.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - Створено екземпляр Celery app
+  - Задача send_email декорована з bind=True
+  - Налаштовано max_retries=3
+  - Використовується self.retry() у блоці except
+  starter_code: "from celery import Celery\nimport random\n\napp = Celery(\"email_tasks\", broker=\"redis://localhost:6379/0\"\
+    )\n\n# TODO: Додайте декоратор @app.task з параметрами bind=True, max_retries=3\ndef send_email(self, to_address: str,\
+    \ body: str):\n    try:\n        print(f\"Відправляємо email на {to_address}...\")\n        # Імітація нестабільного SMTP-сервера\
+    \ (падає в 70% випадків)\n        if random.random() < 0.7:\n            raise ConnectionError(\"SMTP timeout\")\n   \
+    \     print(\"Успіх!\")\n        return True\n    except Exception as exc:\n        # TODO: Викличте self.retry з передачею\
+    \ помилки та затримкою (countdown)\n        pass\n"
+  hints:
+  - level: 1
+    content: Використовуйте @app.task(bind=True, max_retries=3)
+  - level: 2
+    content: У блоці except напишіть self.retry(exc=exc, countdown=5)
+  sequence: 11
+  target_lesson_id: lesson-async-8
+  prerequisites:
+  - topic: Celery та фонова обробка задач
+    lesson_id: lesson-async-8
+    lesson_title: Celery та фонова обробка задач
+    required: true
+    what_to_know: 'Celery задачі: декоратор @celery_app.task(bind=True, max_retries=3, default_retry_delay=5), перехоплення
+      помилок та виклик self.retry(exc=e).'
+- id: task-async-12
+  title: Periodic task with Celery Beat
+  brief: Налаштуйте розклад Celery Beat для виконання задачі генерації щоденного звіту кожного дня о 23:59.
+  task_kind: code
+  estimated_minutes: 15
+  acceptance_criteria:
+  - Імпортовано crontab з celery.schedules
+  - Налаштовано app.conf.beat_schedule
+  - Задано коректний розклад crontab(hour=23, minute=59)
+  - Задача прив'язана до функції generate_report
+  starter_code: "from celery import Celery\n# TODO: імпортуйте crontab\n\napp = Celery(\"reports\", broker=\"redis://localhost:6379/0\"\
+    )\n\n@app.task\ndef generate_report():\n    print(\"Генерація звіту...\")\n\n# TODO: налаштуйте app.conf.beat_schedule\n\
+    app.conf.beat_schedule = {\n    # Ваш розклад тут\n}\n"
+  hints:
+  - level: 1
+    content: З celery.schedules імпортуйте crontab.
+  - level: 2
+    content: 'В beat_schedule додайте ключ, значенням якого буде словник з "task": "ваша_таска", "schedule": crontab(hour=23,
+      minute=59).'
+  sequence: 12
+  target_lesson_id: lesson-async-8
+  prerequisites:
+  - topic: Celery та фонова обробка задач
+    lesson_id: lesson-async-8
+    lesson_title: Celery та фонова обробка задач
+    required: true
+    what_to_know: 'Періодичні задачі Celery Beat: налаштування словника beat_schedule, crontab(hour=23, minute=59) для щоденного
+      запуску звіту о 23:59.'
+- id: task-async-13
+  title: Circuit breaker implementation
+  brief: Реалізуйте спрощений Circuit Breaker для захисту від каскадних збоїв при HTTP-запитах.
+  task_kind: code
+  estimated_minutes: 35
+  acceptance_criteria:
+  - Клас CircuitBreaker відстежує кількість помилок підряд
+  - При досягненні порогу (max_failures), стан переходить в OPEN
+  - В стані OPEN запити одразу повертають Exception без мережевого виклику
+  - При успішному виклику лічильник помилок скидається
+  starter_code: "import httpx\n\nclass SimpleCircuitBreaker:\n    def __init__(self, max_failures=3):\n        self.max_failures\
+    \ = max_failures\n        self.failures = 0\n        self.is_open = False\n        \n    async def call(self, url: str):\n\
+    \        # TODO: Якщо is_open == True, підняти виняток RuntimeError(\"Circuit is OPEN\")\n        \n        try:\n   \
+    \         async with httpx.AsyncClient() as client:\n                res = await client.get(url)\n                res.raise_for_status()\n\
+    \            # TODO: Скинути failures в 0\n            return res.status_code\n        except Exception as e:\n      \
+    \      # TODO: Збільшити failures. Якщо >= max_failures, встановити is_open = True\n            raise e\n"
+  hints:
+  - level: 1
+    content: Перед try/except перевіряйте стан. Якщо is_open, кидайте RuntimeError.
+  - level: 2
+    content: В except блоці інкрементуйте self.failures. Якщо воно досягло max_failures, змінюйте self.is_open на True.
+  sequence: 13
+  target_lesson_id: lesson-async-9
+  prerequisites:
+  - topic: 'Мікросервіси vs моноліт: прийняття рішень'
+    lesson_id: lesson-async-9
+    lesson_title: 'Мікросервіси vs моноліт: прийняття рішень'
+    required: true
+    what_to_know: 'Патерн Circuit Breaker: відстеження кількості помилок підряд, перехід у стан OPEN для миттєвого відхилення
+      запитів без навантаження на зламаний сервіс.'
+- id: task-async-14
+  title: API gateway routing
+  brief: Створіть простий API Gateway на FastAPI, який маршрутизує запити до двох мікросервісів на основі URL префіксу.
+  task_kind: code
+  estimated_minutes: 25
+  acceptance_criteria:
+  - Створено роут /{service}/{path}
+  - Якщо service не відомий, повертається 404
+  - httpx.AsyncClient використовується для проксіювання запиту
+  - Відповідь від мікросервісу коректно повертається клієнту
+  starter_code: "import httpx\nfrom fastapi import FastAPI, Request, Response, HTTPException\n\napp = FastAPI()\n\nSERVICES\
+    \ = {\n    \"auth\": \"http://localhost:8001\",\n    \"billing\": \"http://localhost:8002\"\n}\n\n@app.api_route(\"/{service}/{path:path}\"\
+    , methods=[\"GET\", \"POST\"])\nasync def gateway(service: str, path: str, request: Request):\n    # TODO: Перевірте чи\
+    \ існує service в SERVICES. Якщо ні - raise HTTPException 404\n    \n    # TODO: Сформуйте цільовий URL\n    \n    # TODO:\
+    \ Зробіть асинхронний запит через httpx до цільового URL з методом та тілом з request\n    \n    # TODO: Поверніть Response\
+    \ з отриманим контентом та статус-кодом\n    pass\n"
+  hints:
+  - level: 1
+    content: Використовуйте `await request.body()` для отримання тіла запиту.
+  - level: 2
+    content: httpx.AsyncClient().request(...) приймає параметри method, url, content.
+  sequence: 14
+  target_lesson_id: lesson-async-9
+  prerequisites:
+  - topic: 'Мікросервіси vs моноліт: прийняття рішень'
+    lesson_id: lesson-async-9
+    lesson_title: 'Мікросервіси vs моноліт: прийняття рішень'
+    required: true
+    what_to_know: 'API Gateway: централізований роутинг вхідних HTTP-запитів до відповідних внутрішніх мікросервісів (user-service,
+      order-service) за допомогою httpx.AsyncClient.'
+- id: task-async-15
+  title: 'Full async pipeline: API + Celery + Redis + WebSocket'
+  brief: 'Поєднайте всі вивчені технології в одному пайплайні: FastAPI приймає запит на звіт, відправляє таску в Celery, а
+    коли таска готова - публікує результат у Redis Pub/Sub, щоб WebSocket відправив його клієнту.'
+  task_kind: code
+  estimated_minutes: 45
+  acceptance_criteria:
+  - Створено POST ендпоінт /report, який додає задачу в Celery
+  - Створено WebSocket ендпоінт /ws/reports, який підписаний на Redis канал "reports"
+  - Celery задача після виконання публікує повідомлення в Redis канал
+  - Увесь ланцюжок працює асинхронно
+  starter_code: "# Спрощена структура (псевдокод). Доповніть ключові моменти.\nimport asyncio\nfrom fastapi import FastAPI,\
+    \ WebSocket\nfrom celery import Celery\nimport redis.asyncio as redis\n\napp = FastAPI()\ncelery_app = Celery(\"tasks\"\
+    , broker=\"redis://localhost:6379/0\")\nr = redis.Redis(host=\"localhost\", port=6379)\n\n@celery_app.task\ndef process_report(report_id):\n\
+    \    import time\n    time.sleep(2)\n    import redis\n    sync_r = redis.Redis(host=\"localhost\", port=6379)\n    #\
+    \ TODO: Опублікуйте повідомлення \"Готово {report_id}\" у канал \"reports\"\n    pass\n\n@app.post(\"/report\")\nasync\
+    \ def request_report():\n    report_id = \"123\"\n    # TODO: Відправте задачу process_report у фонове виконання за допомогою\
+    \ delay()\n    return {\"status\": \"accepted\"}\n\n@app.websocket(\"/ws/reports\")\nasync def ws_reports(websocket: WebSocket):\n\
+    \    await websocket.accept()\n    pubsub = r.pubsub()\n    # TODO: Підпишіться на канал \"reports\" і слухайте повідомлення\
+    \ в async for\n    # TODO: Відправляйте отримані повідомлення клієнту через websocket.send_text()\n    pass\n"
+  hints:
+  - level: 1
+    content: В Celery задачі використовуйте `sync_r.publish("reports", f"Готово {report_id}")`.
+  - level: 2
+    content: В WebSocket використовуйте `await pubsub.subscribe("reports")` та `async for message in pubsub.listen():`.
+  sequence: 15
+  target_lesson_id: lesson-async-8
+  prerequisites:
+  - topic: 'WebSocket: зв''язок у реальному часі'
+    lesson_id: lesson-async-5
+    lesson_title: 'WebSocket: двосторонній зв''язок у реальному часі'
+    required: true
+    what_to_know: WebSocket сповіщення про завершення генерації звіту.
+  - topic: Celery та фонова обробка задач
+    lesson_id: lesson-async-8
+    lesson_title: Celery та фонова обробка задач
+    required: true
+    what_to_know: 'Повний асинхронний конвеєр: прийом запиту у FastAPI, відправка таски у Celery через task.delay(), публікація
+      прогресу в Redis.'
+quizzes:
+- id: quiz-async-1
+  prompt: Яка основна перевага асинхронного програмування у Python порівняно з синхронним?
+  options:
+  - Воно автоматично робить програму багатопотоковою, використовуючи всі ядра процесора
+  - Воно дозволяє ефективно обробляти I/O-bound задачі (мережа, БД), не блокуючи виконання іншого коду
+  - Воно прискорює важкі математичні обчислення (CPU-bound) в кілька разів
+  - Асинхронний код в Python виконується швидше на рівні інтерпретатора
+  correct_index: 1
+  explanation: Асинхронність (asyncio) виконується в одному потоці. Вона не допомагає з CPU задачами, але ідеальна для I/O,
+    оскільки під час очікування відповіді від мережі/БД перемикається на інші задачі.
+  difficulty: 1
+- id: quiz-async-2
+  prompt: Що станеться, якщо виклик функції time.sleep(10) помістити всередину асинхронної корутини?
+  options:
+  - Функція виконається асинхронно, цикл подій продовжить роботу
+  - Python видасть синтаксичну помилку під час компіляції
+  - Увесь Event Loop заблокується на 10 секунд, жодна інша асинхронна задача не зможе виконатися
+  - time.sleep() автоматично перетвориться на asyncio.sleep()
+  correct_index: 2
+  explanation: time.sleep() — це блокуючий, синхронний виклик. Оскільки asyncio працює в одному потоці, блокування цього потоку
+    зупинить весь Event Loop.
+  difficulty: 2
+- id: quiz-async-3
+  prompt: Яку функцію використовують для паралельного виконання списку асинхронних задач та збирання їхніх результатів?
+  options:
+  - asyncio.run()
+  - asyncio.gather()
+  - asyncio.create_task()
+  - asyncio.wait_for()
+  correct_index: 1
+  explanation: asyncio.gather() приймає набір корутин або задач і виконує їх паралельно, повертаючи список результатів.
+  difficulty: 1
+- id: quiz-async-4
+  prompt: Чим відрізняється використання TaskGroup від asyncio.gather()?
+  options:
+  - TaskGroup працює швидше за gather()
+  - TaskGroup автоматично скасовує всі інші задачі в групі, якщо одна з них падає з винятком
+  - TaskGroup підтримує виконання синхронного коду
+  - TaskGroup використовується виключно для багатопотоковості
+  correct_index: 1
+  explanation: Головна фіча TaskGroup (з Python 3.11) — це надійне скасування. Якщо одна задача фейлиться, група гарантує
+    скасування (cancellation) інших задач, уникаючи витоку ресурсів.
+  difficulty: 2
+- id: quiz-async-5
+  prompt: Що таке Redis Pub/Sub?
+  options:
+  - База даних для довгострокового зберігання статей та публікацій
+  - Стійка черга завдань, де повідомлення зберігаються на диску до їх обробки
+  - Механізм розсилки повідомлень, де підписники отримують дані миттєво, але повідомлення не зберігаються, якщо підписників
+    немає в мережі
+  - Вбудований модуль Python для надсилання електронних листів
+  correct_index: 2
+  explanation: Redis Pub/Sub діє за принципом 'вогню і забудь'. Повідомлення транслюються онлайн-підписникам. Якщо ніхто не
+    слухає канал в момент публікації, дані втрачаються. Це не персистентна черга.
+  difficulty: 2
+- id: quiz-async-6
+  prompt: Для чого ідеально підходить протокол WebSocket?
+  options:
+  - Для завантаження великих статичних файлів (відео, зображення)
+  - Для стандартних CRUD операцій у REST API
+  - Для кешування HTTP-відповідей на стороні клієнта
+  - Для двостороннього спілкування в реальному часі (чати, стрімінг даних) між клієнтом і сервером
+  correct_index: 3
+  explanation: WebSocket створює постійне з'єднання, дозволяючи серверу самостійно надсилати дані клієнту без постійних HTTP-запитів,
+    що необхідно для чатів або лайв-оновлень.
+  difficulty: 1
+- id: quiz-async-7
+  prompt: Що описує стратегія кешування 'Cache-Aside'?
+  options:
+  - Всі дані завжди пишуться і в базу, і в кеш одночасно
+  - Додаток спочатку перевіряє кеш. Якщо даних немає - йде в БД, бере дані, зберігає в кеш і віддає клієнту
+  - Кеш автоматично оновлюється базою даних при зміні записів (база сама пушить дані в Redis)
+  - Кешуються лише HTTP-заголовки, а не тіло відповіді
+  correct_index: 1
+  explanation: Cache-Aside — найпопулярніший патерн, коли логіка 'перевірити кеш -> сходити в БД -> оновити кеш' покладається
+    на сам додаток.
+  difficulty: 2
+- id: quiz-async-8
+  prompt: Яка мета використання Dependency Injection (DI) у FastAPI?
+  options:
+  - Прискорення роботи бази даних через впровадження індексів
+  - Автоматична генерація Swagger-документації
+  - Зменшення зв'язності коду шляхом зовнішнього надання залежностей (БД, сервісів) у функції, що спрощує тестування
+  - Захист від SQL-ін'єкцій
+  correct_index: 2
+  explanation: DI (через Depends) дозволяє передавати потрібні об'єкти в роутери 'ззовні', замість їх жорсткого створення
+    всередині. Це дозволяє легко мокати залежності під час тестів.
+  difficulty: 2
+- id: quiz-async-9
+  prompt: За що відповідає Service Layer (Сервісний шар) у багатошаровій архітектурі?
+  options:
+  - Виключно за формування SQL запитів та спілкування з базою даних
+  - За прийом HTTP запитів, валідацію Pydantic моделей та повернення JSON
+  - За розміщення на серверах AWS або логіку розгортання
+  - За бізнес-логіку програми (розрахунки, правила, оркестрацію репозиторіїв), незалежну від HTTP або конкретної БД
+  correct_index: 3
+  explanation: Сервісний шар — це ядро вашого додатку. Він містить правила (наприклад, 'користувач не може купити товар, якщо
+    баланс від'ємний'), але не знає про FastAPI чи SQLAlchemy.
+  difficulty: 2
+- id: quiz-async-10
+  prompt: Який тип даних Redis найкраще підходить для реалізації лідерборду (рейтингу гравців)?
+  options:
+  - Strings
+  - Hashes
+  - Lists
+  - Sorted Sets (ZSET)
+  correct_index: 3
+  explanation: Sorted Sets (ZSET) зберігають унікальні елементи, кожен з яких має певну 'оцінку' (score). Redis автоматично
+    сортує їх, дозволяючи дуже швидко отримувати ТОП-10 або ранг конкретного гравця.
+  difficulty: 2
+- id: quiz-async-11
+  options:
+  - Періодичні задачі будуть розподілятися рівномірно (Load Balancing).
+  - Задачі будуть дублюватися (виконуватися кілька разів одночасно).
+  - Celery Beat видасть помилку при запуску.
+  - Celery автоматично обере лідера (Leader Election).
+  explanation: Celery Beat не має вбудованого механізму блокування. Якщо ви запустите кілька інстансів, кожен з них відправлятиме
+    задачу в чергу за розкладом, що призведе до дублювання виконання.
+  prompt: Що станеться, якщо запустити кілька інстансів Celery Beat одночасно?
+  correct_index: 1
+- id: quiz-async-12
+  options:
+  - Для шифрування мережевого трафіку.
+  - Для балансування навантаження між інстансами бази даних.
+  - Для запобігання каскадним збоям при постійних помилках стороннього сервісу.
+  - Для кешування HTTP відповідей.
+  explanation: Circuit Breaker (Запобіжник) "розмикає" ланцюг запитів до сервісу, що "лежить", запобігаючи виснаженню пулу
+    з'єднань та каскадним падінням всієї системи.
+  prompt: Для чого використовується патерн Circuit Breaker?
+  correct_index: 2
+- id: quiz-async-13
+  options:
+  - Зберігати стан сесій користувачів.
+  - Виконувати складні SQL запити та агрегації.
+  - Бути єдиною точкою входу, маршрутизувати запити та виконувати наскрізні функції (аутентифікація, rate limiting).
+  - Здійснювати резервне копіювання баз даних.
+  explanation: API Gateway ізолює клієнтів від складності мікросервісів, надаючи єдиний вхід та централізуючи аутентифікацію,
+    роутинг та лімітування трафіку.
+  prompt: Яка основна роль API Gateway в мікросервісній архітектурі?
+  correct_index: 2
+- id: quiz-async-14
+  options:
+  - Завжди, з першого дня проекту.
+  - Коли проект стає складним для підтримки великою командою та різні частини вимагають незалежного масштабування.
+  - Коли потрібно збільшити швидкість мережевих запитів між модулями.
+  - Щоб зменшити витрати на сервери (інфраструктуру).
+  explanation: Мікросервіси вирішують організаційні проблеми росту та потреби точкового масштабування. Вони роблять мережеві
+    запити ПОВІЛЬНІШИМИ та ЗБІЛЬШУЮТЬ витрати на інфраструктуру.
+  prompt: В яких випадках варто розбивати моноліт на мікросервіси?
+  correct_index: 1
+- id: quiz-async-15
+  options:
+  - Повноцінні ORM об'єкти (наприклад, екземпляр SQLAlchemy Model).
+  - Відкриті з'єднання з базою даних.
+  - Прості типи даних (числа, рядки, словники), які легко серіалізуються в JSON.
+  - Асинхронні функції (корутини).
+  explanation: Celery серіалізує аргументи для передачі через брокер (Redis/RabbitMQ). Складні об'єкти, як моделі БД або з'єднання,
+    не можна серіалізувати. Правильно передавати ID запису і діставати його з БД всередині задачі.
+  prompt: Що треба передавати як аргументи в задачу Celery?
+  correct_index: 2
+interview_questions:
+- id: iq-async-1
+  category: Async Python
+  question: Розкажіть, як працює Event Loop в Python. У чому різниця між CPU-bound та I/O-bound задачами в контексті asyncio?
+  model_answer: Event loop (цикл подій) - це ядро асинхронного виконання. Він працює в одному потоці і постійно перевіряє,
+    чи готові заплановані задачі до продовження виконання. Коли корутина доходить до операції вводу/виводу (через `await`),
+    вона передає контроль назад Event Loop-у, який бере наступну задачу. I/O-bound задачі (мережа, диск) ідеальні для asyncio,
+    бо більшість часу процесор просто чекає. CPU-bound задачі (важкі обчислення) в asyncio заблокують Event Loop, бо вони
+    монополізують процесор і не віддають контроль. Для CPU-bound потрібно використовувати multiprocessing або run_in_executor.
+  difficulty: 2
+  grade: Junior
+  company_type: Product
+  key_points:
+  - Один потік, кооперативна багатозадачність
+  - await повертає контроль Event Loop
+  - 'I/O-bound: очікування зовнішніх ресурсів (asyncio підходить)'
+  - 'CPU-bound: блокування процесора (asyncio НЕ підходить)'
+  red_flags:
+  - Кандидат каже, що asyncio робить програму багатопотоковою або працює на багатьох ядрах
+  - Не розуміє, чому не можна використовувати time.sleep() в async функції
+  star_example: У своєму проекті я парсив 100 веб-сторінок. Спочатку синхронно це займало 50 секунд. Я переписав код на asyncio
+    з aiohttp і використав asyncio.gather. Завдяки тому, що це суто I/O-bound задача, скрипт почав виконуватися за 2 секунди,
+    не блокуючи основний цикл на очікуваннях відповідей серверів.
+- id: iq-async-2
+  category: Architecture
+  question: Поясніть патерн Repository та Service Layer. Навіщо ускладнювати додаток, а не писати все в роутері FastAPI?
+  model_answer: 'Патерн Repository ховає логіку доступу до бази даних за абстракцією. Service Layer містить бізнес-логіку
+    і використовує Repository. Якщо писати все в роутері (''товстий роутер''), код стає жорстко зв''язаним з HTTP (Request,
+    Response) та конкретною ORM. Це неможливо тестувати без підняття реальної бази і відправки реальних HTTP-запитів. Багатошарова
+    архітектура дозволяє: 1. Легко писати unit-тести (мокаючи репозиторій), 2. Перевикористовувати бізнес-логіку (наприклад,
+    викликати сервіс реєстрації з Telegram-бота, а не тільки з веб-API), 3. Легше підтримувати великий проект.'
+  difficulty: 2
+  grade: Junior
+  company_type: Outsource
+  key_points:
+  - Розділення відповідальності (Separation of Concerns)
+  - Repository ізолює БД/ORM
+  - Service ізолює бізнес-правила
+  - Тестованість (Dependency Injection + Mocks)
+  red_flags:
+  - Кандидат вважає, що архітектура потрібна 'просто щоб було багато файлів'
+  - Не може пояснити, як протестувати роутер без реальної БД
+  star_example: 'Коли наш FastAPI проект виріс до 50 ендпоінтів, підтримка стала складною, а тести йшли по 10 хвилин, бо ходили
+    в БД. Я ініціював рефакторинг: ми винесли CRUD операції в Repositories, а логіку (наприклад, розрахунок знижки) у Services.
+    Через DI ми змогли передавати MockRepository в тести. Це скоротило час тестів до кількох секунд і дозволило перевикористати
+    логіку знижок у фоновій задачі Celery.'
+- id: iq-async-3
+  category: Redis & Caching
+  question: Як працює Redis Pub/Sub і в яких випадках ви б обрали його замість черги завдань типу Celery/RabbitMQ?
+  model_answer: 'Redis Pub/Sub — це патерн повідомлень, де видавець надсилає дані в канал, а всі поточні підписники каналу
+    їх миттєво отримують (fire-and-forget). Головна відмінність: Pub/Sub не зберігає повідомлення. Якщо підписник був офлайн
+    в момент публікації — повідомлення втрачено назавжди. Я б обрав Pub/Sub для систем реального часу, де втрата старих даних
+    не є критичною: трансляція курсу валют, чат, нотифікації ''хтось друкує''. А RabbitMQ або Celery (Task Queue) я оберу
+    для критичних фонових задач, які обов''язково мають виконатися принаймні один раз: відправка імейлів, обробка платежів,
+    генерація звітів.'
+  difficulty: 3
+  grade: Middle
+  company_type: Product
+  key_points:
+  - Pub/Sub - трансляція (1 до багатьох), повідомлення не персистентні
+  - Task Queue - надійне виконання (1 задача - 1 воркер), збереження на диску
+  - 'Use case для Pub/Sub: real-time, WebSockets, ephemeral data'
+  red_flags:
+  - Кандидат пропонує використовувати Pub/Sub для відправки транзакційних імейлів або обробки платежів
+  star_example: 'Ми розробляли онлайн-гру, і нам треба було показувати позиції гравців іншим учасникам на карті. Ми використали
+    Redis Pub/Sub: сервер гравця публікував координати в канал ''match:123'', а інші сервери слухали його і передавали через
+    WebSockets своїм клієнтам. Швидкість була максимальною, а втрата одного пакета координат не була проблемою, бо за долі
+    секунди приходив новий.'
+- id: iq-async-4
+  category: API Design
+  question: Що таке патерн Cache-Aside? Які проблеми можуть виникнути при кешуванні і як їх вирішувати (Cache Invalidation)?
+  model_answer: 'Cache-Aside — це стратегія, коли додаток спочатку шукає дані в кеші. Якщо їх там немає (miss), він робить
+    запит в БД, зберігає результат в кеш і віддає клієнту. Наступні запити потрапляють в кеш (hit). Головна проблема кешування
+    — невалідація (коли в БД дані змінилися, а в кеші ще старі). Рішення: 1. Надійний TTL (Time-To-Live) — дані просто протухають
+    самі через N хвилин. 2. Явна інвалідація (Write-through/Write-around): при оновленні запису в БД (PUT/POST), додаток самостійно
+    видаляє (DEL) або оновлює відповідний ключ у Redis. Також є проблема ''Cache Stampede'' (коли популярний ключ протухає,
+    і тисячі запитів одночасно йдуть в БД), яка вирішується блокуваннями (locks) або фоновим оновленням кешу.'
+  difficulty: 3
+  grade: Middle
+  company_type: BigTech
+  key_points:
+  - 'Алгоритм: Кеш -> БД -> Запис в Кеш'
+  - TTL як базовий захист від застарілих даних
+  - Явне видалення кешу при мутаціях даних (PUT/DELETE/POST)
+  - Згадка про Cache Stampede є великим плюсом
+  red_flags:
+  - Не знає, як скинути (інвалідувати) кеш при оновленні даних користувачем
+  star_example: У нас був ендпоінт каталогу товарів, який почав падати під навантаженням. Я впровадив Redis Cache-Aside з
+    TTL 10 хвилин. Але товари часто редагували менеджери, і вони скаржилися на старі ціни на сайті. Я додав подію (event)
+    після успішного коміту транзакції оновлення товару, яка робила `redis.delete(f'product:{id}')`. Так каталог став працювати
+    за 10мс, а ціни завжди були актуальними.
+- id: iq-async-5
+  question: Розкажіть про ваш досвід роботи з фоновими задачами (Celery/RQ). Які проблеми виникали і як ви їх вирішували?
+  key_points:
+  - Очікується досвід налаштування брокера (Redis/RabbitMQ).
+  - Очікується розуміння важливості ідемпотентності задач (здатність безпечно виконати задачу вдруге).
+  - Розуміння моніторингу черги (Flower).
+  grade: Junior / Strong Junior
+  company_type: Fintech / Product SaaS
+  difficulty: 2
+  model_answer: 'У бекенді важкі операції (відправка email, формування звітів, звернення до повільних зовнішніх API) не можна
+    виконувати всередині HTTP-запиту, оскільки це блокує клієнта і викликає таймаути. Для цього використовують черги фонових
+    задач (Celery з брокером Redis або RabbitMQ). Ключові виклики:
+
+    1. Ідемпотентність: задача може бути доставлена двічі (at-least-once delivery), тому обробник має перевіряти статус або
+    унікальний ключ операції перед списанням коштів чи відправкою.
+
+    2. Обробка збоїв (retries with backoff): використання retry(autoretry_for=(NetworkError,), retry_backoff=True).
+
+    3. Моніторинг черги через Flower для відстеження черги та затримки виконання (latency).'
+  red_flags:
+  - Виконує важкі задачі напряму в тілі HTTP ендпоінту
+  - Не знає про ідемпотентність та ризик дублювання транзакцій у чергах
+  star_example:
+    situation: Користувачі скаржилися на 10-секундну затримку при реєстрації через відправку вітального листа.
+    task: Прискорити відповідь ендпоінту /register до < 200 мс.
+    action: Виніс генерацію листа та виклик SMTP у фонову чергу Celery через Redis, додавши автоповтори з експоненційною затримкою.
+    result: Час відповіді скоротився з 10 секунд до 85 мс, а втрати листів через мережеві збої знизилися до 0%.
+- id: iq-async-6
+  question: Які переваги та недоліки мікросервісної архітектури порівняно з монолітною? Коли б ви порадили обрати кожен підхід?
+  key_points:
+  - Кандидат не повинен сліпо хвалити мікросервіси.
+  - 'Моноліт: швидкий старт, прості транзакції, відсутність затримок мережі, складніше працювати великим командам.'
+  - 'Мікросервіси: незалежні деплої, гнучке масштабування, використання різних мов програмування, АЛЕ висока складність інфраструктури
+    (DevOps, розподілені транзакції).'
+  grade: Junior / Strong Junior
+  company_type: Highload / Cloud SaaS
+  difficulty: 2
+  model_answer: 'Вибір між монолітом та мікросервісами залежить від масштабу команди та складності домену. Моноліт ідеальний
+    для старту: прості транзакції (ACID в одній БД), швидка розробка, легкий деплой, відсутність затримок мережі. Мікросервіси
+    вирішують проблеми організаційного масштабування (команди не блокують релізи одна одної) та ізольованого навантаження
+    (можна масштабувати окремо сервіс платежів), але приносять колосальну складність: розподілені транзакції (Saga), мережеві
+    збої, Service Discovery, трасування (Jaeger) та CI/CD для десятків репозиторіїв. Прагматичний підхід: починати з модульного
+    моноліту (Modular Monolith) і виносити сервіси лише тоді, коли виникає об''єктивна потреба.'
+  red_flags:
+  - Вважає, що будь-який новий проект треба обов'язково починати з мікросервісів
+  - Не розуміє складності розподілених транзакцій та затримок мережі (Network latency)
+  star_example:
+    situation: Команда хотіла переписати невеликий бекенд на 15 мікросервісів 'для масштабованості'.
+    task: Оцінити доцільність архітектурного переходу та захистити рішення перед бізнесом.
+    action: Провів аналіз навантаження і показав, що 95% ресурсів витрачатиметься на мережевий оверхед і підтримку інфраструктури.
+      Запропонував структурувати проект як модульний моноліт з чіткими межами доменів.
+    result: Зберегли 3 місяці розробки, а сервіс стабільно витримує поточне навантаження на одному інстансі з базою даних.
+reinforcement_tasks:
+- id: rf-async-1
+  title: Паралельний скрапер
+  prompt: Напишіть скрипт, який використовує asyncio та aiohttp для паралельного завантаження даних про 3-х покемонів з PokeAPI
+    (https://pokeapi.co/api/v2/pokemon/{id}). Поверніть список їхніх імен.
+  task_kind: code
+  starter_code: "import asyncio\n# import aiohttp (pip install aiohttp)\n\nasync def fetch_pokemon(session, poke_id):\n  \
+    \  # Зробіть GET запит до api та поверніть json()[\"name\"]\n    pass\n\nasync def main():\n    # Використайте aiohttp.ClientSession()\
+    \ у контекстному менеджері async with\n    # Використайте asyncio.gather для завантаження id 1, 4, 7 (Bulbasaur, Charmander,\
+    \ Squirtle)\n    pass\n"
+  solution_criteria:
+  - Використано aiohttp.ClientSession
+  - Використано asyncio.gather
+  - Скрипт успішно друкує імена 3-х покемонів
+  bonus_xp: 30
+  cooldown_days: 7
+- id: rf-async-2
+  title: Надійний таймер
+  prompt: Створіть асинхронну функцію-таймер `run_with_timeout`, яка приймає іншу корутину і ліміт часу. Якщо корутина не
+    встигає завершитися, функція повинна повертати строку 'TIMEOUT', замість того щоб падати.
+  task_kind: code
+  starter_code: "import asyncio\n\nasync def slow_job():\n    await asyncio.sleep(3)\n    return \"SUCCESS\"\n\nasync def\
+    \ run_with_timeout(coro, timeout_sec: float) -> str:\n    # TODO: Використайте asyncio.timeout (Python 3.11+) або asyncio.wait_for\n\
+    \    # Перехопіть помилку та поверніть \"TIMEOUT\"\n    pass\n\nasync def main():\n    res1 = await run_with_timeout(slow_job(),\
+    \ 1.0)\n    print(res1) # має бути TIMEOUT\n    \n    res2 = await run_with_timeout(slow_job(), 5.0)\n    print(res2)\
+    \ # має бути SUCCESS\n"
+  solution_criteria:
+  - Коректне використання asyncio.timeout або wait_for
+  - Обробка TimeoutError
+  - Правильні результати в консолі
+  bonus_xp: 20
+  cooldown_days: 7
+- id: rf-async-3
+  title: Redis Лідерборд
+  prompt: Використовуючи redis.asyncio, реалізуйте функції для додавання балів гравцю та отримання ТОП-3 гравців, використовуючи
+    структуру даних Sorted Sets (ZADD, ZREVRANGE).
+  task_kind: code
+  starter_code: "import asyncio\nfrom redis.asyncio import Redis\n\nredis = Redis(decode_responses=True)\n\nasync def add_score(player:\
+    \ str, score: int):\n    # TODO: Використайте zadd для ключа 'game:leaderboard'\n    pass\n\nasync def get_top_3():\n\
+    \    # TODO: Використайте zrevrange для отримання топ-3 гравців зі score\n    pass\n\nasync def main():\n    await add_score(\"\
+    Alex\", 150)\n    await add_score(\"Bob\", 300)\n    await add_score(\"Charlie\", 50)\n    await add_score(\"David\",\
+    \ 400)\n    \n    top = await get_top_3()\n    print(top) # Має бути: [('David', 400), ('Bob', 300), ('Alex', 150)]\n"
+  solution_criteria:
+  - Використання redis.zadd
+  - Використання redis.zrevrange з параметром withscores=True
+  - Коректне сортування (найбільший бал перший)
+  bonus_xp: 40
+  cooldown_days: 7
+- id: rf-async-4
+  title: Dependency Injection з FastAPI
+  prompt: 'Напишіть міні-FastAPI додаток. Створіть функцію `get_current_time`, яка повертає поточний час. Використайте її
+    як залежність (Depends) у роутері, щоб ендпоінт повертав `{''time'': <поточний_час>}`.'
+  task_kind: code
+  starter_code: "from fastapi import FastAPI, Depends\nfrom datetime import datetime\n\napp = FastAPI()\n\ndef get_current_time()\
+    \ -> str:\n    # TODO: повернути datetime.utcnow().isoformat()\n    pass\n\n# TODO: Створіть роут @app.get(\"/time\")\n\
+    # TODO: Використайте Depends(get_current_time) у аргументах функції\n"
+  solution_criteria:
+  - Функція get_current_time реалізована коректно
+  - Роутер використовує Depends
+  - Ендпоінт повертає коректний JSON
+  bonus_xp: 20
+  cooldown_days: 7
+- id: rf-async-5
+  title: Розгорніть Flower для моніторингу Celery
+  prompt: Налаштуйте та запустіть `celery flower`. Згенеруйте кілька задач і проаналізуйте їх виконання та графіки в веб-інтерфейсі
+    Flower. Спробуйте зімітувати помилку в задачі і подивіться, як вона відображається.
+  solution_criteria:
+  - Flower успішно запущено на порту 5555.
+  - Ви можете бачити історію виконаних та провалених задач у дашборді.
+  - Ви можете подивитися аргументи, з якими була викликана конкретна задача.
+  bonus_xp: 35
+  cooldown_days: 7
+  task_kind: code
+  starter_code: '# Реалізуйте завдання за критеріями
+
+    pass
+
+    '
+- id: rf-async-6
+  title: Побудуйте міні-мікросервіс з Gateway
+  prompt: Створіть два окремих FastAPI проекти (наприклад, Users та Products) на різних портах. Створіть третій проект (Gateway),
+    який перенаправлятиме трафік на них. Налаштуйте Запобіжник (Circuit Breaker) на Gateway для одного з мікросервісів.
+  solution_criteria:
+  - Всі три проекти запускаються одночасно.
+  - Запит на `http://gateway/users/...` успішно доходить до сервісу Users.
+  - Якщо зупинити сервіс Users, Запобіжник на Gateway має розімкнутися після 3 помилок і одразу повертати 503, не чекаючи
+    таймауту.
+  bonus_xp: 35
+  cooldown_days: 7
+  task_kind: code
+  starter_code: '# Реалізуйте завдання за критеріями
+
+    pass
+
+    '
