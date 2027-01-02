@@ -43,13 +43,13 @@ export function ReviewPrioritiesCard({ offline }: { offline: boolean }) {
     const date = new Date(value);
     return Number.isFinite(date.getTime()) ? date.toLocaleDateString(locale === "en" ? "en" : "uk") : t("Невідома дата", "Unknown date");
   };
-  return <Card className="min-w-0 space-y-4 p-4 sm:p-6">
+  return <Card className="min-w-0 space-y-3 rounded-lg border-border bg-surface-raised p-4 sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h2 className="text-xl font-bold text-stone-900">{t("Що перевірити наступним?", "What should you verify next?")}</h2>
         <p className="mt-1 text-sm text-stone-600">{t("Пріоритети повторення на основі ваших записаних самостійних перевірених відповідей, а не самооцінки.", "Review priorities based on your recorded independent verified answers, not self-ratings.")}</p>
       </div>
-      <button type="button" disabled={busy || offline} onClick={()=>void load()} className="min-h-11 max-w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">{busy ? t("Завантаження…", "Loading…") : data ? t("Оновити пріоритети", "Refresh priorities") : t("Знайти пріоритети", "Find priorities")}</button>
+      <button type="button" disabled={busy || offline} onClick={()=>void load()} className="min-h-11 max-w-full rounded-md border border-control-border px-3 py-2 text-sm font-semibold text-primary-ink hover:bg-surface-alt disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary-focus">{busy ? t("Завантаження…", "Loading…") : data ? t("Оновити пріоритети", "Refresh priorities") : t("Знайти пріоритети", "Find priorities")}</button>
     </div>
     {offline && <p role="status" className="text-sm text-amber-800">{t("Немає з’єднання. Попередні результати можуть бути застарілими; оновіть після відновлення мережі.", "Offline. Any previous results may be stale; refresh after reconnecting.")}</p>}
     {busy && <p role="status" className="text-sm text-stone-600">{t("Шукаємо недавні придатні спостереження…", "Looking for recent eligible observations…")}</p>}

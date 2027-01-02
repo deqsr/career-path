@@ -72,7 +72,7 @@ export function UnfinishedSessions({ offline, reload }: { offline: boolean; relo
 
   return (
     <section aria-label={t("Незавершені сесії", "Unfinished sessions")}
-      className="min-w-0 space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 sm:p-5">
+      className="min-w-0 space-y-2 rounded-md border-l-4 border-primary bg-primary-soft p-4">
       <h2 className="font-bold text-stone-900">{t("Незавершені сесії", "Unfinished sessions")}</h2>
       {phase === "loading" && !offline && <p role="status" className="text-sm text-stone-600">{t("Перевіряємо наявність незавершених сесій…", "Checking for unfinished sessions…")}</p>}
       {phase === "error" && <p role="alert" className="text-sm text-amber-900">{t("Не вдалося підтвердити незавершені сесії.", "Could not confirm unfinished sessions.")}</p>}
@@ -92,7 +92,7 @@ export function UnfinishedSessions({ offline, reload }: { offline: boolean; relo
           {t("Перехід не запускає нову сесію.", "Opening this page does not start another session.")}</p>
         <Link href="/reviews" onClick={event => {
           if (isDashboardOffline() || !isCurrentAuthSession(epoch)) event.preventDefault();
-        }} className="inline-flex min-h-11 max-w-full items-center justify-center rounded-lg bg-indigo-700 px-4 py-2 text-sm text-center font-semibold text-white focus-visible:ring-2 focus-visible:ring-indigo-500">
+        }} className="inline-flex min-h-11 max-w-full items-center justify-center gap-2 text-sm font-semibold text-primary-ink underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-primary-focus">
           {t("До повторень: продовжити", "Open Reviews to resume")}
         </Link>
       </> : phase !== "loading" && <button type="button" disabled={offline} onClick={check}

@@ -85,29 +85,29 @@ export function AiToolkit({ practice, offline }: {
   const tools = suggestStart ? [debug, workbench, model, gap] : [workbench, debug, model, gap];
 
   return (
-    <section aria-labelledby="ai-toolkit-title" className="min-w-0 rounded-2xl border border-stone-200 bg-stone-50/50 p-4 sm:p-6">
-      <h2 id="ai-toolkit-title" className="text-xl font-bold text-stone-900">{t.title}</h2>
-      <p className="mt-1 text-sm text-stone-600">{t.intro}</p>
-      {suggestStart && <div className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-950" role="status">
+    <section aria-labelledby="ai-toolkit-title" className="min-w-0 space-y-3">
+      <h2 id="ai-toolkit-title" className="text-2xl font-semibold text-text-primary">{t.title}</h2>
+      <p className="text-sm text-text-secondary">{t.intro}</p>
+      {suggestStart && <div className="rounded-md border-l-4 border-primary bg-primary-soft p-3 text-sm text-primary-ink" role="status">
         <p className="font-semibold">{t.startTitle}</p>
         <p className="mt-1 leading-relaxed">{practice === "start" ? t.startEmpty : t.startUnknown}</p>
       </div>}
-      <p className="mt-3 rounded-lg border border-stone-200 bg-white p-3 text-xs leading-relaxed text-stone-700">
+      <p className="text-xs leading-relaxed text-text-secondary">
         {offline ? t.offline : hasKey ? t.keyPresent : t.noKey}
       </p>
-      <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised">
         {tools.map((tool) => (
-          <Link key={tool.href} href={tool.href} className={`group flex min-h-28 min-w-0 flex-col justify-between gap-2 rounded-xl border bg-white p-4 transition-colors hover:border-indigo-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${tool.suggested ? "border-indigo-400 ring-1 ring-indigo-200" : "border-stone-200"}`}>
-            <div className="min-w-0 [overflow-wrap:anywhere]">
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <tool.icon aria-hidden="true" className="size-5 shrink-0 text-indigo-700" />
-                {tool.suggested && <span className="rounded bg-indigo-100 px-2 py-1 text-xs font-semibold text-indigo-900">{t.suggested}</span>}
+          <Link key={tool.href} href={tool.href} className="group flex min-h-11 min-w-0 flex-wrap items-center gap-3 p-3 sm:p-4 hover:bg-surface-alt focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-focus">
+            <tool.icon aria-hidden="true" className="size-5 shrink-0 text-primary" />
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <h3 className="text-sm font-semibold text-text-primary">{tool.name}</h3>
+                {tool.suggested && <span className="text-xs font-medium text-primary-ink">{t.suggested}</span>}
               </div>
-              <h3 className="text-sm font-bold leading-tight text-stone-900">{tool.name}</h3>
-              <p className="mt-1 text-sm text-stone-600">{tool.description}</p>
-              <p className="mt-2 text-xs font-medium text-stone-700">{tool.availability}</p>
+              <p className="mt-1 text-sm text-text-secondary">{tool.description}</p>
+              <p className="mt-1 text-xs text-text-secondary">{tool.availability}</p>
             </div>
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-700">{tool.action}<ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" /></span>
+            <span className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary-ink">{tool.action}<ArrowRight aria-hidden="true" className="size-4 shrink-0" /></span>
           </Link>
         ))}
       </div>
