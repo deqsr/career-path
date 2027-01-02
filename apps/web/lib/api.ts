@@ -138,6 +138,14 @@ export const api = {
   startObjectivePractice: (objectiveId: string) => request<RetentionSnapshot>("/retention/sessions", {
     method: "POST", body: JSON.stringify({ mode: "practice", objective_id: objectiveId, limit: 1 }),
   }),
+  retentionBudgetRecommendation: () => request<{
+    status: "active_session" | "nothing_due_or_new" | "new_material" | "insufficient_evidence" | "observed_pace";
+    recommended_budget_seconds: 600 | 900 | null;
+    allowed_budget_seconds: (600 | 900)[];
+    due_count: number; new_count: number; sample_count: number; minimum_samples: number;
+    median_independent_seconds: number | null; estimated_due_workload_seconds: number | null;
+    estimate_excludes_new_items: boolean; active_session_id: string | null;
+  }>("/retention/budget-recommendation"),
   startRetentionSession: (budgetSeconds: 600 | 900) =>
     request<RetentionSnapshot>("/retention/sessions", {
       method: "POST", body: JSON.stringify({ mode: "daily", budget_seconds: budgetSeconds }),
