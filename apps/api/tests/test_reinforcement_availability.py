@@ -87,10 +87,10 @@ async def _fixture(with_progress: bool):
             # Record the same per-node read order independently of the measured route.
             order = []
             for node_id in ("first", "second"):
-                ids = (await db.scalars(
-                    select(ReinforcementTask.id).where(ReinforcementTask.node_id == node_id),
+                tasks = (await db.scalars(
+                    select(ReinforcementTask).where(ReinforcementTask.node_id == node_id),
                 )).all()
-                order.extend(ids)
+                order.extend(task.id for task in tasks)
             assert set(order) == {"zero", "active", "expired"}
             # Do not replace or normalize SQLite's actual persisted timestamps.
             yield db, engine, order
