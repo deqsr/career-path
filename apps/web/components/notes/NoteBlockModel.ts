@@ -168,18 +168,18 @@ export function parseMarkdownToBlocks(md: string): NoteBlock[] {
     if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
       const tableLines: string[] = [];
       while (i < n && lines[i].trim().startsWith("|") && lines[i].trim().endsWith("|")) {
-        tableLines.push(lines[i].trim());
+        tableLines.push(lines[i]);
         i++;
       }
-      if (tableLines.length >= 2) {
-        const headers = tableLines[0]
+      if (tableLines.length >= 2 && /^\|\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|$/.test(tableLines[1].trim())) {
+        const headers = tableLines[0].trim()
           .split("|")
           .slice(1, -1)
           .map((c) => c.trim());
         const rows: string[][] = [];
         // Skip separator line at index 1
         for (let r = 2; r < tableLines.length; r++) {
-          const cells = tableLines[r]
+          const cells = tableLines[r].trim()
             .split("|")
             .slice(1, -1)
             .map((c) => c.trim());
@@ -193,6 +193,9 @@ export function parseMarkdownToBlocks(md: string): NoteBlock[] {
         });
         continue;
       }
+      // Pipe-delimited prose without a separator is not a table.
+      blocks.push({ id: generateBlockId(), type: "paragraph", text: tableLines.join("\n") });
+      continue;
     }
 
     // 5. Unified List (Todo checklist, numbered list, dash list, bullet list with indentation levels)
@@ -294,6 +297,12 @@ export function parseMarkdownToBlocks(md: string): NoteBlock[] {
       ) {
         break;
       }
+      paraLines.push(lines[i]);
+      i++;
+    }
+    // Unrecognized Markdown syntax (for example H5 headings or #hashtags)
+    // must remain editable text and must always advance the input cursor.
+    if (paraLines.length === 0) {
       paraLines.push(lines[i]);
       i++;
     }
