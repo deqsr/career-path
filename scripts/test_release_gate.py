@@ -23,6 +23,26 @@ class ReleaseGateTests(unittest.TestCase):
         for name in (".env.example", "apps/api/.env.example", "apps/api/tests/test_config.py"):
             self.assertFalse(gate.unsafe_tracked_path(name, "100644"))
 
+    def test_case_only_typescript_stems_match_the_mac_regression(self):
+        folder = "apps/web/app/(platform)/tasks/[id]/"
+        component = folder + "RunnerInputReceipt.tsx"
+        original_helper = folder + "runnerInputReceipt.ts"
+        renamed_helper = folder + "runnerInputReceiptUtils.ts"
+        paths = {component, original_helper}
+        self.assertEqual(gate.typescript_case_collisions(paths),
+                         [tuple(sorted(paths))])
+        self.assertEqual(gate.typescript_case_collisions({component, renamed_helper}), [])
+        self.assertEqual(gate.typescript_case_collisions({
+            component, folder + "runnerInputReceipt.d.ts",
+            folder + "RunnerInputReceipt.ts",  # same-case stem is not this rule
+            "apps/web/other/runnerInputReceipt.ts",
+            folder + "runnerInputReceipt/index.ts",
+            "docs/runnerInputReceipt.ts",
+        }), [])
+        self.assertEqual(len(gate.typescript_case_collisions({
+            "apps/web/lib/Replay.ts", "apps/web/lib/replay.ts",
+        })), 1)
+
     def test_unclassified_specs_never_enter_pure_suite(self):
         pure, unknown = gate.classify_specs({
             "apps/web/tests/api-auth-transport.spec.ts",
@@ -72,10 +92,15 @@ class ReleaseGateTests(unittest.TestCase):
                     self.assertEqual(gate.main(args), 0)
                     entries["apps/web/tests/new.spec.ts"] = "100644"
                     self.assertEqual(gate.main(["--run", *args]), 2)
+                    del entries["apps/web/tests/new.spec.ts"]
+                    entries["apps/web/RunnerInputReceipt.tsx"] = "100644"
+                    entries["apps/web/runnerInputReceipt.ts"] = "100644"
+                    self.assertEqual(gate.main(["--run", *args]), 2)
                 self.assertIn("Exact commit: abc123", output.getvalue())
                 self.assertIn("SKIP browser E2E", output.getvalue())
                 self.assertIn("SKIP frontend offline Webpack build", output.getvalue())
                 self.assertIn("unclassified frontend specs", output.getvalue())
+                self.assertIn("TypeScript module stem case collision", output.getvalue())
                 self.assertNotIn("PASS", output.getvalue())
                 self.assertEqual(sorted(p.name for p in base.iterdir()), ["modules", "python"])
 

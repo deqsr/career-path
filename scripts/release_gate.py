@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import unicodedata
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,6 +90,24 @@ def unsafe_tracked_path(path: str, mode: str) -> bool:
                 or PurePosixPath(name).suffix in SECRET_SUFFIXES):
             return True
     return item.name.lower() == ".env.example" and path not in EXAMPLE_ENV_FILES
+
+
+def typescript_case_collisions(paths: set[str]) -> list[tuple[str, ...]]:
+    """Find case-only module-stem differences that Linux may accept but macOS rejects."""
+    def folded(value: str) -> str:
+        return unicodedata.normalize("NFC", value.casefold())
+
+    groups: dict[tuple[str, str], list[PurePosixPath]] = {}
+    for name in paths:
+        path = PurePosixPath(name)
+        if (not name.startswith("apps/web/")
+                or path.suffix not in {".ts", ".tsx"}
+                or path.name.casefold().endswith(".d.ts")):
+            continue
+        key = folded(path.parent.as_posix()), folded(path.stem)
+        groups.setdefault(key, []).append(path)
+    return sorted(tuple(sorted(p.as_posix() for p in group))
+                  for group in groups.values() if len({p.stem for p in group}) > 1)
 
 
 def classify_specs(paths: set[str]) -> tuple[list[str], list[str]]:
@@ -245,6 +264,8 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, subprocess.CalledProcessError):
         report("FAIL", "source", "cannot read exact Git revision")
         return 2
+    for collision in typescript_case_collisions(set(entries)):
+        blockers.append("TypeScript module stem case collision: " + " / ".join(collision))
     specs, unknown = classify_specs(set(entries))
     if unknown:
         blockers.append("unclassified frontend specs: " + ", ".join(unknown))
