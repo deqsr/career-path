@@ -1,4 +1,4 @@
-# English lesson prose draft: only lessons 1–3 translated; all lessons remain draft.
+# English lesson prose draft: only lessons 1–6 translated; all lessons remain draft.
 # Later lessons, code, exercises and other curriculum data retain canonical source content.
 id: problem-solving
 title: Алгоритмічне мислення та розв'язання задач
@@ -205,33 +205,29 @@ lessons:
       \ u[\"age\"]))\nprint(users_complex)\n"
 - id: lesson-algo-4
   translation_status: draft
-  title: 'Хеш-таблиці та множини: dict і set під капотом'
-  outcome: Розуміння магії швидкості словників та множин (O(1)), їх обмежень та застосування для кешування та оптимізації.
+  title: "Hash tables and sets: how dict and set work"
+  outcome: "Understand the usual average O(1) behavior of dictionaries and sets, their limitations, and their role in caching and optimization."
   sequence: 4
   steps:
-  - title: Як працюють хеш-таблиці
-    content: "`dict` та `set` у Python засновані на хеш-таблицях. Коли ви зберігаєте значення за ключем, Python спочатку обчислює\
-      \ \"хеш\" ключа (через функцію `hash()`). \nЦей хеш використовується як індекс у прихованому масиві для зберігання значення.\n\
-      \nСаме тому пошук, додавання та видалення у словниках і множинах працює за час **O(1)**.\n> **Вимога**: Ключі словників\
-      \ та елементи множин повинні бути незмінними (immutable) — числа, рядки, кортежі (tuple). Ви не можете використати список\
-      \ як ключ.\n\nРозуміння того, як працюють хеш-таблиці, також розкриває проблему хеш-колізій. Колізія виникає, коли два\
-      \ різні ключі дають однаковий хеш. Python вирішує це методом відкритої адресації.\n"
+  - title: "How hash tables work"
+    content: |
+      Python's dict and set are based on hash tables. When storing an entry, Python calculates the key's hash using hash(). The hash helps locate an entry in an internal storage structure.
+
+      This supports average O(1) lookup, insertion, and removal under typical assumptions. Collisions or resizing can increase the cost.
+
+      Dictionary keys and set elements must be hashable: values with an appropriate stable hash and equality behavior. Examples include numbers, strings, and tuples containing only hashable elements. Lists cannot be keys.
+
+      A collision occurs when different keys have the same hash. Common Python implementations use collision-resolution strategies such as open addressing to locate and distinguish entries.
     code_example: "print(hash(\"hello\"))  # Якесь велике число, наприклад -592931...\nprint(hash(42))       # 42 (хеш маленького\
       \ числа - саме число)\n\n# Цей код викличе TypeError: unhashable type: 'list'\n# invalid_dict = {[1, 2]: \"value\"}\
       \ \n\n# Але можна використовувати tuple\nvalid_dict = {(1, 2): \"value\"}\n"
-  - title: Потужність set (множин)
-    content: 'Множини (`set`) ідеально підходять для перевірки унікальності (дедуплікації) та математичних операцій над групами
-      елементів. Вони не зберігають порядок (до Python 3.7).
+  - title: "The power of sets"
+    content: |
+      Sets (set) are useful for deduplication, membership tests, and mathematical operations on collections. A set does not guarantee an insertion order.
 
+      Backend applications use sets to compare roles, remove duplicates, or find shared tags. Set operations can avoid repeated list scans; their cost depends on the sizes of the operands.
 
-      У бекенді їх постійно використовують, щоб порівнювати ролі користувачів, видаляти дублікати або знаходити спільні теги.
-      Операції над множинами реалізовані на C і є надзвичайно швидкими порівняно з перебором списків.
-
-
-      > **Попередження**: `set` не зберігає порядок елементів. Якщо вам потрібна дедуплікація зі збереженням порядку, краще
-      використати `dict.fromkeys()`.
-
-      '
+      If deduplication must preserve the original order, dict.fromkeys() can help because modern Python dictionaries preserve insertion order.
     code_example: 'user_tags = {"python", "backend", "api"}
 
       job_tags = {"backend", "sql", "aws"}
@@ -264,19 +260,14 @@ lessons:
       ordered_unique = list(dict.fromkeys(raw_emails))
 
       '
-  - title: collections.Counter та defaultdict
-    content: 'Модуль `collections` надає спеціальні словники для типових бекенд-задач.
+  - title: "collections.Counter and defaultdict"
+    content: |
+      The collections module provides specialized mapping types for common backend tasks.
 
-      - `Counter` — спеціальний словник для підрахунку частоти об''єктів.
+      - Counter counts occurrences of hashable objects.
+      - defaultdict can create a missing value using a factory, such as an empty list or zero, when a missing key is accessed through indexing. This reduces repeated manual initialization checks.
 
-      - `defaultdict` — словник, який автоматично створює значення за замовчуванням (наприклад, пустий список або нуль), якщо
-      ключа ще немає. Це позбавляє необхідності писати перевірки `if key in dict`.
-
-
-      У продуктовому коді використання цих структур робить код більш "pythonic", лаконічним і швидшим, оскільки логіка перевірок
-      реалізована на рівні C-бібліотек.
-
-      '
+      These structures often make application code more concise and idiomatic. Choose them for the behavior and clarity they provide, and measure performance where important.
     code_example: "from collections import Counter, defaultdict\n\n# 1. Підрахунок слів чи логів\nlogs = [\"error\", \"info\"\
       , \"error\", \"warning\", \"info\", \"error\"]\nlog_counts = Counter(logs)\nprint(log_counts[\"error\"])  # 3\nprint(log_counts.most_common(1))\
       \  # [('error', 3)]\n\n# 2. Групування даних з defaultdict\nusers = [(\"admin\", \"Alice\"), (\"user\", \"Bob\"), (\"\
@@ -284,94 +275,78 @@ lessons:
       \    \nprint(dict(grouped_users)) \n# {'admin': ['Alice', 'Charlie'], 'user': ['Bob']}\n"
 - id: lesson-algo-5
   translation_status: draft
-  title: Стеки, черги та двосторонні черги
-  outcome: Застосування структур LIFO та FIFO за допомогою deque, створення черг задач та розуміння обходу графів (базово).
+  title: "Stacks, queues, and double-ended queues"
+  outcome: "Apply LIFO and FIFO structures with deque, understand task queues and introductory graph traversal."
   sequence: 5
   steps:
-  - title: Стек (LIFO)
-    content: 'Стек — це структура даних, що працює за принципом **LIFO** (Last In, First Out — Останній прийшов, перший пішов).
+  - title: "Stacks (LIFO)"
+    content: |
+      A stack follows LIFO (Last In, First Out): the most recently added item is removed first.
 
-      Уявіть стопку тарілок: ви можете покласти тарілку тільки зверху, і взяти теж тільки верхню.
+      Imagine a stack of plates: you can place a plate on top and remove the top plate.
 
+      A Python list works well as a stack, using append() to push and pop() to remove the last item. End operations are typically O(1) amortized.
 
-      У Python звичайний список `list` ідеально працює як стек за допомогою методів `.append()` (додати нагору) та `.pop()`
-      (зняти згори). Обидві операції — O(1).
-
-
-      Застосування: системи "Скасувати/Повернути" (Undo/Redo), навігація браузера (кнопка "Назад"), валідація вкладеності
-      HTML/дужок, розбір синтаксису (парсинг).
-
-      '
+      Applications include undo/redo history, back navigation, checking nested delimiters such as brackets, and parsing.
     code_example: "class HistoryStack:\n    def __init__(self):\n        self.stack = []\n        \n    def visit_page(self,\
       \ url):\n        self.stack.append(url)\n        print(f\"Відвідали {url}\")\n        \n    def go_back(self):\n   \
       \     if not self.stack:\n            return \"Немає історії\"\n        url = self.stack.pop()\n        return f\"Повернулися\
       \ назад, залишили {url}\"\n        \nhistory = HistoryStack()\nhistory.visit_page(\"google.com\")\nhistory.visit_page(\"\
       github.com\")\nprint(history.go_back())  # github.com\n"
-  - title: Черга (FIFO) та collections.deque
-    content: "Черга — це структура **FIFO** (First In, First Out — Перший прийшов, перший пішов). \nЯк черга в супермаркеті:\
-      \ хто перший став, того першого обслужать.\n\n> **Важливо**: Використовувати звичайний список `.pop(0)` або `.insert(0,\
-      \ ...)` для черги — це погана ідея (складність O(n), бо всі інші елементи зсуваються). \nДля черг завжди використовуйте\
-      \ `collections.deque` (Double Ended Queue) — вона забезпечує O(1) для додавання та видалення з ОБОХ кінців.\n\nБрокери\
-      \ повідомлень типу RabbitMQ, Kafka або Celery використовують принцип FIFO черг для асинхронного виконання важких задач.\n"
+  - title: "Queues (FIFO) and collections.deque"
+    content: |
+      A queue follows FIFO (First In, First Out), like a supermarket line where the first arrival is served first.
+
+      Using list.pop(0) or list.insert(0, ...) for a long queue can be expensive: these operations shift other elements and take O(n) time.
+
+      collections.deque (double-ended queue) supports efficient approximately O(1) insertion and removal at both ends.
+
+      Message-processing systems such as RabbitMQ, Kafka, and worker frameworks use queue-like mechanisms for asynchronous work. Actual ordering guarantees depend on the system, partitioning, consumers, and configuration.
     code_example: "from collections import deque\n\n# Черга обробки email-повідомлень (FIFO)\nemail_queue = deque()\n\n# Додаємо\
       \ задачі в кінець черги (O(1))\nemail_queue.append(\"user1@test.com\")\nemail_queue.append(\"user2@test.com\")\n\n#\
       \ Беремо задачі з початку черги (O(1))\nwhile email_queue:\n    email = email_queue.popleft()\n    print(f\"Відправлення\
       \ листа на {email}...\")\n"
 - id: lesson-algo-6
   translation_status: draft
-  title: Рекурсія та мемоізація
-  outcome: Розуміння рекурсивного мислення, стеку викликів, обходу дерев та використання @lru_cache для динамічного програмування.
+  title: "Recursion and memoization"
+  outcome: "Understand recursive decomposition, the call stack, tree traversal, and using lru_cache for repeated calculations."
   sequence: 6
   steps:
-  - title: Як мислити рекурсивно
-    content: 'Рекурсія — це коли функція викликає саму себе. Вона потрібна для задач, які можна розбити на такі самі, але
-      менші підзадачі.
+  - title: "Thinking recursively"
+    content: |
+      Recursion occurs when a function calls itself. It is useful for problems that can be decomposed into smaller instances of the same problem.
 
+      A terminating recursive solution needs:
 
-      Будь-яка рекурсія має мати дві частини:
+      1. A base case that returns without further recursion.
+      2. A recursive case that moves toward the base case by reducing or otherwise progressing through the problem.
 
-      1. **Базовий випадок (Base case)** — умова, коли рекурсія зупиняється (інакше буде нескінченний цикл).
-
-      2. **Рекурсивний випадок** — крок, де задача зменшується і викликає саму себе.
-
-
-      > **Увага**: У Python є ліміт глибини рекурсії (зазвичай 1000). Якщо функція викличе себе більше разів, виникне `RecursionError`
-      (Stack overflow). Якщо ви знаєте, що дерево може бути дуже глибоким, краще використовувати ітеративний підхід зі стеком.
-
-      '
+      Python has a recursion-depth limit, and exceeding it raises RecursionError. The limit depends on the runtime and configuration. If data can be very deeply nested, consider an iterative solution using an explicit stack.
     code_example: "def factorial(n):\n    # Базовий випадок: факторіал 1 або 0 дорівнює 1\n    if n <= 1:\n        return\
       \ 1\n    # Рекурсивний випадок: n * (n-1)!\n    return n * factorial(n - 1)\n\nprint(factorial(5)) # 5 * 4 * 3 * 2 *\
       \ 1 = 120\n"
-  - title: 'Практичне застосування рекурсії: Дерева та файлові системи'
-    content: 'Рекурсія ідеально підходить для обходу структур у вигляді "дерева" — ієрархій, де кількість рівнів вкладеності
-      наперед невідома (меню на сайті, дерево коментарів, файлова система).
+  - title: "Practical recursion: trees and file systems"
+    content: |
+      Recursion can naturally express traversal of hierarchical structures such as site menus, comment trees, or directory hierarchies, where nesting depth is not known in advance.
 
+      For example, a learner can traverse a synthetic hierarchy of projects, boards, tasks, and comments, processing each node and then its children. Self-similar structure makes a recursive implementation concise.
 
-      Наприклад, при видаленні користувача в системі, можливо, доведеться каскадно видалити всі його проекти, у проектах —
-      дошки, на дошках — завдання, у завданнях — коментарі. Якщо структура самоподібна, рекурсія робить код неймовірно лаконічним.
-
-      '
+      When structures can contain cycles or external links, define traversal boundaries and handle repeated nodes. Inspect the intended scope before using traversal for consequential changes.
     code_example: "# Представлення дерева категорій\ncategories = {\n    \"Electronics\": {\n        \"Laptops\": {\"Apple\"\
       : {}, \"Dell\": {}},\n        \"Phones\": {\"Android\": {}, \"iOS\": {}}\n    },\n    \"Books\": {\"Fiction\": {}, \"\
       Science\": {}}\n}\n\ndef print_categories(node, depth=0):\n    # Базовий випадок: порожній словник (неявний, бо цикл\
       \ не запуститься)\n    for name, subcategories in node.items():\n        # Друкуємо поточну категорію з відступами\n\
       \        print(\"  \" * depth + \"- \" + name)\n        # Рекурсивно йдемо вглиб\n        print_categories(subcategories,\
       \ depth + 1)\n\nprint_categories(categories)\n"
-  - title: Мемоізація з functools.lru_cache
-    content: 'Іноді рекурсія виконує одні й ті самі обчислення багато разів (наприклад, у числах Фібоначчі).
+  - title: "Memoization with functools.lru_cache"
+    content: |
+      Recursive functions may repeat the same calculations, as in a naive Fibonacci implementation.
 
-      **Мемоізація** (Caching) дозволяє зберігати результати функції в пам''яті (у хеш-таблиці), щоб при повторному виклику
-      з тими ж аргументами миттєво повернути готовий результат (O(1)).
+      Memoization stores function results so repeated calls with the same compatible arguments can reuse previous work rather than recompute it.
 
+      Python provides functools.lru_cache (with configurable capacity, evicting least recently used entries when bounded) and functools.cache (an unbounded cache).
 
-      У Python це реалізовано декораторами `@lru_cache` (чистий кеш певного розміру, витісняє найстаріші) та `@cache` (безлімітний
-      кеш) з модуля `functools`.
-
-
-      Це один із найшвидших способів оптимізувати чисті функції, які роблять важкі розрахунки або звертаються до бази з тими
-      ж аргументами, але будьте обережні з витоками пам''яті (`@cache` ніколи не очищується).
-
-      '
+      These work well for expensive pure functions with hashable arguments and reusable results. Consider memory growth and invalidation: cached values may become stale when external data changes, and unbounded caches can retain entries until cleared or discarded.
     code_example: "from functools import lru_cache\nimport time\n\n@lru_cache(maxsize=128)\ndef slow_database_query(user_id):\n\
       \    print(f\"Fetching from DB for user {user_id}...\")\n    time.sleep(1)  # Симуляція повільного запиту\n    return\
       \ f\"Data for {user_id}\"\n\nprint(slow_database_query(42))  # Чекає 1 сек\nprint(slow_database_query(42))  # Миттєво!\
