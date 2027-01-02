@@ -9,6 +9,7 @@ import RevisitObservations from "./RevisitObservations";
 import WeeklyReviewObservations from "./WeeklyReviewObservations";
 import ObjectiveCoverageObservations from "./ObjectiveCoverageObservations";
 import { EvidenceSummaryExport } from "./EvidenceSummaryExport";
+import { EvidenceAttemptAccounting } from "./EvidenceAttemptAccounting";
 
 type Detail = Awaited<ReturnType<typeof api.getDetailedLearnerEvidence>>[number];
 type Legacy = Awaited<ReturnType<typeof api.getLearnerEvidence>>[number];
@@ -148,11 +149,13 @@ export default function EvidencePage() {
             ))}
           </dl>
         )}
+        {metrics && <EvidenceAttemptAccounting metrics={metrics} english={english}
+          freshnessUnconfirmed={offline || metricsFailed || metricsPending} />}
       </section>
 
-      <ObjectiveCoverageObservations key={sessionEpoch} sessionEpoch={sessionEpoch} locale={english ? "en" : "uk"} offline={offline} />
-      <WeeklyReviewObservations key={sessionEpoch} sessionEpoch={sessionEpoch} locale={english ? "en" : "uk"} offline={offline} />
-      <RevisitObservations key={sessionEpoch} sessionEpoch={sessionEpoch} locale={english ? "en" : "uk"} offline={offline} />
+      <ObjectiveCoverageObservations key={`coverage-${sessionEpoch}`} sessionEpoch={sessionEpoch} locale={english ? "en" : "uk"} offline={offline} />
+      <WeeklyReviewObservations key={`weekly-${sessionEpoch}`} sessionEpoch={sessionEpoch} locale={english ? "en" : "uk"} offline={offline} />
+      <RevisitObservations key={`revisit-${sessionEpoch}`} sessionEpoch={sessionEpoch} locale={english ? "en" : "uk"} offline={offline} />
       <section className="min-w-0 rounded-2xl border border-stone-200 bg-white p-3 sm:p-5">
         <h2 id="evidence-objectives" tabIndex={-1} className="text-lg font-bold text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500">{english ? "Individual learning objectives" : "Окремі цілі навчання"}</h2>
         {english && <p className="mt-1 [overflow-wrap:anywhere] text-xs text-stone-500">Authored objective titles appear in the original course language.</p>}
