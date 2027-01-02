@@ -238,6 +238,9 @@ export const api = {
   startObjectivePractice: (objectiveId: string) => request<RetentionSnapshot>("/retention/sessions", {
     method: "POST", body: JSON.stringify({ mode: "practice", objective_id: objectiveId, limit: 1 }),
   }),
+  startSelectedPractice: (objectiveIds: string[]) => request<RetentionSnapshot>("/retention/sessions", {
+    method: "POST", body: JSON.stringify({ mode: "practice", objective_ids: objectiveIds, limit: objectiveIds.length }),
+  }),
   retentionBudgetRecommendation: () => request<{
     status: "active_session" | "nothing_due_or_new" | "new_material" | "insufficient_evidence" | "observed_pace";
     recommended_budget_seconds: 600 | 900 | null;

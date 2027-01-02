@@ -179,6 +179,44 @@ export default function ReviewsPage() {
     } catch (failure) { await handleError(failure); }
     finally { setBusy(false); }
   };
+  const startSelectedPractice = async (objectiveIds: string[]) => {
+    if (!home || snapshot || quiz || busy || coveragePending.current || isBrowserOffline() ||
+        !isCurrentAuthSession(sessionEpoch) || objectiveIds.length < 2 || objectiveIds.length > 5 ||
+        new Set(objectiveIds).size !== objectiveIds.length) return;
+    coveragePending.current = true;
+    const ticket = ++coverageSequence.current;
+    const valid = () => coverageSequence.current === ticket && isCurrentAuthSession(sessionEpoch) && !isBrowserOffline();
+    setBusy(true); setError(null);
+    try {
+      const freshHome = await api.retentionHome();
+      if (!valid()) return;
+      setHome(freshHome);
+      if (freshHome.active_session_id || freshHome.active_practice_session_id) {
+        setError(t("Є активна сесія. Продовжіть її перед початком нового набору.", "An active session exists. Resume it before starting a new set."));
+        return;
+      }
+      const formats = await api.practiceFormats();
+      if (!valid()) return;
+      const available = new Set(formats.formats.flatMap(format => format.choices.map(choice => choice.objective_id)));
+      if (!objectiveIds.every(id => available.has(id))) {
+        setError(t("Одна з обраних цілей більше недоступна. Оновіть формати й перевірте набір.", "A selected objective is no longer available. Refresh formats and check the set."));
+        return;
+      }
+      const actual = await api.startSelectedPractice(objectiveIds);
+      if (valid()) setSnapshot(actual);
+    } catch (failure) {
+      if (valid()) {
+        if (failure instanceof ApiError && failure.code === "selected_practice_unavailable")
+          setError(t("Набір більше недоступний. Часткова практика не почалася; оновіть формати.", "The set is no longer available. No partial practice started; refresh formats."));
+        else await handleError(failure);
+      }
+    } finally {
+      if (coverageSequence.current === ticket) {
+        coveragePending.current = false;
+        if (isCurrentAuthSession(sessionEpoch)) setBusy(false);
+      }
+    }
+  };
   const checkCoverageChoice = async (startSelected: boolean) => {
     if (!coverageObjective || !home || snapshot || quiz || busy || coveragePending.current ||
         isBrowserOffline() || !isCurrentAuthSession(sessionEpoch)) return;
@@ -439,7 +477,7 @@ export default function ReviewsPage() {
         hasActivePractice={Boolean(home.active_practice_session_id)} hasActiveReview={Boolean(home.active_session_id)}
         onStart={startGapPractice} onResume={() => resume(true)} />}
       {!snapshot && home && !quiz && <PracticeFormatChooser offline={offline} busy={busy || offline}
-        hasActivePractice={Boolean(home.active_practice_session_id)} onStart={startGapPractice} onResume={() => resume(true)} />}
+        hasActivePractice={Boolean(home.active_practice_session_id)} onStart={startGapPractice} onStartSelected={startSelectedPractice} onResume={() => resume(true)} />}
       {!snapshot && home && !quiz && !home.active_session_id && home.due_count + home.new_count > 0 && <BudgetRecommendation offline={offline} />}
       {!snapshot && home && <SessionStart home={home} busy={busy || offline} onStart={start}
         onResume={() => resume()} onPractice={startPractice} onResumePractice={() => resume(true)} onHistory={openHistory} />}
