@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import yaml
 
-from app.content.locales import _read, localize_lesson
+from app.content.locales import _read, localize_lesson, localize_module
 
 
 class LocaleTests(unittest.TestCase):
@@ -76,3 +76,89 @@ class LocaleTests(unittest.TestCase):
         with patch.object(Path, "is_file", side_effect=AssertionError("unexpected lookup")):
             for locale in ("uk", "../en", "/tmp", ""):
                 self.assertEqual(localize_lesson(self.detail, locale)["lesson_text_locale"], "uk")
+
+class ModuleLocaleTests(unittest.TestCase):
+    def setUp(self):
+        _read.cache_clear()
+        self.addCleanup(_read.cache_clear)
+        self.detail = {
+            "id": "python-core",
+            "title": "Python",
+            "summary": "Основи",
+            "sequence": 1,
+            "prerequisites": ["intro"],
+            "estimated_hours": 20,
+            "market_relevance": "Канонічний текст",
+            "lessons": [{"id": "lesson-1", "title": "Друк", "is_completed": True}],
+            "tasks": [{"id": "task-1", "status": "completed"}],
+            "quiz": {"best_score": 80},
+        }
+        self.doc = {
+            "id": "python-core",
+            "module_translation_status": "reviewed",
+            "title": "Python fundamentals",
+            "summary": "Learning Python",
+            "sequence": 1,
+            "prerequisites": ["intro"],
+            "lessons": [{"id": "lesson-1", "translation_status": "reviewed"}],
+            "tasks": [{"id": "wrong-task", "status": "not_started"}],
+            "market_relevance": "Unapproved replacement",
+            "estimated_hours": 999,
+        }
+
+    def render(self, locale="en", raw=None):
+        with patch.object(Path, "is_file", return_value=True), patch.object(
+            Path, "read_text", return_value=yaml.safe_dump(self.doc) if raw is None else raw
+        ):
+            return localize_module(self.detail, locale)
+
+    def assert_source(self, result):
+        self.assertEqual(result, {**self.detail, "module_text_locale": "uk"})
+
+    def test_reviewed_title_and_summary_only(self):
+        original = deepcopy(self.detail)
+        self.assertEqual(
+            self.render("EN"),
+            {
+                **original,
+                "title": "Python fundamentals",
+                "summary": "Learning Python",
+                "module_text_locale": "en",
+            },
+        )
+        self.assertEqual(self.detail, original)
+
+    def test_lesson_review_cannot_promote_module_metadata(self):
+        for status in ("draft", None, "published"):
+            with self.subTest(status=status):
+                _read.cache_clear()
+                self.doc["module_translation_status"] = status
+                self.assert_source(self.render())
+        _read.cache_clear()
+        del self.doc["module_translation_status"]
+        self.assert_source(self.render())
+
+    def test_invalid_content_or_mismatched_identity_falls_back(self):
+        for key, value in (
+            ("id", "wrong"),
+            ("sequence", 999),
+            ("prerequisites", []),
+            ("title", " "),
+            ("title", True),
+            ("summary", None),
+            ("summary", " "),
+        ):
+            with self.subTest(key=key, value=value):
+                _read.cache_clear()
+                doc = {**self.doc, key: value}
+                self.assert_source(self.render(raw=yaml.safe_dump(doc)))
+        _read.cache_clear()
+        self.assert_source(self.render(raw="["))
+
+    def test_missing_file_and_invalid_locale_fall_back(self):
+        with patch.object(Path, "is_file", return_value=False):
+            self.assert_source(localize_module(self.detail, "en"))
+        with patch.object(Path, "is_file", side_effect=AssertionError("unexpected lookup")):
+            for locale in ("uk", "../en", "/tmp", ""):
+                self.assert_source(localize_module(self.detail, locale))
+

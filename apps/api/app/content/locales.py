@@ -1,4 +1,4 @@
-"""Read reviewed lesson prose without mutating the shared curriculum or learner state."""
+"""Read reviewed curriculum prose without mutating the shared curriculum or learner state."""
 
 import re
 from functools import lru_cache
@@ -86,3 +86,36 @@ def localize_lesson(detail: dict, locale: str) -> dict:
         "steps": localized_steps,
         "content_markdown": full_text or "\n\n".join(part for part in markdown if part),
     }
+
+
+def localize_module(detail: dict, locale: str) -> dict:
+    """Overlay independently reviewed module title and summary, never progress or curriculum."""
+    source = {**detail, "module_text_locale": SOURCE_LOCALE}
+    locale = locale.lower()
+    module = detail["id"]
+    if (
+        locale == SOURCE_LOCALE
+        or not _LOCALE.fullmatch(locale)
+        or not isinstance(module, str)
+        or not _MODULE.fullmatch(module)
+    ):
+        return source
+
+    path = MODULES / locale / f"{module}.yaml"
+    if not path.is_file():
+        return source
+    document = _read(path)
+    if (
+        document.get("id") != module
+        or document.get("module_translation_status") != "reviewed"
+        or document.get("sequence") != detail["sequence"]
+        or document.get("prerequisites") != detail["prerequisites"]
+    ):
+        return source
+
+    title, summary = document.get("title"), document.get("summary")
+    if not isinstance(title, str) or not title.strip() or not isinstance(summary, str):
+        return source
+    if detail.get("summary") and not summary.strip():
+        return source
+    return {**detail, "module_text_locale": locale, "title": title, "summary": summary}
