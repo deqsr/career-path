@@ -5,13 +5,15 @@ import { useTranslation } from "@/lib/i18n";
 import * as React from "react";
 import { isBrowserOffline } from "@/components/review/connection";
 import { api } from "@/lib/api";
+import { GapSelfCheck } from "./GapSelfCheck";
 
 type Result = Awaited<ReturnType<typeof api.gapPracticeRecommendations>>;
 
-export function GapPracticePanel({ busy, offline = false, hasActivePractice, onStart, onResume }: {
+export function GapPracticePanel({ busy, offline = false, hasActivePractice, hasActiveReview, onStart, onResume }: {
   busy: boolean;
   offline?: boolean;
   hasActivePractice: boolean;
+  hasActiveReview: boolean;
   onStart: (objectiveId: string) => Promise<void>;
   onResume: () => Promise<void>;
 }) {
@@ -84,6 +86,7 @@ export function GapPracticePanel({ busy, offline = false, hasActivePractice, onS
                   {t("Практика цієї навички", "Practise this skill")}
                 </button>
               )}
+              {!hasActivePractice && !hasActiveReview && <GapSelfCheck key={locale} objectiveId={item.objective_id} disabled={busy || offline} />}
             </li>
           ))}
         </ol>

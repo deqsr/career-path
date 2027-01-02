@@ -139,6 +139,19 @@ export const api = {
     }[];
     variant_rechecked_on_start: boolean; difficulty_available: boolean;
   }>("/retention/practice-formats"),
+  previewGapSelfCheck: (objectiveId: string, locale: "en" | "uk") => request<
+    { status: "ready"; preview: { objective_title: string; response_locale: "en" | "uk" };
+      preview_digest: string; verified_attempts: number; imperfect_attempts: number; graded: false; published: false }
+    | { status: "no_verified_gap"; preview: null }
+  >(`/retention/gap-self-check/${encodeURIComponent(objectiveId)}/preview?locale=${locale}`),
+  generateGapSelfCheck: (objectiveId: string, payload: {
+    consent: true; preview_digest: string; response_locale: "en" | "uk"; ai_connection: RetentionAIConnection;
+  }) => request<{
+    status: "ai_draft" | "rule_based_fallback" | "no_verified_gap";
+    draft: { question: string } | null; graded: false; published: false; verified: false;
+  }>(`/retention/gap-self-check/${encodeURIComponent(objectiveId)}/generate`, {
+    method: "POST", body: JSON.stringify(payload),
+  }),
   gapPracticeRecommendations: () => request<{
     status: "recommended" | "retention_disabled" | "no_evidence" | "no_observed_gap" | "no_fresh_eligible_practice";
     recommendations: {

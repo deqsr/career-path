@@ -345,7 +345,7 @@ export default function ReviewsPage() {
       {((!snapshot && home && !quiz) || (snapshot?.status === "active" && snapshot.next_step?.kind === "code") || feedback?.item_kind === "code") &&
         <CodeCheckStatus english={locale === "en"} offline={offline} />}
       {!snapshot && home && !quiz && <GapPracticePanel offline={offline} busy={busy || offline}
-        hasActivePractice={Boolean(home.active_practice_session_id)}
+        hasActivePractice={Boolean(home.active_practice_session_id)} hasActiveReview={Boolean(home.active_session_id)}
         onStart={startGapPractice} onResume={() => resume(true)} />}
       {!snapshot && home && !quiz && <PracticeFormatChooser offline={offline} busy={busy || offline}
         hasActivePractice={Boolean(home.active_practice_session_id)} onStart={startGapPractice} onResume={() => resume(true)} />}
