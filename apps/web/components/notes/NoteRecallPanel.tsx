@@ -13,6 +13,7 @@ import { isCurrentAuthSession, useAuthStore, useMentorStore } from "@/lib/store"
 import { confirmsRecallSave, confirmsRecallPublish, recallEditorFingerprint } from "./recallReceipts";
 import { NoteAIConsent } from "./NoteAIConsent";
 import { NoteSourceFinder } from "./NoteSourceFinder";
+import { installNoteBeforeUnloadGuard } from "./noteNavigationGuard";
 import { useNoteAIPreview } from "./noteAIPreview";
 
 const emptyRubric = (): RecallCriterion[] => [{ criterion_id: "core", description: "" }];
@@ -153,6 +154,13 @@ export function NoteRecallPanel({ isOpen, onClose, noteId, noteTitle, noteConten
     } catch { if (isCurrentOperation(request)) setError(t("Додавання в повторення не підтверджено. Оновіть список перед повтором.", "Adding to review was not confirmed. Reload the list before retrying.")); }
     finally { endOperation(request); }
   };
+
+  React.useLayoutEffect(() => {
+    if (!isOpen || !noteId) return;
+    const needsProtection = () => isCurrentAuthSession(sessionEpoch) &&
+      (latestEditor.current !== savedEditor.current || requestRef.current?.kind === "save");
+    if (needsProtection()) return installNoteBeforeUnloadGuard(needsProtection);
+  }, [isOpen, noteId, sessionEpoch, fingerprint, busy]);
 
   const allowDiscard = () => {
     if (!isCurrentAuthSession(sessionEpoch)) return true;

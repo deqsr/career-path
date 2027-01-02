@@ -17,6 +17,22 @@ export function shouldGuardNotesLink(event: ClickDetails, link: LinkDetails, cur
   }
 }
 
+type UnloadTarget = {
+  addEventListener(type: "beforeunload", handler: (event: BeforeUnloadEvent) => void): void;
+  removeEventListener(type: "beforeunload", handler: (event: BeforeUnloadEvent) => void): void;
+};
+
+export function installNoteBeforeUnloadGuard(isProtected: () => boolean, target: UnloadTarget = window): () => void {
+  const onBeforeUnload = (event: BeforeUnloadEvent) => {
+    // Other dirty editors may already have requested the single native prompt.
+    if (event.defaultPrevented || !isProtected()) return;
+    event.preventDefault();
+    event.returnValue = "";
+  };
+  target.addEventListener("beforeunload", onBeforeUnload);
+  return () => target.removeEventListener("beforeunload", onBeforeUnload);
+}
+
 export function installNoteNavigationGuard(isProtected: () => boolean, confirmLeave: () => boolean): () => void {
   const onClick = (event: MouseEvent) => {
     if (!isProtected() || !(event.target instanceof Element)) return;
@@ -26,15 +42,10 @@ export function installNoteNavigationGuard(isProtected: () => boolean, confirmLe
       href: anchor.href, target: anchor.target, download: anchor.hasAttribute("download"),
     }, window.location.href) && !confirmLeave()) event.preventDefault();
   };
-  const onBeforeUnload = (event: BeforeUnloadEvent) => {
-    if (!isProtected()) return;
-    event.preventDefault();
-    event.returnValue = "";
-  };
   document.addEventListener("click", onClick, true);
-  window.addEventListener("beforeunload", onBeforeUnload);
+  const cleanupUnload = installNoteBeforeUnloadGuard(isProtected);
   return () => {
     document.removeEventListener("click", onClick, true);
-    window.removeEventListener("beforeunload", onBeforeUnload);
+    cleanupUnload();
   };
 }
