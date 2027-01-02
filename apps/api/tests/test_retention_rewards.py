@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 
 from app.api.schemas.retention import AIConnection, DisputeInput, ReevaluateInput
 from app.core.config import get_settings
@@ -19,6 +19,7 @@ from app.db.models import (
     SessionStep,
     User,
     UserLessonProgress,
+    XPTransaction,
 )
 from app.db.session import SessionLocal
 from app.services.recall_grader import GradeResult
@@ -59,6 +60,35 @@ async def test_verified_cycle_rewards_once_and_uses_explicit_clock() -> None:
                                    method="deterministic", status="correct", criteria_results=[],
                                    rubric_version=1))
         await db.commit()
+        state_id, original_cycle = state.id, state.due_cycle
+        session = await db.get(ReviewSession, "reward-session")
+        # SQLite's permissive test schema can mask immediate FK ordering errors.
+        # Observe actual SQL inserts on this transaction's connection, not ORM
+        # add() order, so the PostgreSQL receipt cannot reference pending parents.
+        connection = (await db.connection()).sync_connection
+        inserted = []
+
+        def record_insert(_conn, _cursor, _statement, _parameters, context, _executemany):
+            if context.isinsert:
+                inserted.append(context.compiled.statement.table.name)
+
+        event.listen(connection, "before_cursor_execute", record_insert)
+        try:
+            first = await finalize_session(db, session, now)
+        finally:
+            event.remove(connection, "before_cursor_execute", record_insert)
+        assert first["xp_awarded"] == 10
+        assert inserted.index("xp_transactions") < inserted.index("reward_claims")
+        assert inserted.index("cycle_finalizations") < inserted.index("reward_claims")
+
+        # Both ordered flushes must remain inside the caller's transaction.
+        await db.rollback()
+        assert (await db.get(User, user_id)).xp == 0
+        state = await db.get(ReviewState, state_id)
+        assert state.due_cycle == original_cycle
+        for model in (XPTransaction, CycleFinalization, RewardClaim):
+            assert await db.scalar(select(func.count(model.id)).where(model.user_id == user_id)) == 0
+
         session = await db.get(ReviewSession, "reward-session")
         first = await finalize_session(db, session, now)
         await db.commit()
@@ -68,7 +98,16 @@ async def test_verified_cycle_rewards_once_and_uses_explicit_clock() -> None:
         assert state.interval_days == 1
         assert second["xp_awarded"] == 0
         assert (await db.get(User, user_id)).xp == 10
-        assert await db.scalar(select(func.count(RewardClaim.id)).where(RewardClaim.user_id == user_id)) == 1
+        claim = (await db.scalars(select(RewardClaim).where(RewardClaim.user_id == user_id))).one()
+        transaction = (await db.scalars(select(XPTransaction).where(XPTransaction.user_id == user_id))).one()
+        finalization = (await db.scalars(select(CycleFinalization).where(CycleFinalization.user_id == user_id))).one()
+        assert claim.xp_transaction_id == transaction.id
+        assert claim.finalization_id == finalization.id
+        assert claim.amount == transaction.amount == 10
+        assert claim.due_cycle == finalization.due_cycle == original_cycle
+        assert transaction.source_type == "retention"
+        assert transaction.source_id == claim.objective_id
+        assert finalization.evidence_kind == "verified"
 
 
 @pytest.mark.asyncio
