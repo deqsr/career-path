@@ -4,21 +4,12 @@ Career Path is alpha software. The provided `docker-compose.yml` runs
 **development servers** (`next dev`, `uvicorn --reload`) and is meant for your own
 machine, not for the public internet.
 
-## Run with Docker Compose
-
-```bash
-cp .env.example .env
-docker compose up --build
-```
-
-Web: <http://localhost:3000>, API docs: <http://localhost:8000/docs>.
-
-## Safer local preview
+## Recommended: private local Docker preview
 
 The plain Compose file publishes development ports on all host interfaces by
 default. For a private preview with web/API bound to 127.0.0.1, no published
 Postgres port, demo login disabled and the existing isolated Docker sandbox,
-use the preflight wrapper (Docker Compose 2.24.4+, Python 3):
+use the preflight wrapper (Docker Compose 2.24.4+, Bash, Python 3):
 
 ```bash
 [ -f .env ] || cp .env.example .env
@@ -44,10 +35,23 @@ readiness, not successful signup, persistence or code verification.
 The runner remains unpublished; its Docker health only confirms socket
 connectivity. This is still development-only, not a production security guarantee.
 The wrapper refuses a non-development environment or a non-local Docker
-endpoint. Do not use `start.sh` as an isolation boundary for untrusted code;
-the isolated Docker sandbox is the local-preview path.
+endpoint. Web: <http://localhost:3000>, API docs: <http://localhost:8000/docs>.
 
-## Settings to change before exposing it
+## Development-only alternatives
+
+Plain `docker-compose.yml` uses development settings and publishes web/API/database
+ports on host interfaces. It is not suitable for public exposure. The private preview
+above uses a separate Compose project; do not confuse its readiness or storage with
+a plain Compose session.
+
+Manual API/web development and legacy `start.sh` (macOS/Linux) or `start.bat`
+(Windows) do not establish sandbox readiness. Both launch scripts may fetch and pull
+Git updates; avoid them when you need a fixed revision. The shell script may launch a
+host runner only when its API virtual environment already exists, and the Windows
+script does not launch the runner. A startup message is not a readiness check.
+Do not use these scripts as an isolation boundary for untrusted code.
+
+## Planning a production deployment (not supplied)
 
 | Variable | Value |
 |---|---|
@@ -58,15 +62,26 @@ the isolated Docker sandbox is the local-preview path.
 | `AI_ALLOW_PRIVATE_ENDPOINTS` | `false` |
 | `CORS_ORIGINS` | your web origin |
 
-With `ENVIRONMENT=production` the API refuses to start on unsafe defaults.
-You also need to change the Postgres password, stop publishing port 5432,
-use production builds and put HTTPS with rate limiting in front.
+The API has production startup guards, but those settings alone do not establish
+production readiness. This repository does not supply a production Compose configuration.
+Prepare the intended configuration separately and use the existing
+[read-only production configuration preflight](production-preflight.md) to check it.
+A passing checklist is necessary, not sufficient: production builds, HTTPS,
+rate limiting, database credentials and unpublished database/runner ports,
+actual sandbox isolation, migrations, and verified backup/restore still require review.
+Do not expose the development Compose file or preview; obtain release approval first.
 
 ## Backups
 
+For a running private preview, target its explicit Compose project:
+
 ```bash
-docker compose exec postgres pg_dump -U career career > backup.sql
+docker compose -p career-path-local-preview exec -T postgres pg_dump -U career career > backup.sql
 ```
+
+A plain Compose installation uses a different project name. Confirm the intended
+local project before exporting. The backup may contain private account data; store it
+securely and verify restore separately.
 
 ## AI features
 
