@@ -28,7 +28,6 @@ import {
   Lock,
   Unlock,
   Copy,
-  Check,
 } from "lucide-react";
 import { TaskPrerequisitesCard } from "@/components/tasks/TaskPrerequisitesCard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -37,6 +36,7 @@ import { SubmissionReview } from "@/components/tasks/SubmissionReview";
 import { TaskAIBrief } from "@/components/tasks/TaskAIBrief";
 import { TaskCodeDiff } from "@/components/tasks/TaskCodeDiff";
 import { TaskCandidateReview } from "@/components/tasks/TaskCandidateReview";
+import { canRestoreCandidate, type CandidateRestore } from "@/components/tasks/candidateReview";
 import { TaskDraftSaveStatus } from "@/components/tasks/TaskDraftSaveStatus";
 import { TaskRunCoach, type TaskRunSnapshot } from "@/components/tasks/TaskRunCoach";
 import { TaskKindBadge } from "@/components/tasks/TaskKindBadge";
@@ -241,7 +241,9 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   const [isAiDrawerOpen, setIsAiDrawerOpen] = React.useState(false);
   const [failedAttempts, setFailedAttempts] = React.useState(0);
   const [showSolution, setShowSolution] = React.useState(false);
-  const [isCopiedSolution, setIsCopiedSolution] = React.useState(false);
+  const [pendingReference, setPendingReference] = React.useState<CandidateRestore | null>(null);
+  const [referenceRestore, setReferenceRestore] = React.useState<CandidateRestore | null>(null);
+  const [referenceChanged, setReferenceChanged] = React.useState(false);
   const editorHost = React.useRef<HTMLDivElement>(null);
   const terminalHost = React.useRef<HTMLDivElement>(null);
   const ratingHost = React.useRef<HTMLDivElement>(null);
@@ -438,7 +440,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
       ? event.target.closest<HTMLElement>(".cm-content") : null;
     if (!content || !editorHost.current?.contains(content) ||
         document.activeElement !== content || content.closest("[inert]") ||
-        isModalOpen || isCelebrationOpen || isResetConfirmOpen || isAiDrawerOpen) return;
+        isModalOpen || isCelebrationOpen || isResetConfirmOpen || isAiDrawerOpen || pendingReference !== null) return;
     // A busy or unavailable runner must not turn the reserved chord into an
     // editor mutation, nor can holding the chord trigger another run.
     event.preventDefault();
@@ -468,6 +470,10 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
   };
 
   const handleCodeChange = (newCode: string) => {
+    if (!sessionCurrent()) return;
+    // The temporary reference backup only applies to the exact inserted revision.
+    // Editor updates from typing, candidate apply, or undo invalidate it on change.
+    setReferenceRestore(previous => previous?.after === newCode ? previous : null);
     latestEditorCode.current = newCode;
     setCode(newCode);
     try {
@@ -483,6 +489,37 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     return true;
   };
 
+  const prepareReferenceInsert = () => {
+    if (!sessionCurrent() || progressAction.current || isRunning || isSubmittingRating ||
+        !task?.solution_code || !isSolutionUnlocked || !showSolution || latestEditorCode.current !== code ||
+        task.solution_code === code) return;
+    setReferenceChanged(false);
+    setPendingReference({ before: code, after: task.solution_code });
+  };
+
+  const confirmReferenceInsert = () => {
+    const pending = pendingReference;
+    setPendingReference(null);
+    if (!pending || !sessionCurrent()) return;
+    if (progressAction.current || isRunning || isSubmittingRating || !isSolutionUnlocked || !showSolution ||
+        task?.solution_code !== pending.after || latestEditorCode.current !== pending.before) {
+      setReferenceChanged(true);
+      return;
+    }
+    handleCodeChange(pending.after);
+    setReferenceRestore(pending);
+    setReferenceChanged(false);
+  };
+
+  const restoreBeforeReference = () => {
+    if (!sessionCurrent() || progressAction.current || isRunning || isSubmittingRating ||
+        !canRestoreCandidate(referenceRestore, latestEditorCode.current)) return;
+    handleCodeChange(referenceRestore.before);
+    setReferenceRestore(null);
+    // Keep focus in the editor after the one-step restore control disappears.
+    editorHost.current?.querySelector<HTMLElement>(".cm-content")?.focus();
+  };
+
   const handleResetCode = () => {
     setIsResetConfirmOpen(true);
   };
@@ -492,6 +529,9 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
     const starter = task.starter_code || "# Напишіть ваше рішення тут\n";
     latestEditorCode.current = starter;
     setCode(starter);
+    setReferenceRestore(null);
+    setPendingReference(null);
+    setReferenceChanged(false);
     setRetainedLocal(false);
     try {
       writeDraft("code", starter);
@@ -812,28 +852,15 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                         <Button
                           variant="secondary"
                           size="sm"
-                          onClick={() => {
-                            if (task.solution_code) {
-                              handleCodeChange(task.solution_code);
-                              setIsCopiedSolution(true);
-                              setTimeout(() => setIsCopiedSolution(false), 2000);
-                            }
-                          }}
+                          disabled={isRunning || isSubmittingRating || code === task.solution_code}
+                          onClick={prepareReferenceInsert}
                           className="h-auto min-h-11 max-w-full whitespace-normal py-2 px-2 text-[11px] bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50 shadow-2xs"
                         >
-                          {isCopiedSolution ? (
-                            <>
-                              <Check className="w-3 h-3 mr-1 text-emerald-600" />
-                              {tr("Вставлено в редактор", "Inserted into editor")}
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3 h-3 mr-1" />
-                              {tr("Вставити в редактор", "Insert into editor")}
-                            </>
-                          )}
+                          <Copy className="w-3 h-3 mr-1" />
+                          {code === task.solution_code ? tr("Еталонний код у редакторі", "Reference is in editor") : tr("Вставити в редактор", "Insert into editor")}
                         </Button>
                       </div>
+                      {referenceChanged && <p role="status" className="text-amber-900">{tr("Код, еталон або стан запуску змінився. Перегляньте та підтвердьте заміну ще раз.", "The code, reference or run state changed. Review and confirm replacement again.")}</p>}
 
                       <div tabIndex={0} role="region" aria-label={tr("Еталонний код", "Reference code")} className="relative min-w-0 max-w-full overflow-auto focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg bg-[#1e1e1e] border border-stone-800 text-stone-200 font-mono text-[11px] p-3 leading-relaxed max-h-60 overflow-y-auto">
                         <pre className="whitespace-pre-wrap [overflow-wrap:anywhere]">{task.solution_code}</pre>
@@ -966,6 +993,16 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               editorStillCurrent={() => latestEditorCode.current === code}
               onRetry={() => { if (sessionCurrent() && latestEditorCode.current === code) writeDraft("code", code); }}
             />
+
+            {canRestoreCandidate(referenceRestore, code) && (
+              <section aria-label={tr("Відновлення чернетки після еталону", "Restore draft after reference")} className="space-y-2 border-t border-amber-500/50 bg-amber-950/30 px-3 py-3 text-sm text-amber-100">
+                <p role="status">{tr("Еталон вставлено локально. Ваш попередній код можна відновити лише до наступної зміни редактора або виходу з цієї сторінки.", "Reference inserted locally. You can restore your previous code until the next editor change or leaving this page.")}</p>
+                <Button type="button" variant="secondary" size="sm" disabled={isRunning || isSubmittingRating}
+                  className="h-auto min-h-11 max-w-full whitespace-normal py-2" onClick={restoreBeforeReference}>
+                  {tr("Відновити мій попередній код", "Restore my previous code")}
+                </Button>
+              </section>
+            )}
 
             <TaskCodeDiff
               starter={task.starter_code || "# Напишіть ваше рішення тут\n"}
@@ -1273,6 +1310,18 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
         cancelText={tr("Скасувати", "Cancel")}
         variant="warning"
         iconType="reset"
+      />
+
+      <ConfirmDialog
+        isOpen={pendingReference !== null}
+        onClose={() => setPendingReference(null)}
+        onConfirm={confirmReferenceInsert}
+        title={tr("Замінити ваш код еталонним?", "Replace your code with the reference?")}
+        description={tr("Еталон повністю замінить редактор і його локальну чернетку. Ви зможете відновити попередній код лише до наступної зміни редактора або виходу з цієї сторінки. Код не запуститься і не надішлеться автоматично.", "The reference will replace the entire editor and its local draft. You can restore your previous code only until the next editor change or leaving this page. Nothing will run or be submitted automatically.")}
+        confirmText={tr("Замінити еталонним кодом", "Replace with reference")}
+        cancelText={tr("Зберегти мій код", "Keep my code")}
+        variant="warning"
+        iconType="warning"
       />
 
       {/* Keep the drawer mounted so its unsent text survives an offline interval. */}
