@@ -63,8 +63,9 @@ export function ReviewSpotlight() {
               <p className="font-semibold">{selected} ₴ · {caught ? t.caught : t.matches}</p>
               <p className="text-text-secondary">{t.actual}: {proposedFee(selected)} ₴ · {t.expected}: {requiredFee(selected)} ₴.</p>
               {caught ? <p>{t.fix} <code className="text-primary-ink">total &gt;= 500</code>.</p> : <p>{t.ask}</p>}
-            </> : <p className="text-xs text-text-secondary">{t.demo}</p>}
+            </> : null}
           </div>
+          <p className="mt-2 text-xs leading-relaxed text-text-secondary">{t.demo}</p>
         </div>
       </div>
     </section>
