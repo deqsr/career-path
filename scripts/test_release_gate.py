@@ -1,0 +1,108 @@
+"""Pure release-gate policy checks; never install or start a service."""
+from contextlib import redirect_stdout
+import io
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import release_gate as gate
+
+
+class ReleaseGateTests(unittest.TestCase):
+    def test_tracked_paths_fail_closed_without_reading_values(self):
+        for name in (".env", "apps/api/.env.local", "old.db", "data/sample.sqlite3",
+                     "keys/service.pem", "credentials.json", "nested/.npmrc",
+                     "nested/.env.example", "sub/../unsafe"):
+            with self.subTest(name=name):
+                self.assertTrue(gate.unsafe_tracked_path(name, "100644"))
+        self.assertTrue(gate.unsafe_tracked_path("link", "120000"))
+        self.assertTrue(gate.unsafe_tracked_path("vendor", "160000"))
+        for name in (".env.example", "apps/api/.env.example", "apps/api/tests/test_config.py"):
+            self.assertFalse(gate.unsafe_tracked_path(name, "100644"))
+
+    def test_unclassified_specs_never_enter_pure_suite(self):
+        pure, unknown = gate.classify_specs({
+            "apps/web/tests/api-auth-transport.spec.ts",
+            "apps/web/tests/retention.spec.ts", "apps/web/tests/new.spec.ts",
+        })
+        self.assertEqual(pure, ["api-auth-transport.spec.ts"])
+        self.assertEqual(unknown, ["new.spec.ts"])
+
+    def test_environment_is_whitelist_not_parent_environment(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {
+            "DATABASE_URL": "parent-db", "AI_KEY": "parent-secret", "JWT_SECRET": "parent-secret",
+            "HTTP_PROXY": "parent-proxy", "NEXT_DIST_DIR": "/parent/out",
+        }):
+            root = Path(folder)
+            env = gate.offline_environment(root, Path("/deps/bin/python"), Path("/node/bin/node"),
+                                           Path("/node/bin/npm"))
+            self.assertEqual(env["DATABASE_URL"], "sqlite+aiosqlite:///:memory:")
+            self.assertEqual(env["HOME"], str(root / "home"))
+            self.assertEqual(env["TMPDIR"], str(root / "tmp"))
+            for key in ("AI_KEY", "JWT_SECRET", "HTTP_PROXY", "NEXT_DIST_DIR"):
+                self.assertNotIn(key, env)
+
+    def test_plan_and_unclassified_gate_never_execute_or_create_workspace(self):
+        entries = {"apps/web/tests/api-auth-transport.spec.ts": "100644"}
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            python = base / "python"
+            python.touch(mode=0o700)
+            modules = base / "modules"
+            cli = modules / "@playwright/test/cli.js"
+            cli.parent.mkdir(parents=True)
+            cli.touch()
+            args = ["--python", str(python), "--node-modules", str(modules),
+                    "--workspace-parent", folder]
+            ok = subprocess.CompletedProcess([], 0, stdout=b"abc123\n")
+            with patch.object(gate, "git", return_value=ok), patch.object(
+                gate, "read_tree", return_value=entries
+            ), patch.object(gate.shutil, "which", return_value="/existing/tool"), patch.object(
+                gate, "offline_namespace", side_effect=AssertionError("plan cannot start namespace")
+            ), patch.object(gate, "exact_snapshot", side_effect=AssertionError("cannot write snapshot")):
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    self.assertEqual(gate.main(args), 0)
+                    entries["apps/web/tests/new.spec.ts"] = "100644"
+                    self.assertEqual(gate.main(["--run", *args]), 2)
+                self.assertIn("Exact commit: abc123", output.getvalue())
+                self.assertIn("SKIP browser E2E", output.getvalue())
+                self.assertIn("unclassified frontend specs", output.getvalue())
+                self.assertNotIn("PASS", output.getvalue())
+                self.assertEqual(sorted(p.name for p in base.iterdir()), ["modules", "python"])
+
+    def test_nonlinux_execution_never_falls_back(self):
+        with patch.object(gate.sys, "platform", "darwin"):
+            with self.assertRaisesRegex(RuntimeError, "namespace unavailable"):
+                gate.offline_namespace()
+
+    def test_archive_is_exact_tracked_snapshot_not_worktree(self):
+        with tempfile.TemporaryDirectory() as folder:
+            repo = Path(folder) / "repo"
+            repo.mkdir()
+            def git(*args):
+                return subprocess.run(["git", "-C", str(repo), *args], check=True,
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            git("init")
+            (repo / "tracked.txt").write_text("committed", encoding="utf-8")
+            git("add", "tracked.txt")
+            git("-c", "user.email=fixture@example.invalid", "-c", "user.name=Fixture",
+                "commit", "-m", "fixture")
+            sha = git("rev-parse", "HEAD").stdout.decode().strip()
+            (repo / "tracked.txt").write_text("dirty", encoding="utf-8")
+            (repo / ".env").write_text("fixture-not-a-real-secret", encoding="utf-8")
+            work = Path(folder) / "snapshot"
+            work.mkdir()
+            with patch.object(gate, "ROOT", repo):
+                self.assertEqual(gate.read_tree(sha), {"tracked.txt": "100644"})
+                gate.exact_snapshot(sha, work / "source", {"tracked.txt"})
+            self.assertEqual((work / "source/tracked.txt").read_text(), "committed")
+            self.assertFalse((work / "source/.env").exists())
+            self.assertEqual((repo / "tracked.txt").read_text(), "dirty")
+
+
+if __name__ == "__main__":
+    unittest.main()
