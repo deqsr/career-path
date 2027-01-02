@@ -10,6 +10,9 @@ import { Button } from "@/components/ui/Button";
 import { isAuthOffline, useAuthOffline } from "../connection";
 import { useTranslation } from "@/lib/i18n";
 
+// Backend demo and local restore are development-only. Production builds never advertise them.
+const developmentQuickAccess = process.env.NODE_ENV === "development";
+
 export default function LoginPage() {
   const router = useRouter();
   const { t, locale } = useTranslation();
@@ -46,12 +49,13 @@ export default function LoginPage() {
   };
 
   const handleDemoLogin = () => {
+    if (!developmentQuickAccess) return;
     setAuth("demo-access-token", "demo@careerpath.local");
     router.push("/dashboard");
   };
 
   const handleRestoreSession = async () => {
-    if (isAuthOffline() || submitting.current) return;
+    if (!developmentQuickAccess || isAuthOffline() || submitting.current) return;
     submitting.current = true;
     setError("");
     setIsLoading(true);
@@ -94,6 +98,7 @@ export default function LoginPage() {
           {t("auth.register.signIn")}
         </Button>
 
+        {developmentQuickAccess && <>
         <div className="relative my-4">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-stone-200" />
@@ -123,6 +128,7 @@ export default function LoginPage() {
             {t("auth.login.demo")}
           </Button>
         </div>
+        </>}
       </form>
     </>
   );
