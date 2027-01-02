@@ -160,14 +160,14 @@ export function MicroTaskEditor({
         <div className="text-xs font-semibold text-indigo-900 uppercase tracking-wide">
           {tr("Умова завдання:", "Exercise:")}
         </div>
-        <div className="[overflow-wrap:anywhere] text-sm sm:text-base text-stone-900 font-medium leading-relaxed whitespace-pre-line">
+        <div lang="uk" className="[overflow-wrap:anywhere] text-sm sm:text-base text-stone-900 font-medium leading-relaxed whitespace-pre-line">
           {microTask.prompt}
         </div>
 
         {microTask.acceptance_criteria && microTask.acceptance_criteria.length > 0 && (
           <div className="pt-2 border-t border-indigo-100/60 space-y-1.5">
             <div className="text-xs font-bold text-stone-600">{tr("Критерії прийомки:", "Acceptance criteria:")}</div>
-            <ul className="text-xs text-stone-700 space-y-1 list-disc pl-4">
+            <ul lang="uk" className="text-xs text-stone-700 space-y-1 list-disc pl-4">
               {microTask.acceptance_criteria.map((c, i) => (
                 <li key={i} className="[overflow-wrap:anywhere]">{c}</li>
               ))}
@@ -381,7 +381,7 @@ export function MicroTaskEditor({
           {microTask.solution_explanation && (
             <div className="text-xs text-emerald-950 leading-relaxed font-normal bg-white/70 p-3 rounded-lg border border-emerald-100">
               <span className="font-bold">{tr("Пояснення архітектури:", "Architecture explanation:")} </span>
-              {microTask.solution_explanation}
+              <span lang="uk">{microTask.solution_explanation}</span>
             </div>
           )}
         </div>
