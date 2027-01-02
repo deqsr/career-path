@@ -37,6 +37,7 @@ export default function ObjectiveCoveragePanel({ locale, status, data }: Props) 
         <ul className="space-y-2">{data.suggestions.map(item => <li key={item.objective_id} className="rounded-lg bg-stone-50 p-3 text-sm">
           <p className="font-medium break-words">{item.title}</p>
           <p className="text-xs text-stone-600">{t("Estimated variant time", "Орієнтовний час варіанта")}: {item.estimated_seconds} {t("s", "с")}</p>
+          <Link href={`/reviews?objective=${encodeURIComponent(item.objective_id)}`} className="mr-3 inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{t("Check this objective in practice", "Перевірити цю ціль у практиці")}</Link>
           <Link href={`/lessons/${encodeURIComponent(item.lesson_id)}`} className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{t("Revisit lesson", "Переглянути урок")}</Link>
         </li>)}</ul>
         <Link href="/reviews" className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline">{t("Open review to plan practice", "Відкрити повторення для планування практики")}</Link>
