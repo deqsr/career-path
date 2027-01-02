@@ -1,0 +1,129 @@
+# EDITORIAL REVIEW ONLY. This is not a runtime locale module.
+# Before transcribing into locale YAML, validate the complete ordered task IDs
+# and every canonical non-display field; only reviewed title/brief text may vary.
+# Never mark generated text reviewed without a separate human review.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: portfolio-job
+source_locale: uk
+target_locale: en
+tasks:
+  - id: task-portfolio-1
+    source_task_position: 1
+    target_lesson_id: lesson-portfolio-1
+    source_title: "Написання специфікації (Requirements)"
+    source_brief: "Створіть файл SPECIFICATION.md для вашого майбутнього портфоліо-проєкту. Опишіть бізнес-ідею, функціональні та нефункціональні вимоги."
+    title: "Write a specification (requirements)"
+    brief: "Create a SPECIFICATION.md file for your future portfolio project. Describe the business idea and the functional and non-functional requirements."
+    task_translation_status: draft
+  - id: task-portfolio-2
+    source_task_position: 2
+    target_lesson_id: lesson-portfolio-2
+    source_title: "Дизайн REST API (OpenAPI)"
+    source_brief: "Спроєктуйте структуру API для вашого проєкту у вигляді FastAPI застосунку з порожніми ендпоінтами та Pydantic схемами."
+    title: "Design a REST API (OpenAPI)"
+    brief: "Design the API structure for your project as a FastAPI application with empty endpoints and Pydantic schemas."
+    task_translation_status: draft
+  - id: task-portfolio-3
+    source_task_position: 3
+    target_lesson_id: lesson-portfolio-3
+    source_title: "Проєктування та Міграції БД"
+    source_brief: "Створіть SQLAlchemy моделі для вашого проєкту та налаштуйте Alembic. Згенеруйте першу міграцію."
+    title: "Database design and migrations"
+    brief: "Create SQLAlchemy models for your project and configure Alembic. Generate the first migration."
+    task_translation_status: draft
+  - id: task-portfolio-4
+    source_task_position: 4
+    target_lesson_id: lesson-portfolio-3
+    source_title: "Реалізація Seed-скрипта"
+    source_brief: "Напишіть скрипт, який заповнює вашу базу даних тестовими даними за допомогою бібліотеки Faker."
+    title: "Implement a seed script"
+    brief: "Write a script that populates your database with test data using the Faker library."
+    task_translation_status: draft
+  - id: task-portfolio-5
+    source_task_position: 5
+    target_lesson_id: lesson-portfolio-4
+    source_title: "Покриття тестами (Integration Tests)"
+    source_brief: "Напишіть 3-4 інтеграційні тести для вашого API використовуючи pytest та httpx.AsyncClient."
+    title: "Test coverage (integration tests)"
+    brief: "Write 3–4 integration tests for your API using pytest and httpx.AsyncClient."
+    task_translation_status: draft
+  - id: task-portfolio-6
+    source_task_position: 6
+    target_lesson_id: lesson-portfolio-4
+    source_title: "Налаштування CI через GitHub Actions"
+    source_brief: "Створіть `.github/workflows/ci.yml`, який запускатиме лінтери та тести на кожен пуш."
+    title: "Set up CI with GitHub Actions"
+    brief: "Create `.github/workflows/ci.yml` to run linters and tests on every push."
+    task_translation_status: draft
+  - id: task-portfolio-7
+    source_task_position: 7
+    target_lesson_id: lesson-portfolio-5
+    source_title: "Створення ідеального README"
+    source_brief: "Напишіть `README.md` для вашого проєкту, який буде готовий для показу рекрутерам."
+    title: "Create a polished README"
+    brief: "Write a `README.md` for your project that is ready to show to recruiters."
+    task_translation_status: draft
+  - id: task-portfolio-8
+    source_task_position: 8
+    target_lesson_id: lesson-portfolio-5
+    source_title: "Складання CV (Резюме)"
+    source_brief: "Створіть технічне резюме англійською мовою (1 сторінка) у форматі Markdown (щоб потім експортувати в PDF)."
+    title: "Write a CV (résumé)"
+    brief: "Create a one-page technical résumé in English, in Markdown format so it can later be exported to PDF."
+    task_translation_status: draft
+  - id: task-portfolio-9
+    source_task_position: 9
+    target_lesson_id: lesson-portfolio-7
+    source_title: "Тренування STAR методу"
+    source_brief: "Напишіть відповідь-чернетку на поведінкове питання: 'Розкажіть про найскладнішу технічну проблему, яку ви вирішували'."
+    title: "Practise the STAR method"
+    brief: "Draft an answer to the behavioural question: 'Tell me about the most difficult technical problem you have solved.'"
+    task_translation_status: draft
+  - id: task-portfolio-10
+    source_task_position: 10
+    target_lesson_id: lesson-portfolio-2
+    source_title: "Docker Compose для проєкту"
+    source_brief: "Створіть `docker-compose.yml`, який піднімає ваш бекенд та базу даних одним кліком."
+    title: "Docker Compose for the project"
+    brief: "Create a `docker-compose.yml` that starts your backend and database in one step."
+    task_translation_status: draft
+  - id: task-portfolio-11
+    source_task_position: 11
+    target_lesson_id: lesson-portfolio-8
+    source_title: "Аналіз ринку та підготовка до переговорів"
+    source_brief: "Проаналізуйте актуальні зарплатні вилки на DOU та Djinni і складіть власний план переговорів."
+    title: "Market analysis and negotiation preparation"
+    brief: "Analyse current salary ranges on DOU and Djinni and create your own negotiation plan."
+    task_translation_status: draft
+  - id: task-portfolio-12
+    source_task_position: 12
+    target_lesson_id: lesson-portfolio-9
+    source_title: "Шаблон плану 30/60/90 днів"
+    source_brief: "Створіть шаблонний план онбордингу, який ви зможете адаптувати під конкретну компанію."
+    title: "A 30/60/90-day plan template"
+    brief: "Create an onboarding plan template that you can adapt to a specific company."
+    task_translation_status: draft
+  - id: task-portfolio-13
+    source_task_position: 13
+    target_lesson_id: lesson-portfolio-5
+    source_title: "Написання технічної статті"
+    source_brief: "Напишіть чернетку невеликої технічної статті для вашого блогу чи LinkedIn."
+    title: "Write a technical article"
+    brief: "Draft a short technical article for your blog or LinkedIn."
+    task_translation_status: draft
+  - id: task-portfolio-14
+    source_task_position: 14
+    target_lesson_id: lesson-portfolio-5
+    source_title: "План контриб'юції в Open Source"
+    source_brief: "Знайдіть 3 open-source проєкти на GitHub та опишіть, як ви можете зробити в них свій перший внесок."
+    title: "Plan an open-source contribution"
+    brief: "Find three open-source projects on GitHub and describe how you could make your first contribution to them."
+    task_translation_status: draft
+  - id: task-portfolio-15
+    source_task_position: 15
+    target_lesson_id: lesson-portfolio-6
+    source_title: "Презентація портфоліо проєкту"
+    source_brief: "Підготуйте 5-хвилинну текстову презентацію вашого головного портфоліо проєкту для співбесіди."
+    title: "Present your portfolio project"
+    brief: "Prepare a five-minute written presentation of your main portfolio project for an interview."
+    task_translation_status: draft
