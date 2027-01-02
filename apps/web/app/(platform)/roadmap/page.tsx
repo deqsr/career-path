@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { useTranslation } from "@/lib/i18n";
 import { Diagnostic } from "@/components/Diagnostic";
 import { AdaptiveNextStep } from "./AdaptiveNextStep";
 import { RoadmapNode, XPProfile } from "@/lib/types";
@@ -26,6 +27,8 @@ import {
 } from "lucide-react";
 
 export default function RoadmapPage() {
+  const { locale } = useTranslation();
+  const english = locale === "en";
   const [diagnosticOpen, setDiagnosticOpen] = React.useState(false);
   const [nodes, setNodes] = React.useState<RoadmapNode[]>([]);
   const [xpProfile, setXpProfile] = React.useState<XPProfile | null>(null);
@@ -89,13 +92,13 @@ export default function RoadmapPage() {
       <div className="space-y-2 text-center sm:text-left">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-xs font-semibold text-indigo-700 mb-1">
           <Compass className="w-3.5 h-3.5" />
-          Кар'єрний трек Junior Python Backend 2026
+          {english ? "Junior Python Backend career track 2026" : "Кар'єрний трек Junior Python Backend 2026"}
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
-          Дорожня карта розробника
+          {english ? "Developer roadmap" : "Дорожня карта розробника"}
         </h1>
         <p className="text-stone-600 text-sm sm:text-base leading-relaxed max-w-3xl">
-          Послідовний інженерний трек від абсолютного нуля до комерційного офферу. Кожен модуль перевірений вимогами ринку праці.
+          {english ? "A structured engineering track from the fundamentals to job preparation. Practice how to review and verify code." : "Послідовний інженерний трек від абсолютного нуля до комерційного офферу. Кожен модуль перевірений вимогами ринку праці."}
         </p>
       </div>
 
@@ -103,9 +106,9 @@ export default function RoadmapPage() {
 
       {nodes.some(n => n.unlocked) && (
         <section className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-5">
-          <h2 className="font-semibold text-stone-900">Не знаєте, з якого модуля почати?</h2>
-          <p className="mt-1 text-sm text-stone-600">Перевірте базу й оберіть, де потренувати перевірку коду, зокрема рішень ШІ.</p>
-          <button type="button" className="mt-3 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white" onClick={() => setDiagnosticOpen(true)}>Пройти діагностику</button>
+          <h2 className="font-semibold text-stone-900">{english ? "Not sure which module to start with?" : "Не знаєте, з якого модуля почати?"}</h2>
+          <p className="mt-1 text-sm text-stone-600">{english ? "Check the fundamentals and choose where to practice reviewing code, including AI-generated solutions." : "Перевірте базу й оберіть, де потренувати перевірку коду, зокрема рішень ШІ."}</p>
+          <button type="button" className="mt-3 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white" onClick={() => setDiagnosticOpen(true)}>{english ? "Take the diagnostic" : "Пройти діагностику"}</button>
         </section>
       )}
       {diagnosticOpen && <Diagnostic nodes={nodes} onClose={() => setDiagnosticOpen(false)} />}
@@ -119,7 +122,7 @@ export default function RoadmapPage() {
         <div className="md:col-span-5 p-5 bg-white border border-stone-200 rounded-2xl shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex justify-between items-center text-xs text-stone-500 mb-1">
-              <span className="font-semibold uppercase tracking-wider text-stone-700">Загальний прогрес</span>
+              <span className="font-semibold uppercase tracking-wider text-stone-700">{english ? "Overall progress" : "Загальний прогрес"}</span>
               <span className="font-bold text-indigo-600 text-sm">{overallPercent}%</span>
             </div>
             <div className="w-full h-2.5 bg-stone-100 rounded-full overflow-hidden mb-3">
@@ -135,17 +138,17 @@ export default function RoadmapPage() {
               <div className="text-base font-bold text-stone-900">
                 {completedNodesCount} / {nodes.length}
               </div>
-              <div className="text-[11px] text-stone-500">модулів</div>
+              <div className="text-[11px] text-stone-500">{english ? "modules" : "модулів"}</div>
             </div>
             <div>
               <div className="text-base font-bold text-emerald-600">
                 {completedTasks} / {totalTasks}
               </div>
-              <div className="text-[11px] text-stone-500">практик</div>
+              <div className="text-[11px] text-stone-500">{english ? "practice tasks" : "практик"}</div>
             </div>
             <div>
               <div className="text-base font-bold text-stone-700">~{totalHours}</div>
-              <div className="text-[11px] text-stone-500">годин курсу</div>
+              <div className="text-[11px] text-stone-500">{english ? "course hours" : "годин курсу"}</div>
             </div>
           </div>
         </div>
@@ -197,21 +200,21 @@ export default function RoadmapPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 bg-stone-100 px-2.5 py-1 rounded-md">
-                        Модуль {String(index + 1).padStart(2, "0")}
+                        {english ? "Module " : "Модуль "}{String(index + 1).padStart(2, "0")}
                       </span>
                       {node.market_relevance && (
                         <span className="text-[11px] font-medium text-indigo-700 bg-indigo-50/80 border border-indigo-100 px-2.5 py-0.5 rounded-md">
-                          🎯 Вимога ринку
+                          {english ? "🎯 Market relevance" : "🎯 Вимога ринку"}
                         </span>
                       )}
                     </div>
 
                     <div className="flex items-center gap-2">
-                      {isCompleted && <Badge variant="success">Завершено ✓</Badge>}
-                      {isActive && <Badge variant="info">Поточний етап</Badge>}
+                      {isCompleted && <Badge variant="success">{english ? "Completed ✓" : "Завершено ✓"}</Badge>}
+                      {isActive && <Badge variant="info">{english ? "Current stage" : "Поточний етап"}</Badge>}
                       {!node.unlocked && (
                         <span className="text-xs text-stone-400 flex items-center gap-1 font-medium bg-stone-100 px-2 py-0.5 rounded">
-                          <Lock className="w-3 h-3" /> Заблоковано
+                          <Lock className="w-3 h-3" /> {english ? "Locked" : "Заблоковано"}
                         </span>
                       )}
                     </div>
@@ -232,12 +235,12 @@ export default function RoadmapPage() {
                     <div className="space-y-2 pt-1">
                       <ProgressBar
                         progress={progress}
-                        label={`Виконано завдань: ${node.completed_tasks} з ${node.task_count}`}
+                        label={english ? `Tasks completed: ${node.completed_tasks} of ${node.task_count}` : `Виконано завдань: ${node.completed_tasks} з ${node.task_count}`}
                       />
                       <div className="flex items-center justify-between text-xs text-stone-500 pt-1">
-                        <span>~{node.estimated_hours} годин інтенсиву</span>
+                        <span>~{node.estimated_hours} {english ? "hours of practice" : "годин інтенсиву"}</span>
                         <span className="text-emerald-700 font-medium">
-                          +{node.task_count * 50} XP за всі завдання
+                          +{node.task_count * 50} {english ? "XP for all tasks" : "XP за всі завдання"}
                         </span>
                       </div>
                     </div>
@@ -245,7 +248,7 @@ export default function RoadmapPage() {
                     node.prerequisites &&
                     node.prerequisites.length > 0 && (
                       <div className="text-xs text-stone-500 bg-stone-100/70 p-3 rounded-xl border border-stone-200/60">
-                        <span className="font-semibold text-stone-700">Необхідні передумови: </span>
+                        <span className="font-semibold text-stone-700">{english ? "Prerequisites: " : "Необхідні передумови: "}</span>
                         {node.prerequisites.join(", ")}
                       </div>
                     )
@@ -262,11 +265,11 @@ export default function RoadmapPage() {
                         >
                           {isExpanded ? (
                             <>
-                              Згорнути деталі <ChevronDown className="w-4 h-4 rotate-180 transition-transform" />
+                              {english ? "Collapse details" : "Згорнути деталі"} <ChevronDown className="w-4 h-4 rotate-180 transition-transform" />
                             </>
                           ) : (
                             <>
-                              Переглянути уроки та завдання ({node.lessons?.length || 0} уроків, {node.task_count} задач){" "}
+                              {english ? `View lessons and tasks (${node.lessons?.length || 0} lessons, ${node.task_count} tasks)` : `Переглянути уроки та завдання (${node.lessons?.length || 0} уроків, ${node.task_count} задач)`}{" "}
                               <ChevronDown className="w-4 h-4 transition-transform" />
                             </>
                           )}
@@ -280,14 +283,14 @@ export default function RoadmapPage() {
                               : "bg-stone-100 hover:bg-stone-200 text-stone-800"
                           }`}
                         >
-                          {isActive ? "Продовжити навчання" : "Перейти до модуля"}
+                          {isActive ? (english ? "Continue learning" : "Продовжити навчання") : (english ? "Open module" : "Перейти до модуля")}
                           <ArrowRight className="w-4 h-4" />
                         </Link>
                       </>
                     ) : (
                       <div className="text-xs text-stone-400 italic flex items-center gap-1.5">
                         <Unlock className="w-3.5 h-3.5" />
-                        Завершіть попередні модулі для відкриття
+                        {english ? "Complete previous modules to unlock" : "Завершіть попередні модулі для відкриття"}
                       </div>
                     )}
                   </div>
@@ -301,7 +304,7 @@ export default function RoadmapPage() {
                       <div className="space-y-2">
                         <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
                           <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
-                          Уроки модуля ({node.lessons?.length || 0})
+                          {english ? "Module lessons" : "Уроки модуля"} ({node.lessons?.length || 0})
                         </h4>
                         <div className="space-y-1.5">
                           {node.lessons && node.lessons.length > 0 ? (
@@ -323,7 +326,7 @@ export default function RoadmapPage() {
                               </Link>
                             ))
                           ) : (
-                            <p className="text-xs text-stone-400 italic">Уроки синхронізуються...</p>
+                            <p className="text-xs text-stone-400 italic">{english ? "Lessons are syncing…" : "Уроки синхронізуються..."}</p>
                           )}
                         </div>
                       </div>
@@ -332,7 +335,7 @@ export default function RoadmapPage() {
                       <div className="space-y-2">
                         <h4 className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
                           <Code2 className="w-3.5 h-3.5 text-emerald-600" />
-                          Практичні завдання ({node.tasks?.length || 0})
+                          {english ? "Practice tasks" : "Практичні завдання"} ({node.tasks?.length || 0})
                         </h4>
                         <div className="space-y-1.5">
                           {node.tasks && node.tasks.length > 0 ? (
@@ -365,14 +368,14 @@ export default function RoadmapPage() {
                               );
                             })
                           ) : (
-                            <p className="text-xs text-stone-400 italic">Завдання синхронізуються...</p>
+                            <p className="text-xs text-stone-400 italic">{english ? "Tasks are syncing…" : "Завдання синхронізуються..."}</p>
                           )}
                           {node.tasks && node.tasks.length > 5 && (
                             <Link
                               href={`/modules/${node.id}`}
                               className="block text-center text-xs font-semibold text-indigo-600 hover:underline pt-1"
                             >
-                              Ще +{node.tasks.length - 5} практичних завдань у модулі →
+                              {english ? `+${node.tasks.length - 5} more practice tasks →` : `Ще +${node.tasks.length - 5} практичних завдань у модулі →`}
                             </Link>
                           )}
                         </div>
