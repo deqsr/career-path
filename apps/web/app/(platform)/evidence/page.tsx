@@ -103,10 +103,10 @@ export default function EvidencePage() {
   };
 
   return (
-    <main className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-12">
+    <section aria-labelledby="evidence-page-title" className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-12">
       <header>
         <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">{english ? "Learning evidence" : "Навчальні докази"}</p>
-        <h1 className="mt-1 break-words text-2xl sm:text-3xl font-bold text-stone-900">{english ? "What can I verify independently?" : "Що я можу перевірити самостійно?"}</h1>
+        <h1 id="evidence-page-title" className="mt-1 break-words text-2xl sm:text-3xl font-bold text-stone-900">{english ? "What can I verify independently?" : "Що я можу перевірити самостійно?"}</h1>
         <p className="mt-2 text-sm text-stone-600">
           {english ? "Before accepting AI-generated code, you need to verify its behavior. These are observed answers only, not credit for opened lessons or self-ratings." : "Перед тим як прийняти код від AI, потрібно вміти перевірити його поведінку. Тут лише спостережувані відповіді, без балів за відкриті уроки або самооцінки."}
         </p>
@@ -227,6 +227,6 @@ export default function EvidencePage() {
           </>
         )}
       </section>
-    </main>
+    </section>
   );
 }
