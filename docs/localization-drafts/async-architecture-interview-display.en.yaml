@@ -1,0 +1,112 @@
+# EDITORIAL REVIEW ONLY. Not runtime locale content or a scoring change.
+# Preserve source IDs, order, category/grade/company_type/difficulty (including
+# missing fields), and every key-point/red-flag position. Review all display
+# translations before any runtime transcription. Never mark generated text reviewed.
+# STAR examples are teaching scenarios, not proof of learner experience. Use
+# only one's own truthful evidence in interviews; timings/results are illustrative.
+# Delivery, performance and freshness depend on setup; avoid guarantees. Preserve the source's absent category fields and structured STAR examples for the last two questions.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: async-architecture
+source_locale: uk
+target_locale: en
+interview_questions:
+  - id: "iq-async-1"
+    source_interview_position: 1
+    source_category: "Async Python"
+    source_question: "Розкажіть, як працює Event Loop в Python. У чому різниця між CPU-bound та I/O-bound задачами в контексті asyncio?"
+    source_model_answer: "Event loop (цикл подій) - це ядро асинхронного виконання. Він працює в одному потоці і постійно перевіряє, чи готові заплановані задачі до продовження виконання. Коли корутина доходить до операції вводу/виводу (через `await`), вона передає контроль назад Event Loop-у, який бере наступну задачу. I/O-bound задачі (мережа, диск) ідеальні для asyncio, бо більшість часу процесор просто чекає. CPU-bound задачі (важкі обчислення) в asyncio заблокують Event Loop, бо вони монополізують процесор і не віддають контроль. Для CPU-bound потрібно використовувати multiprocessing або run_in_executor."
+    source_difficulty: 2
+    source_grade: "Junior"
+    source_company_type: "Product"
+    source_key_points: ["Один потік, кооперативна багатозадачність","await повертає контроль Event Loop","I/O-bound: очікування зовнішніх ресурсів (asyncio підходить)","CPU-bound: блокування процесора (asyncio НЕ підходить)"]
+    source_red_flags: ["Кандидат каже, що asyncio робить програму багатопотоковою або працює на багатьох ядрах","Не розуміє, чому не можна використовувати time.sleep() в async функції"]
+    source_star_example: "У своєму проекті я парсив 100 веб-сторінок. Спочатку синхронно це займало 50 секунд. Я переписав код на asyncio з aiohttp і використав asyncio.gather. Завдяки тому, що це суто I/O-bound задача, скрипт почав виконуватися за 2 секунди, не блокуючи основний цикл на очікуваннях відповідей серверів."
+    question: "Explain the Python event loop. How do CPU-bound and I/O-bound tasks differ in the context of asyncio?"
+    model_answer: "The event loop schedules asynchronous tasks cooperatively, normally on one thread. When a coroutine awaits an operation that is not yet ready, it can suspend and let the loop run another task. I/O-bound work often spends time waiting for external resources, so asyncio is useful. CPU-heavy work that does not yield can block the loop. Depending on the workload, use an appropriate process pool or executor for heavy computation."
+    key_points: ["One event-loop thread, cooperative multitasking","Await can suspend a coroutine and return control to the event loop","I/O-bound work waits on external resources; asyncio can help","CPU-bound work can block the loop; offload it appropriately"]
+    red_flags: ["Thinks asyncio automatically makes the program multithreaded or uses every CPU core","Cannot explain why time.sleep() blocks an async function's loop"]
+    star_example: "Illustrative scenario: a developer needs to retrieve 100 authorized sample pages. The synchronous version took 50 seconds; bounded concurrent network I/O using asyncio and aiohttp took two seconds in the source example. Results depend on the workload and service limits."
+    interview_translation_status: "draft"
+  - id: "iq-async-2"
+    source_interview_position: 2
+    source_category: "Architecture"
+    source_question: "Поясніть патерн Repository та Service Layer. Навіщо ускладнювати додаток, а не писати все в роутері FastAPI?"
+    source_model_answer: "Патерн Repository ховає логіку доступу до бази даних за абстракцією. Service Layer містить бізнес-логіку і використовує Repository. Якщо писати все в роутері ('товстий роутер'), код стає жорстко зв'язаним з HTTP (Request, Response) та конкретною ORM. Це неможливо тестувати без підняття реальної бази і відправки реальних HTTP-запитів. Багатошарова архітектура дозволяє: 1. Легко писати unit-тести (мокаючи репозиторій), 2. Перевикористовувати бізнес-логіку (наприклад, викликати сервіс реєстрації з Telegram-бота, а не тільки з веб-API), 3. Легше підтримувати великий проект."
+    source_difficulty: 2
+    source_grade: "Junior"
+    source_company_type: "Outsource"
+    source_key_points: ["Розділення відповідальності (Separation of Concerns)","Repository ізолює БД/ORM","Service ізолює бізнес-правила","Тестованість (Dependency Injection + Mocks)"]
+    source_red_flags: ["Кандидат вважає, що архітектура потрібна 'просто щоб було багато файлів'","Не може пояснити, як протестувати роутер без реальної БД"]
+    source_star_example: "Коли наш FastAPI проект виріс до 50 ендпоінтів, підтримка стала складною, а тести йшли по 10 хвилин, бо ходили в БД. Я ініціював рефакторинг: ми винесли CRUD операції в Repositories, а логіку (наприклад, розрахунок знижки) у Services. Через DI ми змогли передавати MockRepository в тести. Це скоротило час тестів до кількох секунд і дозволило перевикористати логіку знижок у фоновій задачі Celery."
+    question: "Explain the Repository and Service Layer patterns. Why not put all application logic in a FastAPI router?"
+    model_answer: "A Repository abstracts data access; a Service Layer contains business rules and calls repositories. A fat router couples business logic to HTTP and storage details, making isolated testing and reuse harder. Separating responsibilities allows unit tests with a mocked repository, reuse of services in other interfaces such as a bot, and easier maintenance as the project grows. The appropriate degree of layering depends on the application."
+    key_points: ["Separation of concerns","Repository isolates data store and ORM details","Service isolates business rules","Testability through dependency injection and mocks"]
+    red_flags: ["Thinks architecture is intended simply to create many files","Cannot explain how to test the router without a real database"]
+    star_example: "Illustrative scenario: an API grew to 50 endpoints and tests requiring a database took ten minutes. The team moved CRUD to repositories and discount logic to services, then injected a MockRepository in isolated tests. Example tests took seconds, and the discount logic could be reused in a Celery task."
+    interview_translation_status: "draft"
+  - id: "iq-async-3"
+    source_interview_position: 3
+    source_category: "Redis & Caching"
+    source_question: "Як працює Redis Pub/Sub і в яких випадках ви б обрали його замість черги завдань типу Celery/RabbitMQ?"
+    source_model_answer: "Redis Pub/Sub — це патерн повідомлень, де видавець надсилає дані в канал, а всі поточні підписники каналу їх миттєво отримують (fire-and-forget). Головна відмінність: Pub/Sub не зберігає повідомлення. Якщо підписник був офлайн в момент публікації — повідомлення втрачено назавжди. Я б обрав Pub/Sub для систем реального часу, де втрата старих даних не є критичною: трансляція курсу валют, чат, нотифікації 'хтось друкує'. А RabbitMQ або Celery (Task Queue) я оберу для критичних фонових задач, які обов'язково мають виконатися принаймні один раз: відправка імейлів, обробка платежів, генерація звітів."
+    source_difficulty: 3
+    source_grade: "Middle"
+    source_company_type: "Product"
+    source_key_points: ["Pub/Sub - трансляція (1 до багатьох), повідомлення не персистентні","Task Queue - надійне виконання (1 задача - 1 воркер), збереження на диску","Use case для Pub/Sub: real-time, WebSockets, ephemeral data"]
+    source_red_flags: ["Кандидат пропонує використовувати Pub/Sub для відправки транзакційних імейлів або обробки платежів"]
+    source_star_example: "Ми розробляли онлайн-гру, і нам треба було показувати позиції гравців іншим учасникам на карті. Ми використали Redis Pub/Sub: сервер гравця публікував координати в канал 'match:123', а інші сервери слухали його і передавали через WebSockets своїм клієнтам. Швидкість була максимальною, а втрата одного пакета координат не була проблемою, бо за долі секунди приходив новий."
+    question: "How does Redis Pub/Sub work, and when would you choose it instead of a task queue such as Celery or RabbitMQ?"
+    model_answer: "Redis Pub/Sub broadcasts messages to current subscribers on a channel. It is fire-and-forget: messages are not retained for offline subscribers. Choose it for real-time updates where losing earlier data is acceptable, such as exchange-rate updates or typing indicators. For critical background work such as transactional email, payments or reports, choose a task queue with the appropriate durability and acknowledgement settings, and design idempotent handlers for possible retries or duplicates."
+    key_points: ["Pub/Sub broadcasts to multiple subscribers and messages are not persistent","Task queues can provide durable delivery to workers when configured appropriately","Pub/Sub use cases: real-time WebSockets and ephemeral data"]
+    red_flags: ["Proposes Pub/Sub alone for transactional emails or payment processing"]
+    star_example: "Illustrative scenario: an online game publishes transient player positions to a match channel. Other authorized servers relay updates through WebSockets. A missed position is tolerable because a new update follows shortly."
+    interview_translation_status: "draft"
+  - id: "iq-async-4"
+    source_interview_position: 4
+    source_category: "API Design"
+    source_question: "Що таке патерн Cache-Aside? Які проблеми можуть виникнути при кешуванні і як їх вирішувати (Cache Invalidation)?"
+    source_model_answer: "Cache-Aside — це стратегія, коли додаток спочатку шукає дані в кеші. Якщо їх там немає (miss), він робить запит в БД, зберігає результат в кеш і віддає клієнту. Наступні запити потрапляють в кеш (hit). Головна проблема кешування — невалідація (коли в БД дані змінилися, а в кеші ще старі). Рішення: 1. Надійний TTL (Time-To-Live) — дані просто протухають самі через N хвилин. 2. Явна інвалідація (Write-through/Write-around): при оновленні запису в БД (PUT/POST), додаток самостійно видаляє (DEL) або оновлює відповідний ключ у Redis. Також є проблема 'Cache Stampede' (коли популярний ключ протухає, і тисячі запитів одночасно йдуть в БД), яка вирішується блокуваннями (locks) або фоновим оновленням кешу."
+    source_difficulty: 3
+    source_grade: "Middle"
+    source_company_type: "BigTech"
+    source_key_points: ["Алгоритм: Кеш -> БД -> Запис в Кеш","TTL як базовий захист від застарілих даних","Явне видалення кешу при мутаціях даних (PUT/DELETE/POST)","Згадка про Cache Stampede є великим плюсом"]
+    source_red_flags: ["Не знає, як скинути (інвалідувати) кеш при оновленні даних користувачем"]
+    source_star_example: "У нас був ендпоінт каталогу товарів, який почав падати під навантаженням. Я впровадив Redis Cache-Aside з TTL 10 хвилин. Але товари часто редагували менеджери, і вони скаржилися на старі ціни на сайті. Я додав подію (event) після успішного коміту транзакції оновлення товару, яка робила `redis.delete(f'product:{id}')`. Так каталог став працювати за 10мс, а ціни завжди були актуальними."
+    question: "What is Cache-Aside? What caching problems can arise, and how can cache invalidation address them?"
+    model_answer: "With Cache-Aside an application checks the cache first. On a miss it retrieves data from the database, stores the result in the cache and returns it. Subsequent requests may hit the cache. A key problem is stale data when the database changes. Use an appropriate TTL and explicit invalidation or update of the corresponding cache entry after a successful data mutation. Cache stampede can occur when a popular key expires and many requests query the database together; coordination or background refresh can mitigate it. These measures are not an absolute freshness guarantee."
+    key_points: ["Algorithm: cache, database on miss, then cache write","TTL as a basic freshness bound","Explicit cache invalidation after data mutations (PUT, DELETE, POST)","Recognize cache stampede"]
+    red_flags: ["Cannot explain how to invalidate cached data after an update"]
+    star_example: "Illustrative scenario: a product catalog introduced Cache-Aside with a ten-minute TTL. Editors noticed outdated prices. The team invalidated the product's cached entry after a successful transaction commit. The source example reports 10 ms catalog responses; freshness and timing require verification in a real deployment."
+    interview_translation_status: "draft"
+  - id: "iq-async-5"
+    source_interview_position: 5
+    source_question: "Розкажіть про ваш досвід роботи з фоновими задачами (Celery/RQ). Які проблеми виникали і як ви їх вирішували?"
+    source_key_points: ["Очікується досвід налаштування брокера (Redis/RabbitMQ).","Очікується розуміння важливості ідемпотентності задач (здатність безпечно виконати задачу вдруге).","Розуміння моніторингу черги (Flower)."]
+    source_grade: "Junior / Strong Junior"
+    source_company_type: "Fintech / Product SaaS"
+    source_difficulty: 2
+    source_model_answer: "У бекенді важкі операції (відправка email, формування звітів, звернення до повільних зовнішніх API) не можна виконувати всередині HTTP-запиту, оскільки це блокує клієнта і викликає таймаути. Для цього використовують черги фонових задач (Celery з брокером Redis або RabbitMQ). Ключові виклики:\n1. Ідемпотентність: задача може бути доставлена двічі (at-least-once delivery), тому обробник має перевіряти статус або унікальний ключ операції перед списанням коштів чи відправкою.\n2. Обробка збоїв (retries with backoff): використання retry(autoretry_for=(NetworkError,), retry_backoff=True).\n3. Моніторинг черги через Flower для відстеження черги та затримки виконання (latency)."
+    source_red_flags: ["Виконує важкі задачі напряму в тілі HTTP ендпоінту","Не знає про ідемпотентність та ризик дублювання транзакцій у чергах"]
+    source_star_example: {"situation":"Користувачі скаржилися на 10-секундну затримку при реєстрації через відправку вітального листа.","task":"Прискорити відповідь ендпоінту /register до < 200 мс.","action":"Виніс генерацію листа та виклик SMTP у фонову чергу Celery через Redis, додавши автоповтори з експоненційною затримкою.","result":"Час відповіді скоротився з 10 секунд до 85 мс, а втрати листів через мережеві збої знизилися до 0%."}
+    question: "Describe your experience with background tasks (Celery or RQ). What problems arose, and how did you address them?"
+    model_answer: "Slow work such as email, report generation and calls to slow dependencies can make an HTTP request wait and time out. A background task queue, such as Celery with Redis or RabbitMQ, can separate this work from the response path. Important concerns include idempotency for potential duplicate delivery, retries with appropriate backoff, and queue monitoring with tools such as Flower. Verify operation state or a unique operation key before performing effects, and treat retry limits and delivery guarantees as configuration-dependent."
+    key_points: ["Experience configuring a broker (Redis or RabbitMQ)","Understand idempotency: the operation remains safe if delivered again","Understand queue monitoring (Flower)"]
+    red_flags: ["Performs slow work directly in a request without considering response latency","Does not understand idempotency or duplicate transaction risks"]
+    star_example: {"situation":"Illustrative: welcome email processing delayed registration responses by ten seconds.","task":"Reduce the /register response time to below 200 ms.","action":"Move email generation and SMTP work to a Celery queue using Redis, with bounded retries and backoff.","result":"The source example reports 85 ms responses and no lost mail during its observed interval; neither outcome is guaranteed."}
+    interview_translation_status: "draft"
+  - id: "iq-async-6"
+    source_interview_position: 6
+    source_question: "Які переваги та недоліки мікросервісної архітектури порівняно з монолітною? Коли б ви порадили обрати кожен підхід?"
+    source_key_points: ["Кандидат не повинен сліпо хвалити мікросервіси.","Моноліт: швидкий старт, прості транзакції, відсутність затримок мережі, складніше працювати великим командам.","Мікросервіси: незалежні деплої, гнучке масштабування, використання різних мов програмування, АЛЕ висока складність інфраструктури (DevOps, розподілені транзакції)."]
+    source_grade: "Junior / Strong Junior"
+    source_company_type: "Highload / Cloud SaaS"
+    source_difficulty: 2
+    source_model_answer: "Вибір між монолітом та мікросервісами залежить від масштабу команди та складності домену. Моноліт ідеальний для старту: прості транзакції (ACID в одній БД), швидка розробка, легкий деплой, відсутність затримок мережі. Мікросервіси вирішують проблеми організаційного масштабування (команди не блокують релізи одна одної) та ізольованого навантаження (можна масштабувати окремо сервіс платежів), але приносять колосальну складність: розподілені транзакції (Saga), мережеві збої, Service Discovery, трасування (Jaeger) та CI/CD для десятків репозиторіїв. Прагматичний підхід: починати з модульного моноліту (Modular Monolith) і виносити сервіси лише тоді, коли виникає об'єктивна потреба."
+    source_red_flags: ["Вважає, що будь-який новий проект треба обов'язково починати з мікросервісів","Не розуміє складності розподілених транзакцій та затримок мережі (Network latency)"]
+    source_star_example: {"situation":"Команда хотіла переписати невеликий бекенд на 15 мікросервісів 'для масштабованості'.","task":"Оцінити доцільність архітектурного переходу та захистити рішення перед бізнесом.","action":"Провів аналіз навантаження і показав, що 95% ресурсів витрачатиметься на мережевий оверхед і підтримку інфраструктури. Запропонував структурувати проект як модульний моноліт з чіткими межами доменів.","result":"Зберегли 3 місяці розробки, а сервіс стабільно витримує поточне навантаження на одному інстансі з базою даних."}
+    question: "Compare the benefits and drawbacks of microservices and a monolith. When would you recommend each?"
+    model_answer: "The choice depends on team scale and domain complexity. A monolith often simplifies initial delivery, deployment and local transactions without network calls between in-process modules. Microservices can support independent releases and targeted scaling, but introduce distributed transactions, network failures, service discovery, tracing and additional CI/CD overhead. Starting with a modular monolith and extracting services when there is evidence of a need is a pragmatic option."
+    key_points: ["Do not praise microservices unconditionally","Monolith: fast start, simpler transactions, no in-process network overhead, possible team-scaling difficulties","Microservices: independent deployment/scaling and language flexibility, with infrastructure and distributed-transaction complexity"]
+    red_flags: ["Insists all new projects must begin with microservices","Does not understand distributed transactions or network latency"]
+    star_example: {"situation":"Illustrative: a team proposed rewriting a small backend into 15 microservices for scalability.","task":"Evaluate whether the migration was justified and explain the recommendation.","action":"Analyze workload and infrastructure overhead; recommend a modular monolith with clear domain boundaries. The source example estimated 95% overhead for its proposed migration, not a general rule.","result":"The source example reports saving three months of development while meeting the current workload on a single application instance and database."}
+    interview_translation_status: "draft"

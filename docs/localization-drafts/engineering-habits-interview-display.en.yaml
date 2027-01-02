@@ -1,0 +1,114 @@
+# EDITORIAL REVIEW ONLY. Not runtime locale content or a scoring change.
+# Preserve source IDs, order, category/grade/company_type/difficulty (including
+# missing fields), and every key-point/red-flag position. Review all display
+# translations before any runtime transcription. Never mark generated text reviewed.
+# STAR examples are teaching scenarios, not proof of learner experience. Use
+# only one's own truthful evidence in interviews; timings/results are illustrative.
+# A merge may fast-forward rather than create a commit. The source's CI, performance and architecture examples are illustrative, not deployment instructions or universal results.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: engineering-habits
+source_locale: uk
+target_locale: en
+interview_questions:
+  - id: "iq-habits-1"
+    source_interview_position: 1
+    source_category: "Git"
+    source_question: "Чим відрізняється git merge від git rebase? Коли що варто використовувати?"
+    source_model_answer: "Merge бере дві гілки і створює новий 'merge commit', який поєднує їх. Це зберігає повну історію, але робить її нелінійною.\n\nRebase бере коміти з вашої гілки і 'пересаджує' їх поверх іншої гілки. Це створює чисту лінійну історію, але переписує хеші комітів.\n\nЗолоте правило: використовувати rebase для оновлення своїх локальних (приватних) гілок змінами з main. Ніколи не робити rebase публічних гілок (наприклад, main), з якими працюють інші розробники, оскільки це зламає їхні локальні репозиторії. При злитті фіче-гілки в main зазвичай використовують merge (через Pull Request)."
+    source_difficulty: 2
+    source_grade: "Junior"
+    source_company_type: "Product/Outsource"
+    source_key_points: ["Розуміння, що merge створює новий коміт","Розуміння, що rebase переписує історію і хеші","Знання 'золотого правила' rebase (не ребейзити публічні гілки)"]
+    source_red_flags: ["Вважає, що rebase безпечніше для спільної роботи","Не знає, що rebase змінює хеші комітів"]
+    source_star_example: "Якось я випадково зробив rebase гілки main і запушив з --force. Це зламало локальні репозиторії всієї команди. Ми витратили годину на відновлення історії через git reflog. З того часу я налаштував branch protection для main і використовую rebase тільки на своїх локальних гілках."
+    question: "How do git merge and git rebase differ? When would you use each?"
+    model_answer: "Merge combines branches, often creating a merge commit that preserves their histories; a fast-forward merge need not create a new commit.\n\nRebase replays commits from one branch on top of another. This creates a linear history but changes commit hashes.\n\nA useful rule: rebase private local branches to incorporate changes from main. Do not rewrite shared public history without coordination, since other developers depend on it. Feature branches are commonly integrated through pull requests."
+    key_points: ["Understand that a merge can create a merge commit","Understand that rebase rewrites history and commit hashes","Know the rule against rebasing shared public branches"]
+    red_flags: ["Thinks rebase is inherently safer for shared work","Does not know that rebase changes commit hashes"]
+    star_example: "Illustrative scenario: a developer accidentally rebased main and force-pushed, disrupting colleagues' histories. The team spent an hour recovering history using reflog. They configured branch protection and limited rebasing to private branches."
+    interview_translation_status: "draft"
+  - id: "iq-habits-2"
+    source_interview_position: 2
+    source_category: "Testing"
+    source_question: "Що таке фікстури (fixtures) в pytest і чим вони відрізняються від звичайних setup/teardown функцій?"
+    source_model_answer: "Фікстури — це механізм в pytest для підготовки середовища та даних для тестів. На відміну від класичних методів setUp() та tearDown() з `unittest`, які виконуються неявно для всього класу, фікстури pytest ін'єктуються як залежності безпосередньо в ті тестові функції, яким вони потрібні.\n\nОсновні переваги:\n1. Модульність і перевикористання (особливо через conftest.py).\n2. Гнучке управління scope (function, module, session).\n3. Використання генераторів (`yield`) для елегантного поєднання логіки ініціалізації та очищення в одній функції.\n4. Одна фікстура може залежати від іншої."
+    source_difficulty: 2
+    source_grade: "Junior"
+    source_company_type: "Product"
+    source_key_points: ["Ін'єкція залежностей (Dependency Injection)","Різні області видимості (scopes)","Використання yield для teardown"]
+    source_red_flags: ["Не розуміє різниці між fixture та звичайною функцією","Не знає про conftest.py"]
+    source_star_example: "У моєму попередньому проекті кожен тест піднімав нове з'єднання з БД, тому набір тестів йшов 15 хвилин. Я переробив фікстуру з'єднання з БД на scope='session', а очищення таблиць залишив на рівні 'function'. Час виконання тестів зменшився до 2 хвилин."
+    question: "What are pytest fixtures, and how do they differ from conventional setup and teardown functions?"
+    model_answer: "Fixtures prepare test environments and data. Unlike conventional unittest setUp() and tearDown() hooks, pytest fixtures can be requested as dependencies by the tests that need them.\n\nBenefits include modularity and reuse (especially conftest.py), configurable scope (function, module, session), using yield to combine setup and cleanup, and allowing one fixture to depend on another."
+    key_points: ["Dependency injection","Different fixture scopes","Using yield for teardown"]
+    red_flags: ["Does not understand how a fixture differs from an ordinary function","Does not know about conftest.py"]
+    star_example: "Illustrative scenario: each test opened a new database connection and the suite took 15 minutes. The team used session scope for the connection while retaining function-level table cleanup. The example suite time fell to two minutes."
+    interview_translation_status: "draft"
+  - id: "iq-habits-3"
+    source_interview_position: 3
+    source_category: "Testing"
+    source_question: "Що таке Mock-об'єкти? В яких випадках їх потрібно використовувати, а в яких — уникати?"
+    source_model_answer: "Mock — це об'єкт, який імітує поведінку реальних компонентів системи для ізоляції тестованого коду. Їх використовують для підміни зовнішніх залежностей: мережевих запитів (API), відправки email, роботи з платіжними шлюзами, або складних запитів до БД.\n\nКоли використовувати: для юніт-тестування логіки, яка залежить від зовнішнього світу, щоб тести були швидкими, детермінованими і не вимагали інтернету.\n\nКоли уникати: при інтеграційному тестуванні, де важливо перевірити реальну взаємодію компонентів (наприклад, реальні SQL-запити до тестової БД). Надмірне мокання призводить до тестів, які завжди проходять, навіть якщо система зламана."
+    source_difficulty: 3
+    source_grade: "Strong Junior"
+    source_company_type: "Product"
+    source_key_points: ["Ізоляція від зовнішніх залежностей","Швидкість та детермінованість тестів","Розуміння межі між юніт та інтеграційними тестами"]
+    source_red_flags: ["Пропонує мокати власну бізнес-логіку під час її ж тестування","Не розуміє небезпеки надмірного використання моків"]
+    source_star_example: "Ми мали тести, які мокали бібліотеку requests. Коли зовнішнє API змінило формат відповіді, наші тести продовжували бути зеленими, але продакшен впав. Я запропонував залишити моки для юніт-тестів, але додати кілька інтеграційних тестів, які запускаються раз на день і реально звертаються до тестового середовища API."
+    question: "What are mock objects? When should you use them, and when should you avoid them?"
+    model_answer: "A mock simulates another component to isolate the code under test. It can replace external dependencies such as API requests, email, payment gateways, or database calls.\n\nUse mocks in unit tests of logic that relies on external systems, so tests are fast, deterministic and can run offline. Avoid replacing the very integration that an integration test is intended to verify, such as real SQL against an isolated test database. Excessive mocking can leave tests green while the real system is broken."
+    key_points: ["Isolation from external dependencies","Fast and deterministic tests","Understand the distinction between unit and integration tests"]
+    red_flags: ["Suggests mocking the business logic being tested","Does not understand the danger of excessive mocking"]
+    star_example: "Illustrative scenario: tests mocked requests and remained green after an upstream API changed its response format, but production failed. The team retained unit-test mocks and added a few scheduled integration tests against an authorized test environment."
+    interview_translation_status: "draft"
+  - id: "iq-habits-4"
+    source_interview_position: 4
+    source_category: "CI/CD"
+    source_question: "Що відбувається у вашому CI-пайплайні від моменту 'git push' до деплою?"
+    source_model_answer: "Хороший CI-пайплайн (наприклад, на GitHub Actions) зазвичай складається з таких етапів:\n1. Checkout коду та налаштування середовища (встановлення Python, uv).\n2. Відновлення кешу залежностей для прискорення.\n3. Лінтери та форматтери (Ruff, mypy) — це найшвидший етап, він відхиляє поганий код одразу.\n4. Запуск юніт-тестів (pytest) з перевіркою покриття (coverage).\n5. Якщо це PR, публікується звіт; якщо це push в main і всі перевірки успішні — запускається CD етап.\n6. CD етап може збирати Docker-образ, пушити його в registry та оновлювати продакшен-сервер."
+    source_difficulty: 2
+    source_grade: "Junior"
+    source_company_type: "Any"
+    source_key_points: ["Послідовність действий (лінтери перед тестами)","Розуміння важливості кешування","Розділення CI (перевірки) та CD (деплой)"]
+    source_red_flags: ["Не знає жодного CI-інструменту","Запускає важкі тести до швидких лінтерів"]
+    source_star_example: "У нас CI пайплайн працював 12 хвилин через постійне завантаження залежностей через pip. Я замінив pip на uv і додав кешування віртуального середовища в GitHub Actions. Час CI скоротився до 1.5 хвилин, що значно пришвидшило розробку і отримало високу оцінку від команди."
+    question: "What happens in your CI pipeline between git push and deployment?"
+    model_answer: "A typical CI pipeline checks out the code and prepares the environment (Python and uv), restores a dependency cache, then runs fast linting, formatting and static checks (Ruff and mypy). It runs unit tests (pytest) and coverage. A pull request can receive a check report, while an authorized main-branch release with passing checks may trigger the CD stage. CD might build a Docker image, push it to a registry and update the production server."
+    key_points: ["Sequence checks sensibly (lint before expensive tests)","Understand the value of caching","Distinguish CI checks from CD deployment"]
+    red_flags: ["Cannot name any CI tool","Runs heavy tests before fast lint checks without a reason"]
+    star_example: "Illustrative scenario: CI took 12 minutes due to repeated pip dependency downloads. Switching to uv and caching the environment in GitHub Actions reduced the example run to 1.5 minutes."
+    interview_translation_status: "draft"
+  - id: "iq-habits-5"
+    source_interview_position: 5
+    source_category: "Code Quality"
+    source_question: "Розкажи про принципи SOLID, зокрема про SRP (Single Responsibility Principle). Наведи приклад з Python."
+    source_model_answer: "SRP означає, що клас або модуль повинен мати лише одну причину для зміни. Наприклад, якщо є клас `User`, він має відповідати лише за дані користувача, а не за підключення до бази даних і відправку email. Для роботи з БД краще створити `UserRepository`, а для листів — `EmailService`."
+    source_difficulty: 2
+    source_grade: "Junior"
+    source_company_type: "Product"
+    source_key_points: ["Визначення SRP (одна відповідальність, одна причина для зміни)","Поділ на шари (Models, Repositories, Services)","Розуміння, що порушення SRP веде до класів-монстрів (God Objects)"]
+    source_red_flags: ["Кандидат не розуміє, чому не можна писати логіку БД прямо в моделі (якщо це не Active Record)","Не може навести конкретний приклад"]
+    source_star_example: "У своєму пет-проекті я спочатку написав функцію `process_order`, яка і валідувала дані, і стукалась в Stripe, і писала в лог. Коли довелося додати ще один платіжний метод, вона перетворилася на жах. Я відрефакторив її, рознісши валідацію в Pydantic, логування в Middleware, а платежі виділив у стратегії (PaymentStrategy). Код став чистим і легким для тестів."
+    question: "Explain the SOLID principles, especially the Single Responsibility Principle (SRP). Give a Python example."
+    model_answer: "SRP says a class or module should have one reason to change. For example, a User model can focus on user data rather than also managing database connections and sending email. In this architecture a UserRepository handles database access and an EmailService handles email."
+    key_points: ["Define SRP: one responsibility, one reason to change","Separate layers (models, repositories, services)","Understand how violating SRP can create God Objects"]
+    red_flags: ["Cannot explain why database logic may be separate from a model (unless using a pattern such as Active Record)","Cannot give a concrete example"]
+    star_example: "Illustrative scenario: process_order initially validated data, called Stripe and logged events. Adding another payment method made it difficult to maintain. Validation moved to Pydantic, logging to middleware, and payment behavior to PaymentStrategy. The code became easier to test."
+    interview_translation_status: "draft"
+  - id: "iq-habits-6"
+    source_interview_position: 6
+    source_category: "Teamwork"
+    source_question: "Як ти реагуєш на жорстку або несправедливу критику твого коду на Code Review?"
+    source_model_answer: "Я розумію, що на Code Review критикують код, а не мене. Якщо коментар здається несправедливим, я не відповідаю емоційно, а спочатку перевіряю, чи дійсно є проблема. Якщо проблеми немає, я аргументовано та ввічливо пояснюю своє рішення, посилаючись на документацію чи вимоги. Якщо діалог заходить у глухий кут, я пропоную обговорити це голосом (на мітингу), щоб уникнути непорозумінь в тексті."
+    source_difficulty: 1
+    source_grade: "Junior"
+    source_company_type: "Any"
+    source_key_points: ["Не сприймати критику особисто","Оперувати фактами, а не емоціями","Вміти перевести конфлікт у конструктив (наприклад, через дзвінок)"]
+    source_red_flags: ["Кандидат каже, що буде сперечатися до кінця","Кандидат каже, що мовчки змінить все, навіть якщо впевнений у своїй правоті (брак ініціативи)"]
+    source_star_example: "На моїй попередній роботі сеньйор залишив різкий коментар \"Це повна маячня, перероби на Factory\". Я був здивований, але не став сперечатися в PR. Я написав йому в Slack: \"Привіт! Підкажи, будь ласка, чому тут краще підійде Factory? Я використав цей патерн, бо в документації вказано Х\". Виявилося, що він не помітив одну вимогу в тасці. Ми обговорили це за 5 хвилин і залишили мій варіант."
+    question: "How do you respond to harsh or unfair criticism of your code in a review?"
+    model_answer: "Code review should critique code, not people. If a comment seems unfair, I first check whether there is a real problem rather than reacting emotionally. If I disagree, I politely explain my decision using documentation or requirements. If written discussion stalls, I suggest a live conversation to resolve misunderstandings."
+    key_points: ["Do not take code criticism personally","Use facts rather than emotion","Turn conflict into a constructive discussion, for example a call"]
+    red_flags: ["Says they will argue to the end","Says they will silently change everything even when they have evidence that their approach is appropriate"]
+    star_example: "Illustrative scenario: a senior developer wrote a harsh comment asking for a Factory refactor. A colleague asked politely why and pointed to a documented requirement. They discovered a missed requirement, discussed it for five minutes and retained the original approach."
+    interview_translation_status: "draft"
