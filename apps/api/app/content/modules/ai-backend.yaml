@@ -1112,6 +1112,87 @@ lessons:
       зміна, виконані перевірки, що не перевірено. У цьому уроці
       локальні тести функції не доводять поведінку всього HTTP-сервісу.
       Наступна вправа перевіряє перенесення методу на іншу проблему.
+- id: lesson-ai-13
+  title: "Рішення про реліз змін, створених AI: докази, метрики та відкат"
+  outcome: "Розрізняти локальні й інтегровані перевірки, порівнювати метрики за однакових умов та формувати обґрунтоване рішення про готовність без запуску реального релізу."
+  sequence: 13
+  steps:
+  - title: "Прив'язуй доказ до точної версії"
+    content: |
+      AI-агент повідомив: «Усі тести пройшли». Вигаданий звіт вказує
+      commit A, але після об'єднання двох гілок кандидат має commit B.
+      Перевірки A корисні для діагностики, але не доводять, що B працює.
+      
+      У навчальній таблиці фіксуй ідентифікатор кандидата, назву перевірки,
+      фактичний результат і межі перевірки. Не прирівнюй NOT_RUN до PASS.
+      Якщо потрібна інтегрована перевірка, локальний тест функції її не замінює.
+      Модель може підготувати список перевірок, та фактичні докази має
+      переглянути людина або незалежна перевірка.
+  - title: "Перевіряй актуальність окремого доказу"
+    content: |
+      Навчальна функція нижче перевіряє тільки дві властивості звіту:
+      відповідність версії кандидата та явно записаний статус PASS.
+      Це не перевірка правдивості самого звіту й не дозвіл на реліз.
+    micro_task:
+      prompt: |
+        Реалізуй is_current_pass(receipt, candidate). receipt — словник
+        з полями commit і status (або None, якщо доказу немає).
+        Поверни True лише коли commit точно відповідає candidate
+        і status дорівнює "PASS". Не змінюй вхідні дані.
+      starter_code: |
+        def is_current_pass(receipt, candidate):
+            return receipt is not None and receipt.get("status") == "PASS"
+      test_code: |
+        assert is_current_pass({"commit": "B", "status": "PASS"}, "B") is True
+        assert is_current_pass({"commit": "A", "status": "PASS"}, "B") is False
+        assert is_current_pass({"commit": "B", "status": "FAIL"}, "B") is False
+        assert is_current_pass({"commit": "B", "status": "NOT_RUN"}, "B") is False
+        assert is_current_pass({"commit": "B"}, "B") is False
+        assert is_current_pass(None, "B") is False
+        receipt = {"commit": "B", "status": "PASS"}
+        is_current_pass(receipt, "B")
+        assert receipt == {"commit": "B", "status": "PASS"}
+      solution_code: |
+        def is_current_pass(receipt, candidate):
+            return (
+                receipt is not None
+                and receipt.get("commit") == candidate
+                and receipt.get("status") == "PASS"
+            )
+      solution_explanation: Результат іншої версії або не виконана перевірка не відповідають контракту.
+      acceptance_criteria:
+      - Лише точна версія та явний PASS повертають True.
+      - Вхідний словник не змінюється.
+      hints:
+      - level: 1
+        content: Окремо перевір ідентифікатор кандидата та статус.
+      - level: 2
+        content: Для відсутнього доказу поверни False.
+  - title: "Оптимізація потребує зіставних вимірювань"
+    content: |
+      Приклад вигаданих вимірювань: A обробив 100 записів за 10 мс,
+      B — 1000 записів за 30 мс. З цих двох чисел не випливає, що B є
+      повільнішим чи швидшим для однакового навантаження. Порівняй ту саму
+      вхідну вибірку, середовище, режим, версію й повторні вимірювання.
+      
+      Вкажи одиниці, кількість запусків та спостережуваний показник:
+      наприклад, кількість запитів або час p95. Менше запитів до БД не
+      гарантує меншої затримки; перевір незмінність результату й потрібне
+      навантаження. Не вигадуй відсоток покращення чи результат реального
+      сервісу, якщо маєш лише синтетичний тест.
+  - title: "Описуй межі й умови зупинки"
+    content: |
+      Для вигаданого релізу заздалегідь визнач обов'язкові перевірки,
+      спостережуваний сигнал зупинки та перевірений спосіб повернення
+      до попередньої версії. Сам текст «можна відкотити» не є доказом.
+      
+      Якщо обов'язковий доказ відсутній, стосується іншої версії,
+      має FAIL або NOT_RUN, рішення — утриматися і назвати потрібну
+      перевірку. Якщо всі умови навчального прикладу виконані, це означає
+      лише відповідність цьому обмеженому контракту. Реальний реліз
+      потребує дозволу власника, належної перевірки та процедур команди.
+      У вправі далі ти перевіриш чисту функцію рішення; вона не викликає
+      мережу, не змінює файли чи реальні системи.
 tasks:
 - id: task-ai-1
   title: Перший виклик LLM
@@ -1576,6 +1657,60 @@ tasks:
     lesson_title: 'Налагодження з AI: від відтворення до доказу'
     required: true
     what_to_know: Незалежні виклики, змінні об'єкти, синтетичні докази та локальні перевірки.
+- id: task-ai-19
+  title: "Перевірка готовності вигаданого AI-релізу"
+  brief: |
+    Реалізуй release_holds(candidate, receipts, rollback_ready) для
+    навчальної функції без зовнішніх викликів. receipts — словник
+    з ключами "contract" та "integration" (один або обидва можуть
+    бути відсутні). Кожен запис має commit і status. Поверни список
+    причин утриматися від релізу у фіксованому порядку: contract,
+    integration, rollback. Для кожної перевірки запиши "<gate>:missing",
+    "<gate>:wrong_commit" або "<gate>:not_passed", якщо доказ відсутній,
+    версія не збігається або статус не PASS. Для однієї перевірки
+    потрібна тільки перша відповідна причина. Якщо rollback_ready не True,
+    додай "rollback:not_ready". Порожній список означає лише задоволений
+    навчальний контракт, а не дозвіл на реальне розгортання.
+    Не змінюй вхідні дані. Поясни, чому старий PASS не прийнятний.
+  task_kind: code
+  estimated_minutes: 20
+  acceptance_criteria:
+  - Порожній список лише для двох PASS на точній версії та явного rollback_ready True.
+  - Відсутній доказ, інша версія і статус FAIL чи NOT_RUN мають різні причини.
+  - Причини у фіксованому порядку contract, integration, rollback.
+  - Вхідні дані не змінюються; зайві ключі не замінюють обов'язкові.
+  starter_code: |
+    def release_holds(candidate, receipts, rollback_ready):
+        # This candidate incorrectly accepts old or incomplete evidence.
+        return []
+  solution_code: |
+    def release_holds(candidate, receipts, rollback_ready):
+        reasons = []
+        for gate in ("contract", "integration"):
+            receipt = receipts.get(gate)
+            if receipt is None:
+                reasons.append(f"{gate}:missing")
+            elif receipt.get("commit") != candidate:
+                reasons.append(f"{gate}:wrong_commit")
+            elif receipt.get("status") != "PASS":
+                reasons.append(f"{gate}:not_passed")
+        if rollback_ready is not True:
+            reasons.append("rollback:not_ready")
+        return reasons
+  solution_explanation: Рішення ґрунтується на двох обов'язкових актуальних доказах та явній готовності до відкату, а не на впевненості агента.
+  hints:
+  - level: 1
+    content: Обробляй обов'язкові ключі у фіксованому порядку, а не всі наявні записи.
+  - level: 2
+    content: Спочатку перевір наявність доказу, далі версію й лише потім статус.
+  sequence: 19
+  target_lesson_id: lesson-ai-13
+  prerequisites:
+  - topic: Актуальні докази та рішення про реліз
+    lesson_id: lesson-ai-13
+    lesson_title: "Рішення про реліз змін, створених AI: докази, метрики та відкат"
+    required: true
+    what_to_know: Точна версія кандидата, обов'язкові перевірки та межі синтетичних доказів.
 quizzes:
 - id: quiz-ai-1
   prompt: Яка роль повідомлення використовується для інструктажу моделі щодо її загальної поведінки та обмежень?
