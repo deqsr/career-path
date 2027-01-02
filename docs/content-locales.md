@@ -45,3 +45,29 @@ This does not localize the roadmap list, module lesson list, market relevance,
 tasks, exercises or quizzes. IDs, order, prerequisites, unlock state and
 progress remain canonical. The locale indicator applies only to the two
 metadata fields, not the entire response.
+
+## Task title and statement
+
+`GET /tasks/{task_id}?locale=en` optionally returns reviewed translations of
+the task `title` and `brief` fields. With no locale parameter the same
+canonical response is returned as before. In opt-in responses,
+`task_text_locale` is the actual language of those two fields (`uk` is
+canonical fallback). It does not describe hints, criteria, solution text,
+lesson links or neighboring task titles.
+
+In the existing locale module YAML, retain the complete ordered `tasks`
+list and every task field except the translated `title` and `brief`; add
+`task_translation_status: draft` on the translated task row. A separate
+human review must compare the translated statement against the source and its
+canonical acceptance criteria and exercise behavior before marking that row
+`reviewed`. Module/lesson review does not approve any task statement. No
+existing translations are promoted by this feature. Re-review if source task
+text, criteria, code, or other authored fields change.
+
+The loader checks canonical module and ordered task identities, rejects
+duplicate task IDs and changed non-prose task fields, checks the source
+statement and key canonical task fields against the currently served database
+task, and falls back to source if anything is missing, unreviewed or
+inconsistent. Source-only authored grading, tests, starter/solution code,
+prerequisites, hints, progress and all submission-review routes are unchanged.
+Existing locale drafts without a task review marker are not served.
