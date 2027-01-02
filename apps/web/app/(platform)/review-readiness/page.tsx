@@ -10,6 +10,8 @@ type Outcome = "unrecorded" | "matches" | "differs" | "blocked";
 type Claim = { id: number; claim: string; check: string; expected: string; observed: string; outcome: Outcome; next: string };
 const empty = (id: number): Claim => ({ id, claim: "", check: "", expected: "", observed: "", outcome: "unrecorded", next: "" });
 const claimValues = (c: Claim) => [c.claim, c.check, c.expected, c.observed, c.outcome === "unrecorded" ? "" : c.outcome, c.next];
+const hasReviewData = (c: Claim) => Boolean(c.observed.trim() || c.outcome !== "unrecorded" || c.next.trim());
+const clearReviewData = (c: Claim): Claim => ({ ...c, observed: "", outcome: "unrecorded", next: "" });
 const boardValues = (scope: string, claims: Claim[]) => [scope, ...claims.flatMap(c => { const values = claimValues(c); return values.some(value => value.trim()) ? values : []; })];
 
 export default function ReviewReadinessPage() {
@@ -25,10 +27,28 @@ export default function ReviewReadinessPage() {
   const revision = useRef(0);
   const resetCopy = () => { revision.current += 1; setCopyStatus(""); };
   const update = (claimId: number, field: keyof Omit<Claim, "id">, value: string) => {
+    const current = claims.find(c => c.id === claimId);
+    if (!current || current[field] === value) return;
+    // An observation belongs to the exact claim, check and expected result it describes.
+    const contextChanged = field === "claim" || field === "check" || field === "expected";
+    if (contextChanged && hasReviewData(current) && !window.confirm(t(
+      "Changing this claim, check or expected result clears its recorded observation, comparison and next action. Discard those records?",
+      "Зміна твердження, перевірки або очікуваного результату очистить записані спостереження, порівняння та наступну дію. Відкинути ці записи?",
+    ))) return;
     setClaims(old => old.map(c => c.id !== claimId ? c : {
-      ...c, [field]: value,
-      ...(["claim", "check", "expected", "observed"].includes(field) ? { outcome: "unrecorded" as Outcome } : {}),
+      ...(contextChanged ? clearReviewData(c) : c), [field]: value,
+      ...(field === "observed" ? { outcome: "unrecorded" as Outcome } : {}),
     }));
+    resetCopy();
+  };
+  const updateScope = (value: string) => {
+    if (value === scope) return;
+    if (claims.some(hasReviewData) && !window.confirm(t(
+      "Changing the scope of the change clears recorded observations, comparisons and next actions for all claims. Discard those records?",
+      "Зміна обсягу змін очистить записані спостереження, порівняння та наступні дії всіх тверджень. Відкинути ці записи?",
+    ))) return;
+    setScope(value);
+    setClaims(old => old.map(clearReviewData));
     resetCopy();
   };
   const labels: Record<Outcome, string> = {
@@ -63,7 +83,7 @@ export default function ReviewReadinessPage() {
   };
   const field = "mt-1 block w-full min-w-0 rounded-lg border border-stone-300 p-2.5 text-sm [overflow-wrap:anywhere]";
   const loadExample = () => {
-    if ((scope.trim() || claims.some(c => c.claim || c.check || c.expected || c.observed || c.next)) &&
+    if ((scope.trim() || claims.some(c => claimValues(c).some(value => value.trim()))) &&
       !window.confirm(t("Replace this board with a hypothetical example?", "Замінити дошку умовним навчальним прикладом?"))) return;
     const nextScope = t("Hypothetical: order quantity validation", "Умовний приклад: перевірка кількості замовлення");
     const nextClaims: Claim[] = [
@@ -89,7 +109,8 @@ export default function ReviewReadinessPage() {
       </div>
       <button type="button" className="min-h-11 text-sm text-stone-700 underline" onClick={()=>{if(!window.confirm(t("Clear the local board?","Очистити локальну дошку?")))return;setExample(false);setExampleBaseline(null);setScope("");setClaims([empty(id.current++)]);resetCopy();}}>{t("Start a blank board","Почати з порожньої дошки")}</button>
       {example && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">{t("Hypothetical example — no checks have been performed by the app.", "Умовний приклад — застосунок не виконав жодної перевірки.")}</p>}
-      <label className="block text-sm font-semibold">{t("Change scope (non-confidential summary)", "Обсяг змін (неконфіденційний опис)")}<input className={field} value={scope} maxLength={200} onChange={e=>{setScope(e.target.value);setClaims(old=>old.map(c=>({...c,outcome:"unrecorded"})));resetCopy();}} /></label>
+      <p className="text-sm text-stone-600">{t("An observation belongs to the exact scope, claim, check and expected result you recorded. If those change, confirm that you want to clear the affected review records and record a new observation before marking a match or difference.", "Спостереження стосується конкретного обсягу, твердження, перевірки й очікуваного результату. Якщо вони змінюються, підтвердьте очищення відповідних записів огляду та запишіть нове спостереження, перш ніж позначити збіг або відмінність.")}</p>
+      <label className="block text-sm font-semibold">{t("Change scope (non-confidential summary)", "Обсяг змін (неконфіденційний опис)")}<input className={field} value={scope} maxLength={200} onChange={e=>updateScope(e.target.value)} /></label>
       {claims.map((c,i)=><fieldset key={c.id} className="min-w-0 space-y-3 rounded-xl border border-stone-200 p-3">
         <legend className="px-1 font-semibold">{t("Claim", "Твердження")} {i+1}</legend>
         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
