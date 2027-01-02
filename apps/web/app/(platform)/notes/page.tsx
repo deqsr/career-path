@@ -22,6 +22,7 @@ import {
   formatFriendlyDate,
 } from "@/components/notes/NoteUtils";
 import { NoteMarkdownImport, isValidNoteImport, type NoteImportDraft, type NoteImportResult } from "@/components/notes/NoteMarkdownImport";
+import { NoteSelectedBundle } from "@/components/notes/NoteSelectedBundle";
 import { NoteMarkdownExport } from "@/components/notes/NoteMarkdownExport";
 import { NoteVisualCanvas } from "@/components/notes/NoteVisualCanvas";
 import { NoteTemplatesGallery } from "@/components/notes/NoteTemplatesGallery";
@@ -550,6 +551,8 @@ export default function NotesPage() {
             <NoteMarkdownImport key={sessionEpoch} sessionEpoch={sessionEpoch}
               canSave={!offline && !protectDraft && !isCreating && !isDeleting && !isLoading}
               onSave={handleSaveImportedNote} />
+            <NoteSelectedBundle key={`bundle-${sessionEpoch}`} notes={notes} sessionEpoch={sessionEpoch}
+              excludedId={protectDraft ? selectedNoteId : null} busy={isLoading || isCreating || isDeleting} />
             {/* Search Input with Clear Button */}
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
