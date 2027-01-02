@@ -33,24 +33,26 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     verificationSuccess?: boolean;
   } | null>(null);
 
-  const [isCompleted, setIsCompleted] = React.useState(lesson?.is_completed ?? false);
+  const [hydratedLesson, setHydratedLesson] = React.useState<LessonDetail | null>(null);
+  const hydrated = Boolean(lesson && hydratedLesson === lesson);
+  const [isCompleted, setIsCompleted] = React.useState(false);
   const [isCompleting, setIsCompleting] = React.useState(false);
   const [completionFailed, setCompletionFailed] = React.useState(false);
   const [progressSaveFailed, setProgressSaveFailed] = React.useState(false);
-
-  // Sync isCompleted from server-side lesson data whenever it arrives
-  React.useEffect(() => {
-    if (lesson?.is_completed) {
-      setIsCompleted(true);
-    }
-  }, [lesson?.is_completed]);
 
   // Storage key
   const storageKey = `cp_lesson_progression_${lessonId}`;
 
   // Load from local storage on mount / lesson load with smart starter_code synchronization
   React.useEffect(() => {
-    if (!lessonId || steps.length === 0) return;
+    if (!lessonId || !lesson) return;
+    // Do not persist a new key until all maps have been hydrated for that exact lesson.
+    if (steps.length === 0) {
+      setTheoryReadPerStep({}); setMicroTaskPassedPerStep({}); setAttemptsPerStep({}); setUserCodePerStep({});
+      setIsCompleted(Boolean(lesson.is_completed));
+      setHydratedLesson(lesson);
+      return;
+    }
 
     // Collect current official starter codes for all steps
     const currentStarterCodes: Record<number, string> = {};
@@ -68,7 +70,8 @@ export function useLessonProgression(lesson: LessonDetail | null) {
       const savedRaw = localStorage.getItem(storageKey);
       const saved = savedRaw ? JSON.parse(savedRaw) : null;
       const backendData = lesson?.step_data;
-      const isLessonDone = Boolean(lesson?.is_completed || saved?.isCompleted);
+      // A cached completion bit cannot override the server’s completion state.
+      const isLessonDone = Boolean(lesson.is_completed);
 
       const resolvedTheory: Record<number, boolean> = {};
       const resolvedPassed: Record<number, boolean> = {};
@@ -115,19 +118,23 @@ export function useLessonProgression(lesson: LessonDetail | null) {
       setMicroTaskPassedPerStep(resolvedPassed);
       setAttemptsPerStep(resolvedAttempts);
       setUserCodePerStep(resolvedUserCodes);
-      if (isLessonDone) setIsCompleted(true);
+      setIsCompleted(isLessonDone);
+      setHydratedLesson(lesson);
       return;
     } catch {
       // ignore parse errors
     }
 
-    // Default if no storage found
+    // If the existing storage cannot be read, initialize only this lesson’s maps.
+    setTheoryReadPerStep({}); setMicroTaskPassedPerStep({}); setAttemptsPerStep({});
     setUserCodePerStep(currentStarterCodes);
+    setIsCompleted(Boolean(lesson.is_completed));
+    setHydratedLesson(lesson);
   }, [lessonId, lesson, steps, storageKey]);
 
   // Persist state to local storage with starterCode version tracking
   React.useEffect(() => {
-    if (!lessonId) return;
+    if (!lessonId || !hydrated || steps.length === 0) return;
     try {
       const currentStarterCodes: Record<number, string> = {};
       steps.forEach((step, idx) => {
@@ -150,6 +157,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     }
   }, [
     lessonId,
+    hydrated,
     steps,
     theoryReadPerStep,
     microTaskPassedPerStep,
@@ -295,7 +303,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
 
   // Run playground code
   const handleRunPlayground = React.useCallback(async () => {
-    if (isLessonOffline() || !currentStepCode.trim()) return;
+    if (!hydrated || isLessonOffline() || !currentStepCode.trim()) return;
     setIsRunningCode(true);
     setCodeOutput(null);
     try {
@@ -321,11 +329,11 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     } finally {
       setIsRunningCode(false);
     }
-  }, [currentStep, currentStepCode]);
+  }, [hydrated, currentStep, currentStepCode]);
 
   // Run verification tests
   const handleVerifySolution = React.useCallback(async () => {
-    if (isLessonOffline() || !currentStepCode.trim()) return;
+    if (!hydrated || isLessonOffline() || !currentStepCode.trim()) return;
     setIsRunningCode(true);
     setCodeOutput(null);
 
@@ -380,7 +388,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
     } finally {
       setIsRunningCode(false);
     }
-  }, [activeMicroTask, currentStep, currentStepCode, lessonId, microTaskPassedPerStep, theoryReadPerStep, userCodePerStep, attemptsPerStep]);
+  }, [hydrated, activeMicroTask, currentStep, currentStepCode, lessonId, microTaskPassedPerStep, theoryReadPerStep, userCodePerStep, attemptsPerStep]);
 
   const toggleHints = React.useCallback(() => {
     setShowHintsPerStep((prev) => ({
@@ -418,7 +426,7 @@ export function useLessonProgression(lesson: LessonDetail | null) {
   }, [attemptsPerStep, currentStep]);
 
   const requestAiReview = React.useCallback(async () => {
-    if (!activeMicroTask || isLessonOffline()) return;
+    if (!hydrated || !activeMicroTask || isLessonOffline()) return;
     setAiFeedbackPerStep((prev) => ({
       ...prev,
       [currentStep]: { loading: true, text: null },
@@ -459,10 +467,10 @@ ${currentStepCode}
         },
       }));
     }
-  }, [activeMicroTask, activeStep?.title, currentStep, currentStepCode]);
+  }, [hydrated, activeMicroTask, activeStep?.title, currentStep, currentStepCode]);
 
   const completeLesson = React.useCallback(async () => {
-    if (!lessonId || isLessonOffline()) return false;
+    if (!lessonId || !hydrated || isLessonOffline()) return false;
     setCompletionFailed(false);
     setIsCompleting(true);
     try {
@@ -482,9 +490,10 @@ ${currentStepCode}
     } finally {
       setIsCompleting(false);
     }
-  }, [lessonId, theoryReadPerStep, microTaskPassedPerStep, userCodePerStep, attemptsPerStep]);
+  }, [lessonId, hydrated, theoryReadPerStep, microTaskPassedPerStep, userCodePerStep, attemptsPerStep]);
 
   return {
+    hydrated,
     currentStep,
     steps,
     activeStep,
