@@ -4,6 +4,7 @@ import { isDrawerOffline, useDrawerOffline } from "./connection";
 import { getMentorFallbackReason, mentorFallbackMessage, type MentorFallbackReason } from "./fallback";
 import { createClientId } from "@/lib/ids";
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
 import { useMentorStore } from "@/lib/store";
 import Link from "next/link";
@@ -22,6 +23,7 @@ import {
   Bug,
   Cpu,
   RefreshCw,
+  Copy,
 } from "lucide-react";
 
 export interface AskAiContext {
@@ -115,60 +117,62 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
     }
   }, [isOpen, context.stepTitle, context.taskTitle, messages.length]);
 
-  // Focus textarea when opened
-  React.useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => textareaRef.current?.focus(), 150);
-    }
-  }, [isOpen]);
+  const drawerRootRef = React.useRef<HTMLDivElement>(null);
+  const panelRef = React.useRef<HTMLElement>(null);
+  const closeButtonRef = React.useRef<HTMLButtonElement>(null);
+  const openerRef = React.useRef<HTMLElement | null>(null);
+  const closeHandler = React.useRef(onClose);
+  React.useEffect(() => { closeHandler.current = onClose; }, [onClose]);
 
-  // Handle ESC key to close
+  // The drawer is portalled to the body, so its background can be made inert
+  // without hiding the editor or destroying the existing draft.
   React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
+    if (!isOpen || !drawerRootRef.current) return;
+    const root = drawerRootRef.current;
+    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body && !root.contains(document.activeElement)) openerRef.current = document.activeElement;
+    const siblings = Array.from(document.body.children).filter((element): element is HTMLElement => element instanceof HTMLElement && element !== root);
+    const previous = siblings.map(element => ({ element, inert: element.inert }));
+    siblings.forEach(element => { element.inert = true; });
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus({ preventScroll: true });
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeHandler.current(); return; }
+      if (event.key !== "Tab" || !panelRef.current) return;
+      const controls = Array.from(panelRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')).filter(element => element.getClientRects().length > 0 && !element.matches(":disabled"));
+      const first = controls[0], last = controls[controls.length - 1];
+      if (!first || !last) return;
+      if (!panelRef.current.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? last : first).focus(); }
+      else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
-  // Auto-scroll to bottom immediately when drawer opens
-  React.useEffect(() => {
-    if (isOpen) {
-      isInitialScrollDoneRef.current = false;
-      const jumpToBottom = () => {
-        if (chatContainerRef.current) {
-          chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-        }
-        messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
-      };
-
-      jumpToBottom();
-      const raf = requestAnimationFrame(() => {
-        jumpToBottom();
-        setTimeout(() => {
-          isInitialScrollDoneRef.current = true;
-        }, 150);
-      });
-      return () => cancelAnimationFrame(raf);
-    } else {
-      isInitialScrollDoneRef.current = false;
-    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      previous.forEach(({ element, inert }) => { element.inert = inert; });
+      document.body.style.overflow = previousOverflow;
+      const opener = openerRef.current;
+      if (opener?.isConnected && !opener.matches(":disabled")) opener.focus({ preventScroll: true });
+    };
   }, [isOpen]);
 
-  // Auto-scroll to bottom of messages: instant on initial open, smooth for active user/assistant messages
+  const scrollFollowing = React.useRef(true);
   React.useEffect(() => {
     if (!isOpen) return;
+    isInitialScrollDoneRef.current = false;
+    scrollFollowing.current = true;
+    if (chatContainerRef.current) chatContainerRef.current.scrollTop = 0;
+  }, [isOpen]);
 
-    if (!isInitialScrollDoneRef.current) {
-      if (chatContainerRef.current) {
-        chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-      }
-      messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
-    } else {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
+  // Scroll within the drawer only, without moving the underlying lesson or
+  // forcing users who have scrolled up to read older messages to the bottom.
+  React.useEffect(() => {
+    if (!isOpen || !isInitialScrollDoneRef.current || !scrollFollowing.current) return;
+    const container = chatContainerRef.current;
+    if (!container) return;
+    const end = messagesEndRef.current;
+    const top = end ? container.scrollTop + end.getBoundingClientRect().bottom - container.getBoundingClientRect().bottom : container.scrollHeight;
+    container.scrollTo({ top: Math.max(0, top), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [messages, isLoading, isOpen]);
 
   const handleSendMessage = async (textToSend?: string) => {
@@ -182,6 +186,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
     const requestedLocale = responseLanguage === "app" ? locale : responseLanguage;
 
     isInitialScrollDoneRef.current = true;
+    scrollFollowing.current = true;
 
     const userMsg: Message = {
       id: createClientId("u"),
@@ -266,29 +271,32 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
     },
   ];
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
-  return (
-    <>
+  return createPortal(
+    <div ref={drawerRootRef}>
       {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 transition-opacity animate-in fade-in duration-200"
+      <div aria-hidden="true"
+        className="fixed inset-0 bg-stone-900/40 backdrop-blur-xs z-50 motion-safe:transition-opacity motion-safe:animate-in motion-safe:fade-in duration-200"
         onClick={onClose}
       />
 
       {/* Slide-over Drawer Panel */}
       <aside
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
         aria-label={english ? "AI mentor drawer" : "Панель ШІ-наставника"}
-        className="fixed right-0 top-0 bottom-0 z-50 w-full sm:max-w-md md:max-w-lg lg:max-w-xl bg-white shadow-2xl flex flex-col border-l border-stone-200 animate-in slide-in-from-right duration-250 ease-out"
+        className="fixed right-0 top-0 z-50 flex h-dvh max-h-dvh w-full min-w-0 flex-col bg-white shadow-2xl border-l border-stone-200 sm:max-w-md md:max-w-lg lg:max-w-xl motion-safe:animate-in motion-safe:slide-in-from-right duration-250 ease-out"
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-stone-200 bg-stone-50/70 flex items-center justify-between shrink-0">
+        <div className="p-3 sm:p-5 border-b border-stone-200 bg-stone-50/70 flex min-w-0 items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
               <Bot className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <h3 className="font-bold text-stone-900 text-sm sm:text-base leading-tight">
                   {english ? "AI mentor" : "ШІ-Наставник"}
                 </h3>
@@ -296,7 +304,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                   <Sparkles className="w-3 h-3 text-amber-500" /> Senior Backend
                 </span>
               </div>
-              <p className="text-xs text-stone-500 truncate mt-0.5">
+              <p className="text-xs text-stone-500 [overflow-wrap:anywhere] line-clamp-2 mt-0.5">
                 {context.stepTitle || context.taskTitle || (english ? "Course assistance" : "Консультація до матеріалу")}
               </p>
             </div>
@@ -304,24 +312,29 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
 
           <button
             type="button"
+            ref={closeButtonRef}
             onClick={onClose}
-            className="p-2 text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 rounded-xl transition-colors cursor-pointer"
+            aria-label={english ? "Close AI mentor" : "Закрити ШІ-наставника"}
+            className="min-h-11 min-w-11 inline-flex shrink-0 items-center justify-center p-2 focus-visible:ring-2 focus-visible:ring-indigo-500 text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 rounded-xl transition-colors cursor-pointer"
             title={english ? "Close (Esc)" : "Закрити (Esc)"}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
+        <div ref={chatContainerRef} onScroll={event => { const element = event.currentTarget; scrollFollowing.current = (messagesEndRef.current?.getBoundingClientRect().bottom ?? 0) - element.getBoundingClientRect().bottom < 120; }} className="flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain">
         {/* Attached Context Collapsible Pill */}
-        <div className="bg-indigo-50/40 border-b border-indigo-100/60 px-4 py-2 shrink-0">
+        <div className="min-w-0 bg-indigo-50/40 border-b border-indigo-100/60 px-3 py-2">
           <button
             type="button"
+            aria-expanded={showContextPreview}
+            aria-controls={showContextPreview ? "drawer-context-preview" : undefined}
             onClick={() => setShowContextPreview(!showContextPreview)}
-            className="w-full flex items-center justify-between text-xs text-indigo-900 hover:text-indigo-950 font-medium cursor-pointer"
+            className="min-h-11 w-full flex items-center justify-between gap-2 rounded focus-visible:ring-2 focus-visible:ring-indigo-500 text-xs text-indigo-900 hover:text-indigo-950 font-medium cursor-pointer"
           >
-            <div className="flex items-center gap-1.5 truncate">
+            <div className="flex min-w-0 items-center gap-1.5">
               <FileCode2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-              <span className="truncate">
+              <span className="min-w-0 break-words">
                 {english ? `Context attached: ${included.length} of ${included.length + omitted.length}` : `Додано контекст: ${included.length} з ${included.length + omitted.length}`}
               </span>
             </div>
@@ -335,12 +348,12 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
             </div>
           </button>
 
-          <fieldset disabled={isLoading} className="mt-2 grid grid-cols-2 gap-1 text-xs">
+          <fieldset disabled={isLoading} className="mt-2 grid min-w-0 grid-cols-1 min-[380px]:grid-cols-2 gap-1 text-xs">
             <legend className="sr-only">{english ? "Context for next request" : "Контекст наступного запиту"}</legend>
             {contextGroups.map(group => (
-              <label key={group} className="flex items-center gap-1.5 text-stone-700">
+              <label key={group} className="flex min-h-11 min-w-0 flex-wrap items-center gap-1.5 text-stone-700">
                 <input type="checkbox" checked={available[group] && include[group]} disabled={!available[group] || isLoading}
-                  onChange={event => setInclude(previous => ({ ...previous, [group]: event.target.checked }))} />
+                  onChange={event => setInclude(previous => ({ ...previous, [group]: event.target.checked }))} className="size-5 shrink-0 accent-indigo-600" />
                 {contextLabels[group]}
                 <span className="text-[10px] text-stone-500">
                   {!available[group] ? (english ? "Unavailable" : "Немає даних")
@@ -355,7 +368,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
               : "Додані поля й повідомлення можуть бути передані налаштованій моделі. Сервер може отримати пов’язаний матеріал курсу за кодом модуля. Вибір зберігається до зміни."}
           </p>
           {showContextPreview && (
-            <div className="mt-2.5 pt-2 border-t border-indigo-100 text-xs space-y-2 max-h-48 overflow-y-auto pr-1">
+            <div id="drawer-context-preview" tabIndex={0} role="region" aria-label={english ? "Context preview" : "Перегляд контексту"} className="mt-2.5 min-w-0 max-w-full [overflow-wrap:anywhere] pt-2 border-t border-indigo-100 text-xs space-y-2 max-h-48 overflow-auto pr-1 focus-visible:ring-2 focus-visible:ring-indigo-500">
               <p><span className="font-bold text-stone-700">{english ? "Module hint (always included):" : "Код модуля (завжди додається):"}</span> {context.nodeId || "python-core"}</p>
               {include.theory && context.stepTitle && (
                 <div>
@@ -376,7 +389,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
               {include.code && context.currentCode && (
                 <div>
                   <span className="font-bold text-stone-700">{english ? "Your code:" : "Ваш код:"}</span>
-                  <pre className="mt-1 p-2 bg-[#18181b] text-emerald-400 font-mono text-[11px] rounded-lg overflow-x-auto max-h-24">
+                  <pre tabIndex={0} aria-label={english ? "Your code" : "Ваш код"} className="mt-1 max-w-full p-2 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-[#18181b] text-emerald-400 font-mono text-[11px] rounded-lg overflow-auto max-h-24">
                     {context.currentCode}
                   </pre>
                 </div>
@@ -384,7 +397,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
               {include.output && context.codeOutput && (
                 <div>
                   <span className="font-bold text-rose-700">{english ? "Latest output/error:" : "Останній вивід/помилка:"}</span>
-                  <pre className="mt-1 p-2 bg-rose-50 text-rose-800 font-mono text-[11px] rounded-lg overflow-x-auto max-h-20 border border-rose-200">
+                  <pre tabIndex={0} aria-label={english ? "Terminal output" : "Вивід термінала"} className="mt-1 max-w-full p-2 focus-visible:ring-2 focus-visible:ring-indigo-500 bg-rose-50 text-rose-800 font-mono text-[11px] rounded-lg overflow-auto max-h-20 border border-rose-200">
                     {context.codeOutput}
                   </pre>
                 </div>
@@ -393,16 +406,16 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
           )}
         </div>
 
-        {offline && <p role="status" className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+        {offline && <p role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
           {english ? "Your browser reports no connection. The draft, selected context, model, language and history stay in this open drawer. Reconnect to send manually; nothing is queued or resent automatically."
             : "Браузер повідомляє про відсутність з’єднання. Чернетка, обраний контекст, модель, мова й історія залишаються в цій панелі. Після відновлення зв’язку надішліть вручну; автоматичного надсилання немає."}
         </p>}
         {/* Messages Scroll Area */}
-        <div ref={chatContainerRef} className="flex-1 p-4 sm:p-5 overflow-y-auto space-y-4">
+        <div role="log" aria-label={english ? "Mentor conversation" : "Розмова з наставником"} aria-live="polite" aria-relevant="additions" className="min-w-0 min-h-32 p-3 sm:p-5 space-y-4">
           {messages.map((m) => (
             <div
               key={m.id}
-              className={`flex items-start gap-2.5 ${
+              className={`flex min-w-0 items-start gap-2.5 ${
                 m.role === "user" ? "flex-row-reverse" : "flex-row"
               }`}
             >
@@ -421,7 +434,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
               </div>
 
               <div
-                className={`max-w-[85%] rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed space-y-1.5 shadow-2xs ${
+                className={`min-w-0 max-w-[85%] [overflow-wrap:anywhere] rounded-2xl p-3.5 text-xs sm:text-sm leading-relaxed space-y-1.5 shadow-2xs ${
                   m.role === "user"
                     ? "bg-stone-900 text-white rounded-tr-xs"
                     : "bg-stone-100/90 text-stone-900 border border-stone-200/80 rounded-tl-xs"
@@ -430,7 +443,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                 {m.role === "assistant" && m.fallbackReason && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-950">
                   <strong>{english ? "Rule-based guidance (not AI)." : "Підказка за правилами (не ШІ)."}</strong>{" "}
                   {mentorFallbackMessage(m.fallbackReason, english)}{" "}
-                  <Link href="/settings" className="font-semibold underline">{english ? "Model settings" : "Налаштування моделі"}</Link>
+                  <Link href="/settings" onClick={onClose} className="font-semibold underline focus-visible:ring-2 focus-visible:ring-indigo-500">{english ? "Model settings" : "Налаштування моделі"}</Link>
                 </p>}
                 {m.localeNotice && <p role="status" className="text-xs text-stone-600">
                   {m.localeNotice.requested === "en" ? "English" : "Українська"}:{" "}
@@ -452,7 +465,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                   {m.contextReceipt.included.length ? m.contextReceipt.included.map(group => contextLabels[group]).join(", ") : (english ? "none" : "немає")}.
                   {m.contextReceipt.omitted.length > 0 && <>{" "}{english ? "Omitted:" : "Вилучено:"} {m.contextReceipt.omitted.map(group => contextLabels[group]).join(", ")}.</>}
                 </p>}
-                <div className="whitespace-pre-wrap font-sans">
+                <div className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere] font-sans">
                   {renderFormattedContent(m.localNotice === "welcome"
                     ? (english
                       ? "**AI mentor** — ask about a concept, an error or how to verify a solution. You choose which available task, lesson, code and output fields to include in the request. Review the details before sending. Model replies may be wrong: verify them before accepting code."
@@ -464,13 +477,13 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                 </div>
 
                 <div
-                  className={`text-[10px] flex items-center gap-2 pt-1 ${
+                  className={`text-[10px] flex min-w-0 flex-wrap items-center gap-2 pt-1 ${
                     m.role === "user" ? "text-stone-400 justify-end" : "text-stone-400"
                   }`}
                 >
                   <span>{new Date(m.timestamp).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}</span>
                   {(m.fallbackReason || m.model) && (
-                    <span className="text-[9px] bg-stone-200/70 text-stone-600 px-1.5 py-0.2 rounded font-mono">
+                    <span className="min-w-0 max-w-full break-all text-[9px] bg-stone-200/70 text-stone-600 px-1.5 py-0.2 rounded font-mono">
                       {m.fallbackReason
                         ? (english ? "Rule-based guidance (not AI)" : "Шаблонна підказка (не ШІ)") : m.model}
                     </span>
@@ -486,8 +499,8 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
               <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs shrink-0">
                 <Bot className="w-4 h-4" />
               </div>
-              <div className="bg-stone-100 border border-stone-200 rounded-2xl rounded-tl-xs p-3.5 text-xs text-stone-600 flex items-center gap-2 shadow-2xs">
-                <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+              <div role="status" className="bg-stone-100 border border-stone-200 rounded-2xl rounded-tl-xs p-3.5 text-xs text-stone-600 flex items-center gap-2 shadow-2xs">
+                <RefreshCw className="w-3.5 h-3.5 motion-safe:animate-spin text-indigo-600" />
                 <span>{english ? "Waiting for the mentor response…" : "ШІ-Наставник аналізує код та контекст задачі..."}</span>
               </div>
             </div>
@@ -496,13 +509,13 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
           <div ref={messagesEndRef} />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-stone-200 bg-white px-4 py-2 text-xs text-stone-600 shrink-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-stone-200 bg-white px-3 py-2 text-xs text-stone-600">
           <label htmlFor="drawer-response-language" className="font-semibold">
             {english ? "Next reply language" : "Мова наступної відповіді"}
           </label>
           <select id="drawer-response-language" value={responseLanguage} disabled={isLoading}
             onChange={event => setResponseLanguage(event.target.value as ResponseLanguage)}
-            className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 disabled:opacity-50">
+            className="min-h-11 min-w-0 max-w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">
             <option value="">{english ? "Model default" : "За замовчуванням моделі"}</option>
             <option value="app">{english ? "Interface language" : "Мова інтерфейсу"}</option>
             <option value="en">English</option>
@@ -515,18 +528,19 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
           <label htmlFor="drawer-next-model" className="font-semibold">{english ? "Model for the next request" : "Модель для наступного запиту"}</label>
           <select id="drawer-next-model" value={nextModel} disabled={isLoading || !settingsReady}
             onChange={event => setNextModel(event.target.value)}
-            className="max-w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 disabled:opacity-50">
+            className="min-h-11 min-w-0 max-w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">
             <option value="">{configured ? (english ? "Configured model chain" : "Налаштований ланцюжок") : (english ? "App default (model not configured)" : "Стандартний режим (модель не налаштовано)")}</option>
             {!selectionValid && <option value={nextModel} disabled>{english ? "Selection is no longer configured" : "Обраної моделі більше немає в налаштуваннях"}</option>}
             {configured && configuredModels.map(modelId => <option key={modelId} value={modelId}>{modelId}</option>)}
           </select>
+          {nextModel && selectionValid && <p className="w-full break-all text-xs">{english ? "Selected model:" : "Обрана модель:"} {nextModel}</p>}
           {!selectionValid ? <p role="status" className="text-amber-900">{english ? "Choose an available model or the default before sending." : "Перед надсиланням обери доступну модель або стандартний режим."}</p>
-            : !configured ? <p>{english ? "Send uses the app default and may return rule-based guidance. Configure a model in " : "Запит використовує стандартний режим і може повернути підказку за правилами. Налаштуй модель у "}<Link href="/settings" className="underline text-indigo-700">{english ? "Settings" : "Налаштуваннях"}</Link>.</p>
+            : !configured ? <p>{english ? "Send uses the app default and may return rule-based guidance. Configure a model in " : "Запит використовує стандартний режим і може повернути підказку за правилами. Налаштуй модель у "}<Link href="/settings" onClick={onClose} className="underline text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">{english ? "Settings" : "Налаштуваннях"}</Link>.</p>
             : <span>{english ? "Single model selection has no alternate model; rule-based guidance may still be returned." : "Для одного обраного ID немає іншої моделі; можлива підказка за правилами."}</span>}
         </div>
 
         {/* Quick Question Chips */}
-        <div className="px-4 py-2 bg-stone-50/50 border-t border-stone-200 overflow-x-auto flex items-center gap-1.5 shrink-0 scrollbar-none">
+        <div className="px-3 py-2 min-w-0 bg-stone-50/50 border-t border-stone-200 flex flex-wrap items-center gap-1.5">
           {quickPrompts.map((qp, idx) => {
             const Icon = qp.icon;
             return (
@@ -535,28 +549,29 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                 type="button"
                 onClick={() => handleSendMessage(qp.prompt)}
                 disabled={isLoading || offline || !settingsReady || !selectionValid}
-                className="shrink-0 px-2.5 py-1 text-[11px] font-medium text-stone-700 bg-white hover:bg-stone-100 border border-stone-200/80 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                className="min-h-11 min-w-0 max-w-full px-2.5 py-1 focus-visible:ring-2 focus-visible:ring-indigo-500 text-[11px] font-medium text-stone-700 bg-white hover:bg-stone-100 border border-stone-200/80 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Icon className="w-3 h-3 text-indigo-600" />
-                <span>{qp.label}</span>
+                <span className="min-w-0 break-words text-left">{qp.label}</span>
               </button>
             );
           })}
         </div>
 
+        </div>
         {/* Input Bar */}
-        <div className="p-3 sm:p-4 border-t border-stone-200 bg-white shrink-0">
+        <div className="p-3 sm:p-4 border-t border-stone-200 bg-white min-w-0 shrink-0 max-h-[45dvh] overflow-y-auto overscroll-contain">
           {sendFailed && <div role="alert" className="mb-2 space-y-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
             <p>{english ? "No mentor response was confirmed. The server may already have received the request; verify connectivity and model settings before retrying manually. Your draft and choices remain." : "Відповідь наставника не підтверджено. Сервер міг уже отримати запит; перевірте зв’язок і налаштування моделі перед ручним повтором. Чернетка й параметри залишилися."}</p>
-            {failedQuickPrompt && <><p className="whitespace-pre-wrap break-words">{failedQuickPrompt}</p>
-              <button type="button" disabled={offline || isLoading || !settingsReady || !selectionValid} onClick={() => void handleSendMessage(failedQuickPrompt)} className="font-semibold underline disabled:opacity-50">{english ? "Retry this quick question using current context choices" : "Повторити це швидке запитання з поточним вибором контексту"}</button></>}
+            {failedQuickPrompt && <><p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{failedQuickPrompt}</p>
+              <button type="button" disabled={offline || isLoading || !settingsReady || !selectionValid} onClick={() => void handleSendMessage(failedQuickPrompt)} className="min-h-11 max-w-full font-semibold underline focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">{english ? "Retry this quick question using current context choices" : "Повторити це швидке запитання з поточним вибором контексту"}</button></>}
           </div>}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               handleSendMessage();
             }}
-            className="flex items-end gap-2"
+            className="flex min-w-0 items-end gap-2"
           >
             <textarea
               ref={textareaRef}
@@ -571,26 +586,68 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
               }}
               placeholder={english ? "Ask the mentor (Enter to send)…" : "Поставте запитання наставнику (Enter для відправки)..."}
               disabled={isLoading}
-              style={{ outline: "none", boxShadow: "none" }}
-              className="flex-1 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs sm:text-sm text-stone-900 placeholder-stone-400 resize-none focus:border-indigo-500 focus:bg-white transition-colors"
+              aria-label={english ? "Message to mentor" : "Повідомлення наставнику"}
+              aria-describedby="drawer-send-help"
+              className="flex-1 min-w-0 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs sm:text-sm text-stone-900 placeholder-stone-400 resize-none focus:border-indigo-500 focus:bg-white focus-visible:ring-2 focus-visible:ring-indigo-500 transition-colors"
             />
 
             <button
               type="submit"
               disabled={isLoading || offline || !settingsReady || !selectionValid || !inputMessage.trim()}
-              className="p-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl disabled:opacity-40 transition-colors cursor-pointer shadow-xs shrink-0"
+              aria-label={english ? "Send message" : "Надіслати повідомлення"}
+              className="min-h-11 min-w-11 p-3 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl disabled:opacity-40 transition-colors cursor-pointer shadow-xs shrink-0"
               title={english ? "Send message" : "Надіслати повідомлення"}
             >
               <Send className="w-4 h-4" />
             </button>
           </form>
-          <div className="text-[10px] text-stone-400 mt-1.5 text-center">
+          <div id="drawer-send-help" className="text-xs text-stone-600 mt-1.5 text-center">
             {english ? "Treat mentor replies as guidance, not proof. Remove secrets and personal data before sending." : "Сприймай відповіді як підказки, а не докази. Прибери секрети та персональні дані перед надсиланням."}
           </div>
         </div>
       </aside>
-    </>
+    </div>, document.body
   );
+}
+
+function DrawerCodeSnippet({ code }: { code: string }) {
+  const { locale } = useTranslation();
+  const english = locale === "en";
+  const [status, setStatus] = React.useState<"idle" | "copied" | "manual">("idle");
+  const pre = React.useRef<HTMLPreElement>(null);
+  const button = React.useRef<HTMLButtonElement>(null);
+  const version = React.useRef(0);
+
+  async function copyCode() {
+    const request = ++version.current;
+    setStatus("idle");
+    try {
+      await navigator.clipboard.writeText(code);
+      if (request === version.current && pre.current?.textContent === code) setStatus("copied");
+    } catch {
+      const element = pre.current;
+      if (request !== version.current || !element || element.textContent !== code) return;
+      if (document.activeElement === button.current || document.activeElement === document.body) {
+        element.focus();
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+      setStatus("manual");
+    }
+  }
+
+  return <div className="my-2 min-w-0 max-w-full rounded-lg border border-stone-800 bg-[#18181b] text-emerald-300">
+    <div className="flex flex-wrap items-center justify-between gap-1 border-b border-stone-700 p-2">
+      <button ref={button} type="button" onClick={() => void copyCode()} className="inline-flex min-h-11 max-w-full items-center gap-1 rounded px-2 text-xs font-semibold text-stone-200 hover:bg-stone-800 focus-visible:ring-2 focus-visible:ring-indigo-300">
+        <Copy className="size-4 shrink-0" aria-hidden="true" /> {english ? "Copy code" : "Копіювати код"}
+      </button>
+      <p role="status" aria-atomic="true" className="text-xs text-stone-300">{status === "copied" ? (english ? "Copied." : "Скопійовано.") : status === "manual" ? (english ? "Clipboard unavailable. Select and copy manually." : "Буфер недоступний. Виділіть і скопіюйте вручну.") : ""}</p>
+    </div>
+    <pre ref={pre} tabIndex={0} aria-label={english ? "Code snippet" : "Фрагмент коду"} className="max-w-full overflow-x-auto p-2.5 font-mono text-[11px] focus-visible:ring-2 focus-visible:ring-indigo-300"><code>{code}</code></pre>
+  </div>;
 }
 
 // Simple helper to cleanly render markdown paragraphs and code snippets
@@ -602,12 +659,7 @@ function renderFormattedContent(text: string) {
       const match = part.match(/```(\w*)\n?([\s\S]*?)```/);
       const code = match ? match[2] : part.slice(3, -3);
       return (
-        <pre
-          key={idx}
-          className="my-2 p-2.5 bg-[#18181b] text-emerald-300 font-mono text-[11px] rounded-lg overflow-x-auto border border-stone-800"
-        >
-          <code>{code}</code>
-        </pre>
+        <DrawerCodeSnippet key={idx} code={code} />
       );
     }
 
@@ -632,7 +684,7 @@ function renderFormattedContent(text: string) {
                 }
                 if (sub.startsWith("**") && sub.endsWith("**")) {
                   return (
-                    <strong key={sIdx} className="font-bold text-stone-950">
+                    <strong key={sIdx} className="font-bold text-inherit">
                       {sub.slice(2, -2)}
                     </strong>
                   );
