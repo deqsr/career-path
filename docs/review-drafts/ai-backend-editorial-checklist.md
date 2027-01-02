@@ -28,6 +28,16 @@ to use the older material.
   restated. The prompt now specifies relevant, synthetic, explicitly approved
   records for commit C before asking for the omitted items. Compare “Що
   передавати моделі як контекст”. This is not a general real-data sharing rule.
+- **Lesson 11, `ai-11-model-constraints-b`:** both earlier variants only
+  exercised eligibility (one candidate or none). The canonical micro-task
+  under “Модель обирають під задачу, а не за брендом” also specifies inclusive
+  cost/latency limits and the `(cost, latency, name)` ordering. This proposed
+  correction keeps the no-candidate case and adds a multi-candidate scenario:
+  budget 4/deadline 3 allows A, B, E, Z; A wins over faster-but-pricier Z,
+  slower equal-cost E, and equal-cost/equal-latency B by name. Lowering the
+  budget to 2 permits none. The item and rubric criterion IDs remain unchanged;
+  the scenarios are fictional, not actual model benchmarks. Human editorial
+  review of the revised question and grading criteria is still required.
 - **Lesson 12, `ai-12-repro-regression-a/b`:** “same input” could mean new equal
   list objects and hide a repeated in-place mutation. The choice key and
   short-answer prompt now require reusing the same object without restoring it;
