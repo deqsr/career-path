@@ -54,6 +54,28 @@ def lesson_source_sha256(row: dict) -> str | None:
         return None
 
 
+def _canonical_equal(left: object, right: object) -> bool:
+    """Match canonical JSON fields without treating booleans or floats as integers."""
+    try:
+        if type(left) is not type(right):
+            return False
+        if isinstance(left, dict):
+            if any(type(key) is not str for key in left) or any(type(key) is not str for key in right):
+                return False
+            return left.keys() == right.keys() and all(
+                _canonical_equal(value, right[key]) for key, value in left.items()
+            )
+        if isinstance(left, list):
+            return len(left) == len(right) and all(
+                _canonical_equal(a, b) for a, b in zip(left, right, strict=True)
+            )
+        if left is not None and type(left) not in (str, bool, int, float):
+            return False
+        return json.dumps(left, allow_nan=False) == json.dumps(right, allow_nan=False)
+    except (TypeError, ValueError, RecursionError):
+        return False
+
+
 def localize_lesson(detail: dict, locale: str) -> dict:
     """Overlay reviewed titles, outcomes and step prose only; otherwise use the source."""
     source = {**detail, "lesson_text_locale": SOURCE_LOCALE}
@@ -100,10 +122,12 @@ def localize_lesson(detail: dict, locale: str) -> dict:
             or original_lesson.get("outcome", "") != detail.get("outcome", "")
             or ("content_markdown" in original_lesson
                 and original_lesson["content_markdown"] != detail.get("content_markdown"))
-            or {k: v for k, v in original_lesson.items()
-                if k not in {"title", "outcome", "content_markdown", "steps", "translation_status", "source_record_sha256"}}
-            != {k: v for k, v in lesson.items()
-                if k not in {"title", "outcome", "content_markdown", "steps", "translation_status", "source_record_sha256"}}):
+            or not _canonical_equal(
+                {k: v for k, v in original_lesson.items()
+                 if k not in {"title", "outcome", "content_markdown", "steps", "translation_status", "source_record_sha256"}},
+                {k: v for k, v in lesson.items()
+                 if k not in {"title", "outcome", "content_markdown", "steps", "translation_status", "source_record_sha256"}},
+            )):
         return source
     steps = lesson.get("steps", [])
     if (not isinstance(steps, list) or len(steps) != len(detail["steps"])
@@ -120,9 +144,11 @@ def localize_lesson(detail: dict, locale: str) -> dict:
     markdown = [f"# {title}", outcome]
     for original, authored, translated in zip(detail["steps"], original_steps, steps, strict=True):
         if (not isinstance(authored, dict) or not isinstance(translated, dict)
-                or {k: v for k, v in authored.items() if k not in {"title", "content"}}
-                != {k: v for k, v in translated.items() if k not in {"title", "content"}}
-                or any(original.get(key) != value for key, value in {
+                or not _canonical_equal(
+                    {k: v for k, v in authored.items() if k not in {"title", "content"}},
+                    {k: v for k, v in translated.items() if k not in {"title", "content"}},
+                )
+                or any(not _canonical_equal(original.get(key), value) for key, value in {
                     "title": authored.get("title"), "content_markdown": authored.get("content", ""),
                     "code_example": authored.get("code_example"), "micro_task": authored.get("micro_task"),
                 }.items())):
