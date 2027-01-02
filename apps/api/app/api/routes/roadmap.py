@@ -258,7 +258,8 @@ async def get_module(
     if locale is None:
         return detail
     # Localized module metadata does not alter the roadmap or adaptive routes.
-    from app.content.locales import localize_module
     from starlette.concurrency import run_in_threadpool
+
+    from app.content.locales import localize_module
 
     return await run_in_threadpool(localize_module, detail, locale)
