@@ -37,6 +37,7 @@ type Message = {
   model?: string;
   fallbackReason?: MentorFallbackReason;
   requestedModel?: string;
+  ruleOnlyRequested?: boolean;
   modeNotice?: boolean;
   styleNotice?: boolean;
   attachmentReceipt?: { workflow: "included" | "omitted" | "none"; code: "included" | "omitted" | "none" };
@@ -47,6 +48,18 @@ type Message = {
 
 type ExplanationStyle = "" | "example" | "steps" | "conceptual";
 type ResponseLanguage = "" | "app" | "en" | "uk";
+
+function connectionFieldsReady(settings: { apiBaseUrl: string; model: string; apiKey: string; fallbacks: string }): boolean {
+  try {
+    const url = new URL(settings.apiBaseUrl);
+    const fallbacks = settings.fallbacks.split(",").map(value => value.trim()).filter(Boolean);
+    return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash
+      && settings.apiBaseUrl === settings.apiBaseUrl.trim() && Boolean(settings.model.trim())
+      && settings.model === settings.model.trim() && settings.model.length <= 160
+      && Boolean(settings.apiKey.trim()) && settings.apiKey.length <= 512 && /^[\x20-\x7e]+$/.test(settings.apiKey)
+      && fallbacks.length <= 5 && fallbacks.every(model => model.length <= 160);
+  } catch { return false; }
+}
 
 function MentorChatContent() {
   const searchParams = useSearchParams();
@@ -62,8 +75,9 @@ function MentorChatContent() {
   const initialPrompt = searchParams.get("prompt");
 
   const mentorStore = useMentorStore();
+  const configured = connectionFieldsReady(mentorStore);
   const configuredModels = Array.from(new Set([mentorStore.model, ...mentorStore.fallbacks.split(",").map(value => value.trim())])).filter(Boolean);
-  const modelSelectionValid = !nextModel || configuredModels.includes(nextModel);
+  const modelSelectionValid = !nextModel || (configured && configuredModels.includes(nextModel));
   const [messages, setMessages] = React.useState<Message[]>([
     {
       id: "welcome",
@@ -159,8 +173,9 @@ function MentorChatContent() {
     if (!canSend || sendLock.current || historyLock.current || isMentorOffline()) return;
     setSendFailed(false);
     sendLock.current = true;
-    const requestedLocale = responseLanguage === "app" ? locale : responseLanguage;
-    const requestedModel = nextModel || undefined;
+    const requestedLocale = responseLanguage === "app" || (!configured && !responseLanguage) ? locale : responseLanguage;
+    const requestedModel = configured ? nextModel || undefined : undefined;
+    const ruleOnlyRequested = !configured;
 
     isInitialScrollDoneRef.current = true;
 
@@ -169,6 +184,7 @@ function MentorChatContent() {
       sender: "user",
       content: outgoing,
       requestedModel,
+      ruleOnlyRequested,
       attachmentReceipt: {
         workflow: hasInstruction ? (includeWorkflow ? "included" : "omitted") : "none",
         code: hasCode ? (includeCode ? "included" : "omitted") : "none",
@@ -185,10 +201,12 @@ function MentorChatContent() {
         : [];
 
       const res = await api.mentor({
-        api_base_url: mentorStore.apiBaseUrl,
-        model: requestedModel ?? mentorStore.model,
-        api_key: mentorStore.apiKey || "",
-        fallback_models: requestedModel ? [] : fallbacksArray,
+        ...(configured ? {
+          api_base_url: mentorStore.apiBaseUrl,
+          model: requestedModel ?? mentorStore.model,
+          api_key: mentorStore.apiKey,
+          fallback_models: requestedModel ? [] : fallbacksArray,
+        } : {}),
         message: userMsg.content,
         ...(tutorMode === "socratic" ? { mode: tutorMode } : {}),
         ...(explanationStyle ? { explanation_style: explanationStyle } : {}),
@@ -202,6 +220,7 @@ function MentorChatContent() {
         model: res.model,
         fallbackReason: getMentorFallbackReason(res) ?? undefined,
         requestedModel,
+        ruleOnlyRequested,
         modeNotice: tutorMode === "socratic" && !("mode" in res && res.mode === "socratic"),
         styleNotice: Boolean(explanationStyle),
         localeNotice: requestedLocale ? {
@@ -265,8 +284,10 @@ function MentorChatContent() {
           <div>
             <h1 className="font-bold text-stone-900 text-lg">{english ? "AI mentor" : "ШІ-Наставник"}</h1>
             <div className="flex items-center gap-2 text-xs text-stone-500">
-              <span>{english ? "Model:" : "Модель:"}</span>
-              <Badge variant="neutral">{mentorStore.model}</Badge>
+              {configured ? <>
+                <span>{english ? "Model:" : "Модель:"}</span>
+                <Badge variant="neutral">{mentorStore.model}</Badge>
+              </> : <Badge variant="neutral">{english ? "Rule-based help only" : "Лише підказки за правилами"}</Badge>}
             </div>
           </div>
         </div>
@@ -337,6 +358,10 @@ function MentorChatContent() {
         </button>
       </div>}
       <MentorComparison key={comparisonRevision} messages={messages.filter(message => message.sender === "mentor" && !message.localNotice && message.model !== "error" && Boolean(message.content.trim()))} english={english} />
+      {!configured && <p role="status" className="mt-2 rounded-lg border border-stone-200 bg-stone-50 p-2 text-xs text-stone-700">
+        {english ? "No usable model connection is configured for this tab. Sending requests generic rule-based help only, not AI or code analysis. Configure a model and re-enter your key in " : "Для цієї вкладки немає придатного підключення до моделі. Надсилання запитує лише загальну підказку за правилами, не ШІ чи аналіз коду. Налаштуй модель і введи ключ у "}
+        <Link href="/settings" className="font-semibold underline">{english ? "Settings" : "Налаштуваннях"}</Link>.
+      </p>}
       {/* Messages Stream */}
       <div ref={chatContainerRef} className="flex-1 overflow-y-auto py-6 space-y-5 pr-1 scrollbar-thin">
         {messages.map((msg) => {
@@ -390,6 +415,11 @@ function MentorChatContent() {
                     {msg.localeNotice.acknowledged
                       ? (english ? "Language request acknowledged; the model’s actual response language is not verified." : "Сервер підтвердив запит мови; фактичну мову відповіді моделі не перевірено.")
                       : (english ? "The server did not acknowledge the requested language." : "Сервер не підтвердив запит обраної мови.")}
+                  </p>}
+                  {msg.ruleOnlyRequested && <p role="status" className={`mb-2 text-xs ${isUser ? "text-indigo-100" : "text-stone-600"}`}>
+                    {isUser || fallbackReason
+                      ? (english ? "Rule-based help requested; no model connection was sent." : "Запитано підказку за правилами; підключення до моделі не передано.")
+                      : (english ? "Unexpected reply: the server did not confirm rule-based guidance. Do not treat this as verified AI output." : "Неочікувана відповідь: сервер не підтвердив підказку за правилами. Не вважай її підтвердженою відповіддю ШІ.")}
                   </p>}
                   {msg.requestedModel && <p className={`mb-2 text-xs ${isUser ? "text-indigo-100" : "text-stone-600"}`} role="status">
                     {english ? "Requested model: " : "Запитана модель: "}{msg.requestedModel}.{" "}
@@ -478,7 +508,7 @@ function MentorChatContent() {
         <select id="mentor-response-language" value={responseLanguage} disabled={isLoading}
           onChange={event => setResponseLanguage(event.target.value as ResponseLanguage)}
           className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 disabled:opacity-50">
-          <option value="">{english ? "Model default" : "За замовчуванням моделі"}</option>
+          <option value="">{configured ? (english ? "Model default" : "За замовчуванням моделі") : (english ? "Interface language (rule-based)" : "Мова інтерфейсу (за правилами)")}</option>
           <option value="app">{english ? "Use interface language" : "Мова інтерфейсу"}</option>
           <option value="en">English</option>
           <option value="uk">Українська</option>
@@ -490,12 +520,12 @@ function MentorChatContent() {
         <select id="mentor-next-model" value={nextModel} disabled={isLoading}
           onChange={event => setNextModel(event.target.value)}
           className="max-w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 disabled:opacity-50">
-          <option value="">{english ? "Configured model chain" : "Налаштований ланцюжок моделей"}</option>
+          <option value="">{configured ? (english ? "Configured model chain" : "Налаштований ланцюжок моделей") : (english ? "Rule-based help only" : "Лише підказки за правилами")}</option>
           {!modelSelectionValid && <option value={nextModel} disabled>{english ? "Selection is no longer configured" : "Обраної моделі більше немає в налаштуваннях"}</option>}
-          {configuredModels.map(modelId => <option key={modelId} value={modelId}>{modelId}</option>)}
+          {configured && configuredModels.map(modelId => <option key={modelId} value={modelId}>{modelId}</option>)}
         </select>
-        <span>{english ? "Explicit selection requests only that model for one message. No alternate model; rule-based guidance may still be returned." : "Явний вибір запитує лише цю модель для одного повідомлення. Без іншої моделі; можлива підказка за правилами."}</span>
-        {!modelSelectionValid && <p className="text-amber-900" role="status">{english ? "Choose a configured model or the default chain before sending." : "Перед надсиланням оберіть доступну модель або стандартний ланцюжок."}</p>}
+        {configured && <span>{english ? "Explicit selection requests only that model for one message. No alternate model; rule-based guidance may still be returned." : "Явний вибір запитує лише цю модель для одного повідомлення. Без іншої моделі; можлива підказка за правилами."}</span>}
+        {!modelSelectionValid && <p className="text-amber-900" role="status">{english ? "Choose an available model or rule-based help before sending." : "Перед надсиланням обери доступну модель або підказку за правилами."}</p>}
       </div>
       <fieldset disabled={isLoading}>
       <MentorWorkflowPicker
@@ -552,9 +582,11 @@ function MentorChatContent() {
           <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded bg-white p-2 text-stone-800">{outgoing || (english ? "No message yet." : "Ще немає повідомлення.")}</pre>
         </details>
         <p className="mt-1">
-          {english
+          {configured ? (english
             ? "This preview is the message body; the next-request model selection and selected tutor options also apply. Text pasted into the question stays included; the server may retrieve course context. Review and remove secrets before sending."
-            : "Це попередній перегляд тексту повідомлення; також діють налаштування моделі й обрані параметри наставника. Вставлений у запит текст залишається доданим; сервер може отримати контекст курсу. Перевір і прибери секрети перед надсиланням."}
+            : "Це попередній перегляд тексту повідомлення; також діють налаштування моделі й обрані параметри наставника. Вставлений у запит текст залишається доданим; сервер може отримати контекст курсу. Перевір і прибери секрети перед надсиланням.")
+            : (english ? "This message goes to Career Path’s conversation for generic rule-based help, not to an AI model. The template does not analyze optional code or context; omit private material before sending."
+              : "Це повідомлення надходить у діалог Career Path для загальної підказки за правилами, не до моделі ШІ. Шаблон не аналізує додатковий код чи контекст; вилучи приватні матеріали перед надсиланням.")}
         </p>
       </div>
 
