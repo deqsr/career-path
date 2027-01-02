@@ -143,12 +143,14 @@ async def generate_drafts(db: AsyncSession, user_id: str, note_id: str, count: i
     except (GatewayUnavailable, ValueError, KeyError, TypeError):
         raise HTTPException(status_code=503, detail={"code": "generation_unavailable", "retryable": True}) from None
     # A concurrent edit invalidates the generated questions before any are saved.
-    await db.refresh(note)
-    if note_revision(note) != source_revision:
+    current = await db.scalar(select(Note).where(
+        Note.id == note_id, Note.user_id == user_id,
+    ).execution_options(populate_existing=True).with_for_update())
+    if current is None or note_revision(current) != source_revision:
         raise HTTPException(status_code=409, detail={"code": "source_changed"})
     drafts = []
     for question in validated:
-        draft = NoteRecallDraft(owner_user_id=user_id, note_id=note.id,
+        draft = NoteRecallDraft(owner_user_id=user_id, note_id=note_id,
                                 source_revision=source_revision, source_hash=source_revision,
                                 source_excerpt=" ".join(question.source_excerpt.split()),
                                 prompt=question.prompt.strip(), reference=question.reference.strip(),
