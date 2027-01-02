@@ -263,7 +263,9 @@ bash scripts/local_preview.sh --status
 ```
 
 This reports basic local readiness only, not signup, persistence, learner code or AI
-verification. Ctrl+C stops the foreground preview. The plain `docker-compose.yml`
+verification. To try a no-key learning path, start at the [local landing page](http://localhost:3000/)
+and follow the [first-run walkthrough](docs/SELF_HOSTING.md#first-learning-session-no-model-key-needed).
+Ctrl+C stops the foreground preview. The plain `docker-compose.yml`
 starts development servers and publishes host ports; it is **not** a public deployment.
 
 **Manual local development** (not isolated runner verification):
@@ -271,14 +273,17 @@ starts development servers and publishes host ports; it is **not** a public depl
 ```bash
 # API, in one terminal
 cd apps/api && uv sync --all-extras && uv run alembic upgrade head
-uv run uvicorn app.main:app --reload --port 8000
+uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 # Web, in another terminal from the repository root
-cd apps/web && npm install && npm run dev
+cd apps/web && npm install
+npm exec --offline -- next dev --webpack --hostname 127.0.0.1 --port 3000
 ```
 
 The API creates/seeds local SQLite (`apps/api/career.db` by default). These
-manual commands do not start an isolated runner. The legacy `start.sh` (macOS/Linux)
+manual commands bind both services to loopback and do not start an isolated
+runner. Do not replace the web command with bare `npm run dev`: that script binds
+to all host interfaces for container development. The legacy `start.sh` (macOS/Linux)
 and `start.bat` (Windows) may fetch and pull Git updates and only announce startup,
 not verified service health. The shell script may start a host runner when an existing
 API virtual environment is available; the Windows script does not start the runner.

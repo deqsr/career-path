@@ -37,12 +37,42 @@ connectivity. This is still development-only, not a production security guarante
 The wrapper refuses a non-development environment or a non-local Docker
 endpoint. Web: <http://localhost:3000>, API docs: <http://localhost:8000/docs>.
 
+## First learning session (no model key needed)
+
+Open the [local landing page](http://localhost:3000/) after the preview starts.
+You can get a useful first result without connecting an external model:
+
+1. Select English or Ukrainian, then **Run scenario** / **Запустити сценарій**
+   in the public reservation review. Compare the expected single reservation with the two produced by the
+   authored simulation. Neither choice changes mastery or runs visitor code.
+2. Choose a review decision and follow the outcome's next-step link. It opens
+   `/register?intent=review-demo`. Register a local account with a password
+   of at least 12 characters. Do not reuse an external service password.
+3. After successful signup, choose **Practise reviewing an AI change (no model
+   needed)** / **Практикувати огляд змін AI (модель не потрібна)** to open
+   `/change-impact`. Trace one synthetic data path, select
+   surfaces to verify, and compare with the stated architecture. This is
+   authored practice, not an AI request, actual code scan or knowledge score.
+4. Open **Current module** / **Поточний модуль** or **Roadmap** / **Дорожня карта**
+   whenever you want to study Python fundamentals. Ordinary signup at `/register` offers the curriculum first.
+   Additional public examples at `/review-challenge` need neither an account
+   nor a model key.
+
+If the account cannot be created, check local API health and the registration
+error before retrying; a green preview status alone does not verify sign-up.
+No key is required for these first steps.
+
 ## Development-only alternatives
 
 Plain `docker-compose.yml` uses development settings and publishes web/API/database
 ports on host interfaces. It is not suitable for public exposure. The private preview
 above uses a separate Compose project; do not confuse its readiness or storage with
 a plain Compose session.
+
+Manual API/web development commands in the [README](../README.md#quick-start)
+explicitly bind both services to 127.0.0.1. Bare `npm run dev` binds the web
+server to all host interfaces for container development; use the documented
+loopback command instead when running on your own machine.
 
 Manual API/web development and legacy `start.sh` (macOS/Linux) or `start.bat`
 (Windows) do not establish sandbox readiness. Both launch scripts may fetch and pull
@@ -85,4 +115,8 @@ securely and verify restore separately.
 
 ## AI features
 
-Open **Settings** in the app and enter an OpenAI-compatible endpoint and key.
+This step is optional. The curriculum, authored review examples, AI Workbench,
+and Debugging Lab provide practice without a model connection. When you
+explicitly want model assistance or a configured-model test, open **Settings**
+and enter an allowed OpenAI-compatible endpoint and your own key. Do not put
+the key in task prompts, notes, screenshots or committed configuration.
