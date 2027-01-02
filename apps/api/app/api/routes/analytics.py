@@ -21,6 +21,14 @@ async def get_readiness(user_id: str = UserId, session: AsyncSession = DBSession
     return await calculate_readiness(user_id, session)
 
 
+@router.get("/analytics/learner-evidence")
+async def get_learner_evidence(user_id: str = UserId, session: AsyncSession = DBSession) -> list:
+    """Historical authored observations for the current account, not mastery."""
+    from app.services.learner_model import objective_evidence
+
+    return await objective_evidence(session, user_id)
+
+
 @router.get("/analytics/weekly")
 async def get_weekly(user_id: str = UserId, session: AsyncSession = DBSession) -> list:
     return await weekly_stats(user_id, session)
