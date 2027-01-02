@@ -147,6 +147,9 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
   const [isLoading, setIsLoading] = React.useState(true);
   const [simulators, setSimulators] = React.useState<SimulatorState>({});
   const [blindId, setBlindId] = React.useState<string | null>(null);
+  // Only the workspace shortcut follows the learner's latest local action.
+  // Timing, drafts and acknowledged practice remain in their existing state.
+  const [recentRoundId, setRecentRoundId] = React.useState<string | null>(null);
   const bankHeadingRef = React.useRef<HTMLHeadingElement>(null);
   const restoreBankFocus = React.useRef(false);
   React.useEffect(() => {
@@ -224,6 +227,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
 
   const startSimulator = (id: string) => {
     if (!isCurrentAuthSession(epoch) || pending.current.has(id)) return;
+    setRecentRoundId(id);
     focusIntent.current = { id, target: "answer" };
     setSimulators((prev) => ({ ...prev, [id]: {
       isActive: true, timeLeft: ROUND_SECONDS,
@@ -240,6 +244,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
   };
 
   const toggleTimer = (id: string) => {
+    setRecentRoundId(id);
     setSimulators((prev) => {
       const cur = prev[id];
       if (!cur || cur.isFinished) return prev;
@@ -250,6 +255,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
   };
 
   const finishSimulator = (id: string) => {
+    setRecentRoundId(id);
     focusIntent.current = { id, target: "reflection" };
     setSimulators((prev) => {
       const cur = prev[id];
@@ -296,6 +302,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
   const openDraft = (id: string) => {
     if (!isCurrentAuthSession(epoch) || pending.current.has(id) || !drafts[id] ||
         !visibleDrafts.some(q => q.id === id)) return;
+    setRecentRoundId(id);
     // A recovery shortcut is navigation, not a new attempt. Leave an already
     // open timer, feedback and reflection intact.
     if (simulators[id]?.isActive) {
@@ -334,6 +341,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
     const target = visibleRevisits.find(q => q.id === id);
     if (!target || !isCurrentAuthSession(epoch) || pending.current.has(id)) return;
     if (target.continuing) {
+      setRecentRoundId(id);
       const section = simulators[id]?.isFinished ? "reflection" : "answer";
       document.getElementById(`${section}-${id}`)?.focus();
       return;
@@ -395,7 +403,11 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
   };
 
   // Display the real existing round, not a new aggregate or a mastery metric.
-  const currentRound = visibleQuestions.find(q => simulators[q.id]?.deadline != null)
+  const recentRound = visibleQuestions.find(q => q.id === recentRoundId && simulators[q.id]?.isActive &&
+    (!simulators[q.id].isFinished || !practicedData[q.id]?.done));
+  const currentRound = (recentRound && simulators[recentRound.id]?.deadline != null ? recentRound : undefined)
+    ?? visibleQuestions.find(q => simulators[q.id]?.deadline != null)
+    ?? recentRound
     ?? visibleQuestions.find(q => simulators[q.id]?.isActive && !simulators[q.id].isFinished)
     ?? visibleQuestions.find(q => simulators[q.id]?.isFinished && !practicedData[q.id]?.done);
   const currentRoundState = currentRound ? simulators[currentRound.id] : null;
@@ -554,7 +566,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
             </Button>;
 
             return (
-              <article key={q.id} className={`min-w-0 border-b border-border py-5 sm:py-6 ${sim?.isActive ? "border-l-2 border-l-primary bg-surface-raised pl-3 pr-3 sm:pl-5 sm:pr-5" : ""}`}>
+              <article key={q.id} className={`min-w-0 border-b border-border py-4 sm:py-5 ${sim?.isActive ? "border-l-2 border-l-primary bg-surface-raised pl-3 pr-3 sm:pl-5 sm:pr-5" : ""}`}>
                 <div className="mb-2 flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1 text-[13px] text-text-secondary [overflow-wrap:anywhere]">
                   <span className="font-mono tabular-nums text-primary-ink" aria-hidden="true">{String(position + 1).padStart(2, "0")}</span>
                   <span className="font-medium">{(locale === "en" ? EN_CATEGORY[q.category] : CATEGORIES.find(c => c.id === q.category)?.label) || q.category}</span>
@@ -566,7 +578,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
                   </span>}
                 </div>
                 <h3 className="mb-3 max-w-3xl [overflow-wrap:anywhere] text-[1.13rem] font-semibold leading-snug tracking-[-0.015em] sm:text-[1.25rem]">{q.question}</h3>
-                {(!sim?.isActive || (!offline && !isBlind)) && <div className="mb-4 flex min-w-0 flex-wrap items-center gap-2">
+                {(!sim?.isActive || (!offline && !isBlind)) && <div className={`min-w-0 items-center gap-2 ${sim?.isActive || isRevealed ? "mb-4" : ""} ${sim?.isActive ? "flex flex-wrap" : "grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] sm:flex sm:flex-wrap"}`}>
                   {!sim?.isActive && <Button size="sm" type="button" onClick={() => drafts[q.id] ? openDraft(q.id) : startSimulator(q.id)}
                     className="h-auto min-h-11 max-w-full whitespace-normal text-[13px]">
                     <Play className="mr-1.5 size-4 shrink-0" aria-hidden="true" />{drafts[q.id] ? tr("Відкрити чернетку", "Open draft") : tr("Симулятор (2 хв)", "Simulator (2 min)")}
@@ -574,7 +586,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
                   {!sim?.isActive && referenceToggle}
                   {!offline && !isBlind && <Link href={`/mentor?prompt=${encodeURIComponent(
                     tr(`Проведи зі мною мок-інтерв'ю на тему: "${q.question}". Запитай мене, оціни мою відповідь та розкажи про пастки.`, `Conduct a mock interview on: "${q.question}". Ask a question, give feedback on my answer and discuss pitfalls.`)
-                  )}`} className="inline-flex min-h-11 max-w-full items-center gap-1.5 px-2 text-[13px] font-medium text-primary-ink underline decoration-primary-border underline-offset-4 hover:decoration-primary focus-visible:ring-2 focus-visible:ring-primary-focus">
+                  )}`} className="col-span-2 inline-flex min-h-11 max-w-full items-center gap-1.5 text-[13px] font-medium text-primary-ink underline decoration-primary-border underline-offset-4 hover:decoration-primary focus-visible:ring-2 focus-visible:ring-primary-focus">
                     {tr("Мок-інтерв'ю з ІІ", "Mock interview with AI")}<ArrowRight size={15} className="shrink-0" aria-hidden="true" />
                   </Link>}
                 </div>}
@@ -622,6 +634,16 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
                           )}
                         </Button>
 
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => finishSimulator(q.id)}
+                          disabled={sim.isFinished}
+                          className="h-auto min-h-11 max-w-full whitespace-normal px-3 py-2 text-[13px]"
+                        >
+                          <Check className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> {tr("Завершити спробу", "Finish attempt")}
+                        </Button>
+
                         {!isBlind && <Button
                           variant="ghost"
                           size="sm"
@@ -632,15 +654,6 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
                           <RotateCcw className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> {tr("Нова спроба", "New attempt")}
                         </Button>}
 
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          onClick={() => finishSimulator(q.id)}
-                          disabled={sim.isFinished}
-                          className="h-auto min-h-11 max-w-full whitespace-normal px-3 py-2 text-[13px]"
-                        >
-                          <Check className="w-3.5 h-3.5 mr-1" aria-hidden="true" /> {tr("Завершити спробу", "Finish attempt")}
-                        </Button>
                       </div>
                     </div>
 
