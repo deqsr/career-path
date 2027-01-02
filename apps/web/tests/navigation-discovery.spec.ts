@@ -14,3 +14,10 @@ test("keeps normal menu compact but exposes the active extra destination", () =>
   expect(discoverNavigation("", "/dashboard", "en")).toEqual([]);
   expect(discoverNavigation("", "/agent-plan", "en").map(i => i.href)).toEqual(["/agent-plan"]);
 });
+
+test("finds architecture impact practice and identifies its active route", () => {
+  expect(discoverNavigation("architecture dependency", "/dashboard", "en").map(i => i.href)).toEqual(["/change-impact"]);
+  expect(discoverNavigation("вплив змін", "/dashboard", "uk").map(i => i.href)).toEqual(["/change-impact"]);
+  expect(discoverNavigation("/change-impact", "/dashboard", "uk").map(i => i.href)).toEqual(["/change-impact"]);
+  expect(discoverNavigation("", "/change-impact", "en").map(i => i.href)).toEqual(["/change-impact"]);
+});

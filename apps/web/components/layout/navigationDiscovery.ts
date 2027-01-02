@@ -2,6 +2,7 @@ export const DISCOVERY_ITEMS = [
   { href: "/agent-plan", en: "Coordinate AI agents", uk: "Координувати AI-агентів", aliases: "agent plan parallel handoff агенти паралельна робота" },
   { href: "/review-readiness", en: "Review readiness", uk: "Готовність до рев’ю", aliases: "review claims verification PR перевірка тверджень ревью" },
   { href: "/evidence", en: "Evidence explorer", uk: "Докази навчання", aliases: "evidence explorer observations recall докази спостереження повторення" },
+  { href: "/change-impact", en: "Trace change impact", uk: "Простежити вплив змін", aliases: "architecture dependency graph impact review архітектура залежності вплив зміни" },
 ] as const;
 
 export function normalizeNavSearch(value: string) {
