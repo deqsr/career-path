@@ -5,6 +5,8 @@ Usage:
   python scripts/release_gate.py --run --python /path/to/venv/bin/python --node-modules /path/to/node_modules --workspace-parent /path/to/scratch
 
 Run requires Linux user/network namespaces and trusted, preinstalled dependencies.
+The frontend uses explicit bundled Webpack under strict offline isolation;
+the default Turbopack build is not tested.
 No service, real configuration, install, browser, deployment or CI is performed.
 This is a local test receipt, not a production or browser-isolation certification.
 """
@@ -58,7 +60,9 @@ socket.socket.connect = blocked_connect
 socket.socket.connect_ex = blocked_connect
 raise SystemExit(pytest.main(sys.argv[1:]))
 """
-STEPS = ("backend Ruff", "backend pytest", "frontend build", "frontend lint",
+OFFLINE_BUILD = "frontend offline Webpack build"
+OFFLINE_BUILD_ARGS = ("run", "build", "--", "--webpack")
+STEPS = ("backend Ruff", "backend pytest", OFFLINE_BUILD, "frontend lint",
          "frontend typecheck", "frontend pure specs", "sandbox checker",
          "local preview static", "production config static", "release gate static")
 SECRET_SUFFIXES = {".db", ".sqlite", ".sqlite3", ".pem", ".key", ".p12", ".pfx"}
@@ -181,7 +185,7 @@ def run_steps(source: Path, work: Path, args, prefix: list[str], specs: list[str
     commands = {
         "backend Ruff": (source / "apps/api", [str(python), "-B", "-m", "ruff", "check", "--no-cache", "."]),
         "backend pytest": (source / "apps/api", [str(python), "-B", "-c", PYTEST_OFFLINE, "-q", "-p", "no:cacheprovider"]),
-        "frontend build": (web, [str(npm), "run", "build"]),
+        OFFLINE_BUILD: (web, [str(npm), *OFFLINE_BUILD_ARGS]),
         "frontend lint": (web, [str(npm), "run", "lint"]),
         "frontend typecheck": (web, [str(npm), "run", "typecheck"]),
         "frontend pure specs": (web, [str(node), "node_modules/@playwright/test/cli.js", "test",
