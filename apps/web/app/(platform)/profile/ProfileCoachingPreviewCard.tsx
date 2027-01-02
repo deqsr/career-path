@@ -8,6 +8,32 @@ import { isProfileOffline } from "./connection";
 
 type Result = { epoch: number; data: ProfileCoachingPreview };
 
+export function validateProfileCoachingPreview(receipt: unknown): ProfileCoachingPreview | null {
+  if (!receipt || typeof receipt !== "object") return null;
+  const row = receipt as Record<string, unknown>;
+  if (Object.keys(row).sort().join(",") !== "coaching_metadata,evidence_count,retention_enabled,snapshot" ||
+      typeof row.retention_enabled !== "boolean" || row.snapshot !== true ||
+      typeof row.evidence_count !== "number" || !Number.isInteger(row.evidence_count) ||
+      row.evidence_count < 0 || row.evidence_count > 12) return null;
+  const count = row.evidence_count;
+  if (!row.retention_enabled || count === 0) {
+    if (count !== 0 || row.coaching_metadata !== null) return null;
+    return { retention_enabled: row.retention_enabled, evidence_count: 0, coaching_metadata: null, snapshot: true };
+  }
+  const metadata = row.coaching_metadata;
+  if (!metadata || typeof metadata !== "object") return null;
+  const m = metadata as Record<string, unknown>;
+  if (Object.keys(m).sort().join(",") !== "criteria,ref,topic,verdict" ||
+      m.ref !== "E1" || typeof m.topic !== "string" ||
+      (m.verdict !== "correct" && m.verdict !== "partial" && m.verdict !== "incorrect") ||
+      !Array.isArray(m.criteria) || m.criteria.length > 8 ||
+      m.criteria.some(item => typeof item !== "string" || !/^[\p{L}\p{N}_.-]{1,64}=(met|partial|missed)$/u.test(item))) return null;
+  return {
+    retention_enabled: true, evidence_count: count, snapshot: true,
+    coaching_metadata: { ref: "E1", topic: m.topic, verdict: m.verdict, criteria: [...m.criteria] },
+  };
+}
+
 export function ProfileCoachingPreviewCard({ offline, disabled }: { offline: boolean; disabled: boolean }) {
   const { locale } = useTranslation();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
@@ -19,12 +45,15 @@ export function ProfileCoachingPreviewCard({ offline, disabled }: { offline: boo
   const requestEpoch = useRef<number | null>(null);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const load = async () => {
-    if (disabled || isProfileOffline() || requestEpoch.current === epoch || !isCurrentAuthSession(epoch)) return;
+    if (disabled || offline || isProfileOffline() || requestEpoch.current === epoch || !isCurrentAuthSession(epoch)) return;
     requestEpoch.current = epoch;
     setResult(null); setPending(epoch); setFailed(null);
     try {
       const data = await api.previewProfileCoaching();
-      if (active.current && isCurrentAuthSession(epoch)) setResult({ epoch, data });
+      if (!active.current || !isCurrentAuthSession(epoch)) return;
+      const confirmed = validateProfileCoachingPreview(data);
+      if (!confirmed) throw new Error("Profile preview not confirmed");
+      setResult({ epoch, data: confirmed });
     } catch {
       if (active.current && isCurrentAuthSession(epoch)) setFailed(epoch);
     } finally {
