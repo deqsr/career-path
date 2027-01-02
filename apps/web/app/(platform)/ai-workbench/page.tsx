@@ -69,10 +69,10 @@ export default function AiWorkbenchPage() {
   }
 
   return (
-    <main className="min-w-0 max-w-5xl mx-auto space-y-6">
+    <section aria-labelledby="ai-workbench-title" className="min-w-0 max-w-5xl mx-auto space-y-6">
       <header className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 sm:p-6">
         <span className="text-xs font-semibold uppercase tracking-wide text-indigo-700">{t("AI development · Practice", "Розробка з AI · Практика")}</span>
-        <h1 className="text-3xl font-bold text-stone-900 mt-2">{t("AI developer workbench", "Майстерня AI-розробника")}</h1>
+        <h1 id="ai-workbench-title" className="text-3xl font-bold text-stone-900 mt-2">{t("AI developer workbench", "Майстерня AI-розробника")}</h1>
         <p className="text-stone-700 mt-2 max-w-2xl">{t("Turn an unclear idea into a task, prepare AI prompts and verify the changes yourself. Do not accept code you do not understand.", "Перетвори нечітку ідею на задачу, сформуй запити для AI та самостійно перевір зміни. Не приймай код, якого не розумієш.")}</p>
         <p className="text-sm text-stone-600 mt-3">{t("This is a local template, not AI output. Nothing is sent automatically or counted as mastery. Do not enter passwords, keys or private data.", "Це локальний шаблон, а не відповідь AI. Дані не надсилаються автоматично й не впливають на оцінку знань. Не вводь паролі, ключі або приватні дані.")}</p>
         <Link href="/review-readiness" className="mt-4 inline-block rounded-lg border border-indigo-200 bg-white px-4 py-3 text-sm font-semibold text-indigo-700">{t("Review a PR claim by claim →", "Перевірити PR твердження за твердженням →")}</Link>
@@ -144,6 +144,6 @@ export default function AiWorkbenchPage() {
         </div>}
         <p className="text-xs text-stone-500">{t("Data stays on this page until it is closed. Copy the material if you want to save it.", "Дані залишаються на цій сторінці до її закриття. Скопіюй матеріали, якщо хочеш їх зберегти.")}</p>
       </section>
-    </main>
+    </section>
   );
 }
