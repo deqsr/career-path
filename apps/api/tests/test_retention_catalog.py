@@ -11,7 +11,7 @@ import yaml
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.content.review_schema import validate_catalog
+from app.content.review_schema import ReviewCatalog, validate_catalog
 from app.db.base import Base
 from app.db.models import (
     CatalogLessonPublication,
@@ -145,7 +145,7 @@ async def test_quarantined_items_do_not_enrol_or_advertise_review() -> None:
         await db.rollback()
 
 
-def test_every_curriculum_lesson_has_an_authored_review_bank() -> None:
+def test_curriculum_coverage_distinguishes_canonical_bank_and_editor_drafts() -> None:
     content_dir = Path(__file__).parents[1] / "app/content"
     matrix = (Path(__file__).parents[3] / "docs/retention-content-matrix.md").read_text(encoding="utf-8")
     curriculum = {}
@@ -158,12 +158,35 @@ def test_every_curriculum_lesson_has_an_authored_review_bank() -> None:
         banks[bank["module_id"]] = bank
     assert len(curriculum) == 9
     assert set(banks) == set(curriculum)
-    assert sum(map(len, curriculum.values())) == 91
+    assert sum(map(len, curriculum.values())) == 96
+    pending = {f"lesson-ai-{number}" for number in range(10, 15)}
+    canonical_count = 0
+    published_count = 0
     for module_id, known in curriculum.items():
         parsed = validate_catalog(banks[module_id], known)
-        assert {objective.lesson_id for objective in parsed.objectives} == known
+        covered = {objective.lesson_id for objective in parsed.objectives}
+        assert covered == (known - pending if module_id == "ai-backend" else known)
+        canonical_count += len(covered)
+        published_count += sum(item.publication_status == "published" for item in parsed.items)
         for objective in parsed.objectives:
             assert re.search(rf"`{re.escape(objective.id)}-a/b(?:/c)?`", matrix), objective.id
+    assert canonical_count == 91
+    assert published_count == 55
+
+    # The five additional lessons have complete proposed coverage, but only in
+    # the non-runtime editor supplement. It cannot count as published coverage.
+    draft_path = Path(__file__).parents[3] / "docs/review-drafts/ai-backend.yaml"
+    draft = ReviewCatalog.model_validate(yaml.safe_load(draft_path.read_text(encoding="utf-8")))
+    assert draft.module_id == "ai-backend"
+    assert {objective.lesson_id for objective in draft.objectives} == pending
+    assert len(draft.objectives) == 15 and len(draft.items) == 30
+    assert all(item.publication_status == "draft" for item in draft.items)
+    assert not {objective.id for objective in draft.objectives} & {
+        objective["id"] for objective in banks["ai-backend"]["objectives"]
+    }
+    assert not {item.item_id for item in draft.items} & {
+        item["item_id"] for item in banks["ai-backend"]["items"]
+    }
 
 
 def test_authored_bank_covers_all_nineteen_python_lessons() -> None:
