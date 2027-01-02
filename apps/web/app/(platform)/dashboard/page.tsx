@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/Card";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ReviewSpotlight } from "./ReviewSpotlight";
+import { AiToolkit } from "./AiToolkit";
 import { XPBar } from "@/components/ui/XPBar";
 import { Button } from "@/components/ui/Button";
 import { ArrowRight, CheckCircle2, RotateCcw, BrainCircuit, Activity, Calendar, Sparkles } from "lucide-react";
@@ -56,6 +57,7 @@ export default function DashboardPage() {
     return (
       <div className="space-y-8">
         <ReviewSpotlight plan={dailyPlan} metrics={retentionMetrics} due={dueCount} />
+        <AiToolkit />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="h-32 bg-stone-200 rounded-2xl"></div>
           <div className="h-32 bg-stone-200 rounded-2xl"></div>
@@ -72,6 +74,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8">
       <ReviewSpotlight plan={dailyPlan} metrics={retentionMetrics} due={dueCount} />
+      <AiToolkit />
       {/* Gamification Level Banner */}
       {xpProfile && <XPBar profile={xpProfile} />}
 
