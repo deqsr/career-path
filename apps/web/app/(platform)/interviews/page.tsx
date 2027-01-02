@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { interviewDraftKey, useInterviewDraftIdentity } from "./draftIdentity";
 import { PracticeHandoff } from "./PracticeHandoff";
+import { chooseBlindQuestion, unseenQuestionIds } from "./blindDrill";
 import type { InterviewQuestion } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -142,7 +143,16 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
   >({});
   const [isLoading, setIsLoading] = React.useState(true);
   const [simulators, setSimulators] = React.useState<SimulatorState>({});
-  const focusIntent = React.useRef<{ id: string; target: "answer" | "reference" } | null>(null);
+  const [blindId, setBlindId] = React.useState<string | null>(null);
+  const bankHeadingRef = React.useRef<HTMLHeadingElement>(null);
+  const restoreBankFocus = React.useRef(false);
+  React.useEffect(() => {
+    if (blindId === null && restoreBankFocus.current) {
+      restoreBankFocus.current = false;
+      bankHeadingRef.current?.focus();
+    }
+  }, [blindId]);
+  const focusIntent = React.useRef<{ id: string; target: "answer" | "reference" | "reveal" } | null>(null);
   React.useEffect(() => {
     const intent = focusIntent.current;
     if (!intent) return;
@@ -209,14 +219,21 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
     return () => clearInterval(interval);
   }, []);
 
-  const startSimulator = (id: string) => {
-    if (pending.current.has(id)) return;
+  const startSimulator = (id: string, blind = false) => {
+    if (!isCurrentAuthSession(epoch) || pending.current.has(id)) return;
     focusIntent.current = { id, target: "answer" };
     setSimulators((prev) => ({ ...prev, [id]: {
       isActive: true, timeLeft: ROUND_SECONDS,
       deadline: Date.now() + ROUND_SECONDS * 1000, isFinished: false,
     } }));
-    setRevealedIds((prev) => { const next = { ...prev }; delete next[id]; return next; });
+    setRevealedIds((prev) => {
+      const next = { ...prev };
+      // A blind round never reveals its answer automatically on timer expiry
+      // or when returning to the bank. Disclosure is a separate choice.
+      if (blind) next[id] = false;
+      else delete next[id];
+      return next;
+    });
     setPracticedData((prev) => { const next = { ...prev }; delete next[id]; return next; });
     setSaveStatus((prev) => { const next = { ...prev }; delete next[id]; return next; });
     setAttemptedRating((prev) => { const next = { ...prev }; delete next[id]; return next; });
@@ -233,15 +250,15 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
     });
   };
 
-  const finishSimulator = (id: string) => {
-    focusIntent.current = { id, target: "reference" };
+  const finishSimulator = (id: string, reveal = true) => {
+    focusIntent.current = { id, target: reveal ? "reference" : "reveal" };
     setSimulators((prev) => {
       const cur = prev[id];
       if (!cur) return prev;
       return { ...prev, [id]: { ...cur, isFinished: true, deadline: null,
         timeLeft: cur.deadline === null ? cur.timeLeft : secondsRemaining(cur.deadline) } };
     });
-    setRevealedIds((prev) => ({ ...prev, [id]: true }));
+    setRevealedIds((prev) => ({ ...prev, [id]: reveal }));
   };
 
   const handleSelfRating = async (id: string, rating: number) => {
@@ -271,6 +288,37 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
     return matchesSearch;
   });
 
+  const unseenIds = unseenQuestionIds(filteredQuestions, { simulators, revealed: revealedIds, drafts });
+  const loadedSelection = !!loadedFilter && loadedFilter.category === selectedCategory && loadedFilter.grade === selectedGrade;
+  const blindSimulator = blindId ? simulators[blindId] : undefined;
+  const runningTimer = Object.values(simulators).some(sim => sim.deadline !== null);
+  const canDraw = !isLoading && loadedSelection && unseenIds.length > 0 && !runningTimer
+    && (!blindId || (!!blindSimulator?.isFinished && saveStatus[blindId] !== "saving"));
+  const visibleQuestions = blindId ? questions.filter(q => q.id === blindId) : filteredQuestions;
+
+  const drawBlindQuestion = () => {
+    if (!isCurrentAuthSession(epoch) || !canDraw || (blindId && pending.current.has(blindId))) return;
+    const id = chooseBlindQuestion(unseenIds);
+    if (id === null) return;
+    setBlindId(id);
+    startSimulator(id, true);
+  };
+
+  const leaveBlindRound = () => {
+    // The bank will display the same draft and remaining time. Do not leave
+    // a hidden timer running, clear the answer, or submit a self-rating.
+    if (blindId) {
+      setSimulators(prev => {
+        const sim = prev[blindId];
+        if (!sim || sim.deadline === null) return prev;
+        const remaining = secondsRemaining(sim.deadline);
+        return { ...prev, [blindId]: { ...sim, timeLeft: remaining, deadline: null, isFinished: remaining === 0 } };
+      });
+    }
+    restoreBankFocus.current = true;
+    setBlindId(null);
+  };
+
   return (
     <div className="w-full min-w-0 max-w-5xl space-y-8 mx-auto">
       {/* Header */}
@@ -293,7 +341,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
       {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">{tr("Браузер повідомляє про відсутність з’єднання. Завантажені запитання, чернетки, таймер та еталони доступні. Збереження самооцінки й нове завантаження потребують зв’язку; після відновлення повторіть вручну. Нічого не надсилається автоматично.", "Your browser reports no connection. Loaded questions, drafts, timers and references remain available. Saving self-ratings and loading new questions require connectivity; retry manually when connected. Nothing is resubmitted automatically.")}</p>}
 
       {/* Filter and Search Bar */}
-      <div className="space-y-4">
+      {!blindId && <div className="space-y-4">
         <div className="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
           {/* Category Pills */}
           <div role="group" aria-label={tr("Теми", "Topics")} className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 pb-1">
@@ -349,7 +397,37 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
             </button>
           ))}
         </div>
-      </div>
+      </div>}
+
+      <Card className="p-4 sm:p-5 space-y-3 border-indigo-200 bg-indigo-50">
+        <h2 ref={bankHeadingRef} tabIndex={-1} className="font-bold text-stone-900">{tr("Співбесіда наосліп", "Blind interview round")}</h2>
+        <p className="text-sm text-stone-700">
+          {tr("Випадкове запитання з поточної завантаженої добірки. Еталон приховано навіть після закінчення таймера; відкрийте його окремою дією. Чернетка залишається приватною, самооцінка не підтверджує навичку.",
+            "Pick one random question from the loaded selection. Its reference stays hidden even when time runs out; reveal it explicitly. Your draft stays private, and self-rating is not demonstrated skill.")}
+        </p>
+        <p role="status" className="text-xs text-stone-600">
+          {loadedSelection
+            ? `${tr("Ще не відпрацьовано чи відкрито за цей візит (без збережених чернеток):", "Not yet practised or revealed this visit (excluding saved drafts):")} ${unseenIds.length}`
+            : tr("Дочекайтеся завантаження вибраних фільтрів.", "Wait for the selected filters to load.")}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {blindId ? <>
+            <Button variant="secondary" onClick={leaveBlindRound} className="min-h-11">
+              {tr("До банку (зберегти чернетку й призупинити таймер)", "Back to bank (keep draft and pause timer)")}
+            </Button>
+            <Button variant="primary" onClick={drawBlindQuestion} disabled={!canDraw} className="min-h-11">
+              {tr("Наступне невідкрите запитання", "Next unseen question")}
+            </Button>
+          </> : <button type="button" onClick={drawBlindQuestion}
+            disabled={!canDraw}
+            className="min-h-11 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50">
+            {tr("Почати раунд наосліп", "Start blind round")}
+          </button>}
+        </div>
+        {runningTimer && !blindId && <p className="text-xs text-stone-600">{tr("Призупиніть або завершіть активний таймер перед новим раундом.", "Pause or finish the active timer before starting a blind round.")}</p>}
+        {blindId && blindSimulator && !blindSimulator.isFinished && <p className="text-xs text-stone-600">{tr("Завершіть поточну спробу, щоб перейти до наступного запитання.", "Finish the current attempt before moving to the next question.")}</p>}
+        {blindId && visibleQuestions.length === 0 && <p role="alert" className="text-sm text-amber-900">{tr("Це запитання більше не завантажене. Поверніться до банку; ваша чернетка не видаляється.", "This question is no longer loaded. Return to the bank; your draft is not deleted.")}</p>}
+      </Card>
 
       {/* Questions List */}
       {(loadFailed || needsRefresh || isLoading || offline) && <Card className="p-4 space-y-2">
@@ -359,11 +437,12 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
         {loadedFilter && <p className="text-xs text-amber-900">{tr("Показано раніше завантажені запитання.", "Showing previously loaded questions.")}{(loadedFilter.category !== selectedCategory || loadedFilter.grade !== selectedGrade) && (" " + tr("Новий фільтр ще не підтверджено.", "The new filter is not confirmed yet."))}</p>}
         <Button variant="secondary" disabled={offline || isLoading} onClick={() => { if (!isInterviewOffline()) setReload(n => n + 1); }}>{tr("Оновити запитання", "Refresh questions")}</Button>
       </Card>}
-      {filteredQuestions.length > 0 ? (
+      {visibleQuestions.length > 0 ? (
         <div className="space-y-5">
-          {filteredQuestions.map((q) => {
+          {visibleQuestions.map((q) => {
             const sim = simulators[q.id];
-            const isRevealed = revealedIds[q.id] ?? !!sim?.isFinished;
+            const isBlind = blindId === q.id;
+            const isRevealed = isBlind ? revealedIds[q.id] === true : (revealedIds[q.id] ?? !!sim?.isFinished);
             const rubric = q.key_points?.length ? q.key_points : locale === "en" ? ["I stated the main idea.", "I explained it using a specific example.", "I identified a limitation or verification method."] : DEFAULT_CHECKS;
             const busy = saveStatus[q.id] === "saving";
             const practiced = practicedData[q.id];
@@ -413,7 +492,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
 
                   {/* Top Right Action Tools */}
                   <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-                    {!offline && <Link
+                    {!offline && !isBlind && <Link
                       href={`/mentor?prompt=${encodeURIComponent(
                         tr(`Проведи зі мною мок-інтерв'ю на тему: "${q.question}". Запитай мене, оціни мою відповідь та розкажи про пастки.`, `Conduct a mock interview on: "${q.question}". Ask a question, give feedback on my answer and discuss pitfalls.`)
                       )}`}
@@ -487,7 +566,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
                           )}
                         </Button>
 
-                        <Button
+                        {!isBlind && <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => startSimulator(q.id)}
@@ -495,16 +574,16 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
                           className="h-auto min-h-11 max-w-full whitespace-normal px-2.5 py-2 text-xs text-stone-500 hover:text-stone-800"
                         >
                           <RotateCcw className="w-3.5 h-3.5 mr-1" /> {tr("Нова спроба", "New attempt")}
-                        </Button>
+                        </Button>}
 
                         <Button
                           variant="primary"
                           size="sm"
-                          onClick={() => finishSimulator(q.id)}
+                          onClick={() => finishSimulator(q.id, !isBlind)}
                           disabled={sim.isFinished}
                           className="h-auto min-h-11 max-w-full whitespace-normal px-3 py-2 text-xs bg-indigo-600 text-white hover:bg-indigo-700"
                         >
-                          <Check className="w-3.5 h-3.5 mr-1" /> {tr("Завершити й порівняти", "Finish and compare")}
+                          <Check className="w-3.5 h-3.5 mr-1" /> {isBlind ? tr("Завершити спробу", "Finish attempt") : tr("Завершити й порівняти", "Finish and compare")}
                         </Button>
                       </div>
                     </div>
@@ -556,6 +635,8 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
                     <Button
                       variant="secondary"
                       size="sm"
+                      id={`reveal-${q.id}`}
+                      disabled={isBlind && !sim?.isFinished}
                       aria-expanded={isRevealed}
                       aria-controls={isRevealed ? `reference-${q.id}` : undefined}
                       onClick={() => setRevealedIds((prev) => ({ ...prev, [q.id]: !isRevealed }))}
@@ -567,7 +648,9 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
                         </>
                       ) : (
                         <>
-                          <Eye className="w-3.5 h-3.5 mr-1.5" /> {tr("Показати еталон та Red Flags", "Show reference and red flags")}
+                          <Eye className="w-3.5 h-3.5 mr-1.5" /> {isBlind && !sim?.isFinished
+                            ? tr("Спочатку завершіть спробу", "Finish attempt to reveal")
+                            : tr("Показати еталон та Red Flags", "Show reference and red flags")}
                         </>
                       )}
                     </Button>
@@ -704,7 +787,7 @@ function InterviewBank({ epoch, ownerId }: { epoch: number; ownerId: string | nu
             );
           })}
         </div>
-      ) : loadedFilter && !loadFailed && !isLoading && !offline && !needsRefresh ? (
+      ) : !blindId && loadedFilter && !loadFailed && !isLoading && !offline && !needsRefresh ? (
         <Card className="p-12 text-center text-stone-500">
           <Brain className="w-8 h-8 text-stone-400 mx-auto mb-2" />
           <p className="font-semibold text-stone-800">{tr("Запитань не знайдено", "No questions found")}</p>
