@@ -7,7 +7,12 @@ from httpx import ASGITransport, AsyncClient
 from app.api.routes.roadmap import get_next_step, get_revision_sequence
 from app.core.config import get_settings
 from app.core.security import create_access_token
-from app.db.models import LearningObjective, ReviewState, UserLessonProgress
+from app.db.models import (
+    CatalogLessonPublication,
+    LearningObjective,
+    ReviewState,
+    UserLessonProgress,
+)
 from app.db.session import SessionLocal
 from app.main import app
 from app.services import adaptive_path
@@ -135,3 +140,66 @@ async def test_revision_sequence_no_evidence_route(monkeypatch):
         assert response.status_code == 200
         assert response.json()["status"] == "no_evidence"
         assert response.json()["steps"] == []
+
+
+@pytest.mark.asyncio
+async def test_revision_focus_only_contains_actual_module_evidence(monkeypatch):
+    monkeypatch.setattr(get_settings(), "retention_enabled", True)
+    user = str(uuid4())
+    samples = {"pc-1-print": (2, 0.5), "fixture-cross-module": (10, 0)}
+
+    async def observations(_db, user_id):
+        assert user_id == user
+        return [{"objective_id": key, "attempts": n, "accuracy": rate}
+                for key, (n, rate) in samples.items()]
+
+    monkeypatch.setattr(adaptive_path, "objective_mastery", observations)
+    async with SessionLocal() as db:
+        await publish_module(db, "python-core", lesson_numbers={1})
+        # Only Python has a published bank at this base. In the isolated test DB,
+        # create a second-module relation without publishing real draft content.
+        db.add(LearningObjective(id="fixture-cross-module", lesson_id="lesson-habits-1",
+                                 title="Fixture objective", prerequisite_lesson_ids=["lesson-habits-1"]))
+        publication = await db.get(CatalogLessonPublication, "lesson-habits-1")
+        if publication is None:
+            db.add(CatalogLessonPublication(lesson_id="lesson-habits-1", catalog_revision=1,
+                                            editorial_status="published", published_at=datetime.now(UTC)))
+        else:
+            publication.editorial_status = "published"
+        await db.flush()
+        for key in samples:
+            obj = await db.get(LearningObjective, key)
+            db.add(ReviewState(user_id=user, objective_id=key, status="scheduled",
+                               due_at=datetime.now(UTC), active_content_revision=obj.content_revision))
+            db.add(UserLessonProgress(user_id=user, lesson_id=obj.lesson_id, is_completed=True))
+        await db.flush()
+
+        all_modules = await get_revision_sequence(user, db)
+        assert [step["objective_id"] for step in all_modules["steps"]] == [
+            "fixture-cross-module", "pc-1-print",
+        ]
+        assert all_modules["focus_module_id"] is None
+        focused = await get_revision_sequence(user, db, "python-core")
+        assert focused["focus_module_id"] == "python-core"
+        assert [step["objective_id"] for step in focused["steps"]] == ["pc-1-print"]
+        # No outside recommendations even though a verified gap exists elsewhere.
+        samples.pop("pc-1-print")
+        empty = await get_revision_sequence(user, db, "python-core")
+        assert empty["status"] == "no_evidence_in_focus" and empty["steps"] == []
+        assert (await get_revision_sequence(user, db, "does-not-exist"))["status"] == "focus_unavailable"
+        samples["pc-1-print"] = (2, 1)
+        assert (await get_revision_sequence(user, db, "python-core"))["status"] == "no_observed_gap"
+
+
+@pytest.mark.asyncio
+async def test_revision_focus_query_validation(monkeypatch):
+    monkeypatch.setattr(get_settings(), "retention_enabled", True)
+    headers = {"Authorization": f"Bearer {create_access_token(str(uuid4()))}"}
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        path = "/api/v1/roadmap/revision-sequence"
+        r = await client.get(path, params={"focus_module_id": "python-core"}, headers=headers)
+        assert r.status_code == 200
+        assert r.json()["status"] == "no_evidence_in_focus"
+        assert r.json()["focus_module_id"] == "python-core"
+        assert r.json()["steps"] == []
+        assert (await client.get(path, params={"focus_module_id": "x" * 65}, headers=headers)).status_code == 422

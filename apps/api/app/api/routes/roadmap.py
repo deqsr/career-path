@@ -1,4 +1,6 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,9 +27,13 @@ async def get_next_step(user_id: str = UserId, session: AsyncSession = DBSession
 
 
 @router.get("/roadmap/revision-sequence")
-async def get_revision_sequence(user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
-    """Suggest up to three eligible authored revision priorities, without changing access."""
-    return await recommend_revision_sequence(session, user_id)
+async def get_revision_sequence(
+    user_id: str = UserId,
+    session: AsyncSession = DBSession,
+    focus_module_id: Annotated[str | None, Query(min_length=1, max_length=64)] = None,
+) -> dict:
+    """Suggest up to three eligible authored revision priorities, optionally scoped to a module."""
+    return await recommend_revision_sequence(session, user_id, focus_module_id)
 
 
 @router.get("/roadmap")
