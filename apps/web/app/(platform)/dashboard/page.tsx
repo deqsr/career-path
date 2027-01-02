@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ReviewSpotlight } from "./ReviewSpotlight";
+import { UnfinishedSessions } from "./UnfinishedSessions";
 import { AiToolkit } from "./AiToolkit";
 import { ReviewPrioritiesCard } from "./ReviewPrioritiesCard";
 import { XPBar } from "@/components/ui/XPBar";
@@ -124,6 +125,7 @@ export default function DashboardPage() {
 
   return (
     <div className="min-w-0 space-y-8">
+      <UnfinishedSessions offline={offline} reload={reload} />
       <ReviewSpotlight plan={dailyPlan} metrics={retentionMetrics} due={dueCount} stale={offline || needsRefresh || isLoading} />
       <AiToolkit practice={practice} offline={offline} />
       <ReviewPrioritiesCard offline={offline} />
