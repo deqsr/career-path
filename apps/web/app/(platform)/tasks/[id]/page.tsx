@@ -96,7 +96,7 @@ const TaskHintsList = React.memo(function TaskHintsList({
           <span className="font-bold text-amber-900 block mb-1">
             {tr(`Підказка ${hint.hint_level}:`, `Hint ${hint.hint_level}:`)}
           </span>
-          <MarkdownView content={hint.content} />
+          <div lang="uk"><MarkdownView content={hint.content} /></div>
         </div>
       ))}
     </div>
@@ -729,7 +729,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                         }`}
                       >
                         <input type="checkbox" checked={isChecked} onChange={() => handleToggleCriteria(idx)} className="mt-0.5 size-5 shrink-0 accent-emerald-600" />
-                        <span className={`min-w-0 [overflow-wrap:anywhere] ${isChecked ? "line-through text-stone-500" : ""}`}>{criterion}</span>
+                        <span lang="uk" className={`min-w-0 [overflow-wrap:anywhere] ${isChecked ? "line-through text-stone-500" : ""}`}>{criterion}</span>
                       </label>
                     );
                   })}
@@ -842,7 +842,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                           <span className="font-semibold text-indigo-950 block mb-1">
                             {tr("Чому це працює саме так:", "Why this works:")}
                           </span>
-                          <MarkdownView content={task.solution_explanation} />
+                          <div lang="uk"><MarkdownView content={task.solution_explanation} /></div>
                         </div>
                       )}
                     </div>
@@ -1171,7 +1171,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
               {tr("Чудова робота! Завдання зараховано", "Task marked complete")}
             </h3>
             <p className="text-sm text-stone-600 max-w-md mx-auto leading-relaxed">
-              {tr("Завдання позначено виконаним:", "Task marked complete:")} <strong>«{task.title}»</strong>. {tr("Це не підтвердження правильності всіх критеріїв.", "This does not independently verify every criterion.")}
+              {tr("Завдання позначено виконаним:", "Task marked complete:")} <strong lang="uk">«{task.title}»</strong>. {tr("Це не підтвердження правильності всіх критеріїв.", "This does not independently verify every criterion.")}
             </p>
           </div>
 
@@ -1202,7 +1202,7 @@ function TaskWorkspace({ id, draftOwner, sessionToken, sessionEpoch }: { id: str
                 }}
                 className="h-auto min-h-11 max-w-full whitespace-normal w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 flex items-center justify-center gap-2 shadow-xs cursor-pointer"
               >
-                <span>{tr(`Наступне завдання: «${task.next_task.title}»`, `Next task: “${task.next_task.title}”`)}</span>
+                <span>{tr("Наступне завдання: «", "Next task: “")}<span lang="uk">{task.next_task.title}</span>{tr("»", "”")}</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
             )}
