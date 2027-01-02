@@ -77,14 +77,17 @@ async def dashboard(
 ) -> dict:
     canonical = get_settings().retention_enabled
     tasks = list((await session.scalars(select(LearningTask))).all())
-    progress_rows = list(
-        (
-            await session.scalars(
-                select(UserTaskProgress).where(UserTaskProgress.user_id == user_id)
-            )
-        ).all()
-    )
-    done = sum(1 for row in progress_rows if row.status == "completed")
+    progress_rows = (await session.execute(
+        select(UserTaskProgress.task_id, UserTaskProgress.status)
+        .where(UserTaskProgress.user_id == user_id)
+    )).all()
+    # Keep the existing completed-row count, including any legacy orphan rows.
+    done = 0
+    completed_ids = set()
+    for row in progress_rows:
+        if row.status == "completed":
+            done += 1
+            completed_ids.add(row.task_id)
     latest_scores: dict[str, float] = {}
     quiz_average = readiness = None
     if not canonical:
@@ -113,7 +116,7 @@ async def dashboard(
         (
             task
             for task in tasks
-            if task.id not in {row.task_id for row in progress_rows if row.status == "completed"}
+            if task.id not in completed_ids
         ),
         None,
     )
