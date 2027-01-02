@@ -1002,8 +1002,9 @@ lessons:
     content: |
       Consider fictional measurements: A handled 100 records in 10 ms;
       B handled 1,000 records in 30 ms. Those two numbers do not establish
-      whether B is slower or faster at the same workload. Compare the same
-      inputs, environment, mode and revision, with repeated measurements.
+      whether B is slower or faster at the same workload. Repeat measurements
+      with the same inputs, environment and mode; record the exact revision
+      of A and the exact revision of B separately.
       
       State units, number of runs and the observed metric, such as query count
       or p95 time. Fewer database queries do not guarantee lower latency.
@@ -1083,6 +1084,9 @@ lessons:
       without enabled selects its exact new mode. If both are supplied,
       enabled must agree with mode != "off". For example, true + digest
       is compatible; false + digest conflicts.
+      Under this toy contract, an explicit legacy-only enabled=true write
+      selects all rather than preserving an earlier digest. A real migration
+      may need different update semantics.
       
       Both fields absent, an invalid mode, or a non-boolean enabled are
       errors, not reasons to guess a default. Do not replace explicit false
