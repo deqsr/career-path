@@ -39,16 +39,22 @@ async def login(payload: LoginInput, session: AsyncSession = Depends(get_session
     return TokenOutput(access_token=create_access_token(user.id))
 
 
+def require_development_demo() -> None:
+    settings = get_settings()
+    if settings.environment != "development" or not settings.allow_demo_user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
+
+
 @router.post("/demo", response_model=TokenOutput)
 async def demo_login() -> TokenOutput:
+    require_development_demo()
     return TokenOutput(access_token="demo-access-token")
 
 
 @router.post("/restore-dev-session", response_model=TokenOutput)
 async def restore_dev_session(session: AsyncSession = Depends(get_session)) -> TokenOutput:
+    require_development_demo()
     settings = get_settings()
-    if not settings.allow_demo_user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
     user = None
     if settings.dev_session_email:
         normalized = settings.dev_session_email.lower().strip()
