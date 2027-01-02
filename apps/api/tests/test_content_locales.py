@@ -107,6 +107,48 @@ class LocaleTests(unittest.TestCase):
         self.lesson["steps"][0]["code_example"] = "different"
         self.assertEqual(self.render()["lesson_text_locale"], "uk")
 
+    def test_reviewed_lesson_metadata_type_drift_falls_back(self):
+        canonical = self.canonical["lessons"][0]
+        canonical["sequence"] = 1
+        self.lesson["sequence"] = 1
+        self.lesson["source_record_sha256"] = lesson_source_sha256(canonical)
+        self.assertEqual(self.render()["lesson_text_locale"], "en")
+        for value in (True, 1.0):
+            with self.subTest(value=value):
+                _read.cache_clear()
+                self.lesson["sequence"] = value
+                self.assertEqual(self.render(), {**self.detail, "lesson_text_locale": "uk"})
+
+    def test_reviewed_nested_step_type_drift_falls_back(self):
+        canonical = self.canonical["lessons"][0]
+        exercise = {"prompt": "Вправа", "limits": [{"attempts": 1}]}
+        canonical["steps"][0]["micro_task"] = deepcopy(exercise)
+        self.lesson["steps"][0]["micro_task"] = deepcopy(exercise)
+        self.detail["steps"][0]["micro_task"] = deepcopy(exercise)
+        self.lesson["source_record_sha256"] = lesson_source_sha256(canonical)
+        result = self.render()
+        self.assertEqual(result["lesson_text_locale"], "en")
+        self.assertEqual(result["steps"][0]["micro_task"], exercise)
+        for value in (True, 1.0):
+            with self.subTest(value=value):
+                _read.cache_clear()
+                self.lesson["steps"][0]["micro_task"]["limits"][0]["attempts"] = value
+                self.assertEqual(self.render(), {**self.detail, "lesson_text_locale": "uk"})
+
+    def test_reviewed_stale_database_exercise_type_falls_back(self):
+        canonical = self.canonical["lessons"][0]
+        exercise = {"prompt": "Вправа", "limits": [{"attempts": 1}]}
+        canonical["steps"][0]["micro_task"] = deepcopy(exercise)
+        self.lesson["steps"][0]["micro_task"] = deepcopy(exercise)
+        self.detail["steps"][0]["micro_task"] = deepcopy(exercise)
+        self.lesson["source_record_sha256"] = lesson_source_sha256(canonical)
+        self.assertEqual(self.render()["lesson_text_locale"], "en")
+        for value in (True, 1.0):
+            with self.subTest(value=value):
+                _read.cache_clear()
+                self.detail["steps"][0]["micro_task"]["limits"][0]["attempts"] = value
+                self.assertEqual(self.render(), {**self.detail, "lesson_text_locale": "uk"})
+
     def test_reviewed_stale_database_source_falls_back(self):
         self.detail["steps"][0]["content_markdown"] = "old source"
         self.assertEqual(self.render()["lesson_text_locale"], "uk")
