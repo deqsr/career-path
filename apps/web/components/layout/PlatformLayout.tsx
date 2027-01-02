@@ -7,8 +7,21 @@ import { useAuthStore, useMentorStore } from "@/lib/store";
 import { useRouter, usePathname } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
+const desktopQuery = "(min-width: 64rem)";
+const subscribeDesktop = (onChange: () => void) => {
+  const media = window.matchMedia(desktopQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+};
+const getDesktop = () => window.matchMedia(desktopQuery).matches;
+const getServerDesktop = () => false;
+
 export function PlatformLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const desktop = React.useSyncExternalStore(subscribeDesktop, getDesktop, getServerDesktop);
+  const mobileMenuOpen = sidebarOpen && !desktop;
+  const closeMenu = React.useCallback(() => setSidebarOpen(false), []);
+  React.useEffect(() => { if (desktop) setSidebarOpen(false); }, [desktop]);
   const [hydrated, setHydrated] = React.useState(false);
   const { isAuthenticated, hydrate: hydrateAuth } = useAuthStore();
   const { hydrate: hydrateMentor } = useMentorStore();
@@ -41,10 +54,10 @@ export function PlatformLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-stone-50" suppressHydrationWarning>
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar isOpen={mobileMenuOpen} isDesktop={desktop} onClose={closeMenu} />
       
-      <div className="lg:pl-64 flex flex-col min-h-screen">
-        <TopBar onMenuClick={() => setSidebarOpen(true)} />
+      <div inert={mobileMenuOpen} className="lg:pl-64 flex min-w-0 flex-col min-h-screen">
+        <TopBar menuOpen={mobileMenuOpen} onMenuClick={() => setSidebarOpen(true)} />
         <main className="flex-1">
           <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
             {children}
