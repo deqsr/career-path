@@ -1,5 +1,6 @@
 "use client";
 
+import { isMentorOffline, useMentorOffline } from "./connection";
 import { useTranslation } from "@/lib/i18n";
 import { TutorModePicker, type TutorMode } from "./TutorModePicker";
 import { MentorWorkflowPicker, mentorWorkflows, type MentorWorkflowId } from "./MentorWorkflowPicker";
@@ -48,6 +49,7 @@ function MentorChatContent() {
   const searchParams = useSearchParams();
   const { locale } = useTranslation();
   const english = locale === "en";
+  const offline = useMentorOffline();
   const [tutorMode, setTutorMode] = React.useState<TutorMode>("mentor");
   const [explanationStyle, setExplanationStyle] = React.useState<ExplanationStyle>("");
   const [responseLanguage, setResponseLanguage] = React.useState<ResponseLanguage>("");
@@ -78,13 +80,21 @@ function MentorChatContent() {
   const [isReindexing, setIsReindexing] = React.useState(false);
   const [reindexMsg, setReindexMsg] = React.useState<number | "error" | null>(null);
   const [historyFailed, setHistoryFailed] = React.useState(false);
+  const [historyLoading, setHistoryLoading] = React.useState(false);
+  const [sendFailed, setSendFailed] = React.useState(false);
 
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const chatContainerRef = React.useRef<HTMLDivElement>(null);
   const isInitialScrollDoneRef = React.useRef(false);
   const sendLock = React.useRef(false);
+  const historyLock = React.useRef(false);
 
-  React.useEffect(() => {
+  const loadHistory = React.useCallback(() => {
+    if (isMentorOffline()) { setHistoryFailed(true); return; }
+    if (sendLock.current || historyLock.current) return;
+    historyLock.current = true;
+    setHistoryLoading(true);
+    setHistoryFailed(false);
     api.mentorHistory()
       .then((data) => {
         if (data.messages && data.messages.length > 0) {
@@ -102,6 +112,8 @@ function MentorChatContent() {
         setHistoryFailed(true);
       })
       .finally(() => {
+        historyLock.current = false;
+        setHistoryLoading(false);
         requestAnimationFrame(() => {
           if (chatContainerRef.current) {
             chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
@@ -113,6 +125,8 @@ function MentorChatContent() {
         });
       });
   }, []);
+
+  React.useEffect(() => { loadHistory(); }, [loadHistory]);
 
   React.useEffect(() => {
     if (!isInitialScrollDoneRef.current) {
@@ -134,10 +148,11 @@ function MentorChatContent() {
   if (includeCode && hasCode) parts.push(`\`\`\`python\n${codeSnippet}\n\`\`\``);
   const outgoing = parts.filter(Boolean).join("\n\n");
   const tooLong = Array.from(outgoing).length > 8_000;
-  const canSend = !isLoading && !tooLong && modelSelectionValid && !!(input.trim() || (includeCode && hasCode));
+  const canSend = !offline && !historyLoading && !isLoading && !tooLong && modelSelectionValid && !!(input.trim() || (includeCode && hasCode));
 
   const handleSend = async () => {
-    if (!canSend || sendLock.current) return;
+    if (!canSend || sendLock.current || historyLock.current || isMentorOffline()) return;
+    setSendFailed(false);
     sendLock.current = true;
     const requestedLocale = responseLanguage === "app" ? locale : responseLanguage;
     const requestedModel = nextModel || undefined;
@@ -156,19 +171,7 @@ function MentorChatContent() {
       timestamp: new Date().toISOString(),
     };
 
-    setMessages((prev) => [...prev, userMsg]);
-    if (includeWorkflow) {
-      setWorkflow(null);
-      setCustomInstruction(null);
-    }
-    setInput("");
-    if (includeCode) {
-      setCodeSnippet("");
-      setShowCodeInput(false);
-    }
-    setExplanationStyle("");
-    setResponseLanguage("");
-    setNextModel("");
+    // Retain the exact composer and selections until a response is confirmed.
     setIsLoading(true);
 
     try {
@@ -201,17 +204,22 @@ function MentorChatContent() {
         } : undefined,
         timestamp: new Date().toISOString(),
       };
-      setMessages((prev) => [...prev, mentorMsg]);
+      setMessages((prev) => [...prev, userMsg, mentorMsg]);
+      if (includeWorkflow) {
+        setWorkflow(null);
+        setCustomInstruction(null);
+      }
+      setInput("");
+      if (includeCode) {
+        setCodeSnippet("");
+        setShowCodeInput(false);
+      }
+      setExplanationStyle("");
+      setResponseLanguage("");
+      setNextModel("");
     } catch {
-      const errorMsg: Message = {
-        id: createClientId(),
-        sender: "mentor",
-        content: "",
-        model: "error",
-        requestedModel,
-        timestamp: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, errorMsg]);
+      // No response was confirmed. Keep the draft; the server may still have received it.
+      setSendFailed(true);
     } finally {
       sendLock.current = false;
       setIsLoading(false);
@@ -225,6 +233,7 @@ function MentorChatContent() {
   };
 
   const handleReindex = async () => {
+    if (isMentorOffline() || isReindexing) return;
     setIsReindexing(true);
     setReindexMsg(null);
     try {
@@ -268,7 +277,7 @@ function MentorChatContent() {
             variant="ghost"
             size="sm"
             onClick={handleReindex}
-            disabled={isReindexing}
+            disabled={isReindexing || offline}
             className="text-stone-500 hover:text-stone-800 text-xs h-8"
             title={english ? "Refresh the course RAG index" : "Оновити векторну RAG базу з матеріалами курсу"}
           >
@@ -279,6 +288,7 @@ function MentorChatContent() {
           <Button
             variant="ghost"
             size="sm"
+            disabled={isLoading || historyLoading}
             onClick={() => {
               isInitialScrollDoneRef.current = false;
               setTutorMode("mentor");
@@ -308,7 +318,17 @@ function MentorChatContent() {
         </div>
       </div>
 
-      {historyFailed && <p role="status" className="py-2 text-xs text-stone-600">{english ? "Previous messages could not be loaded; you can still ask a question." : "Не вдалося завантажити попередні повідомлення; ви все одно можете поставити запитання."}</p>}
+      {offline && <p role="status" className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+        {english ? "Your browser reports no connection. Draft, selections and open history stay in this tab. Sending, history refresh and indexing are paused; reconnect and retry manually. Nothing is queued or resubmitted automatically."
+          : "Браузер повідомляє про відсутність з’єднання. Чернетка, параметри й відкрита історія залишаються в цій вкладці. Надсилання, оновлення історії та індексацію призупинено. Після відновлення зв’язку повторіть дію вручну; автоматичного надсилання немає."}
+      </p>}
+      {(historyFailed || sendFailed) && <div role="status" className="py-2 text-xs text-stone-600">
+        {historyFailed ? (english ? "Previous messages could not be loaded." : "Не вдалося завантажити попередні повідомлення.") :
+          (english ? "Check server history before retrying an unconfirmed send." : "Перевірте історію сервера перед повтором непідтвердженого запиту.")}
+        <button type="button" disabled={offline || historyLoading || isLoading} onClick={loadHistory} className="ml-2 font-semibold text-indigo-800 underline disabled:opacity-50">
+          {historyLoading ? (english ? "Loading…" : "Завантаження…") : (english ? "Reload history" : "Оновити історію")}
+        </button>
+      </div>}
       {/* Messages Stream */}
       <div ref={chatContainerRef} className="flex-1 overflow-y-auto py-6 space-y-5 pr-1 scrollbar-thin">
         {messages.map((msg) => {
@@ -462,6 +482,7 @@ function MentorChatContent() {
         <span>{english ? "Explicit selection requests only that model for one message. No alternate model; rule-based guidance may still be returned." : "Явний вибір запитує лише цю модель для одного повідомлення. Без іншої моделі; можлива підказка за правилами."}</span>
         {!modelSelectionValid && <p className="text-amber-900" role="status">{english ? "Choose a configured model or the default chain before sending." : "Перед надсиланням оберіть доступну модель або стандартний ланцюжок."}</p>}
       </div>
+      <fieldset disabled={isLoading}>
       <MentorWorkflowPicker
         locale={locale}
         selected={workflow}
@@ -469,6 +490,7 @@ function MentorChatContent() {
         onEdit={setCustomInstruction}
         onSelect={(id) => { setWorkflow(id); setCustomInstruction(null); }}
       />
+      </fieldset>
 
       {/* Code Snippet Drawer if open */}
       {showCodeInput && (
@@ -477,6 +499,7 @@ function MentorChatContent() {
             <span className="font-mono">{english ? "Add a Python code snippet:" : "Вставити фрагмент коду Python:"}</span>
             <button
               type="button"
+              disabled={isLoading}
               onClick={() => setShowCodeInput(false)}
               className="text-stone-400 hover:text-stone-600"
             >
@@ -485,6 +508,7 @@ function MentorChatContent() {
           </div>
           <textarea
             value={codeSnippet}
+            disabled={isLoading}
             onChange={(e) => setCodeSnippet(e.target.value)}
             rows={4}
             placeholder="def my_function():&#10;    ..."
@@ -530,6 +554,7 @@ function MentorChatContent() {
         >
           <button
             type="button"
+            disabled={isLoading}
             onClick={() => setShowCodeInput((prev) => !prev)}
             className={`p-2 rounded-xl transition-colors ${
               showCodeInput || codeSnippet
@@ -543,6 +568,7 @@ function MentorChatContent() {
 
           <textarea
             value={input}
+            disabled={isLoading}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -566,6 +592,10 @@ function MentorChatContent() {
             <Send className="w-4 h-4" />
           </Button>
         </form>
+        {sendFailed && <p role="alert" className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-950">
+          {english ? "No mentor response was confirmed. Your draft and selections remain. Check connectivity and model settings; the server may already have received the request. Review history before retrying manually."
+            : "Відповідь наставника не підтверджено. Чернетка та параметри збережені у формі. Перевірте зв’язок і налаштування моделі; сервер міг уже отримати запит. Перед ручним повтором перевірте історію."}
+        </p>}
         {tooLong ? (
           <p role="alert" className="mt-1 text-xs text-rose-700">
             {english ? "Over 8,000 characters. Shorten the instruction, context or code before sending." : "Понад 8 000 символів. Скороти інструкцію, контекст або код перед надсиланням."}
