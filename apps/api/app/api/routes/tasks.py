@@ -16,7 +16,9 @@ from app.db.models import (
     UserHintUsage,
     UserTaskProgress,
 )
+from app.services.ai_gateway import GatewayUnavailable
 from app.services.sm2 import schedule_review
+from app.services.submission_review import ReviewRequest, preview_submission, review_submission
 from app.services.xp import award_xp
 
 router = APIRouter(tags=["tasks"])
@@ -330,3 +332,41 @@ async def get_task_hint(
         "total_hints": len(hints),
         "has_more": len(used_ids) + 1 < len(hints),
     }
+
+
+async def _submission_preview(task_id: str, user_id: str, session: AsyncSession) -> dict:
+    task = await session.get(LearningTask, task_id)
+    code = await session.scalar(select(UserTaskProgress.submitted_code).where(
+        UserTaskProgress.task_id == task_id, UserTaskProgress.user_id == user_id,
+    ))
+    if not task or not code:
+        raise HTTPException(status_code=404, detail="Збережений код не знайдено")
+    try:
+        return preview_submission(code, task.acceptance_criteria or [])
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Код не можна безпечно підготувати до огляду") from None
+
+
+@router.get("/tasks/{task_id}/submission-review/preview")
+async def submission_review_preview(
+    task_id: str, user_id: str = UserId, session: AsyncSession = DBSession,
+) -> dict:
+    """Inspect the exact anonymized excerpt before requesting model review."""
+    return await _submission_preview(task_id, user_id, session)
+
+
+@router.post("/tasks/{task_id}/submission-review")
+async def submission_review(
+    task_id: str, payload: ReviewRequest, user_id: str = UserId,
+    session: AsyncSession = DBSession,
+) -> dict:
+    """Explicit consent to review the previewed revision; no grading or state changes."""
+    preview = await _submission_preview(task_id, user_id, session)
+    if payload.preview_digest != preview["digest"]:
+        raise HTTPException(status_code=409, detail="Код змінено. Перегляньте новий фрагмент")
+    try:
+        findings = await review_submission(preview, payload.ai_connection, get_settings())
+    except (GatewayUnavailable, ValueError, TypeError, KeyError):
+        raise HTTPException(status_code=503, detail="AI-огляд недоступний. Результат не підтверджено") from None
+    return {"kind": "ai_advisory", "findings": findings, "executed": False,
+            "verified": False, "submission_digest": preview["digest"]}
