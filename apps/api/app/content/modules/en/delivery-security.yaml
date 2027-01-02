@@ -1,5 +1,5 @@
-# English lesson prose draft: only lessons 1–6 translated; all lessons remain draft.
-# Later lessons, code, exercises and other curriculum data retain canonical source content.
+# English lesson prose draft: all nine lessons translated; all lessons remain draft.
+# Code, exercises and other curriculum data retain canonical source content.
 id: delivery-security
 title: 'Доставка та безпека: Docker, логування та захист'
 summary: Дізнайтесь, як пакувати застосунки в Docker-контейнери, налаштовувати структуроване логування, моніторинг та захищати
@@ -619,36 +619,23 @@ lessons:
       '
 - id: lesson-delivery-7
   translation_status: draft
-  title: Конфігурація застосунків та pydantic-settings
-  outcome: Керування конфігурацією згідно з методологією 12-Factor App та використання pydantic-settings.
+  title: "Application configuration and pydantic-settings"
+  outcome: "Manage configuration using 12-Factor App principles and pydantic-settings."
   sequence: 7
   steps:
-  - title: '12-Factor App: Конфігурація в середовищі'
-    content: '**12-Factor App** — це методологія створення сучасних SaaS-додатків. Третій фактор говорить: "Зберігайте конфігурацію
-      в змінних середовища (environment variables)".
+  - title: "12-Factor App: configuration in the environment"
+    content: |
+      The **12-Factor App** methodology describes practices for building SaaS applications. Its third factor recommends storing deployment configuration in environment variables rather than hard-coding it in application code.
 
+      Configuration files such as `config.json` or `settings.py` can accidentally be committed to Git. Environment-based settings can be managed externally in Docker, Kubernetes and CI/CD without modifying the code.
 
-      Чому не у файлах (config.json, settings.py)?
+      > **Golden rule:** Use the same application code across local development, staging and production; supply environment-specific configuration separately. Store sensitive values in appropriate secret-management mechanisms rather than in source control.
 
-      Бо файли легко випадково закомітити в Git, а змінними середовища легко керувати зовні (в Docker, Kubernetes, CI/CD)
-      без зміни коду.
-
-
-      > **Золоте правило**: Код має бути ідентичним для всіх середовищ (Local, Staging, Prod). Відрізняється лише конфігурація
-      (змінні середовища).
-
-
-
-      > **Продакшен порада**: У реальних системах завжди слідкуйте за тим, щоб застосовувати принцип найменших привілеїв.
-      Використовуйте сучасні CI/CD пайплайни для автоматизації.
-
-
-      > **Поширена помилка**: Багато розробників забувають налаштувати ліміти ресурсів (CPU, RAM), що призводить до падіння
-      всього хоста через один нестабільний процес.
-
-
-      У великих продуктових компаніях цей підхід є стандартом, який забезпечує стабільність, легке масштабування та передбачуваність
-      під час деплою. Завжди тестуйте ваші налаштування локально перед тим, як відправляти їх на staging або production середовища.'
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
     code_example: '# Погано (захардкоджені значення або файли)
 
       DB_URL = "postgresql://user:pass@localhost/db"
@@ -661,29 +648,20 @@ lessons:
       DB_URL = os.getenv("DATABASE_URL")
 
       '
-  - title: Проблема os.getenv та рішення
-    content: 'Використання сирого `os.getenv` має недоліки:
+  - title: "The limitations of os.getenv and a solution"
+    content: |
+      Using raw `os.getenv` has some limitations:
 
-      1. Усі змінні середовища — це рядки (strings). Треба вручну кастити в `int`, `bool`.
+      1. Environment values are strings. You must convert values to types such as `int` and `bool` explicitly.
+      2. There is no built-in validation of required settings. Missing or invalid values can cause failures only when the affected code runs.
 
-      2. Немає автоматичної валідації (якщо змінна відсутня, ви дізнаєтесь про це тільки коли код впаде під час виконання).
+      **Solution:** `pydantic-settings` reads settings from supported sources, validates types using Pydantic and provides a convenient settings class. Avoid displaying secret settings in logs.
 
-
-      **Рішення:** Бібліотека `pydantic-settings`. Вона читає змінні середовища, валідує їх типи (як звичайний Pydantic) і
-      надає зручний клас налаштувань.
-
-
-
-      > **Продакшен порада**: У реальних системах завжди слідкуйте за тим, щоб застосовувати принцип найменших привілеїв.
-      Використовуйте сучасні CI/CD пайплайни для автоматизації.
-
-
-      > **Поширена помилка**: Багато розробників забувають налаштувати ліміти ресурсів (CPU, RAM), що призводить до падіння
-      всього хоста через один нестабільний процес.
-
-
-      У великих продуктових компаніях цей підхід є стандартом, який забезпечує стабільність, легке масштабування та передбачуваність
-      під час деплою. Завжди тестуйте ваші налаштування локально перед тим, як відправляти їх на staging або production середовища.'
+      > **Production tip:** Apply least privilege in real systems. Use CI/CD pipelines to automate repeatable delivery.
+      >
+      > **Common mistake:** Forgetting CPU and memory resource limits can allow an unstable process to overwhelm its host.
+      >
+      > This approach supports stable, scalable and predictable deployments. Test your configuration locally before deploying to staging or production.
     code_example: "from pydantic_settings import BaseSettings, SettingsConfigDict\n\nclass Settings(BaseSettings):\n    #\
       \ Якщо змінної немає в середовищі і немає значення за замовчуванням - \n    # застосунок впаде ОДРАЗУ при старті (Fast\
       \ fail - це добре!)\n    app_name: str = \"My API\"\n    debug_mode: bool\n    database_url: str\n    port: int = 8000\n\
@@ -692,117 +670,84 @@ lessons:
       \ використовувати: settings.database_url (з гарантією типу str)\n"
 - id: lesson-delivery-8
   translation_status: draft
-  title: 'Kubernetes для розробника: основи'
-  outcome: 'Розуміння базових концепцій K8s: Pod, Deployment, Service, ConfigMap та Secrets.'
+  title: "Kubernetes fundamentals for developers"
+  outcome: "Understand core Kubernetes concepts: Pod, Deployment, Service, ConfigMap and Secrets."
   sequence: 8
   steps:
-  - title: Що таке Kubernetes та навіщо він потрібен
-    content: 'Docker Compose чудово підходить для локальної розробки або розгортання на одному сервері. Але коли ваш застосунок
-      зростає, вам потрібно запускати його на десятках серверів, забезпечувати відмовостійкість (якщо сервер падає, контейнер
-      має перезапуститися на іншому) та балансувати навантаження.
+  - title: "What is Kubernetes and why use it?"
+    content: |
+      Docker Compose works well for local development or single-host deployments. As applications grow, you may need multiple hosts, replacement of workloads when hosts fail, and load balancing.
 
+      **Kubernetes (K8s)** orchestrates containers. It supports scaling, rolling updates and reconciliation of application state according to configuration.
 
-      **Kubernetes (K8s)** — це оркестратор контейнерів, який вирішує всі ці проблеми. Він автоматично масштабує, оновлює
-      та слідкує за станом ваших застосунків.
+      > **Production tip:** Kubernetes takes a declarative approach: describe the desired state in YAML manifests and the orchestration system works to reconcile actual state with it.
 
-
-      > **Продакшен порада**: У K8s ви не вказуєте *як* зробити, ви описуєте *бажаний стан* (declarative approach) у YAML
-      файлах, а оркестратор робить усе можливе, щоб система відповідала цьому стану.
-
-
-      > **Поширена помилка**: Використовувати Kubernetes для маленьких пет-проектів, де вистачило б звичайного Docker Compose.
-      K8s додає значну складність (overhead).'
+      > **Common mistake:** Introducing Kubernetes to small personal projects that would be served well by Docker Compose. Kubernetes adds substantial operational complexity.
     code_example: '# Kubernetes архітектура складається з Control Plane (майстер-ноди) та Worker Nodes (робочі ноди, де крутяться
       контейнери).'
-  - title: 'Основні об''єкти: Pod та Deployment'
-    content: 'У Kubernetes ми рідко працюємо з контейнерами безпосередньо. Найменша одиниця — це **Pod**.
+  - title: "Core objects: Pod and Deployment"
+    content: |
+      In Kubernetes, the smallest deployable unit is a **Pod**, rather than a standalone container.
 
+      A Pod contains one or more containers sharing networking and potentially mounted storage. Often a Pod represents one application instance.
 
-      Pod — це група з одного або кількох контейнерів, які ділять мережу та томи. Зазвичай 1 Pod = 1 екземпляр вашого застосунку.
+      Pods are ephemeral. A **Deployment** can maintain a desired number of replicas of a stateless application.
 
+      > **Production tip:** Prefer a suitable workload controller such as a Deployment over unmanaged Pods for long-running stateless services.
 
-      Але поди ефемерні. Щоб гарантувати, що завжди працює N екземплярів пода, використовується **Deployment**.
-
-
-      > **Продакшен порада**: Ніколи не створюйте поди безпосередньо. Завжди використовуйте Deployment для забезпечення
-      відмовостійкості.
-
-
-      Deployment дозволяє робити Zero-downtime deployments (Rolling Update): він поступово замінює старі поди на нові.'
+      Deployments support rolling updates, gradually replacing old Pods with new ones. Achieving uninterrupted service also requires appropriate readiness probes, replica capacity and application compatibility.
     code_example: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: api-deployment\nspec:\n  replicas: 3 # Завжди\
       \ підтримувати 3 поди\n  selector:\n    matchLabels:\n      app: api\n  template:\n    metadata:\n      labels:\n  \
       \      app: api\n    spec:\n      containers:\n      - name: fastapi\n        image: myapi:latest\n        ports:\n\
       \        - containerPort: 8000"
-  - title: 'Мережа: Service та Ingress'
-    content: 'Оскільки поди постійно створюються і видаляються, їхні IP-адреси змінюються. Щоб клієнти могли стабільно звертатися
-      до вашого застосунку, існує **Service**.
+  - title: "Networking: Service and Ingress"
+    content: |
+      Pods are continually created and removed, and their IP addresses can change. A **Service** gives clients a stable way to reach a set of selected Pods.
 
+      A typical ClusterIP Service provides a stable internal address and distributes traffic among eligible backends.
 
-      Service забезпечує постійну внутрішню IP-адресу та балансування навантаження між подами.
+      An **Ingress** describes HTTP routing from outside the cluster through a configured ingress controller. Only expose intended applications, with access controls and TLS where required.
 
-
-      Щоб виставити застосунок назовні (в інтернет), використовується **Ingress** — це правила маршрутизації (зазвичай працює
-      на базі Nginx).
-
-
-      > **Важливо**: Service забезпечує внутрішню мережу кластера, Ingress впускає трафік ззовні.'
+      > **Important:** A ClusterIP Service supports internal cluster access; an Ingress can route selected external traffic.
     code_example: "apiVersion: v1\nkind: Service\nmetadata:\n  name: api-service\nspec:\n  selector:\n    app: api\n  ports:\n\
       \    - protocol: TCP\n      port: 80\n      targetPort: 8000\n  type: ClusterIP"
 - id: lesson-delivery-9
   translation_status: draft
-  title: Nginx, зворотній проксі та HTTPS
-  outcome: Налаштування Nginx як зворотного проксі, конфігурація балансування навантаження та HTTPS (SSL/TLS).
+  title: "Nginx, reverse proxies and HTTPS"
+  outcome: "Understand reverse proxy configuration, load balancing and HTTPS (TLS) with Nginx."
   sequence: 9
   steps:
-  - title: Що таке зворотній проксі (Reverse Proxy)
-    content: 'Uvicorn або Gunicorn чудово виконують Python-код, але вони не створені для того, щоб "дивитися" прямо в інтернет.
-      Вони погано захищають від DDoS, не вміють роздавати статику та не підтримують SSL самі по собі.
+  - title: "What is a reverse proxy?"
+    content: |
+      Application servers such as Uvicorn and Gunicorn run Python web applications. Deployments often benefit from a dedicated component that handles public edge traffic, static resources, TLS termination and request controls.
 
+      A **reverse proxy**, such as Nginx, sits in front of the application, accepts incoming requests and forwards suitable dynamic traffic to the application server. It can enforce configured request limits and terminate HTTPS, but is not automatically comprehensive protection against denial of service.
 
-      Для цього використовують **Зворотній проксі** (наприклад, Nginx). Він стоїть перед вашим Python-застосунком, приймає
-      всі запити з інтернету, відфільтровує погані, роздає статику, термінує HTTPS, а динамічні запити передає у Uvicorn.
+      > **Production tip:** Use a suitable, controlled edge such as Nginx, a managed load balancer or a trusted proxy service.
 
-
-      > **Продакшен порада**: Завжди ховайте ваш бекенд за Nginx або Cloudflare/ALB.
-
-
-      > **Поширена помилка**: Не передавати оригінальні IP-адреси клієнтів (заголовки X-Forwarded-For). Без них ваш бекенд
-      буде думати, що всі запити йдуть від Nginx (127.0.0.1).'
+      > **Common mistake:** Losing client address context when proxying requests. Configure trusted proxies and forwarded headers carefully. Never trust arbitrary client-supplied address headers for security decisions.
     code_example: '# Базова схема роботи:
 
       # Клієнт -> (HTTPS) -> Nginx -> (HTTP) -> Uvicorn -> FastAPI'
-  - title: Базовий конфіг Nginx для FastAPI
-    content: 'Nginx конфігурується через файл `nginx.conf`. Основний блок — це `server`, де ми вказуємо порт (80) та правила
-      маршрутизації `location`.
+  - title: "Basic Nginx configuration for FastAPI"
+    content: |
+      Nginx can be configured using `nginx.conf` and included files. A `server` block describes a listener and `location` rules describe routing. The `proxy_pass` directive identifies the upstream service to receive requests.
 
+      Preserve appropriate `Host` and client-address context through the trusted proxy chain. Application-side trust must be restricted to known proxies; a header alone does not establish a user's identity.
 
-      Директива `proxy_pass` вказує Nginx, куди саме перенаправляти запити.
-
-
-      Також критично важливо передавати правильні заголовки `Host` та `X-Real-IP`, щоб ваш Python-застосунок міг ідентифікувати
-      користувача.
-
-
-      > У Nginx дуже важлива продуктивність, він використовує подієву модель (event-driven), як і Node.js або asyncio в
-      Python.'
+      > Nginx uses an event-driven model, like Node.js or Python's asyncio, which is useful when handling many concurrent connections.
     code_example: "server {\n    listen 80;\n    server_name api.myproject.com;\n\n    location / {\n        proxy_pass http://localhost:8000;\n\
       \        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For\
       \ $proxy_addrs;\n    }\n}"
-  - title: HTTPS та сертифікати Let's Encrypt
-    content: 'Сьогодні HTTP без шифрування (порт 80) не використовується, адже браузери позначають такі сайти як небезпечні.
-      Потрібен **HTTPS** (порт 443).
+  - title: "HTTPS and Let's Encrypt certificates"
+    content: |
+      Use **HTTPS** (typically port 443) to protect traffic in transit. Plain HTTP (typically port 80) does not encrypt traffic; some deployments retain it only to redirect to HTTPS or handle authorized certificate validation.
 
+      HTTPS requires a TLS certificate. Let's Encrypt is a certificate authority that issues certificates at no cost. Tools such as `certbot` can automate certificate issuance and configuration on domains you control.
 
-      Для HTTPS потрібен SSL/TLS сертифікат. Найпопулярніший безкоштовний сервіс — **Let''s Encrypt**. Використовуючи інструмент
-      `certbot`, ви можете автоматично отримати сертифікат і налаштувати Nginx за пару хвилин.
+      > **Production tip:** Configure automatic renewal and monitor expiry; use the lifetime and renewal requirements of your actual certificate rather than hard-coding an assumption.
 
-
-      > **Продакшен порада**: Налаштуйте автоматичне поновлення сертифікатів (cron job для `certbot renew`), оскільки вони
-      діють лише 90 днів.
-
-
-      > **Поширена помилка**: Зберігати сертифікати у Docker образі. Сертифікати мають монтуватися через volumes, адже
-      вони регулярно оновлюються і є чутливими даними.'
+      > **Common mistake:** Baking certificates and especially private keys into container images. Supply them via secured runtime mounts or managed secret storage, and restrict access to the private key.
     code_example: '# Отримання сертифікату за допомогою certbot для Nginx
 
       # sudo certbot --nginx -d api.myproject.com
