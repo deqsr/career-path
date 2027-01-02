@@ -56,6 +56,37 @@ requiring a correction. No account or model call is involved.
 After starting the app locally, open `/review-challenge` for additional authored
 review cases. No sign-up, model call or mastery score is required for these cases.
 
+## Inside the learning platform
+
+Actual UI captures from a disposable local sample profile with the first
+lesson marked complete to make review available. The displayed completion and
+XP are **illustrative, not a real learner's verified knowledge**. English
+navigation is shown; authored learning content falls back to Ukrainian where
+reviewed English content is unavailable.
+
+<details>
+<summary>Dashboard · Lesson · Task workspace · Review session (4 screenshots)</summary>
+
+**Dashboard** — practice routes and a synthetic code-review example.
+
+![Sample dashboard showing AI practice workflows and the code-review lab](docs/screenshots/sample-dashboard-en.webp)
+
+**Lesson viewer** — Python fundamentals, step navigation and authored theory.
+
+![Sample Python lesson showing its steps and Ukrainian source text in the English interface](docs/screenshots/sample-lesson-en.webp)
+
+**Task workspace** — authored problem statement, starter code and editor;
+no learner code was executed.
+
+![Sample task workspace with a pricing calculation exercise, starter code and output pane](docs/screenshots/sample-task-en.webp)
+
+**Review session** — an authored recall prompt before answering; no answer
+or mastery result is attributed to a real learner.
+
+![Sample active review question with answer options and independent-recall guidance](docs/screenshots/sample-review-en.webp)
+
+</details>
+
 ## Why
 
 Most online courses measure progress by lessons opened and videos watched. That
