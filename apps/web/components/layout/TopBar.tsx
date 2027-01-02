@@ -3,31 +3,37 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import { Menu, Bell } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
+import type { MessageKey } from "@/lib/i18n/messages";
 
 export interface TopBarProps {
   onMenuClick: () => void;
 }
 
-const PATH_TITLES: Record<string, string> = {
-  "/dashboard": "Дашборд",
-  "/roadmap": "Дорожня карта",
-  "/reviews": "Повторення",
-  "/notes": "Нотатки",
-  "/mentor": "Наставник",
-  "/interviews": "Співбесіди",
-  "/settings": "Налаштування",
+const PATH_TITLES: Record<string, MessageKey> = {
+  "/dashboard": "nav.dashboard",
+  "/profile": "nav.profile",
+  "/current": "nav.current",
+  "/reinforcement": "nav.reinforcement",
+  "/roadmap": "nav.roadmap",
+  "/reviews": "nav.reviews",
+  "/notes": "nav.notes",
+  "/mentor": "nav.mentor",
+  "/interviews": "nav.interviews",
+  "/settings": "nav.settings",
 };
 
 export function TopBar({ onMenuClick }: TopBarProps) {
   const pathname = usePathname();
+  const { t } = useTranslation();
   
   // Basic breadcrumb generation
   const getTitle = () => {
-    if (PATH_TITLES[pathname]) return PATH_TITLES[pathname];
-    if (pathname.startsWith("/modules/")) return "Модуль";
-    if (pathname.startsWith("/lessons/")) return "Урок";
-    if (pathname.startsWith("/tasks/")) return "Завдання";
-    return "Платформа";
+    if (PATH_TITLES[pathname]) return t(PATH_TITLES[pathname]);
+    if (pathname.startsWith("/modules/")) return t("nav.module");
+    if (pathname.startsWith("/lessons/")) return t("nav.lesson");
+    if (pathname.startsWith("/tasks/")) return t("nav.task");
+    return t("nav.platform");
   };
 
   return (
@@ -37,7 +43,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         className="-m-2.5 p-2.5 text-stone-700 lg:hidden"
         onClick={onMenuClick}
       >
-        <span className="sr-only">Відкрити меню</span>
+        <span className="sr-only">{t("nav.openMenu")}</span>
         <Menu className="h-6 w-6" aria-hidden="true" />
       </button>
 
@@ -50,7 +56,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         </div>
         <div className="flex items-center gap-x-4 lg:gap-x-6">
           <button type="button" className="-m-2.5 p-2.5 text-stone-400 hover:text-stone-500">
-            <span className="sr-only">Сповіщення</span>
+            <span className="sr-only">{t("nav.notifications")}</span>
             <Bell className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>
