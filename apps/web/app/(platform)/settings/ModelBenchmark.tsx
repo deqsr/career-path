@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { api, ApiError } from "@/lib/api";
+import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { isSettingsOffline } from "./connection";
 import { ModelTestElapsed } from "./ModelTestElapsed";
 import { ModelComparisonReport } from "./ModelComparisonReport";
@@ -11,7 +12,7 @@ import { classifyModelFailure, modelFailureMessage, type ModelFailure } from "./
 
 type BenchmarkCase = Awaited<ReturnType<typeof api.getModelReviewBenchmark>>;
 type Result = Awaited<ReturnType<typeof api.runModelReviewBenchmark>>;
-type Entry = { model: string; caseId: string; revision: number; result?: Result; failed?: ModelFailure; retryFailed?: ModelFailure };
+type Entry = { epoch: number; model: string; caseId: string; revision: number; result?: Result; failed?: ModelFailure; retryFailed?: ModelFailure };
 type Props = { draft: { apiBaseUrl: string; model: string; apiKey: string; fallbacks: string }; revision: number; valid: boolean; english: boolean; offline?: boolean };
 
 const defaultRubricUk: Record<string, string> = {
@@ -51,6 +52,7 @@ function requirementLabel(item: BenchmarkCase, english: boolean) {
 
 export function ModelBenchmark({ draft, revision, valid, english, offline = false }: Props) {
   const t = (en: string, uk: string) => english ? en : uk;
+  const epoch = useAuthStore(state => state.sessionEpoch);
   const primary = draft.model;
   const models = Array.from(new Set([primary, ...draft.fallbacks.split(",").map(value => value.trim()).filter(Boolean)])).filter(Boolean);
   const [selected, setSelected] = useState("");
@@ -72,7 +74,8 @@ export function ModelBenchmark({ draft, revision, valid, english, offline = fals
       if (document.activeElement === document.body || document.activeElement === previewButton.current) caseSelect.current?.focus();
     }
   }, [preview]);
-  const visible = entries.filter(item => item.revision === revision && item.caseId === preview?.case_id);
+  const currentEntries = entries.filter(item => item.epoch === epoch);
+  const visible = currentEntries.filter(item => item.revision === revision && item.caseId === preview?.case_id);
 
   async function loadCase() {
     if (lock.current || isSettingsOffline()) return;
@@ -101,26 +104,28 @@ export function ModelBenchmark({ draft, revision, valid, english, offline = fals
   }
 
   async function runCase() {
-    if (!preview || !valid || !models.includes(model) || lock.current || isSettingsOffline()) return;
+    if (!preview || !valid || !models.includes(model) || lock.current || isSettingsOffline() || !isCurrentAuthSession(epoch)) return;
     lock.current = true;
     setBusy(true);
     const modelAtClick = model;
     const caseAtClick = preview.case_id;
     const revisionAtClick = revision;
-    const sameSample = (item: Entry) => item.revision === revisionAtClick && item.model === modelAtClick && item.caseId === caseAtClick;
+    const sameSample = (item: Entry) => item.epoch === epoch && item.revision === revisionAtClick && item.model === modelAtClick && item.caseId === caseAtClick;
     const priorConfirmed = entries.some(item => sameSample(item) && Boolean(item.result));
     setTestingEntry({ model: modelAtClick, caseId: caseAtClick, revision: revisionAtClick });
 
     try {
       const result = await api.runModelReviewBenchmark({ api_base_url: draft.apiBaseUrl, model: modelAtClick,
         api_key: draft.apiKey, fallback_models: [] }, caseAtClick);
+      if (!isCurrentAuthSession(epoch)) return;
       if (result.case_id !== caseAtClick || result.executed !== false) throw new Error("unexpected benchmark result");
-      setEntries(previous => [...previous.filter(item => item.revision === revisionAtClick && !sameSample(item)), { model: modelAtClick, caseId: caseAtClick, revision: revisionAtClick, result }]);
+      setEntries(previous => [...previous.filter(item => item.epoch === epoch && item.revision === revisionAtClick && !sameSample(item)), { epoch, model: modelAtClick, caseId: caseAtClick, revision: revisionAtClick, result }]);
     } catch (failure: unknown) {
+      if (!isCurrentAuthSession(epoch)) return;
       // Store only an allowlisted diagnostic code, never the provider error.
       const code = classifyModelFailure(failure);
       if (priorConfirmed) setEntries(previous => previous.map(item => sameSample(item) ? { ...item, retryFailed: code } : item));
-      else setEntries(previous => [...previous.filter(item => item.revision === revisionAtClick && !sameSample(item)), { model: modelAtClick, caseId: caseAtClick, revision: revisionAtClick, failed: code }]);
+      else setEntries(previous => [...previous.filter(item => item.epoch === epoch && item.revision === revisionAtClick && !sameSample(item)), { epoch, model: modelAtClick, caseId: caseAtClick, revision: revisionAtClick, failed: code }]);
     } finally {
       setTestingEntry(null);
       lock.current = false;
@@ -147,7 +152,8 @@ export function ModelBenchmark({ draft, revision, valid, english, offline = fals
           <pre dir="ltr" tabIndex={0} aria-label={t("Review case code", "Код зразка рев’ю")} className="mt-2 max-w-full overflow-x-auto rounded bg-stone-900 p-3 text-sm text-emerald-200 focus-visible:ring-2 focus-visible:ring-indigo-500"><code>{preview.code}</code></pre>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-stone-700">{preview.rubric.map(item => <li key={item.id}>{rubricLabel(preview.case_id, item, english)}</li>)}</ul>
         </div>
-        <PastedModelReview key={preview.case_id} caseId={preview.case_id} english={english} offline={offline} disabled={busy} />
+        <PastedModelReview key={`${epoch}:${preview.case_id}`} caseId={preview.case_id} english={english} offline={offline} disabled={busy}
+          rubric={preview.rubric} configuredReceipts={visible.flatMap(item => item.result ? [{ model: item.model, result: item.result }] : [])} />
         <label className="block text-sm font-semibold">{t("Model to test", "Модель для перевірки")}
           <select value={model} disabled={busy} onChange={event => setSelected(event.target.value)} className="mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-lg border border-stone-300 p-2 text-sm focus-visible:ring-2 focus-visible:ring-indigo-500">
             {models.map(value => <option key={value} value={value}>{value}{value === primary ? t(" (primary)", " (основна)") : t(" (fallback)", " (резервна)")}</option>)}
@@ -170,7 +176,7 @@ export function ModelBenchmark({ draft, revision, valid, english, offline = fals
           </div>)}
           {visible.length === 0 && <p className="text-xs text-stone-500">{t("No result for this case and current configuration.", "Немає результату для цього зразка й поточної конфігурації.")}</p>}
         </div>
-        <ModelComparisonReport cases={catalog} models={models} entries={entries} revision={revision} busy={busy} english={english}
+        <ModelComparisonReport cases={catalog} models={models} entries={currentEntries} revision={revision} busy={busy} english={english}
           caseLabel={caseLabel} rubricLabel={rubricLabel} />
       </>}
       <p className="text-xs text-stone-500">{t("This example is deterministic; the code is not executed. One response is not a quality ranking, a reliability guarantee, or evidence of your knowledge.", "Це детермінований зразок; код не виконується. Одна відповідь не є рейтингом якості, гарантією надійності або доказом твоїх знань.")}</p>
