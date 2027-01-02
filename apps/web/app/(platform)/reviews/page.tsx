@@ -21,6 +21,7 @@ import { isBrowserOffline, useReviewOffline } from "@/components/review/connecti
 type Home = Awaited<ReturnType<typeof api.retentionHome>>;
 type CoverageSuggestion = Awaited<ReturnType<typeof api.getObjectiveCoverage>>["suggestions"][number];
 type CoverageHandoff = "unchecked" | "checking" | "ready" | "unavailable" | "active" | "error";
+type SavedFeedbackReadback = { sessionId: string; attemptId: string };
 const englishErrors: Record<string, string> = {
   "Не вдалося завантажити повторення.": "Could not load reviews.",
   "Не вдалося почати практику.": "Could not start practice.",
@@ -51,6 +52,9 @@ export default function ReviewsPage() {
   const [snapshot, setSnapshot] = React.useState<RetentionSnapshot | null>(null);
   const [answer, setAnswer] = React.useState<RetentionAnswer | null>(null);
   const [feedback, setFeedback] = React.useState<RetentionFeedback | null>(null);
+  const [pendingFeedback, setPendingFeedback] = React.useState<SavedFeedbackReadback | null>(null);
+  const feedbackReadLock = React.useRef<SavedFeedbackReadback | null>(null);
+  const readback = pendingFeedback?.sessionId === snapshot?.id ? pendingFeedback : null;
   const [lastStep, setLastStep] = React.useState<RetentionStep | null>(null);
   const [legacy, setLegacy] = React.useState(false);
   const [quiz, setQuiz] = React.useState<RetentionQuiz | null>(null);
@@ -65,14 +69,14 @@ export default function ReviewsPage() {
   const lastStepIdRef = React.useRef<string | null>(null);
   const hydrateMentor = useMentorStore((state) => state.hydrate);
   const mentor = useMentorStore();
-  const stage = feedback ? `feedback:${feedback.attempt_id}` : snapshot?.status === "completed" ? `summary:${snapshot.id}` : snapshot?.status === "paused" ? `paused:${snapshot.id}` : snapshot?.next_step ? `step:${snapshot.next_step.id}` : snapshot ? `finish:${snapshot.id}` : quiz ? `quiz:${quiz.id}:${quiz.status}` : "home";
+  const stage = readback ? `feedback-readback:${readback.attemptId}` : feedback ? `feedback:${feedback.attempt_id}` : snapshot?.status === "completed" ? `summary:${snapshot.id}` : snapshot?.status === "paused" ? `paused:${snapshot.id}` : snapshot?.next_step ? `step:${snapshot.next_step.id}` : snapshot ? `finish:${snapshot.id}` : quiz ? `quiz:${quiz.id}:${quiz.status}` : "home";
   const previousStage = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (loading || busy) return;
     const previous = previousStage.current;
     previousStage.current = stage;
     if (previous !== null && previous !== stage && document.activeElement === document.body) {
-      const target = stage.startsWith("quiz:") ? "review-quiz-heading" : stage.startsWith("feedback:") ? "review-feedback-heading" : stage.startsWith("step:") ? "review-step-heading" : stage.startsWith("paused:") ? "review-paused-heading" : stage.startsWith("finish:") ? "review-finish-heading" : stage.startsWith("summary:") ? "review-summary-heading" : "review-home-anchor";
+      const target = stage.startsWith("quiz:") ? "review-quiz-heading" : stage.startsWith("feedback-readback:") ? "review-feedback-recovery-heading" : stage.startsWith("feedback:") ? "review-feedback-heading" : stage.startsWith("step:") ? "review-step-heading" : stage.startsWith("paused:") ? "review-paused-heading" : stage.startsWith("finish:") ? "review-finish-heading" : stage.startsWith("summary:") ? "review-summary-heading" : "review-home-anchor";
       document.getElementById(target)?.focus();
     }
   }, [stage, loading, busy]);
@@ -281,6 +285,7 @@ export default function ReviewsPage() {
       setHome(fresh);
       setAnswer(null);
       setFeedback(null);
+      setPendingFeedback(null);
       setLastStep(null);
       setConflictAnswer(null);
       setQuiz(null);
@@ -305,11 +310,35 @@ export default function ReviewsPage() {
     catch (failure) { await handleError(failure, snapshot?.id); }
     finally { setBusy(false); }
   };
+  // An accepted attempt and its explanation are two separate HTTP operations.
+  // A failed feedback GET must not turn a confirmed POST into a save failure,
+  // advance the learner silently, or replay a potentially graded submission.
+  const readSavedFeedback = async (target: SavedFeedbackReadback) => {
+    if (feedbackReadLock.current || !isCurrentAuthSession(sessionEpoch)) return;
+    feedbackReadLock.current = target;
+    setPendingFeedback(target);
+    setFeedback(null);
+    try {
+      if (isBrowserOffline()) return;
+      const receipt = await api.getRetentionFeedback(target.attemptId);
+      if (feedbackReadLock.current !== target || !isCurrentAuthSession(sessionEpoch) || receipt?.attempt_id !== target.attemptId) return;
+      setFeedback(receipt);
+      setPendingFeedback(null);
+    } catch { /* Keep the exact saved attempt available for a read-only retry. */ }
+    finally { if (feedbackReadLock.current === target) feedbackReadLock.current = null; }
+  };
+  const retrySavedFeedback = async () => {
+    if (!readback || busy || feedbackReadLock.current || isBrowserOffline() || !isCurrentAuthSession(sessionEpoch)) return;
+    setBusy(true); setError(null);
+    try { await readSavedFeedback(readback); }
+    finally { setBusy(false); }
+  };
+
   const submit = async (kind: "answer" | "dont_remember" | "skip", aiPreview?: ReviewAiConsent) => {
     if (isBrowserOffline()) return;
     const current = snapshot;
     const step = current?.next_step;
-    if (!current || !step || busy) return;
+    if (!current || !step || busy || readback) return;
     // Undefined is an ordinary non-AI attempt; null is stale/invalid consent.
     const aiPayload = buildReviewAiPayload(kind, step, answer, aiPreview, mentor);
     if (aiPayload === null) return;
@@ -323,12 +352,16 @@ export default function ReviewsPage() {
         answer_payload: kind === "answer" ? answer ?? undefined : undefined,
         active_duration_seconds: duration, ...(aiPayload ?? {}),
       });
+      if (!isCurrentAuthSession(sessionEpoch)) return;
+      if (result?.snapshot?.id !== current.id || typeof result.attempt_id !== "string" || !result.attempt_id.trim()) {
+        throw new Error(t("Збереження спроби не підтверджено. Відповідь залишилася тут.", "Attempt receipt not confirmed. Your answer remains here."));
+      }
       keyRef.current = null;
       setConflictAnswer(null);
       setLastStep(step);
       setSnapshot(result.snapshot);
       if (kind === "skip") { setFeedback(null); setAnswer(null); return; }
-      setFeedback(await api.getRetentionFeedback(result.attempt_id));
+      await readSavedFeedback({ sessionId: current.id, attemptId: result.attempt_id });
     } catch (failure) { await handleError(failure, current.id); }
     finally { setBusy(false); }
   };
@@ -510,6 +543,20 @@ export default function ReviewsPage() {
         <h1 id="review-paused-heading" tabIndex={-1} className="text-xl font-bold focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Сесію призупинено", "Session paused")}</h1>
         <button type="button" disabled={busy || offline} onClick={() => resume()} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-white">{t("Продовжити", "Resume")}</button>
       </section>}
+      {readback && <section aria-labelledby="review-feedback-recovery-heading" className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:p-6">
+        <h2 id="review-feedback-recovery-heading" tabIndex={-1} className="text-lg font-bold text-amber-950 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Спробу збережено; пояснення не завантажено", "Attempt saved; feedback not loaded")}</h2>
+        {lastStep && <p className="text-sm font-semibold text-stone-700 [overflow-wrap:anywhere]">{lastStep.source_label}</p>}
+        <p role="status" className="text-sm text-amber-950">{busy
+          ? t("Завантажуємо збережене пояснення…", "Loading saved feedback…")
+          : t("Повторіть лише завантаження пояснення. Спробу вже збережено, повторно відповідати або запускати AI-перевірку не потрібно.", "Retry loading the explanation only. This attempt is already saved; there is no need to submit the answer or run an AI check again.")}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={busy || offline} onClick={() => void retrySavedFeedback()}
+            className="min-h-11 rounded-lg bg-indigo-700 px-4 py-2 font-semibold text-white disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Повторити завантаження пояснення", "Retry feedback")}</button>
+          <button type="button" disabled={busy} onClick={() => { if (!feedbackReadLock.current) { setPendingFeedback(null); setLastStep(null); } }}
+            className="min-h-11 rounded-lg border border-amber-400 bg-white px-3 py-2 font-semibold text-amber-950 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Продовжити без пояснення", "Continue without feedback")}</button>
+        </div>
+        <p className="text-xs text-stone-600">{t("Збережену спробу можна відкрити в історії після завершення сесії.", "You can open the saved attempt from session history after finishing.")}</p>
+      </section>}
       {snapshot && feedback && (
         <div className="space-y-4">
           {lastStep && <p className="text-sm font-semibold text-stone-700">{lastStep.source_label}</p>}
@@ -517,7 +564,7 @@ export default function ReviewsPage() {
             onDispute={dispute} onReevaluate={reevaluate} onEffortChange={setReviewedEffort} />
         </div>
       )}
-      {snapshot?.status === "active" && !feedback && snapshot.next_step && (
+      {snapshot?.status === "active" && !feedback && !readback && snapshot.next_step && (
         <SessionPlayer snapshot={snapshot} step={snapshot.next_step} answer={answer} busy={busy} offline={offline}
           onChange={setAnswer} onSubmit={() => submit("answer")}
           aiModel={validReviewAiConnection(mentor) ? mentor.model.trim() : null}
@@ -526,7 +573,7 @@ export default function ReviewsPage() {
           onSubmitAI={preview => submit("answer", preview)}
           onDontRemember={() => submit("dont_remember")} onSkip={() => submit("skip")} onPause={pause} />
       )}
-      {snapshot?.status === "active" && !feedback && !snapshot.next_step && (
+      {snapshot?.status === "active" && !feedback && !readback && !snapshot.next_step && (
         <section className="rounded-2xl border bg-white p-6">
           <p id="review-finish-heading" tabIndex={-1} className="text-stone-700 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Початковий маршрут завершено. Завершіть сесію, щоб побачити збережені результати.", "The initial route is complete. Finish the session to view saved results.")}</p>
           <button type="button" disabled={busy || offline} onClick={finish} className="mt-4 rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white disabled:opacity-50">{t("Завершити сесію", "Finish session")}</button>
@@ -547,7 +594,7 @@ export default function ReviewsPage() {
       )}
       {snapshot?.status === "completed" && !snapshot.summary &&
         <p className="rounded-xl bg-white p-5 text-stone-600">{t("Сесію завершено. Підсумок можна переглянути в історії.", "Session complete. The summary is available in history.")}</p>}
-      {snapshot?.status === "completed" && !feedback && (
+      {snapshot?.status === "completed" && !feedback && !readback && (
         <section className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 sm:p-6">
           <h2 className="text-lg font-bold text-indigo-950">{t("Що далі?", "What next?")}</h2>
           <p className="mt-2 text-sm text-stone-700">
