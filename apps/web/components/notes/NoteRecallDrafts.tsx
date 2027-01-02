@@ -8,10 +8,11 @@ import type { NoteRecallDraft } from "@/lib/types";
 
 
 
-export function NoteRecallDrafts({ drafts, busy, offline = false, onEdit, onPublish }: {
+export function NoteRecallDrafts({ drafts, busy, offline = false, sourceRevision, onEdit, onPublish }: {
   drafts: NoteRecallDraft[];
   busy: boolean;
   offline?: boolean;
+  sourceRevision: string | null;
   onEdit: (draft: NoteRecallDraft) => void;
   onPublish: (draftId: string) => void;
 }) {
@@ -48,16 +49,17 @@ export function NoteRecallDrafts({ drafts, busy, offline = false, onEdit, onPubl
           <ol className="list-inside list-decimal space-y-1 text-stone-800">{draft.rubric.map((entry) =>
             <li key={entry.criterion_id}>{entry.description}</li>)}</ol></div>
       </div>
+      {draft.status === "draft" && sourceRevision && draft.source_revision !== sourceRevision && <p className="text-xs font-medium text-amber-900">{t("Чернетка належить іншій версії джерела. Перевірте та збережіть її за поточною нотаткою перед підтвердженням.", "This draft belongs to another source revision. Check and save it against the current note before confirming.")}</p>}
       {(draft.status === "draft" || draft.status === "stale") && <div className="flex flex-wrap gap-2 border-t border-stone-100 pt-3">
         <button type="button" disabled={busy} onClick={() => { setConfirmId(null); onEdit(draft); }}
           className="rounded-xl border border-stone-300 px-3.5 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50">{t("Редагувати", "Edit")}</button>
-        {draft.status === "draft" && <button type="button" disabled={busy || offline}
+        {draft.status === "draft" && <button type="button" disabled={busy || offline || !sourceRevision || draft.source_revision !== sourceRevision}
           onClick={() => setConfirmId(confirmId === draft.id ? null : draft.id)}
           className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">
           <CheckCircle2 className="h-4 w-4" /> {t("Підтвердити й додати в повторення", "Confirm and add to review")}
         </button>}
       </div>}
-      {confirmId === draft.id && draft.status === "draft" && <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm">
+      {confirmId === draft.id && draft.status === "draft" && sourceRevision && draft.source_revision === sourceRevision && <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm">
         <p className="text-emerald-950">{t("Перевірили питання, еталон і критерії за фрагментом нотатки? Після підтвердження питання з’явиться в повторенні.", "Checked the question, reference and criteria against the note excerpt? Confirm to add it to review.")}</p>
         <div className="flex gap-2">
           <button type="button" disabled={busy || offline} onClick={() => { setConfirmId(null); onPublish(draft.id); }}

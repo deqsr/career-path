@@ -152,20 +152,32 @@ export default function NotesPage() {
     setSaveStatus("saved");
   }, []);
 
-  const loadNotes = React.useCallback(async () => {
-    if (!isCurrentAuthSession(sessionEpoch) || isNotesOffline()) { setLoadFailed(true); setIsLoading(false); return; }
-    if (listLock.current || latestEditor.current.protectDraft || createLock.current || deleteLock.current || manualSaveLock.current || autoSaveRequestRef.current) return;
+  const loadNotes = React.useCallback(async (refreshCurrentOnly = false): Promise<boolean> => {
+    if (!isCurrentAuthSession(sessionEpoch) || isNotesOffline()) { setLoadFailed(true); setIsLoading(false); return false; }
+    if (listLock.current || latestEditor.current.protectDraft || createLock.current || deleteLock.current || manualSaveLock.current || autoSaveRequestRef.current) return false;
+    const requestedNoteId = selectedNoteIdRef.current;
+    if (refreshCurrentOnly && !requestedNoteId) return false;
     listLock.current = true;
     const loadFingerprint = latestEditor.current.fingerprint;
     setIsLoading(true);
     setLoadFailed(false);
     try {
       const data = await api.notes();
-      if (!isCurrentAuthSession(sessionEpoch)) return;
+      if (!isCurrentAuthSession(sessionEpoch)) return false;
       if (!Array.isArray(data.notes)) throw new Error("Note list not confirmed");
       const loaded = data.notes;
       const selectedId = selectedNoteIdRef.current;
       const editorChanged = latestEditor.current.protectDraft || latestEditor.current.fingerprint !== loadFingerprint;
+      if (refreshCurrentOnly) {
+        // Recall recovery must not switch to a different note and lose a question
+        // draft if its source was deleted, changed locally, or deselected.
+        if (editorChanged || selectedId !== requestedNoteId) return false;
+        const refreshed = loaded.find(note => note.id === requestedNoteId);
+        if (!refreshed) return false;
+        setNotes(previous => previous.map(note => note.id === requestedNoteId ? refreshed : note));
+        populateEditor(refreshed);
+        return true;
+      }
       if (editorChanged) {
         // Preserve the active editor and its latest confirmed baseline on a stale list response.
         setNotes(previous => {
@@ -181,8 +193,10 @@ export default function NotesPage() {
         if (selected) populateEditor(selected);
         else { setTitle(""); setContentMarkdown(""); setSaveStatus("saved"); }
       }
+      return true;
     } catch {
       setLoadFailed(true);
+      return false;
     } finally {
       listLock.current = false;
       setIsLoading(false);
@@ -949,6 +963,7 @@ export default function NotesPage() {
         noteContent={protectDraft ? undefined : selectedNote?.content_markdown}
         noteNodeId={selectedNote?.node_id}
         noteLessonId={selectedNote?.lesson_id}
+        onRefreshSource={() => loadNotes(true)}
       />
       <NoteTopicQuizPanel isOpen={isQuizOpen} onClose={() => setIsQuizOpen(false)}
         nodeId={selectedNote?.node_id ?? null} lessonId={selectedNote?.lesson_id ?? null}

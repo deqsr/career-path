@@ -7,7 +7,7 @@ import { Plus, Quote, X } from "lucide-react";
 export type RecallCriterion = { criterion_id: string; description: string };
 
 export function NoteRecallEditor({
-  sourceExcerpt, prompt, reference, rubric, editing, busy, offline = false,
+  sourceExcerpt, prompt, reference, rubric, editing, busy, offline = false, sourceConfirmed,
   onPromptChange, onReferenceChange, onRubricChange, onSave, onCancel,
 }: {
   sourceExcerpt: string;
@@ -17,6 +17,7 @@ export function NoteRecallEditor({
   editing: boolean;
   busy: boolean;
   offline?: boolean;
+  sourceConfirmed: boolean;
   onPromptChange: (value: string) => void;
   onReferenceChange: (value: string) => void;
   onRubricChange: (value: RecallCriterion[]) => void;
@@ -78,7 +79,7 @@ export function NoteRecallEditor({
       </button>}
     </div>
     <div className="flex flex-wrap items-center gap-2 border-t border-stone-100 pt-4">
-      <button type="button" onClick={onSave} disabled={busy || offline || !valid}
+      <button type="button" onClick={onSave} disabled={busy || offline || !sourceConfirmed || !valid}
         className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">
         {t("Зберегти чернетку", "Save draft")}
       </button>
