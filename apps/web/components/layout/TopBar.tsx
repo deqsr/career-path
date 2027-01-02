@@ -19,6 +19,8 @@ const PATH_TITLES: Record<string, MessageKey> = {
   "/reviews": "nav.reviews",
   "/notes": "nav.notes",
   "/mentor": "nav.mentor",
+  "/ai-workbench": "nav.aiWorkbench",
+  "/debugging-lab": "nav.debuggingLab",
   "/interviews": "nav.interviews",
   "/settings": "nav.settings",
 };
