@@ -112,11 +112,14 @@ function MentorChatContent() {
     setHistorySearch(emptyLoadedHistorySearch);
   }, []);
 
-  const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const chatContainerRef = React.useRef<HTMLDivElement>(null);
   const isInitialScrollDoneRef = React.useRef(false);
   const sendLock = React.useRef(false);
   const historyLock = React.useRef(false);
+  const scrollChatToEnd = React.useCallback((behavior: ScrollBehavior = "auto") => {
+    const container = chatContainerRef.current;
+    if (container) container.scrollTo({ top: container.scrollHeight, behavior });
+  }, []);
 
   const loadHistory = React.useCallback(() => {
     if (isMentorOffline()) { setHistoryFailed(true); return; }
@@ -147,29 +150,20 @@ function MentorChatContent() {
         historyLock.current = false;
         setHistoryLoading(false);
         requestAnimationFrame(() => {
-          if (chatContainerRef.current) {
-            chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-          }
-          messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+          scrollChatToEnd();
           setTimeout(() => {
             isInitialScrollDoneRef.current = true;
           }, 100);
         });
       });
-  }, [resetHistorySearch]);
+  }, [resetHistorySearch, scrollChatToEnd]);
 
   React.useEffect(() => { loadHistory(); }, [loadHistory]);
 
   React.useEffect(() => {
-    if (!isInitialScrollDoneRef.current) {
-      if (chatContainerRef.current) {
-        chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-      }
-      messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
-    } else {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [messages, isLoading]);
+    // Keep auto-scroll inside the message pane; never move the page or composer.
+    scrollChatToEnd(isInitialScrollDoneRef.current ? "smooth" : "auto");
+  }, [messages, isLoading, scrollChatToEnd]);
 
 
   const preset = workflow ? mentorWorkflows[workflow][locale] : null;
@@ -310,7 +304,7 @@ function MentorChatContent() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto flex flex-col h-[calc(100vh-140px)] min-h-[600px]">
+    <div className="min-w-0 max-w-4xl mx-auto flex flex-col min-h-[calc(100dvh-140px)]">
       {/* Top Header Bar */}
       <div className="flex flex-wrap items-center justify-between pb-4 border-b border-stone-200 gap-3">
         <div className="flex items-center gap-2">
@@ -423,7 +417,9 @@ function MentorChatContent() {
         <Link href="/settings" className="font-semibold underline">{english ? "Settings" : "Налаштуваннях"}</Link>.
       </p>}
       {/* Messages Stream */}
-      <div ref={chatContainerRef} className="flex-1 overflow-y-auto py-6 space-y-5 pr-1 scrollbar-thin">
+      {/* Give the conversation its own readable viewport even when optional tools expand. */}
+      <div id="mentor-conversation" ref={chatContainerRef} role="region" aria-label={english ? "Mentor conversation" : "Діалог наставника"} tabIndex={0}
+        className="min-w-0 min-h-64 h-[min(48dvh,36rem)] lg:flex-auto max-h-[36rem] shrink-0 scroll-mt-16 overflow-y-auto py-6 space-y-5 pr-1 scrollbar-thin focus-visible:outline-2 focus-visible:outline-indigo-600">
         {messages.map((msg) => {
           const isUser = msg.sender === "user";
           // Older history stores only the legacy model marker, not diagnostic details.
@@ -444,7 +440,7 @@ function MentorChatContent() {
             <div
               key={msg.id}
               data-mentor-search-message={!msg.localNotice && msg.model !== "error" ? msg.id : undefined}
-              className={`flex gap-3 max-w-[88%] ${isUser ? "ml-auto flex-row-reverse" : "mr-auto"} ${historySearch.activeId === msg.id ? "rounded-2xl ring-2 ring-indigo-500 ring-offset-4" : ""}`}
+              className={`flex min-w-0 gap-3 max-w-[88%] ${isUser ? "ml-auto flex-row-reverse" : "mr-auto"} ${historySearch.activeId === msg.id ? "rounded-2xl ring-2 ring-indigo-500 ring-offset-4" : ""}`}
             >
               <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-semibold ${
@@ -456,7 +452,7 @@ function MentorChatContent() {
                 {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
               </div>
 
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
                 <div
                   className={`p-4 rounded-2xl text-sm leading-relaxed ${
                     isUser
@@ -498,13 +494,13 @@ function MentorChatContent() {
                   )}
                   <div
                     data-mentor-search-body={!msg.localNotice && msg.model !== "error" ? msg.id : undefined}
-                    className={`prose prose-sm max-w-none ${isUser ? "prose-invert" : "prose-stone"}`}
+                    className={`prose prose-sm max-w-none [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto ${isUser ? "prose-invert" : "prose-stone"}`}
                   >
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
                   </div>
                 </div>
 
-                <div className={`flex items-center gap-2 text-[10px] text-stone-400 px-1 ${isUser ? "justify-end" : "justify-start"}`}>
+                <div className={`flex flex-wrap items-center gap-2 text-[10px] text-stone-400 px-1 ${isUser ? "justify-end" : "justify-start"}`}>
                   <span>{timestamp}</span>
                   {(fallbackReason || (msg.model && msg.model !== "error")) && (
                     <>
@@ -545,8 +541,6 @@ function MentorChatContent() {
             </div>
           </div>
         )}
-
-        <div ref={messagesEndRef} />
       </div>
 
       <TutorModePicker value={tutorMode} onChange={setTutorMode} english={english} disabled={isLoading} />
@@ -656,6 +650,13 @@ function MentorChatContent() {
 
       {/* Input Area */}
       <div className="pt-2 border-t border-stone-200">
+        <button type="button" aria-controls="mentor-conversation" onClick={() => {
+          scrollChatToEnd();
+          chatContainerRef.current?.focus({ preventScroll: true });
+          chatContainerRef.current?.scrollIntoView({ block: "nearest" });
+        }} className="mb-2 min-h-11 rounded-lg px-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-600">
+          {english ? "↑ Read latest message" : "↑ Читати останнє повідомлення"}
+        </button>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -690,7 +691,7 @@ function MentorChatContent() {
             rows={preset ? 2 : 1}
             aria-label={english ? "Your question or context" : "Твоє запитання або контекст"}
             placeholder={preset?.hint ?? (english ? "Ask a question about your code or course…" : "Запитай про свій код чи завдання курсу…")}
-            className="flex-1 max-h-32 resize-none px-2 py-1.5 text-sm focus:outline-hidden text-stone-900 placeholder:text-stone-400"
+            className="min-w-0 flex-1 max-h-32 resize-none px-2 py-1.5 text-sm focus:outline-hidden text-stone-900 placeholder:text-stone-400"
           />
 
           <Button
