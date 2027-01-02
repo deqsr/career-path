@@ -110,6 +110,14 @@ export default function DashboardPage() {
   const dueCount = retentionStatus === "ready" ? retentionMetrics?.due_objectives
     : retentionStatus === "legacy" ? dashboard?.reviews_due : null;
 
+  // Missing/stale history is not zero. Offer the fixed starter incident only
+  // as a generic choice until fresh server data describes prior practice.
+  const practice = offline || isLoading || needsRefresh || !dashboard || !Number.isFinite(dashboard.completed_tasks)
+    ? "unconfirmed"
+    : dashboard.completed_tasks === 0 && !(dueCount != null && dueCount > 0) && !(retentionMetrics && retentionMetrics.sample_count > 0)
+      ? "start"
+      : "recorded";
+
   const overallScore = readiness?.overall_percent ?? dashboard?.readiness_percent ?? null;
   const quizPercent = retentionStatus === "ready" ? retentionMetrics?.quiz_percent
     : retentionStatus === "legacy" ? dashboard?.quiz_average_percent : null;
@@ -117,7 +125,7 @@ export default function DashboardPage() {
   return (
     <div className="min-w-0 space-y-8">
       <ReviewSpotlight plan={dailyPlan} metrics={retentionMetrics} due={dueCount} stale={offline || needsRefresh || isLoading} />
-      <AiToolkit />
+      <AiToolkit practice={practice} offline={offline} />
       <ReviewPrioritiesCard offline={offline} />
       <div className="rounded-xl border border-stone-200 bg-white p-3 text-sm text-stone-700">
         {offline ? <p role="status" className="text-amber-900">{t("Браузер повідомляє про відсутність з’єднання. Раніше завантажені дані залишаються тут; свіжість не підтверджено. Локальний приклад рев’ю працює без мережі.", "Your browser reports no connection. Previously loaded data remains here; freshness is not confirmed. The local review exercise works offline.")}</p> :
