@@ -25,7 +25,7 @@ def _utc(value: datetime) -> datetime:
 async def delayed_recall(db: AsyncSession, user_id: str) -> dict:
     ranks = (
         select(RetentionEvaluation.attempt_id, RetentionEvaluation.method, RetentionEvaluation.status,
-               RetentionEvaluation.evaluated_at, func.row_number().over(
+               RetentionEvaluation.evaluated_at, RetentionEvaluation.rubric_version, func.row_number().over(
                    partition_by=RetentionEvaluation.attempt_id,
                    order_by=RetentionEvaluation.revision.desc()).label("rank"))
         .join(RetentionAttempt, RetentionAttempt.id == RetentionEvaluation.attempt_id)
@@ -36,7 +36,9 @@ async def delayed_recall(db: AsyncSession, user_id: str) -> dict:
         select(ReviewState.objective_id, RetentionAttempt.submitted_at, RetentionAttempt.attempt_kind,
                RetentionAttempt.hinted, RetentionAttempt.revealed_before_answer,
                RetentionAttempt.evaluation_status, SessionStep.retry_of_step_id, ReviewSession.mode,
-               latest.c.method, latest.c.status, latest.c.evaluated_at)
+               latest.c.method, latest.c.status, latest.c.evaluated_at, latest.c.rubric_version,
+               RetentionAttempt.item_id, RetentionAttempt.item_version, SessionStep.item_id.label("step_item_id"),
+               SessionStep.item_version.label("step_item_version"))
         .select_from(RetentionAttempt)
         .join(SessionStep, SessionStep.id == RetentionAttempt.step_id)
         .join(ReviewState, ReviewState.id == SessionStep.review_state_id)
@@ -50,14 +52,16 @@ async def delayed_recall(db: AsyncSession, user_id: str) -> dict:
     # provide valid evidence (hinted, retry, skip, pending, or other mode).
     prior: dict[str, tuple[datetime, bool]] = {}
     counts = {lower: {"correct": 0, "partial": 0, "incorrect": 0} for lower, _ in WINDOWS}
+    now = datetime.now(UTC)
     for (objective, submitted, kind, hinted, revealed, attempt_status, retry, mode,
-         method, status, evaluated) in rows:
+         method, status, evaluated, rubric, item_id, version, step_item_id, step_version) in rows:
         observed = _utc(submitted)
         eligible = (
             kind == "answer" and not hinted and not revealed and retry is None
             and mode in ("daily", "practice") and method in VERIFIED_METHODS
-            and status in GRADED and attempt_status not in ("pending", "disputed", "unavailable")
-            and evaluated is not None
+            and status in GRADED and attempt_status == status
+            and rubric == version == step_version and item_id == step_item_id
+            and evaluated is not None and observed <= _utc(evaluated) <= now
         )
         previous = prior.get(objective)
         if eligible and mode == "daily" and previous and previous[1]:
