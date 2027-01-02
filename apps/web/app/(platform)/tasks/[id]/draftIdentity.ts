@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
 import { useAuthStore } from "@/lib/store";
 import { isTaskOffline } from "@/components/tasks/connection";
 
@@ -9,9 +8,10 @@ export type TaskDraftKind = "code" | "starter" | "failed" | "criteria" | "reveal
 export type DraftOwner = { id: string; token: string };
 type Identity = { token: string; state: "verified" | "transient" | "changed"; owner: DraftOwner | null };
 const authTokenKey = "career-path-auth-token";
+const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
-// A JWT claim alone is not authentication. Match the server's actual profile
-// identity, never the locally stored email or an unverified demo alias.
+// A JWT claim alone is not authentication. Match the server's strict identity response
+// instead, never the locally stored email or an unverified demo alias.
 export function tokenSubject(token: string): string | null {
   try {
     const parts = token.split(".");
@@ -44,6 +44,7 @@ export function useTaskDraftIdentity() {
     if (!authenticated || !token) return;
     let active = true;
     let revoked = false;
+    const controller = new AbortController();
     const changed = () => { revoked = true; if (active) setIdentity({ token, state: "changed", owner: null }); };
     const transient = () => { if (active && !revoked) setIdentity({ token, state: "transient", owner: null }); };
     const onStorage = (event: StorageEvent) => {
@@ -54,17 +55,25 @@ export function useTaskDraftIdentity() {
     if (!matchesSession(token)) changed();
     else if (!subject || isTaskOffline()) transient();
     else {
-      // Only consume the identity field from the existing authenticated endpoint.
-      api.getProfile().then(profile => {
+      // #215 is a strict, read-only identity endpoint. Do not use /profile
+      // (older versions can seed reports) or the shared 401 retry path.
+      fetch(apiUrl + "/api/v1/auth/me", {
+        method: "GET", headers: { Authorization: "Bearer " + token },
+        cache: "no-store", signal: controller.signal,
+      }).then(async response => {
         if (!active || revoked) return;
-        if (!matchesSession(token)) { changed(); return; }
-        if (profile.user_id !== subject) { changed(); return; }
+        if (!matchesSession(token) || response.status === 401) { changed(); return; }
+        if (!response.ok) { transient(); return; }
+        const identity: unknown = await response.json();
+        if (!active || revoked) return;
+        if (!matchesSession(token) || (identity as { user_id?: unknown } | null)?.user_id !== subject) { changed(); return; }
         setIdentity({ token, state: "verified", owner: { id: subject, token } });
       }).catch(() => {
+        if (!active || revoked) return;
         if (matchesSession(token)) transient(); else changed();
       });
     }
-    return () => { active = false; window.removeEventListener("storage", onStorage); };
+    return () => { active = false; controller.abort(); window.removeEventListener("storage", onStorage); };
   }, [authenticated, token]);
   if (!authenticated || !token || identity?.token !== token) return null;
   return identity;
