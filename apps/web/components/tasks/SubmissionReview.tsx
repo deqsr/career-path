@@ -11,6 +11,25 @@ import { useMentorStore } from "@/lib/store";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 
+/** Keep connection secrets out of the UI; only explicit, plain endpoint/model identifiers are accepted here. */
+export function reviewConnectionIsSafe(endpoint: string, model: string, apiKey: string, fallback: string): boolean {
+  if (!endpoint || !model || !apiKey || endpoint !== endpoint.trim() || /[\s\\?#]/.test(endpoint)) return false;
+  const resemblesSecret = (value: string) => /(?:^|[/:])(?:sk-|sk_|ghp_|github_pat_|xox[baprs]-|Bearer\s)/i.test(value);
+  const plainModel = (value: string) => !/[\s\\?#&=]/.test(value) && !value.includes("://") && !resemblesSecret(value) && !value.includes(apiKey);
+  if (!plainModel(model) || (fallback && !plainModel(fallback))) return false;
+  try {
+    const url = new URL(endpoint);
+    if (!["https:", "http:"].includes(url.protocol) || !url.hostname || url.username || url.password) return false;
+    // URL accepts an empty userinfo marker, so also reject it at the authority boundary.
+    const authority = endpoint.match(/^https?:\/\/([^/]+)/i)?.[1];
+    if (!authority || authority.includes("@")) return false;
+    const decoded = decodeURIComponent(endpoint);
+    return !decoded.includes(apiKey) && !resemblesSecret(decoded);
+  } catch {
+    return false;
+  }
+}
+
 export function SubmissionReview({ taskId, offline = false, sessionCurrent }: { taskId: string; offline?: boolean; sessionCurrent: () => boolean }) {
   const { locale } = useTranslation();
   const tr = (uk: string, en: string) => locale === "en" ? en : uk;
@@ -30,6 +49,8 @@ export function SubmissionReview({ taskId, offline = false, sessionCurrent }: { 
     if (source && (document.activeElement === source || document.activeElement === document.body)) (status === "preview" ? previewHeading : resultHeading).current?.focus();
   }, [busy, status]);
   const configured = Boolean(mentor.apiBaseUrl.trim() && mentor.model.trim() && mentor.apiKey.trim());
+  const fallbackModels = mentor.fallbacks.split(",").map((name) => name.trim()).filter(Boolean).slice(0, 1);
+  const safeConnection = configured && reviewConnectionIsSafe(mentor.apiBaseUrl, mentor.model, mentor.apiKey.trim(), fallbackModels[0] ?? "");
 
   const loadPreview = async () => {
     if (busy || isTaskOffline() || !sessionCurrent()) return;
@@ -53,7 +74,7 @@ export function SubmissionReview({ taskId, offline = false, sessionCurrent }: { 
   };
 
   const requestReview = async () => {
-    if (!preview || !configured || busy || isTaskOffline() || !sessionCurrent()) return;
+    if (!preview || !safeConnection || busy || isTaskOffline() || !sessionCurrent()) return;
     focusSource.current = document.activeElement;
     setStatus(null);
     setBusy(true);
@@ -64,7 +85,7 @@ export function SubmissionReview({ taskId, offline = false, sessionCurrent }: { 
         api_base_url: mentor.apiBaseUrl,
         api_key: mentor.apiKey,
         model: mentor.model,
-        fallback_models: mentor.fallbacks.split(",").map((name) => name.trim()).filter(Boolean).slice(0, 1),
+        fallback_models: fallbackModels,
       });
       if (!sessionCurrent()) return;
       setResult(next);
@@ -109,12 +130,14 @@ export function SubmissionReview({ taskId, offline = false, sessionCurrent }: { 
           <ul className="list-inside list-disc [overflow-wrap:anywhere] text-xs text-stone-700">
             {preview.criteria.map((criterion) => <li key={criterion.id}>{criterion.id}. {criterion.text}</li>)}
           </ul>
-          {configured ? <>
-            <p className="[overflow-wrap:anywhere] text-xs text-stone-600">{tr("Обраний провайдер:", "Selected provider:")} {mentor.apiBaseUrl} · {mentor.model}</p>
+          {safeConnection ? <>
+            <p className="[overflow-wrap:anywhere] text-xs text-stone-600">{tr("Призначення: налаштований у вас AI-провайдер та основна модель.", "Destination: your configured AI provider and primary model.")}{" "}
+              {fallbackModels.length > 0 && tr("Можливе використання однієї налаштованої резервної моделі.", "One configured fallback model may be used.")}{" "}
+              <Link href="/settings" className="underline text-indigo-700">{tr("Перевірити налаштування", "Check settings")}</Link>.</p>
             <Button type="button" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal py-2" disabled={busy || offline || preview.lines.length === 0 || preview.criteria.length === 0} onClick={requestReview}>
               {busy ? tr("AI переглядає…", "AI is reviewing…") : tr("Надіслати показаний фрагмент до мого AI", "Send the shown excerpt to my AI")}
             </Button>
-          </> : <p className="text-sm text-stone-600">{tr("Спочатку налаштуйте модель у", "Configure your model in")} <Link href="/settings" className="underline text-indigo-700">{tr("налаштуваннях", "settings")}</Link>.</p>}
+          </> : configured ? <p role="alert" className="text-sm text-amber-950">{tr("З’єднання недійсне або може містити секрет у URL чи імені моделі. Нічого не надіслано. Перевірте", "The connection is invalid or may contain a secret in its URL or model name. Nothing was sent. Check")} <Link href="/settings" className="underline text-indigo-700">{tr("налаштування", "settings")}</Link>.</p> : <p className="text-sm text-stone-600">{tr("Спочатку налаштуйте модель у", "Configure your model in")} <Link href="/settings" className="underline text-indigo-700">{tr("налаштуваннях", "settings")}</Link>.</p>}
         </div>
       )}
       {result && (
