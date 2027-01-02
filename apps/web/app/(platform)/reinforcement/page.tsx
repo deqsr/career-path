@@ -51,10 +51,10 @@ export default function ReinforcementPage() {
   const canStart = availability === "ready" && !stale;
   const refresh = () => { if (!isReinforcementOffline() && !loading) setRetry(n => n + 1); };
 
-  return <main className="mx-auto max-w-4xl space-y-6 pb-12">
+  return <section aria-labelledby="reinforcement-page-title" className="mx-auto max-w-4xl space-y-6 pb-12">
     <section className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm sm:p-9">
       <p className="text-sm font-semibold text-indigo-700">{tr("Закріплення", "Transfer practice")}</p>
-      <h1 className="mt-2 text-3xl font-bold text-stone-900">{tr("Застосуйте вивчене на іншому прикладі", "Apply what you learned to a different example")}</h1>
+      <h1 id="reinforcement-page-title" className="mt-2 text-3xl font-bold text-stone-900">{tr("Застосуйте вивчене на іншому прикладі", "Apply what you learned to a different example")}</h1>
       <p className="mt-4 text-stone-600">{tr("Практика використовує лише опубліковані завдання з пройдених уроків.", "Practice uses published tasks from completed lessons only.")} {codeAvailable === true
         ? stale ? tr("Попередня перевірка показувала доступність кодових завдань.", "The previous check showed code tasks available.") : tr("Код можна спочатку запустити, а потім окремо надіслати на перевірку.", "You can run code first, then submit it separately for verification.")
         : codeAvailable === false ? stale ? tr("Попередня перевірка не підтвердила доступність кодових завдань.", "The previous check did not confirm code-task availability.") : tr("Кодові завдання з’являться після запуску середовища перевірки.", "Code tasks will become available when the verification runner is enabled.") : null}</p>
@@ -71,5 +71,5 @@ export default function ReinforcementPage() {
         <Link href="/reviews" className="rounded-xl border border-stone-300 px-5 py-3 font-semibold text-stone-800">{tr("До щоденного повторення", "Go to daily review")}</Link>
       </div>
     </section>
-  </main>;
+  </section>;
 }

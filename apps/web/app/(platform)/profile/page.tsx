@@ -121,11 +121,11 @@ export default function ProfilePage() {
   const isCurrentFormat = Boolean(report && isEvidenceReport(report));
   const nextStep = isCurrentFormat ? report?.action_plan[0]?.desc : null;
   return (
-    <main className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-12">
+    <section aria-labelledby="profile-page-title" className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-12">
       {offline && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">{t("Браузер повідомляє про відсутність з’єднання. Завантажені звіти й докази та локальна чернетка Markdown залишаються тут. Нові мережеві запити потребують зв’язку; повторіть вручну після відновлення. Нічого не надсилається автоматично.", "Your browser reports no connection. Loaded reports, evidence and the local Markdown draft remain here. New network requests need connectivity; retry manually when connected. Nothing is resubmitted automatically.")}</p>}
       <section className="min-w-0 rounded-3xl bg-indigo-950 p-4 text-white sm:p-9">
         <div className="flex items-center gap-2 text-sm text-indigo-200"><ClipboardCheck size={20} /> {t("Мій профіль · перевірка знань", "My profile · evidence of knowledge")}</div>
-        <h1 className="mt-4 max-w-3xl [overflow-wrap:anywhere] text-2xl font-bold tracking-tight sm:text-4xl">
+        <h1 id="profile-page-title" className="mt-4 max-w-3xl [overflow-wrap:anywhere] text-2xl font-bold tracking-tight sm:text-4xl">
           {busy && !profile ? t("Завантажуємо профіль…", "Loading profile…") : nextStep || t("Що я можу перевірити без підказки?", "What can I verify without hints?")}
         </h1>
         <p className="mt-3 [overflow-wrap:anywhere] text-indigo-100">{report?.summary || t("Почніть з однієї самостійної відповіді. Звіт покаже, що вдалося і який приклад перевірити далі.", "Start with one independent answer. The report shows what worked and a next example to verify.")}</p>
@@ -191,6 +191,6 @@ export default function ProfilePage() {
           </li>)}</ul>
         </section>}
       </>}
-    </main>
+    </section>
   );
 }
