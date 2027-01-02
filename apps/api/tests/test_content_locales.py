@@ -6,8 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import yaml
-
-from app.content.locales import _read, localize_lesson, localize_module
+from app.content.locales import _read, lesson_source_sha256, localize_lesson, localize_module
 
 
 class LocaleTests(unittest.TestCase):
@@ -34,6 +33,7 @@ class LocaleTests(unittest.TestCase):
             "steps": [{"title": "Вивід", "content": "Текст.", "code_example": "print(1)",
                        "micro_task": {"prompt": "Вправа"}}],
         }]}
+        self.lesson["source_record_sha256"] = lesson_source_sha256(self.canonical["lessons"][0])
 
     def render(self, locale="en", document=None):
         raw = yaml.safe_dump(self.doc) if document is None else document
@@ -91,6 +91,17 @@ class LocaleTests(unittest.TestCase):
             _read.cache_clear()
             self.assertEqual(self.render(document=raw), {**self.detail, "lesson_text_locale": "uk"})
 
+    def test_reviewed_missing_or_stale_source_fingerprint_falls_back(self):
+        for fingerprint in (None, "0" * 64):
+            _read.cache_clear()
+            self.lesson["source_record_sha256"] = fingerprint
+            self.assertEqual(self.render()["lesson_text_locale"], "uk")
+
+    def test_reviewed_source_prose_changed_with_database_falls_back(self):
+        self.canonical["lessons"][0]["steps"][0]["content"] = "New text"
+        self.detail["steps"][0]["content_markdown"] = "New text"
+        self.assertEqual(self.render()["lesson_text_locale"], "uk")
+
     def test_reviewed_step_setup_drift_falls_back(self):
         self.lesson["steps"][0]["code_example"] = "different"
         self.assertEqual(self.render()["lesson_text_locale"], "uk")
@@ -107,6 +118,7 @@ class LocaleTests(unittest.TestCase):
             "id": "step-2", "title": "Two", "content_markdown": "Second",
             "code_example": "print(2)",
         })
+        self.lesson["source_record_sha256"] = lesson_source_sha256(self.canonical["lessons"][0])
         self.lesson["steps"].insert(0, {"title": "Second", "content": "Two", "code_example": "print(2)"})
         self.assertEqual(self.render()["lesson_text_locale"], "uk")
 
