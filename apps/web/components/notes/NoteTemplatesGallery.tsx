@@ -1,3 +1,4 @@
+import { useTranslation } from "@/lib/i18n";
 import * as React from "react";
 import { NOTE_TEMPLATES, NoteTemplate } from "./NoteUtils";
 import { Sparkles, ArrowRight } from "lucide-react";
