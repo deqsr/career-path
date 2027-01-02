@@ -24,16 +24,22 @@ def _utc(value: datetime) -> datetime:
 async def retention_metrics(db: AsyncSession, user_id: str, now: datetime | None = None) -> dict:
     now = now or datetime.now(UTC)
     available = await _eligible_items(db, user_id, now)
-    states = list((await db.scalars(select(ReviewState).where(
+    states = list((await db.execute(select(ReviewState.id, ReviewState.objective_id).where(
         ReviewState.user_id == user_id,
     ))).all())
-    attempts = list((await db.scalars(select(RetentionAttempt).where(
+    attempts = list((await db.execute(select(
+        RetentionAttempt.id, RetentionAttempt.step_id, RetentionAttempt.session_id,
+        RetentionAttempt.item_id, RetentionAttempt.item_version, RetentionAttempt.attempt_kind,
+        RetentionAttempt.active_duration_seconds, RetentionAttempt.hinted,
+        RetentionAttempt.revealed_before_answer, RetentionAttempt.evaluation_status,
+        RetentionAttempt.submitted_at,
+    ).where(
         RetentionAttempt.user_id == user_id,
     ).order_by(RetentionAttempt.submitted_at, RetentionAttempt.id))).all())
-    sessions = {session.id: session for session in (await db.scalars(select(ReviewSession).where(
+    sessions = {session.id: session for session in (await db.execute(select(ReviewSession.id, ReviewSession.mode, ReviewSession.status).where(
         ReviewSession.user_id == user_id,
     ))).all()}
-    steps = {step.id: step for step in (await db.scalars(select(SessionStep).where(
+    steps = {step.id: step for step in (await db.execute(select(SessionStep.id, SessionStep.review_state_id, SessionStep.retry_of_step_id).where(
         SessionStep.session_id.in_(sessions.keys())
     ))).all()} if sessions else {}
     application_items = set((await db.execute(
@@ -57,13 +63,16 @@ async def retention_metrics(db: AsyncSession, user_id: str, now: datetime | None
         RetentionEvaluation.attempt_id,
     )).subquery()
     evaluation_rows = (await db.execute(
-        select(RetentionEvaluation, latest_revisions.c.first_evaluated_at).join(latest_revisions, and_(
+        select(
+            RetentionEvaluation.attempt_id, RetentionEvaluation.status, RetentionEvaluation.method,
+            RetentionEvaluation.evaluated_at, latest_revisions.c.first_evaluated_at,
+        ).join(latest_revisions, and_(
             RetentionEvaluation.attempt_id == latest_revisions.c.attempt_id,
             RetentionEvaluation.revision == latest_revisions.c.revision,
         ))
     )).all()
-    evaluations = {evaluation.attempt_id: evaluation for evaluation, _ in evaluation_rows}
-    first_evaluated_at = {evaluation.attempt_id: first_at for evaluation, first_at in evaluation_rows}
+    evaluations = {row.attempt_id: row for row in evaluation_rows}
+    first_evaluated_at = {row.attempt_id: row.first_evaluated_at for row in evaluation_rows}
     objective_by_state = {state.id: state.objective_id for state in states}
     verified = assisted = self_checked = transfer = 0
     delayed_verified = 0
@@ -122,7 +131,7 @@ async def retention_metrics(db: AsyncSession, user_id: str, now: datetime | None
             assisted += 1
         if objective_id:
             prior_by_objective[objective_id] = (_utc(evaluation.evaluated_at), attempt.item_id)
-    quizzes = list((await db.scalars(select(QuizRun).where(
+    quizzes = list((await db.execute(select(QuizRun.assigned_count, QuizRun.correct_count).where(
         QuizRun.user_id == user_id, QuizRun.submitted_at.is_not(None)
     ))).all())
     quiz_answered = sum(run.assigned_count for run in quizzes)
