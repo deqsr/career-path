@@ -55,6 +55,8 @@
 - Локальний семантичний RAG-пошук по базі знань курсу (`intfloat/multilingual-e5-small` + `pgvector`).
 - Швидкі сценарії: розбір коду, моделювання технічного інтерв'ю, пояснення архітектурних рішень.
 
+📖 [Навчання з Codex і ChatGPT](docs/guides/ai-coding-assistants.md) · [Практикум: від виправлення бага до портфоліо та співбесіди](docs/guides/ai-assisted-job-ready-workflow.md).
+
 ---
 
 ## Стан сценарію 003
