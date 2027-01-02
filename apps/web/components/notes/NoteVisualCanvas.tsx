@@ -108,28 +108,26 @@ export function NoteVisualCanvas({
   }, [headingMenuOpen, listMenuOpen]);
 
   const lastSerializedRef = React.useRef(markdown);
+  const lastBlocksRef = React.useRef(blocks);
 
-  // Sync internal blocks when external markdown changes (e.g. user selected another note)
   React.useEffect(() => {
     if (markdown !== lastSerializedRef.current) {
+      // Loading or switching a note is not an edit. Preserve its exact source.
       lastSerializedRef.current = markdown;
       const parsed = parseMarkdownToBlocks(markdown);
-      setBlocks(
-        parsed.length > 0
-          ? normalizeBlocks(parsed)
-          : [createEmptyParagraph()]
-      );
+      const next = parsed.length > 0 ? normalizeBlocks(parsed) : [createEmptyParagraph()];
+      lastBlocksRef.current = next;
+      setBlocks(next);
+      return;
     }
-  }, [markdown]);
-
-  // Synchronize blocks to parent in useEffect to eliminate "setState during render" errors
-  React.useEffect(() => {
+    if (blocks === lastBlocksRef.current) return;
+    lastBlocksRef.current = blocks;
     const newMd = serializeBlocksToMarkdown(blocks);
     if (newMd !== lastSerializedRef.current) {
       lastSerializedRef.current = newMd;
       onChangeMarkdown(newMd);
     }
-  }, [blocks, onChangeMarkdown]);
+  }, [markdown, blocks, onChangeMarkdown]);
 
   const handleUpdateBlock = React.useCallback(
     (id: string, updatedBlock: NoteBlock) => {
