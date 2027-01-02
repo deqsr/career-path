@@ -4,10 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/lib/store";
-import { Code2, Target, Brain, ArrowRight, SlidersHorizontal } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { REVIEW_DEMO_SIGNUP_HREF } from "@/lib/reviewSignupIntent";
-import { PublicLanguageChoice } from "./PublicLanguageChoice";
+import { PublicEditorialHeader } from "./PublicEditorialChrome";
+import styles from "./publicEditorial.module.css";
 
 const copy = {
   uk: { title: "AI пише код. Ти вирішуєш, чи можна його випускати.", intro: "Навчися ставити задачі AI, читати зміни, знаходити помилки та перевіряти результат — не просто копіювати відповіді.", challenge: "Перевір зміни за 30 секунд", requirement: "Вимога: повторний запит за тим самим замовленням не має резервувати товар двічі.", expected: "Очікується: 1 резерв", run: "Запустити сценарій", actual: "Фактично:", failed: "Перевірка не пройшла.", question: "Що ти зробиш?", accept: "Прийняти зміни", revise: "Вимагати захисту від повторного резерву", wrong: "Не приймай зміни: вони порушують вимогу.", right: "Так. Попроси AI перевіряти ідентифікатор замовлення, резервувати атомарно й додати тест повторного запиту.", demo: "Демонстрація, без балів та запуску коду відвідувача.", continueRight: "Продовжити: навчитись перевіряти зміни", continueWrong: "Навчитись знаходити такі помилки", nextRight: "У курсі ти потренуєшся формулювати вимоги, перевіряти поведінку й фіксувати докази.", nextWrong: "Одна помилка в демонстрації не є оцінкою твоїх знань. Спробуй ще раз або почни з основ." },
@@ -29,37 +30,70 @@ function RetryReview() {
     setActual(reservations.length);
   }
   return (
-    <section id="review-demo" aria-labelledby="demo-title" tabIndex={-1} className="min-w-0 w-full scroll-mt-4 rounded-2xl bg-stone-950 p-4 text-white shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 sm:p-7">
-      <h2 id="demo-title" className="text-xl font-bold text-emerald-300">{t.challenge}</h2>
-      <p className="mt-3 text-sm text-stone-200">{t.requirement}</p>
-      <pre className="mt-4 whitespace-pre-wrap break-all rounded-lg border border-stone-700 bg-stone-900 p-4 text-sm leading-relaxed text-emerald-200"><code>{"def reserve(order_id):\n    reservations.append(order_id)"}</code></pre>
-      <p className="mt-3 text-sm text-stone-200"><code>reserve("A17") × 2</code> · {t.expected}</p>
-      {actual === null ? <button type="button" onClick={run} className="mt-4 min-h-12 w-full rounded-lg bg-emerald-300 px-4 font-bold text-stone-950 hover:bg-emerald-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{t.run}</button> : <>
-        <div ref={resultRef} tabIndex={-1} className="mt-3 rounded-lg border border-amber-400/50 bg-amber-400/10 p-3 text-sm text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{t.failed} {t.actual} {actual}</div>
+    <section id="review-demo" aria-labelledby="demo-title" tabIndex={-1} className={`min-w-0 w-full scroll-mt-5 rounded-[8px] border border-border bg-surface-raised p-4 sm:p-7 lg:p-8 ${styles.disclosure}`}>
+      <div className="flex items-center justify-between gap-3 border-b border-border pb-2.5 sm:pb-3">
+        <p className={styles.eyebrow}>{locale === "en" ? "Hands-on review" : "Практичне рев’ю"}</p>
+        <span className="font-mono text-xs text-text-muted" aria-hidden="true">{locale === "en" ? "01 / CASE" : "01 / КЕЙС"}</span>
+      </div>
+      <h2 id="demo-title" className="mt-3.5 text-[1.45rem] sm:mt-5 font-semibold leading-tight tracking-[-0.025em] sm:text-[1.8rem]">{t.challenge}</h2>
+      <p className="mt-2.5 text-sm leading-relaxed text-text-secondary sm:mt-3">{t.requirement}</p>
+      <div className={`mt-3.5 overflow-hidden sm:mt-5 ${styles.code}`}>
+        <p className="border-b border-white/15 px-3 py-2 font-mono text-[0.6875rem] sm:px-3.5 sm:py-2.5 tracking-wide text-[#C6DACB]">{locale === "en" ? "ILLUSTRATIVE CODE · PYTHON" : "ПРИКЛАД КОДУ · PYTHON"}</p>
+        <pre className="overflow-x-auto whitespace-pre p-3 text-sm leading-relaxed sm:p-3.5"><code>{"def reserve(order_id):\n    reservations.append(order_id)"}</code></pre>
+      </div>
+      <div className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-1.5 border-b border-border pb-3 text-sm sm:mt-4 sm:pb-4">
+        <code className="break-all text-text-primary">reserve("A17") × 2</code>
+        <span className="font-medium text-text-secondary">{t.expected}</span>
+      </div>
+      {actual === null ? <button type="button" onClick={run} className={`mt-3 inline-flex min-h-12 w-full items-center justify-between gap-3 px-4 sm:mt-4 text-sm font-semibold ${styles.primary}`}>
+        {t.run}<ArrowRight size={18} aria-hidden="true" className="shrink-0" />
+      </button> : <>
+        <div ref={resultRef} tabIndex={-1} className={`mt-4 rounded-[6px] border border-amber-300 bg-amber-50 p-3 text-sm font-medium text-amber-950 ${styles.disclosure}`}>{t.failed} {t.actual} {actual}</div>
         <fieldset className="mt-4 min-w-0">
-          <legend className="font-semibold">{t.question}</legend>
+          <legend className="text-sm font-semibold">{t.question}</legend>
           <div className="mt-2 grid gap-2">
             {(["accept", "revise"] as const).map((choice) => (
-              <label key={choice} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-stone-500 p-3 text-left text-sm hover:bg-stone-800 has-[:checked]:border-emerald-300 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-white">
-                <input type="radio" name="reservation-review-decision" checked={decision === choice} onChange={() => setDecision(choice)} className="size-5 shrink-0 accent-emerald-300" />
+              <label key={choice} className={`flex min-h-12 cursor-pointer items-center gap-3 p-3 text-left text-sm leading-snug ${styles.radio}`}>
+                <input type="radio" name="reservation-review-decision" checked={decision === choice} onChange={() => setDecision(choice)} className="size-5 shrink-0" />
                 <span className="min-w-0 break-words">{t[choice]}</span>
               </label>
             ))}
           </div>
         </fieldset>
-        <div role="status" aria-atomic="true" className="mt-3 text-sm leading-relaxed">{decision === "revise" ? <p className="text-emerald-200">{t.right}</p> : decision === "accept" ? <p className="text-amber-200">{t.wrong}</p> : null}</div>
-        {decision && <div className="mt-4 space-y-2 border-t border-stone-700 pt-4">
-          <p className="text-sm text-stone-300">{decision === "revise" ? t.nextRight : t.nextWrong}</p>
-          <Link href={REVIEW_DEMO_SIGNUP_HREF} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-white px-4 text-center text-sm font-bold text-stone-950 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+        <div role="status" aria-atomic="true" className="mt-3 text-sm leading-relaxed">{decision === "revise" ? <p className={styles.accent}>{t.right}</p> : decision === "accept" ? <p className="text-amber-900">{t.wrong}</p> : null}</div>
+        {decision && <div className="mt-4 space-y-2 border-t border-border pt-4">
+          <p className="text-sm leading-relaxed text-text-secondary">{decision === "revise" ? t.nextRight : t.nextWrong}</p>
+          <Link href={REVIEW_DEMO_SIGNUP_HREF} className={`inline-flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm font-semibold ${styles.primary}`}>
             {decision === "revise" ? t.continueRight : t.continueWrong}<ArrowRight className="size-4 shrink-0" aria-hidden="true" />
           </Link>
         </div>}
       </>}
-      <p className="mt-4 text-xs text-stone-400">{t.demo}</p>
-      <Link href="/review-challenge" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-emerald-200 underline focus-visible:outline-2 focus-visible:outline-white">{locale === "en" ? "Try three more review cases →" : "Спробувати ще три випадки рев’ю →"}</Link>
+      <div className="mt-4 border-t border-border pt-4">
+        <p className="text-xs leading-relaxed text-text-muted">{t.demo}</p>
+        <Link href="/review-challenge" className={`mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline ${styles.link}`}>{locale === "en" ? "Try three more review cases →" : "Спробувати ще три випадки рев’ю →"}</Link>
+      </div>
     </section>
   );
 }
+
+const workflow = [
+  {
+    en: ["Define and review a change", "Build prompts and acceptance criteria in the AI Workbench; keep the Python Backend roadmap as your foundation."],
+    uk: ["Сформулювати й перевірити зміни", "У AI-майстерні підготуй запити й критерії приймання; опановуй основи за картою Python Backend."],
+  },
+  {
+    en: ["Diagnose a bug", "In the Debugging Lab, compare hypotheses against simulated logs and choose the experiment that distinguishes them."],
+    uk: ["Знайти причину бага", "У лабораторії дебагу зістав гіпотези з навчальними логами й обери показовий експеримент."],
+  },
+  {
+    en: ["Verify what you know", "Answer without hints, see the observed evidence and practise fresh examples for gaps when available."],
+    uk: ["Перевірити власні знання", "Відповідай без підказок, переглядай докази й практикуй нові приклади для прогалин, коли вони доступні."],
+  },
+  {
+    en: ["Compare AI models", "Use your configured model and test responses on the same synthetic review case, without claiming a universal ranking."],
+    uk: ["Порівняти AI-моделі", "Перевір відповіді налаштованих моделей на одному синтетичному прикладі, без загального рейтингу."],
+  },
+] as const;
 
 export default function LandingPage() {
   const router = useRouter();
@@ -82,74 +116,49 @@ export default function LandingPage() {
   // Public marketing and the local demo can paint before browser-only auth
   // restoration. The same public markup renders during SSR and hydration.
   if (isHydrated && isAuthenticated) {
-    return <main className="min-h-screen bg-stone-50 p-6"><p role="status" className="text-sm text-stone-600">{locale === "en" ? "Opening your dashboard…" : "Відкриваємо вашу панель…"}</p></main>;
+    return <main className="min-h-screen bg-surface p-6"><p role="status" className="text-sm text-text-secondary">{locale === "en" ? "Opening your dashboard…" : "Відкриваємо вашу панель…"}</p></main>;
   }
 
+  const titleBreak = t.title.indexOf(".") + 1;
   return (
-    <div className="min-h-screen bg-stone-50 flex flex-col">
-      <header className="py-4 px-4 sm:px-8 border-b border-stone-200 bg-white flex flex-wrap gap-2 justify-between items-center">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold">CP</div>
-          <span className="font-semibold text-lg tracking-tight">career/path</span>
-        </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4">
-          <PublicLanguageChoice />
-          <Link href="/login" className="inline-flex min-h-11 items-center justify-center rounded-md px-4 py-2 text-sm font-medium text-stone-900 hover:bg-stone-100 focus-visible:ring-2 focus-visible:ring-indigo-500">{locale === "en" ? "Sign in" : "Увійти"}</Link>
-          <Link href="/register" className="inline-flex min-h-11 items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">{locale === "en" ? "Register" : "Реєстрація"}</Link>
-        </div>
-      </header>
-
-      <main className="flex-1 flex flex-col items-center justify-center py-10 sm:py-16 px-4">
-        <div className="grid w-full max-w-6xl gap-8 lg:grid-cols-2 lg:items-start">
-        <div className="min-w-0 space-y-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-indigo-700">{locale === "en" ? "Python Backend · Open source · Alpha" : "Python Backend · Відкритий код · Alpha"}</p>
-          <h1 className="text-3xl break-words text-balance font-extrabold tracking-tight text-stone-900 sm:text-5xl">
-            {t.title}
-          </h1>
-          <p className="text-lg text-stone-600 max-w-2xl">
-            {t.intro}
-          </p>
-          <div className="flex flex-wrap items-center gap-4 pt-4">
-            <Link href="/register" className="group inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-md bg-indigo-600 px-5 py-2 text-center font-medium text-white shadow-sm hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500">
-              {locale === "en" ? "Start learning" : "Почати навчання"}
-              <ArrowRight className="size-5 shrink-0 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
-            </Link>
-            <a href="#review-demo" className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700">{locale === "en" ? "Try a review" : "Спробувати рев’ю"}</a>
+    <div className="min-h-screen bg-surface text-text-primary">
+      <PublicEditorialHeader />
+      <main className="mx-auto w-full max-w-[1280px] px-5 pb-12 pt-7 sm:px-8 sm:pb-16 sm:pt-14 lg:pt-16">
+        <div className="grid min-w-0 gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-start lg:gap-14">
+          <div className="min-w-0 lg:pt-5">
+            <p className={styles.eyebrow}>{locale === "en" ? "Python Backend · Open source · Alpha" : "Python Backend · Відкритий код · Alpha"}</p>
+            <h1 className="mt-4 break-words text-[2.25rem] font-semibold leading-[1.07] tracking-[-0.045em] sm:text-5xl lg:mt-6 lg:text-[clamp(3rem,4.6vw,4.375rem)]">
+              <span className="block">{t.title.slice(0, titleBreak)}</span>{" "}<span className={`block ${styles.accent}`}>{t.title.slice(titleBreak).trim()}</span>
+            </h1>
+            <p className="mt-4 max-w-[34rem] text-base leading-[1.65] text-text-secondary sm:mt-6 sm:text-[1.125rem]">
+              {t.intro}
+            </p>
+            <div className="mt-5 flex min-w-0 flex-wrap items-center gap-2 sm:mt-9 sm:gap-4">
+              <Link href="/register" className={`inline-flex min-h-12 max-w-full items-center justify-center gap-2.5 px-4 py-2.5 text-center text-sm font-semibold sm:gap-3 sm:px-5 sm:text-base ${styles.primary}`}>
+                {locale === "en" ? "Start learning" : "Почати навчання"}<ArrowRight className="size-5 shrink-0" aria-hidden="true" />
+              </Link>
+              <a href="#review-demo" className={`inline-flex min-h-12 items-center justify-center gap-2 px-2.5 text-sm font-semibold sm:px-4 sm:text-base ${styles.secondary}`}>{locale === "en" ? "Try a review" : "Спробувати рев’ю"}</a>
+            </div>
           </div>
-        </div>
-        <RetryReview />
+          <RetryReview />
         </div>
 
-        <section aria-labelledby="workflow-title" className="mt-12 w-full max-w-6xl">
-          <h2 id="workflow-title" className="mb-4 text-center text-2xl font-bold text-stone-900">{locale === "en" ? "What you can practise in Career Path" : "Що можна тренувати в Career Path"}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-stone-200 text-center">
-            <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4 text-indigo-600">
-              <Target className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold mb-2">{locale === "en" ? "Define and review a change" : "Сформулювати й перевірити зміни"}</h3>
-            <p className="text-stone-600 text-sm">{locale === "en" ? "Build prompts and acceptance criteria in the AI Workbench; keep the Python Backend roadmap as your foundation." : "У AI-майстерні підготуй запити й критерії приймання; опановуй основи за картою Python Backend."}</p>
+        <section aria-labelledby="workflow-title" className="mt-12 border-t border-border pt-6 sm:mt-16 sm:pt-8 lg:mt-20">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-2 sm:mb-7">
+            <h2 id="workflow-title" className="text-[1.65rem] font-semibold leading-tight tracking-[-0.03em] sm:text-[2rem]">{locale === "en" ? "What you can practise in Career Path" : "Що можна тренувати в Career Path"}</h2>
+            <p className={styles.eyebrow}>{locale === "en" ? "Learning workflow" : "Навчальний процес"}</p>
           </div>
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-stone-200 text-center">
-            <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 text-emerald-600">
-              <Code2 className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold mb-2">{locale === "en" ? "Diagnose a bug" : "Знайти причину бага"}</h3>
-            <p className="text-stone-600 text-sm">{locale === "en" ? "In the Debugging Lab, compare hypotheses against simulated logs and choose the experiment that distinguishes them." : "У лабораторії дебагу зістав гіпотези з навчальними логами й обери показовий експеримент."}</p>
-          </div>
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-stone-200 text-center">
-            <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4 text-amber-600">
-              <Brain className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold mb-2">{locale === "en" ? "Verify what you know" : "Перевірити власні знання"}</h3>
-            <p className="text-stone-600 text-sm">{locale === "en" ? "Answer without hints, see the observed evidence and practise fresh examples for gaps when available." : "Відповідай без підказок, переглядай докази й практикуй нові приклади для прогалин, коли вони доступні."}</p>
-          </div>
-          <div className="bg-white p-5 rounded-2xl shadow-sm border border-stone-200 text-center">
-            <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4 text-indigo-600"><SlidersHorizontal className="w-6 h-6" aria-hidden="true" /></div>
-            <h3 className="text-lg font-bold mb-2">{locale === "en" ? "Compare AI models" : "Порівняти AI-моделі"}</h3>
-            <p className="text-stone-600 text-sm">{locale === "en" ? "Use your configured model and test responses on the same synthetic review case, without claiming a universal ranking." : "Перевір відповіді налаштованих моделей на одному синтетичному прикладі, без загального рейтингу."}</p>
-          </div>
-          </div>
+          <ol className="grid min-w-0 gap-x-6 sm:grid-cols-2 xl:grid-cols-4">
+            {workflow.map((item, index) => (
+              <li key={item.en[0]} className="grid min-w-0 grid-cols-[32px_minmax(0,1fr)] gap-x-3 border-t border-border py-5 sm:gap-x-4 xl:block">
+                <p className={`pt-0.5 ${styles.eyebrow}`} aria-hidden="true">{String(index + 1).padStart(2, "0")}</p>
+                <div className="min-w-0 xl:mt-3">
+                  <h3 className="text-[1.1rem] font-semibold leading-snug tracking-[-0.025em]">{item[locale][0]}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-text-secondary">{item[locale][1]}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </section>
       </main>
     </div>
