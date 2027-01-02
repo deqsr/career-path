@@ -54,6 +54,7 @@ function RetryReview() {
         </div>}
       </>}
       <p className="mt-4 text-xs text-stone-400">{t.demo}</p>
+      <Link href="/review-challenge" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-emerald-200 underline focus-visible:outline-2 focus-visible:outline-white">{locale === "en" ? "Try three more review cases →" : "Спробувати ще три випадки рев’ю →"}</Link>
     </section>
   );
 }
