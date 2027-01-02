@@ -91,20 +91,49 @@ bypass a schema discrepancy by deleting tables or guessing fields.
 
 ## 4. Verify and switch over
 
-Compare the committed per-table receipt with the preflight. Verify account login,
-lesson/task progress, review history, notes and XP using a permitted account on the
-new database before opening traffic; the utility confirms data transfer, not
-application behavior. Then set the application's PostgreSQL `DATABASE_URL`, start
-its normal runtime and check health. Normal curriculum seeding happens at app
-startup after this transfer, so distinguish the immediately transferred data
-from later content updates.
+A committed transfer receipt is **not** cutover acceptance. Keep all normal
+application writers and learner traffic stopped until the following checks pass.
+Use only a permitted operator/test account for controlled application checks.
 
-Retain the original SQLite database and backup securely through acceptance. If a
-cutover fails before PostgreSQL receives new writes, stop the new app and use the
-approved rollback configuration for the old database. If either database has
-received new writes, do not blindly switch or replay: reconcile divergence with
-an operator-approved plan first. The utility never changes runtime configuration
-or performs the cutover itself.
+1. Compare the committed per-table receipt with the preflight. Retain the original
+   SQLite database and its backup unchanged and securely. Before the first
+   application startup on the transferred PostgreSQL database, create a private
+   PostgreSQL backup/snapshot and verify that it is restorable. Record a private
+   pre-start comparison baseline of protected learner records, not just total
+   curriculum row counts: account identities, lesson/task progress and completion
+   timestamps, review history/cards, notes, XP and other learner-owned history.
+   Do not include row data or credentials in a shared receipt.
+2. Only then configure the stopped application to use the intended PostgreSQL
+   destination. Run its normal first startup in a controlled, isolated environment
+   with no learner traffic or other writers. Require successful lifespan completion
+   and health before proceeding. The existing curriculum synchronization is a
+   **write operation**: it can remove lesson/task progress and review cards for
+   authored rows removed from known curriculum modules. The transfer itself
+   neither runs this synchronization nor proves that it preserves those histories.
+3. Compare the protected learner histories after completed startup with the
+   pre-start baseline, including the identities, relationships and values of
+   previously transferred records. Account for expected authored-content changes
+   separately; a matching overall row count or healthy endpoint is not enough.
+   Require a controlled restart, another successful lifespan and health check,
+   repeat the protected-history comparison, and verify permitted account login,
+   lesson/task progress, review history, notes and XP. Keep these checks private.
+   Do not open traffic if any unexpected history loss or mutation, foreign-key
+   failure, startup failure, or uncertain transaction/commit state remains.
+   Record the discrepancy and resolve it with an operator-approved plan first.
+4. Open learner traffic only after acceptance of all checks; retain the original
+   SQLite backup and the verified pre-start PostgreSQL snapshot securely through
+   acceptance. Record the accepted target and cutoff for new learner writes.
+
+Controlled startup can write to PostgreSQL even before traffic is opened. If
+acceptance fails, stop the new application and keep all writers stopped. If no new
+learner or other application writes occurred beyond the controlled checks, the
+operator can use the retained pre-start PostgreSQL snapshot for recovery or the
+approved rollback configuration for the original SQLite database, after confirming
+the actual transaction state. If either database received new writes outside
+those controlled checks, or the write history is uncertain, do not blindly
+restore a snapshot, switch databases or replay the transfer: reconcile the
+divergence under an operator-approved plan first. The utility never changes
+runtime configuration or performs the cutover itself.
 
 ## Integration rehearsal (synthetic only)
 
@@ -120,3 +149,10 @@ uses fresh Alembic schemas and synthetic rows only, verifies the full transfer,
 refuses a populated target, tests rollback of a late invalid value and explicit
 legacy omission, and cleans up its own test cluster. pgvector must already be
 installed for that PostgreSQL version. It never uses the app's database or `.env`.
+
+The rehearsal ends at transfer verification; it does not run the application's
+first lifespan against the transferred data. A separate, future synthetic-only
+acceptance test should include a known canonical module with removed authored
+lesson/task IDs and associated progress and review rows, then observe startup
+and restart, compare protected histories and hold cutover on unexpected changes
+or failure. That test has not been performed by this rehearsal.
