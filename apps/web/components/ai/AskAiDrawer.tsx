@@ -3,6 +3,8 @@
 import { createClientId } from "@/lib/ids";
 import * as React from "react";
 import { api } from "@/lib/api";
+import { useMentorStore } from "@/lib/store";
+import Link from "next/link";
 import { useTranslation } from "@/lib/i18n";
 import {
   Sparkles,
@@ -35,6 +37,8 @@ interface Message {
   role: "assistant" | "user";
   content: string;
   model?: string;
+  requestedModel?: string;
+  appDefaultRequested?: boolean;
   timestamp: string;
   localNotice?: "welcome" | "error";
   localeNotice?: { requested: "en" | "uk"; acknowledged: boolean };
@@ -57,6 +61,14 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
   const [messages, setMessages] = React.useState<Message[]>([]);
   const [inputMessage, setInputMessage] = React.useState("");
   const [responseLanguage, setResponseLanguage] = React.useState<ResponseLanguage>("");
+  const [nextModel, setNextModel] = React.useState("");
+  const [settingsReady, setSettingsReady] = React.useState(false);
+  const mentorStore = useMentorStore();
+  const hydrateMentor = useMentorStore(state => state.hydrate);
+  const configured = Boolean(mentorStore.apiBaseUrl.trim() && mentorStore.model.trim() && mentorStore.apiKey.trim());
+  const fallbacks = mentorStore.fallbacks.split(",").map(value => value.trim()).filter(Boolean);
+  const configuredModels = Array.from(new Set([mentorStore.model, ...fallbacks])).filter(Boolean);
+  const selectionValid = !nextModel || (configured && configuredModels.includes(nextModel));
   const [isLoading, setIsLoading] = React.useState(false);
   const [showContextPreview, setShowContextPreview] = React.useState(false);
   const [include, setInclude] = React.useState<Record<ContextGroup, boolean>>({ task: true, theory: true, code: true, output: true });
@@ -73,6 +85,14 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const chatContainerRef = React.useRef<HTMLDivElement>(null);
   const isInitialScrollDoneRef = React.useRef(false);
+  const sendLock = React.useRef(false);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      hydrateMentor();
+      setSettingsReady(true);
+    }
+  }, [isOpen, hydrateMentor]);
 
   // Initialize with welcoming mentor message when opened
   React.useEffect(() => {
@@ -147,7 +167,10 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
 
   const handleSendMessage = async (textToSend?: string) => {
     const query = (textToSend || inputMessage).trim();
-    if (!query || isLoading) return;
+    if (!query || isLoading || sendLock.current || !settingsReady || !selectionValid) return;
+    sendLock.current = true;
+    const requestedModel = nextModel || undefined;
+    const appDefaultRequested = !configured;
     const requestedLocale = responseLanguage === "app" ? locale : responseLanguage;
 
     isInitialScrollDoneRef.current = true;
@@ -156,17 +179,26 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
       id: createClientId("u"),
       role: "user",
       content: query,
+      requestedModel,
+      appDefaultRequested,
       contextReceipt: { included, omitted },
       timestamp: new Date().toISOString(),
     };
 
     setMessages((prev) => [...prev, userMsg]);
-    setInputMessage("");
+    if (textToSend === undefined) setInputMessage("");
     setResponseLanguage("");
+    setNextModel("");
     setIsLoading(true);
 
     try {
       const res = await api.mentor({
+        ...(configured ? {
+          api_base_url: mentorStore.apiBaseUrl,
+          model: requestedModel ?? mentorStore.model,
+          api_key: mentorStore.apiKey,
+          fallback_models: requestedModel ? [] : fallbacks,
+        } : {}),
         message: query,
         node_id: context.nodeId || "python-core",
         code: include.code ? context.currentCode || undefined : undefined,
@@ -183,6 +215,8 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
         role: "assistant",
         content: res.content,
         model: res.model,
+        requestedModel,
+        appDefaultRequested,
         localeNotice: requestedLocale ? {
           requested: requestedLocale,
           acknowledged: "response_locale_requested" in res && res.response_locale_requested === requestedLocale,
@@ -190,19 +224,21 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, aiMsg]);
-    } catch (err: unknown) {
-      const error = err as Error;
+    } catch {
       setMessages((prev) => [
         ...prev,
         {
           id: createClientId("err"),
           role: "assistant",
-          content: error.message || "",
+          content: "",
+          requestedModel,
+          appDefaultRequested,
           localNotice: "error",
           timestamp: new Date().toISOString(),
         },
       ]);
     } finally {
+      sendLock.current = false;
       setIsLoading(false);
     }
   };
@@ -393,6 +429,15 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                     ? (english ? "Language request acknowledged; actual reply language is not verified." : "Запит мови підтверджено; фактичну мову відповіді не перевірено.")
                     : (english ? "The server did not acknowledge the selected language." : "Сервер не підтвердив обрану мову.")}
                 </p>}
+                {m.appDefaultRequested && <p className={`text-xs ${m.role === "user" ? "text-stone-300" : "text-stone-600"}`} role="status">
+                  {english ? "App default requested; no configured model or AI response is guaranteed." : "Запитано стандартний режим застосунку; налаштована модель чи відповідь ШІ не гарантовані."}
+                </p>}
+                {m.requestedModel && <p role="status" className={`text-xs ${m.role === "user" ? "text-stone-300" : "text-stone-600"}`}>
+                  {english ? "Requested model: " : "Запитана модель: "}{m.requestedModel}.{" "}
+                  {m.role === "assistant" && (m.model === m.requestedModel
+                    ? (english ? "Server reported the requested ID; provider identity is not independently verified." : "Сервер повідомив запитаний ID; фактичного провайдера незалежно не перевірено.")
+                    : (english ? "No response from this model was confirmed. Rule-based guidance is not AI." : "Відповідь цієї моделі не підтверджено. Підказка за правилами не є ШІ."))}
+                </p>}
                 {m.contextReceipt && <p className="text-[10px] text-stone-300">
                   {english ? "Selected context for request:" : "Обраний контекст запиту:"}{" "}
                   {m.contextReceipt.included.length ? m.contextReceipt.included.map(group => contextLabels[group]).join(", ") : (english ? "none" : "немає")}.
@@ -405,7 +450,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                       : "**ШІ-наставник** — запитай про поняття, помилку чи перевірку рішення. Ти обираєш, які доступні поля задачі, уроку, коду та виводу додати до запиту. Перевір деталі перед надсиланням. Відповіді моделі можуть бути помилковими: перевіряй їх перед прийняттям коду.")
                     : m.localNotice === "error"
                       ? (english ? "⚠️ Could not contact the mentor. Try again." : "⚠️ Не вдалося зв’язатися з наставником. Спробуйте ще раз.")
-                        + (m.content ? "\n\n" + m.content : "")
+
                       : m.content)}
                 </div>
 
@@ -457,6 +502,20 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
           <span>{english ? "New prose only; code and quotes stay original." : "Лише нове пояснення; код і цитати залишаються оригінальними."}</span>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2 border-t border-stone-200 bg-white px-4 py-2 text-xs text-stone-600 shrink-0">
+          <label htmlFor="drawer-next-model" className="font-semibold">{english ? "Model for the next request" : "Модель для наступного запиту"}</label>
+          <select id="drawer-next-model" value={nextModel} disabled={isLoading || !settingsReady}
+            onChange={event => setNextModel(event.target.value)}
+            className="max-w-full rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-900 disabled:opacity-50">
+            <option value="">{configured ? (english ? "Configured model chain" : "Налаштований ланцюжок") : (english ? "App default (model not configured)" : "Стандартний режим (модель не налаштовано)")}</option>
+            {!selectionValid && <option value={nextModel} disabled>{english ? "Selection is no longer configured" : "Обраної моделі більше немає в налаштуваннях"}</option>}
+            {configured && configuredModels.map(modelId => <option key={modelId} value={modelId}>{modelId}</option>)}
+          </select>
+          {!selectionValid ? <p role="status" className="text-amber-900">{english ? "Choose an available model or the default before sending." : "Перед надсиланням обери доступну модель або стандартний режим."}</p>
+            : !configured ? <p>{english ? "Send uses the app default and may return rule-based guidance. Configure a model in " : "Запит використовує стандартний режим і може повернути підказку за правилами. Налаштуй модель у "}<Link href="/settings" className="underline text-indigo-700">{english ? "Settings" : "Налаштуваннях"}</Link>.</p>
+            : <span>{english ? "Single model selection has no alternate model; rule-based guidance may still be returned." : "Для одного обраного ID немає іншої моделі; можлива підказка за правилами."}</span>}
+        </div>
+
         {/* Quick Question Chips */}
         <div className="px-4 py-2 bg-stone-50/50 border-t border-stone-200 overflow-x-auto flex items-center gap-1.5 shrink-0 scrollbar-none">
           {quickPrompts.map((qp, idx) => {
@@ -466,7 +525,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
                 key={idx}
                 type="button"
                 onClick={() => handleSendMessage(qp.prompt)}
-                disabled={isLoading}
+                disabled={isLoading || !settingsReady || !selectionValid}
                 className="shrink-0 px-2.5 py-1 text-[11px] font-medium text-stone-700 bg-white hover:bg-stone-100 border border-stone-200/80 rounded-full flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Icon className="w-3 h-3 text-indigo-600" />
@@ -504,7 +563,7 @@ export function AskAiDrawer({ isOpen, onClose, context }: AskAiDrawerProps) {
 
             <button
               type="submit"
-              disabled={isLoading || !inputMessage.trim()}
+              disabled={isLoading || !settingsReady || !selectionValid || !inputMessage.trim()}
               className="p-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl disabled:opacity-40 transition-colors cursor-pointer shadow-xs shrink-0"
               title={english ? "Send message" : "Надіслати повідомлення"}
             >
