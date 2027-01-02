@@ -120,6 +120,7 @@ export default function SettingsPage() {
   const { email } = useAuthStore();
   const { t, locale } = useTranslation();
   const mentorStore = useMentorStore();
+  const storageUnconfirmed = "storageCleanupUnconfirmed" in mentorStore && mentorStore.storageCleanupUnconfirmed === true;
   
   const [mentorSettings, setMentorSettings] = React.useState({
     apiBaseUrl: mentorStore.apiBaseUrl,
@@ -209,7 +210,9 @@ export default function SettingsPage() {
               value={mentorSettings.apiKey}
               onChange={(e) => editSettings("apiKey", e.target.value)}
               placeholder="sk-..."
-              helperText={t("settings.key.hint")}
+              helperText={locale === "en"
+                ? "Kept only in this active tab’s memory. Re-enter after reloading or signing out; the key is not saved to browser storage."
+                : "Зберігається лише в пам’яті цієї активної вкладки. Після перезавантаження або виходу введи ключ знову; він не зберігається у сховищі браузера."}
             />
 
             <Input
@@ -220,6 +223,12 @@ export default function SettingsPage() {
               placeholder="auto/claude-sonnet,auto/gpt-4o"
             />
 
+            {storageUnconfirmed && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+              {locale === "en"
+                ? "Browser storage access or legacy-key cleanup could not be confirmed. No legacy key was imported. Retry saving when storage is available; if you previously saved a key, review this site’s stored mentor settings."
+                : "Не вдалося підтвердити доступ до сховища браузера чи очищення старого ключа. Старий ключ не імпортовано. Повтори збереження, коли сховище доступне; якщо раніше зберігав ключ, перевір збережені налаштування наставника цього сайту."}
+            </p>}
+
             <ModelReadiness draft={mentorSettings} english={locale === "en"} revision={settingsRevision} />
 
             <div className="pt-4 flex flex-wrap items-center gap-4 border-t border-stone-100">
@@ -227,7 +236,11 @@ export default function SettingsPage() {
                 <Save className="w-4 h-4 mr-2" />
                 {t("settings.save")}
               </Button>
-              <span role="status" className="text-sm text-emerald-600 font-medium">{isSaved ? t("settings.saved") : ""}</span>
+              <span role="status" className={`text-sm font-medium ${storageUnconfirmed ? "text-amber-900" : "text-emerald-600"}`}>
+                {isSaved ? (storageUnconfirmed
+                  ? (locale === "en" ? "Applied in this tab; browser storage not confirmed." : "Застосовано у цій вкладці; збереження у браузері не підтверджено.")
+                  : (locale === "en" ? "Model settings saved; key kept only for this tab." : "Налаштування моделі збережено; ключ лише у цій вкладці.")) : ""}
+              </span>
             </div>
           </form>
         </Card>
