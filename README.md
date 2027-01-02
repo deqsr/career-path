@@ -42,6 +42,17 @@ browser-only demo, not a live AI verdict, learner code execution or mastery scor
 
 ![Career Path public review demo: expected one reservation, actual two, correction requested](docs/screenshots/public-review-demo-en.webp)
 
+<details>
+<summary>Watch the 9.5-second demo loop</summary>
+
+![Four browser states: run the scenario, see two reservations, accept incorrectly, then request a correction](docs/screenshots/public-review-demo-en.gif)
+
+The replay uses four actual captures of the public page. It shows the simulated
+check failing, the warning when accepting the change, and the guidance after
+requiring a correction. No account or model call is involved.
+
+</details>
+
 After starting the app locally, open `/review-challenge` for additional authored
 review cases. No sign-up, model call or mastery score is required for these cases.
 
