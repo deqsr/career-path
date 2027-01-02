@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import yaml
+
 from app.content.locales import _read, lesson_source_sha256, localize_lesson, localize_module
 
 
