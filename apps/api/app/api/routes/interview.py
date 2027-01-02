@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import DBSession, UserId
+from app.content.assessment_locales import localize_interview_question
 from app.db.models import InterviewQuestion, UserActivity
 
 router = APIRouter(tags=["interview"])
@@ -15,43 +16,8 @@ class PracticeRequest(BaseModel):
     draft_answer: str | None = None
 
 
-@router.get("/interview/questions")
-async def get_questions(
-    category: str | None = None,
-    grade: str | None = None,
-    user_id: str = UserId,
-    session: AsyncSession = DBSession,
-) -> list:
-    stmt = select(InterviewQuestion)
-    if category and category != "all":
-        stmt = stmt.where(InterviewQuestion.category == category)
-    if grade and grade != "all":
-        stmt = stmt.where(InterviewQuestion.grade == grade)
-    questions = list((await session.scalars(stmt)).all())
-    return [
-        {
-            "id": q.id,
-            "category": q.category,
-            "question": q.question,
-            "model_answer": q.model_answer,
-            "difficulty": q.difficulty,
-            "grade": getattr(q, "grade", None)
-            or ("Junior" if q.difficulty <= 1 else "Strong Junior"),
-            "company_type": getattr(q, "company_type", None) or "Fintech / Product SaaS",
-            "key_points": getattr(q, "key_points", None) or [],
-            "red_flags": getattr(q, "red_flags", None) or [],
-            "star_example": getattr(q, "star_example", None),
-        }
-        for q in questions
-    ]
-
-
-@router.get("/interview/questions/{id}")
-async def get_question(id: str, user_id: str = UserId, session: AsyncSession = DBSession) -> dict:
-    q = await session.get(InterviewQuestion, id)
-    if not q:
-        raise HTTPException(status_code=404, detail="Запитання не знайдено")
-    return {
+def _display(q: InterviewQuestion, locale: str | None) -> dict:
+    display = {
         "id": q.id,
         "category": q.category,
         "question": q.question,
@@ -64,6 +30,33 @@ async def get_question(id: str, user_id: str = UserId, session: AsyncSession = D
         "red_flags": getattr(q, "red_flags", None) or [],
         "star_example": getattr(q, "star_example", None),
     }
+    return localize_interview_question(display, q.node_id, locale) if locale is not None else display
+
+
+@router.get("/interview/questions")
+async def get_questions(
+    category: str | None = None,
+    grade: str | None = None,
+    locale: str | None = None,
+    user_id: str = UserId,
+    session: AsyncSession = DBSession,
+) -> list:
+    stmt = select(InterviewQuestion)
+    if category and category != "all":
+        stmt = stmt.where(InterviewQuestion.category == category)
+    if grade and grade != "all":
+        stmt = stmt.where(InterviewQuestion.grade == grade)
+    questions = list((await session.scalars(stmt)).all())
+    return [_display(q, locale) for q in questions]
+
+
+@router.get("/interview/questions/{id}")
+async def get_question(id: str, user_id: str = UserId, session: AsyncSession = DBSession,
+                       locale: str | None = None) -> dict:
+    q = await session.get(InterviewQuestion, id)
+    if not q:
+        raise HTTPException(status_code=404, detail="Запитання не знайдено")
+    return _display(q, locale)
 
 
 @router.post("/interview/questions/{id}/practice")
