@@ -9,10 +9,9 @@ import type {
 } from "@/lib/types";
 
 
-import { useAuthStore } from "@/lib/store";
+import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
-const authTokenKey = "career-path-auth-token";
 
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code?: string,
@@ -21,23 +20,22 @@ export class ApiError extends Error {
   }
 }
 
-function getAccessToken() {
-  if (typeof window === "undefined") return null;
-  const token = window.localStorage.getItem(authTokenKey);
-  if (!token || token === "undefined" || token === "null" || token.trim() === "") {
-    return null;
-  }
-  return token;
-}
-
 const publicAuthPaths = new Set(["/auth/login", "/auth/register", "/auth/restore-dev-session", "/auth/demo"]);
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const publicAuth = publicAuthPaths.has(path);
-  const token = publicAuth ? null : getAccessToken();
-  if (!publicAuth && !token) {
+  const auth = useAuthStore.getState();
+  const token = publicAuth ? null : auth.token;
+  const epoch = auth.sessionEpoch;
+  if (!publicAuth && (!auth.isAuthenticated || !token)) {
     throw new ApiError("Потрібно увійти в акаунт.", 401, "auth_required");
   }
+  const assertContext = () => {
+    if (!publicAuth && (!isCurrentAuthSession(epoch) || useAuthStore.getState().token !== token)) {
+      throw new ApiError("Акаунт змінився. Відкрийте потрібну сторінку знову.", 401, "auth_context_changed");
+    }
+  };
+  assertContext(); // Before send: memory and browser storage must agree.
   const headers = new Headers(init?.headers);
   headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -50,15 +48,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       cache: "no-store",
     });
   } catch (err: unknown) {
+    assertContext();
     const error = err as Error;
     throw new Error(error.message || "Сервер тимчасово недоступний.");
   }
+  assertContext(); // Do not expose even a successful response from a prior account.
   if (!response.ok) {
     if (response.status === 401 && !publicAuth) {
       // A failed authenticated request must never be replayed anonymously (or
       // under a newly selected account). A late failure for an older token
       // must not sign out a newly authenticated account either.
-      if (token && getAccessToken() === token && typeof window !== "undefined") {
+      if (token && isCurrentAuthSession(epoch) && useAuthStore.getState().token === token) {
         try {
           useAuthStore.getState().clearAuth();
         } catch {
@@ -69,6 +69,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
 
     const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
+    assertContext();
     let detailMsg = "Не вдалося отримати дані.";
     if (body?.detail) {
       if (typeof body.detail === "string") {
@@ -89,7 +90,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(detailMsg, response.status);
   }
-  return response.json() as Promise<T>;
+  let data: T;
+  try { data = await response.json() as T; }
+  catch (failure) { assertContext(); throw failure; }
+  assertContext(); // JSON body decoding is another asynchronous boundary.
+  return data;
 }
 
 async function authRequest(path: string, body: Record<string, string>): Promise<{ access_token: string }> {
