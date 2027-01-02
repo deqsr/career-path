@@ -117,6 +117,7 @@ class ReleaseGateTests(unittest.TestCase):
             "test_quiz_supplement_preview", "test_interview_supplement_preview",
             "test_course_author_preview", "test_prepare_assessment_locale",
             "test_inspect_review_drafts", "test_plan_pr_waves", "test_validate_translations",
+            "test_pilot_checkpoint_receipt",
         })
 
     def test_nonlinux_execution_never_falls_back(self):

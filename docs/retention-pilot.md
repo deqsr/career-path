@@ -117,6 +117,60 @@ outcome_correct_partial_incorrect_assisted_self_check_pending_technical_skip_not
 outside_practice_yes_no_unknown | interruption_or_missing_reason
 ```
 
+### Checkpoint accounting receipt (private, local)
+
+For a reproducible debrief, use the optional standard-library-only helper. It
+reads one explicit local JSON file, validates its minimal records, prints an
+aggregate receipt, and does not modify files, query Career Path or call a model:
+
+```sh
+# Synthetic demonstration only: no real learners or observations
+python3 scripts/pilot_checkpoint_receipt.py --demo
+# After approved observation collection, from a private facilitator directory:
+python3 /path/to/career-path/scripts/pilot_checkpoint_receipt.py --input /private/pilot-checkpoints.json
+```
+
+Keep the input outside the repository and delete it according to the agreed
+retention/withdrawal procedure. The helper requires exactly these JSON fields:
+
+| Object | Fields and constraints |
+| --- | --- |
+| Root | `schema_version: 1`, `build_sha` (the chosen 40-character Git SHA), `planned`, `opted_in`, `withdrawn` (integer cohort counts; up to 100 planned), `participants` and `observations` (arrays). The SHA is format-checked, not independently verified. |
+| Participant | `code` (random pseudonym like P01; no identity/email), `as_of_day` (whole elapsed pilot days since that person's actual start, starting at 0). Include exactly the active opted-in minus withdrawn participants; keep only the aggregate withdrawn count, not withdrawn codes or rows. |
+| Observation | `code`, `planned_day` (7 or 21), `actual_day` (actual relative day, or null only if not observed), `gap_hours` (measured hours from a logged prior pilot exposure/feedback, or null if unknown), `unseen_variant` and `outside_practice` (`yes`, `no`, `unknown`), `outcome`, `missing_reason`. No raw reference text, account IDs, answers, notes, dates, URLs or free text. |
+
+Record one **predesignated checkpoint observation** per active participant per
+planned day. If more than one exercise is offered, use the first eligible
+observation under the agreed rule, not the best result; other attempts remain
+in the separately reported platform metrics. Record the actual day even when
+it is early or late. If the prior exposure was before the recorded pilot or its
+time is unknown, use `gap_hours: null`; do not invent a gap. `actual_day` cannot
+exceed `as_of_day`, and a recorded gap must fit the elapsed pilot days.
+
+Use `independent_correct`, `independent_partial`, `independent_incorrect` only
+when the existing verification/evidence rules actually confirm independent
+outcomes. Otherwise record `assisted`, `self_check`, `pending`, `technical`,
+`skip`, `unverified` (including unknown independent status) or `not_observed`.
+For `not_observed`, require `missing_reason` from `no_eligible_variant`,
+`not_returned`, `technical_failure`, `interrupted`, `unknown`; use a null gap
+and unknown unseen status. Other outcomes require null `missing_reason`.
+Do not mark a future no-record checkpoint as not observed in advance.
+
+The receipt separates not-yet-due checkpoints, due checkpoints without a row,
+explicit not-observed records, and recorded attempts. It totals only the
+explicit independent outcome categories for their denominator, shows recorded
+variant/external-practice uncertainty and actual elapsed-gap bands, and rejects
+duplicate code/day records, unknown/withdrawn codes, impossible times, extra
+fields and duplicate JSON keys. It prints no participant codes or individual
+answers. The recorded gap bands are **not** the Profile's delayed-recall
+metrics, and an early check or short/unknown gap is not day-7 or day-21 retention.
+A structurally valid receipt cannot verify human attribution, independent
+correctness, unseen exposure, recruitment, the five owner sessions, or pilot
+completion; do not claim any of these from it. `--demo` is explicitly labelled
+synthetic. Real input is labelled operator-supplied and not independently
+verified. Keep even the aggregate private and suppress identifying small
+subgroups before any separately approved reporting.
+
 Only record a public bank/item reference if it is visible and useful to
 editorial follow-up. Use the non-sensitive question identifier and a category
 (e.g. unclear wording, wrong key, grading discrepancy); do not attach the
