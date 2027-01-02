@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useTranslation } from "@/lib/i18n";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { api } from "@/lib/api";
@@ -36,6 +37,14 @@ const CATEGORIES = [
   { id: "system-design", label: "System Design & DevOps" },
 ];
 
+const EN_CATEGORY: Record<string, string> = {
+  "all": "All topics",
+  "python": "Python Core 3.14",
+  "sql": "PostgreSQL & Databases",
+  "web": "FastAPI & Web Architecture",
+  "async": "AsyncIO & Concurrency",
+  "system-design": "System Design & DevOps"
+};
 const GRADES = [
   { id: "all", label: "Всі рівні" },
   { id: "Junior", label: "Junior" },
@@ -63,6 +72,14 @@ const FOLLOW_UP: Record<string, string> = {
   "system-design": "Яка частина першою перестане справлятися з навантаженням і яким вимірюванням ви це перевірите?",
 };
 
+const EN_FOLLOW_UP: Record<string, string> = {
+  "python": "A colleague suggests a shorter AI-written solution. Which edge case would you verify before accepting it?",
+  "sql": "How would you verify a query optimization preserves results and is actually faster?",
+  "web": "What does the client see if a dependency does not respond, and how would you verify that?",
+  "async": "What happens if a concurrent operation fails or is cancelled?",
+  "system-design": "Which component would fail under load first, and how would you measure it?"
+};
+
 function readDrafts(key: string | null): Record<string, string> {
   if (!key) return {};
   try {
@@ -84,6 +101,8 @@ export default function InterviewsPage() {
 }
 
 function InterviewBank({ draftKey }: { draftKey: string | null }) {
+  const { locale } = useTranslation();
+  const tr = (uk: string, en: string) => locale === "en" ? en : uk;
   const [drafts, setDrafts] = React.useState(() => readDrafts(draftKey));
   const [draftStorageOk, setDraftStorageOk] = React.useState(true);
   const [saveStatus, setSaveStatus] = React.useState<Record<string, "saving" | "failed">>({});
@@ -214,16 +233,16 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
         <div className="flex items-center gap-2 text-indigo-600 mb-2">
           <Brain className="w-5 h-5 text-indigo-600" />
           <span className="text-xs font-bold uppercase tracking-wider">
-            Кар'єрна підготовка до співбесід
+            {tr("Кар'єрна підготовка до співбесід", "Career interview preparation")}
           </span>
         </div>
         <h1 className="text-3xl font-extrabold text-stone-900 tracking-tight">
-          Симулятор та банк технічних запитань
+          {tr("Симулятор та банк технічних запитань", "Technical interview simulator and question bank")}
         </h1>
         <p className="text-stone-600 text-sm sm:text-base mt-2 max-w-3xl leading-relaxed">
-          Практикуйте реальні технічні та поведінкові запитання на посаду Junior / Strong Junior Python Backend.
-          Використовуйте 2-хвилинний таймер для формулювання думок, структуруйте відповідь за методом{" "}
-          <strong className="text-stone-900 font-semibold">STAR</strong> та вивчайте підступні «Red Flags» інтерв'юерів.
+          {tr("Практикуйте реальні технічні та поведінкові запитання на посаду Junior / Strong Junior Python Backend.", "Practise technical and behavioural questions for Junior / Strong Junior Python Backend roles.")}
+          {tr("Використовуйте 2-хвилинний таймер для формулювання думок, структуруйте відповідь за методом", "Use the 2-minute timer to organize your thoughts and structure answers with")}{" "}
+          <strong className="text-stone-900 font-semibold">STAR</strong> {tr("та вивчайте підступні «Red Flags» інтерв'юерів.", "and review interview red flags.")}
         </p>
       </div>
 
@@ -242,7 +261,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                     : "bg-white text-stone-600 border border-stone-200 hover:bg-stone-50"
                 }`}
               >
-                {cat.label}
+                {locale === "en" ? EN_CATEGORY[cat.id] ?? cat.label : cat.label}
               </button>
             ))}
           </div>
@@ -254,7 +273,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Пошук запитання чи теми..."
+              placeholder={tr("Пошук запитання чи теми...", "Search questions or topics...")}
               className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm rounded-xl border border-stone-200 bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
             />
           </div>
@@ -262,7 +281,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
 
         {/* Grade Filters */}
         <div className="flex items-center gap-2 text-xs text-stone-600">
-          <span className="font-medium text-stone-500">Грейд:</span>
+          <span className="font-medium text-stone-500">{tr("Грейд:", "Level:")}</span>
           {GRADES.map((g) => (
             <button
               key={g.id}
@@ -273,7 +292,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                   : "bg-stone-100 text-stone-600 hover:bg-stone-200/70"
               }`}
             >
-              {g.label}
+              {g.id === "all" ? tr(g.label, "All levels") : g.label}
             </button>
           ))}
         </div>
@@ -288,15 +307,15 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
         </div>
       ) : loadFailed ? (
         <Card className="p-6 space-y-2">
-          <p role="alert">Не вдалося завантажити запитання. Чернетки залишаються у вкладці.</p>
-          <Button variant="secondary" onClick={() => setReload((n) => n + 1)}>Спробувати ще раз</Button>
+          <p role="alert">{tr("Не вдалося завантажити запитання. Чернетки залишаються у вкладці.", "Could not load questions. Drafts remain in this tab.")}</p>
+          <Button variant="secondary" onClick={() => setReload((n) => n + 1)}>{tr("Спробувати ще раз", "Try again")}</Button>
         </Card>
       ) : filteredQuestions.length > 0 ? (
         <div className="space-y-5">
           {filteredQuestions.map((q) => {
             const sim = simulators[q.id];
             const isRevealed = revealedIds[q.id] ?? !!sim?.isFinished;
-            const rubric = q.key_points?.length ? q.key_points : DEFAULT_CHECKS;
+            const rubric = q.key_points?.length ? q.key_points : locale === "en" ? ["I stated the main idea.", "I explained it using a specific example.", "I identified a limitation or verification method."] : DEFAULT_CHECKS;
             const busy = saveStatus[q.id] === "saving";
             const practiced = practicedData[q.id];
 
@@ -317,7 +336,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="neutral">
-                      {CATEGORIES.find((c) => c.id === q.category)?.label || q.category}
+                      {(locale === "en" ? EN_CATEGORY[q.category] : CATEGORIES.find((c) => c.id === q.category)?.label) || q.category}
                     </Badge>
 
                     <span
@@ -338,7 +357,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                     {practiced?.done && (
                       <span className="inline-flex items-center text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
                         <Check className="w-3 h-3 mr-1" />
-                        Самооцінка: {practiced.rating}/3
+                        {tr("Самооцінка:", "Self-rating:")} {practiced.rating}/3
                       </span>
                     )}
                   </div>
@@ -347,7 +366,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                   <div className="flex items-center gap-2">
                     <Link
                       href={`/mentor?prompt=${encodeURIComponent(
-                        `Проведи зі мною мок-інтерв'ю на тему: "${q.question}". Запитай мене, оціни мою відповідь та розкажи про пастки.`
+                        tr(`Проведи зі мною мок-інтерв'ю на тему: "${q.question}". Запитай мене, оціни мою відповідь та розкажи про пастки.`, `Conduct a mock interview on: "${q.question}". Ask a question, give feedback on my answer and discuss pitfalls.`)
                       )}`}
                     >
                       <Button
@@ -356,7 +375,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                         className="text-indigo-600 hover:bg-indigo-50 h-8 px-2.5 text-xs font-medium"
                       >
                         <Sparkles className="w-3.5 h-3.5 mr-1 text-amber-500" />
-                        Мок-інтерв'ю з ІІ
+                        {tr("Мок-інтерв'ю з ІІ", "Mock interview with AI")}
                       </Button>
                     </Link>
 
@@ -368,7 +387,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                         className="h-8 px-3 text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
                       >
                         <Zap className="w-3.5 h-3.5 mr-1.5 text-indigo-600" />
-                        {drafts[q.id] ? "Відкрити чернетку · 2 хв" : "Симулятор (2 хв)"}
+                        {drafts[q.id] ? tr("Відкрити чернетку · 2 хв", "Open draft · 2 min") : tr("Симулятор (2 хв)", "Simulator (2 min)")}
                       </Button>
                     )}
                   </div>
@@ -395,12 +414,12 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                         </div>
                         <div>
                           <div className="text-xs font-semibold text-stone-900">
-                            Таймер відповіді на співбесіді
+                            {tr("Таймер відповіді на співбесіді", "Interview answer timer")}
                           </div>
                           <div className="text-[11px] text-stone-500">
                             {sim.deadline !== null
-                              ? "Час іде — формулюйте структуру відповіді в голос або чернетку"
-                              : sim.isFinished ? "Спробу завершено" : "Таймер на паузі"}
+                              ? tr("Час іде — формулюйте структуру відповіді в голос або чернетку", "Timer running — organize your answer aloud or in the draft")
+                              : sim.isFinished ? tr("Спробу завершено", "Attempt complete") : tr("Таймер на паузі", "Timer paused")}
                           </div>
                         </div>
                       </div>
@@ -415,11 +434,11 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                         >
                           {sim.deadline !== null ? (
                             <>
-                              <Pause className="w-3.5 h-3.5 mr-1 text-stone-500" /> Пауза
+                              <Pause className="w-3.5 h-3.5 mr-1 text-stone-500" /> {tr("Пауза", "Pause")}
                             </>
                           ) : (
                             <>
-                              <Play className="w-3.5 h-3.5 mr-1 text-emerald-600" /> Продовжити
+                              <Play className="w-3.5 h-3.5 mr-1 text-emerald-600" /> {tr("Продовжити", "Resume")}
                             </>
                           )}
                         </Button>
@@ -431,7 +450,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                           disabled={busy}
                           className="h-8 px-2.5 text-xs text-stone-500 hover:text-stone-800"
                         >
-                          <RotateCcw className="w-3.5 h-3.5 mr-1" /> Нова спроба
+                          <RotateCcw className="w-3.5 h-3.5 mr-1" /> {tr("Нова спроба", "New attempt")}
                         </Button>
 
                         <Button
@@ -441,7 +460,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                           disabled={sim.isFinished}
                           className="h-8 px-3 text-xs bg-indigo-600 text-white hover:bg-indigo-700"
                         >
-                          <Check className="w-3.5 h-3.5 mr-1" /> Завершити й порівняти
+                          <Check className="w-3.5 h-3.5 mr-1" /> {tr("Завершити й порівняти", "Finish and compare")}
                         </Button>
                       </div>
                     </div>
@@ -459,7 +478,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                     {/* Private Draft Area */}
                     <div>
                       <label htmlFor={`answer-${q.id}`} className="block text-xs font-semibold text-stone-700 mb-1.5">
-                        Ваша приватна чернетка / план відповіді (як на білій дошці):
+                        {tr("Ваша приватна чернетка / план відповіді (як на білій дошці):", "Your private draft / answer outline:")}
                       </label>
                       <textarea
                         id={`answer-${q.id}`}
@@ -467,12 +486,12 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                         maxLength={MAX_DRAFT}
                         onChange={(e) => updateDraft(q.id, e.target.value)}
                         rows={3}
-                        placeholder="Наприклад: 1. Визначення та призначення; 2. Кейс з практики; 3. Чому важливо уникати..."
+                        placeholder={tr("Наприклад: 1. Визначення та призначення; 2. Кейс з практики; 3. Чому важливо уникати...", "Example: 1. Definition and purpose; 2. A practical case; 3. Why it matters...")}
                         className="w-full p-2.5 bg-white text-stone-900 text-xs font-sans rounded-lg border border-stone-200 focus:outline-hidden focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                       />
                       <div className="flex flex-wrap justify-between gap-2 mt-1 text-xs text-stone-500">
-                        <span>{draftStorageOk && draftKey ? "Чернетка переживе оновлення цієї вкладки. На сервер текст не надсилається." : "Текст доступний лише на цій сторінці. Скопіюйте його перед оновленням."}</span>
-                        {drafts[q.id] && <button type="button" className="underline" onClick={() => updateDraft(q.id, "")}>Очистити чернетку</button>}
+                        <span>{draftStorageOk && draftKey ? tr("Чернетка переживе оновлення цієї вкладки. На сервер текст не надсилається.", "Draft survives a refresh of this tab. Text is not sent to the server.") : tr("Текст доступний лише на цій сторінці. Скопіюйте його перед оновленням.", "Text is available only on this page. Copy it before refreshing.")}</span>
+                        {drafts[q.id] && <button type="button" className="underline" onClick={() => updateDraft(q.id, "")}>{tr("Очистити чернетку", "Clear draft")}</button>}
                       </div>
                     </div>
                   </div>
@@ -489,11 +508,11 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                     >
                       {isRevealed ? (
                         <>
-                          <EyeOff className="w-3.5 h-3.5 mr-1.5" /> Сховати еталонну відповідь
+                          <EyeOff className="w-3.5 h-3.5 mr-1.5" /> {tr("Сховати еталонну відповідь", "Hide reference answer")}
                         </>
                       ) : (
                         <>
-                          <Eye className="w-3.5 h-3.5 mr-1.5" /> Показати еталон та Red Flags
+                          <Eye className="w-3.5 h-3.5 mr-1.5" /> {tr("Показати еталон та Red Flags", "Show reference and red flags")}
                         </>
                       )}
                     </Button>
@@ -506,7 +525,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                       <div>
                         <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-900 mb-2">
                           <Target className="w-4 h-4 text-indigo-600" />
-                          Еталонна інженерна відповідь:
+                          {tr("Еталонна інженерна відповідь:", "Reference engineering answer:")}
                         </div>
                         <div className="prose prose-stone text-sm max-w-none bg-white p-4 rounded-lg border border-stone-200/80">
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>{q.model_answer}</ReactMarkdown>
@@ -518,7 +537,7 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                         <div className="p-4 bg-amber-50/80 rounded-lg border border-amber-200/80">
                           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-900 mb-2">
                             <AlertTriangle className="w-4 h-4 text-amber-600" />
-                            Пастки інтерв'юера / Red Flags (чого уникати):
+                            {tr("Пастки інтерв'юера / Red Flags (чого уникати):", "Interview red flags (what to avoid):")}
                           </div>
                           <ul className="space-y-1.5 text-xs text-amber-950">
                             {q.red_flags.map((flag, idx) => (
@@ -536,23 +555,23 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                         <div className="p-4 bg-indigo-50/70 rounded-lg border border-indigo-200/70">
                           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-900 mb-3">
                             <Award className="w-4 h-4 text-indigo-600" />
-                            Приклад відповіді за методом STAR:
+                            {tr("Приклад відповіді за методом STAR:", "Example STAR answer:")}
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                             <div className="bg-white p-2.5 rounded border border-indigo-100">
-                              <span className="font-bold text-indigo-900 block mb-1">Situation (Ситуація):</span>
+                              <span className="font-bold text-indigo-900 block mb-1">{tr("Situation (Ситуація):", "Situation:")}</span>
                               <span className="text-stone-700">{q.star_example.situation}</span>
                             </div>
                             <div className="bg-white p-2.5 rounded border border-indigo-100">
-                              <span className="font-bold text-indigo-900 block mb-1">Task (Задача):</span>
+                              <span className="font-bold text-indigo-900 block mb-1">{tr("Task (Задача):", "Task:")}</span>
                               <span className="text-stone-700">{q.star_example.task}</span>
                             </div>
                             <div className="bg-white p-2.5 rounded border border-indigo-100">
-                              <span className="font-bold text-indigo-900 block mb-1">Action (Дія):</span>
+                              <span className="font-bold text-indigo-900 block mb-1">{tr("Action (Дія):", "Action:")}</span>
                               <span className="text-stone-700">{q.star_example.action}</span>
                             </div>
                             <div className="bg-white p-2.5 rounded border border-indigo-100">
-                              <span className="font-bold text-indigo-900 block mb-1">Result (Результат):</span>
+                              <span className="font-bold text-indigo-900 block mb-1">{tr("Result (Результат):", "Result:")}</span>
                               <span className="text-stone-700">{q.star_example.result}</span>
                             </div>
                           </div>
@@ -560,13 +579,13 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                       )}
 
                       <div className="border-l-2 border-indigo-400 pl-3">
-                        <p className="font-semibold text-stone-900">Додаткове запитання для практики</p>
-                        <p>{FOLLOW_UP[q.category] ?? "Який приклад або перевірка переконали б вас, що запропоноване рішення працює?"}</p>
+                        <p className="font-semibold text-stone-900">{tr("Додаткове запитання для практики", "Follow-up practice question")}</p>
+                        <p>{(locale === "en" ? EN_FOLLOW_UP : FOLLOW_UP)[q.category] ?? tr("Який приклад або перевірка переконали б вас, що запропоноване рішення працює?", "What example or check would convince you the proposed solution works?")}</p>
                       </div>
 
                       <fieldset className="space-y-2">
-                        <legend className="font-bold text-stone-900">Що прозвучало у вашій відповіді?</legend>
-                        <p className="text-xs text-stone-600">Позначте тільки те, що пояснили самостійно. Для наступної спроби оберіть один пропущений пункт.</p>
+                        <legend className="font-bold text-stone-900">{tr("Що прозвучало у вашій відповіді?", "What did your answer include?")}</legend>
+                        <p className="text-xs text-stone-600">{tr("Позначте тільки те, що пояснили самостійно. Для наступної спроби оберіть один пропущений пункт.", "Check only what you explained independently. Choose one missed point for the next round.")}</p>
                         {rubric.map((point, i) => (
                           <label key={i} className="flex gap-2 items-start text-sm">
                             <input type="checkbox" className="mt-1" checked={checks[q.id]?.includes(i) ?? false}
@@ -585,20 +604,20 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
                       {/* Self-Rating Bar */}
                       <div className="pt-3 border-t border-stone-200">
                         <div className="text-xs font-bold text-stone-900 mb-2">
-                          Самооцінка цієї спроби. Це запис практики, а не підтвердження навички.
+                          {tr("Самооцінка цієї спроби. Це запис практики, а не підтвердження навички.", "Self-rating for this attempt. This records practice, not demonstrated skill.")}
                         </div>
                         {(!sim?.isFinished || ROUND_SECONDS - sim.timeLeft < 5) && <p className="text-xs text-stone-600 mb-2">
-                          Щоб записати самооцінку, завершіть спробу тривалістю щонайменше 5 секунд.
+                          {tr("Щоб записати самооцінку, завершіть спробу тривалістю щонайменше 5 секунд.", "To save a self-rating, finish an attempt of at least 5 seconds.")}
                         </p>}
                         <div role="status" className="text-xs text-indigo-700">
-                          {busy ? "Зберігаємо…" : practiced?.done ? "Самооцінку записано." : saveStatus[q.id] === "failed" ? "Не вдалося записати самооцінку. Натисніть оцінку ще раз, щоб повторити." : ""}
+                          {busy ? tr("Зберігаємо…", "Saving…") : practiced?.done ? tr("Самооцінку записано.", "Self-rating saved.") : saveStatus[q.id] === "failed" ? tr("Не вдалося записати самооцінку. Натисніть оцінку ще раз, щоб повторити.", "Could not save self-rating. Select it again to retry.") : ""}
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                           {[
-                            { rating: 0, label: "0 • Не відповів", desc: "Розгубився або мовчав", color: "hover:bg-rose-50 hover:border-rose-300" },
-                            { rating: 1, label: "1 • Слабко", desc: "Плутався в термінах", color: "hover:bg-amber-50 hover:border-amber-300" },
-                            { rating: 2, label: "2 • Добре", desc: "Впевнено розкрив суть", color: "hover:bg-blue-50 hover:border-blue-300" },
-                            { rating: 3, label: "3 • Ідеально", desc: "Згадав нюанси та Red Flags", color: "hover:bg-emerald-50 hover:border-emerald-300" },
+                            { rating: 0, label: tr("0 • Не відповів", "0 • No answer"), desc: tr("Розгубився або мовчав", "I got stuck or had no answer"), color: "hover:bg-rose-50 hover:border-rose-300" },
+                            { rating: 1, label: tr("1 • Слабко", "1 • Weak"), desc: tr("Плутався в термінах", "Mixed up terms"), color: "hover:bg-amber-50 hover:border-amber-300" },
+                            { rating: 2, label: tr("2 • Добре", "2 • Good"), desc: tr("Впевнено розкрив суть", "Explained the core idea"), color: "hover:bg-blue-50 hover:border-blue-300" },
+                            { rating: 3, label: tr("3 • Ідеально", "3 • Confident"), desc: tr("Згадав нюанси та Red Flags", "Included nuance and red flags"), color: "hover:bg-emerald-50 hover:border-emerald-300" },
                           ].map((btn) => (
                             <button
                               key={btn.rating}
@@ -632,8 +651,8 @@ function InterviewBank({ draftKey }: { draftKey: string | null }) {
       ) : (
         <Card className="p-12 text-center text-stone-500">
           <Brain className="w-8 h-8 text-stone-400 mx-auto mb-2" />
-          <p className="font-semibold text-stone-800">Запитань не знайдено</p>
-          <p className="text-xs text-stone-500 mt-1">Спробуйте змінити фільтр або пошуковий запит.</p>
+          <p className="font-semibold text-stone-800">{tr("Запитань не знайдено", "No questions found")}</p>
+          <p className="text-xs text-stone-500 mt-1">{tr("Спробуйте змінити фільтр або пошуковий запит.", "Try changing filters or search.")}</p>
         </Card>
       )}
     </div>
