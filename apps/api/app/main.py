@@ -19,6 +19,7 @@ from app.api.routes import (
     profile,
     reinforcement,
     review,
+    review_priorities,
     roadmap,
     tasks,
     xp,
@@ -86,6 +87,7 @@ app.include_router(learning.router, prefix="/api/v1")
 app.include_router(assessment.router, prefix="/api/v1")
 app.include_router(assessment.canonical_router, prefix="/api/v1")
 app.include_router(review.router, prefix="/api/v1")
+app.include_router(review_priorities.router, prefix="/api/v1")
 app.include_router(analytics.router, prefix="/api/v1")
 app.include_router(interview.router, prefix="/api/v1")
 app.include_router(notes.router, prefix="/api/v1")
