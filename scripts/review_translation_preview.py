@@ -6,6 +6,7 @@ Run with the API environment's PyYAML installed:
     python scripts/review_translation_preview.py --module python-core --show-prose
     python scripts/review_translation_preview.py --review-batch 5 --show-prose
     python scripts/review_translation_preview.py --review-batch 5 --after ai-backend/lesson-ai-5 --show-prose
+    python scripts/review_translation_preview.py --module python-core --lesson lesson-python-core-1 --expect-review-receipt <sha256>
 
     python scripts/review_translation_preview.py --tasks --module python-core
     python scripts/review_translation_preview.py --tasks --task py-task-calculator
@@ -21,6 +22,8 @@ Run with the API environment's PyYAML installed:
 Reports markers, not editorial approval. With --show-prose, the current canonical
 source_record_sha256 is displayed for the human reviewer to record after review.
 A reviewed lesson without that exact fingerprint is not runtime-eligible.
+The separate review receipt also binds the exact candidate record to the source;
+it is editorial comparison only, not approval or a runtime eligibility field.
 Never writes drafts, status, or runtime data.
 """
 
@@ -92,6 +95,19 @@ def lesson_source_sha256(source: dict) -> str | None:
         return hashlib.sha256(raw.encode("utf-8")).hexdigest() if raw is not None else None
     except (UnicodeError, RecursionError):
         return None
+
+
+def lesson_review_receipt(locale: str, module: str, source: dict, target: dict | None) -> str | None:
+    """Bind reviewed content, not the act of approving it, to its canonical identity."""
+    if target is None:
+        return None
+    return lesson_source_sha256({
+        "schema": "lesson-translation-review-v1",
+        "locale": locale,
+        "module": module,
+        "source": source,
+        "candidate": fields_except(target, {"translation_status", "source_record_sha256"}),
+    })
 
 
 _FIELD_PATH_LIMIT = 8
@@ -277,10 +293,27 @@ def show_prose(source: dict, target: dict | None) -> None:
             show_field(f"translation {field}", b.get(field) if isinstance(b, dict) else None)
 
 
+def show_lesson_review_context(
+    locale: str, module: str, source: dict, target: dict | None, eligible: bool,
+) -> str | None:
+    print(f"    Current source_record_sha256: {lesson_source_sha256(source) or '<unavailable>'} (not approval)")
+    receipt = lesson_review_receipt(locale, module, source, target) if eligible else None
+    print(f"    Review receipt: {receipt or '<unavailable>'} (content comparison only, not approval)")
+    show_prose(source, target)
+    return receipt
+
+
 def report(
     root: Path, locale: str, module: str | None, lesson: str | None, prose: bool,
     *, review_batch: int | None = None, after: str | None = None,
+    expect_review_receipt: str | None = None,
 ) -> int:
+    if expect_review_receipt is not None and (
+        not module or not lesson or review_batch is not None or after is not None
+        or not re.fullmatch(r"[0-9a-f]{64}", expect_review_receipt)
+    ):
+        print("Expected review receipt requires one exact module/lesson and a SHA-256 digest.")
+        return 1
     if (review_batch is not None and not 1 <= review_batch <= 20) or (after is not None and review_batch is None):
         print("Invalid review batch bounds or cursor without a batch.")
         return 1
@@ -300,6 +333,7 @@ def report(
     # records requiring human review or structural re-check for prose display.
     batch_candidates = []
     cursor_found = after is None
+    receipt_matched = False
     issues = 0
     for slug in slugs:
         source_path, target_path = root / f"{slug}.yaml", locale_dir / f"{slug}.yaml"
@@ -328,6 +362,7 @@ def report(
             counts[status] += 1
             marker = repr(b["translation_status"]) if b is not None and "translation_status" in b else "<missing>"
             requires_review = status != "reviewed" or bool(warnings or module_warnings)
+            receipt_eligible = status in ("draft", "reviewed") and not (warnings or module_warnings)
             record_key = f"{slug}/{a['id']}"
             if requires_review:
                 pending.append((slug, a["id"], status, bool(warnings or module_warnings)))
@@ -336,7 +371,7 @@ def report(
                 # changed to reviewed since the prior batch. Never use a moving
                 # offset into the pending-only list.
                 if cursor_found and requires_review:
-                    batch_candidates.append((record_key, a, b, status, marker))
+                    batch_candidates.append((record_key, slug, a, b, status, marker, receipt_eligible))
                 if record_key == after:
                     cursor_found = True
                 for warning in warnings:
@@ -347,9 +382,10 @@ def report(
             for warning in warnings:
                 print(f"    WARNING: {warning}")
                 issues += 1
-            if prose:
-                print(f"    Current source_record_sha256: {lesson_source_sha256(a) or '<unavailable>'} (not approval)")
-                show_prose(a, b)
+            if prose or expect_review_receipt is not None:
+                receipt = show_lesson_review_context(locale, slug, a, b, receipt_eligible)
+                if expect_review_receipt is not None:
+                    receipt_matched = receipt == expect_review_receipt
     if not counts:
         print("No matching source lessons.")
         return 1
@@ -364,17 +400,23 @@ def report(
     else:
         batch = batch_candidates[:review_batch]
         print(f"Review batch: {len(batch)} of {len(batch_candidates)} pending records after the cursor; all matching lessons checked.")
-        for record_key, source, target, status, marker in batch:
+        for record_key, slug, source, target, status, marker, eligible in batch:
             print(f"  {record_key}: {status} (recorded marker: {marker})")
             if prose:
-                print(f"    Current source_record_sha256: {lesson_source_sha256(source) or '<unavailable>'} (not approval)")
-                show_prose(source, target)
+                show_lesson_review_context(locale, slug, source, target, eligible)
         if len(batch_candidates) > len(batch):
             print(f"Next batch cursor: --after {shlex.quote(batch[-1][0])}")
         else:
             print("No more pending records after this batch. Markers are not approval.")
+    if expect_review_receipt is not None:
+        if receipt_matched and not issues:
+            print("Review receipt matched: the same source and candidate records, not editorial approval.")
+        else:
+            print("Review receipt did not match or is unavailable. Re-check the current records before approval.")
     print(f"Structural warnings: {issues}. No files changed; no translation promoted.")
-    return 1 if issues or (review_batch is not None and not cursor_found) else 0
+    return 1 if issues or (review_batch is not None and not cursor_found) or (
+        expect_review_receipt is not None and not receipt_matched
+    ) else 0
 
 
 
@@ -1255,6 +1297,7 @@ def main() -> int:
     parser.add_argument("--show-prose", action="store_true", help="show source and translated prose")
     parser.add_argument("--review-batch", type=int, help="bundled lessons only: show up to 20 pending records, without hiding warnings")
     parser.add_argument("--after", help="resume a lesson review batch after the exact module/lesson cursor")
+    parser.add_argument("--expect-review-receipt", help="check the exact source and translation seen by a human reviewer")
     parser.add_argument("--tasks", action="store_true", help="inspect non-runtime task statement supplements")
     parser.add_argument("--task", help="exact authored task ID; also shows statement prose")
     parser.add_argument("--quizzes", action="store_true", help="inspect non-runtime quiz supplements")
@@ -1278,6 +1321,11 @@ def main() -> int:
             parser.error("--review-batch requires 1–20 records")
         if modes:
             parser.error("--review-batch is for bundled lessons; do not combine it with an exact lesson or supplement mode")
+    if args.expect_review_receipt is not None:
+        if not args.module or not args.lesson or modes != 1 or args.review_batch is not None:
+            parser.error("--expect-review-receipt requires one exact --module and --lesson")
+        if not re.fullmatch(r"[0-9a-f]{64}", args.expect_review_receipt):
+            parser.error("--expect-review-receipt requires a lowercase SHA-256 digest")
     if args.metadata:
         return report_module_metadata(MODULES, _TASK_SUPPLEMENTS, args.locale, args.module, args.show_prose)
     if args.interviews or args.interview:
@@ -1294,7 +1342,8 @@ def main() -> int:
             MODULES, _TASK_SUPPLEMENTS, args.locale, args.module, args.task, args.show_prose or bool(args.task),
         )
     return report(MODULES, args.locale, args.module, args.lesson, args.show_prose or bool(args.lesson),
-                  review_batch=args.review_batch, after=args.after)
+                  review_batch=args.review_batch, after=args.after,
+                  expect_review_receipt=args.expect_review_receipt)
 
 
 if __name__ == "__main__":
