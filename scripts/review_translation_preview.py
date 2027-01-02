@@ -34,12 +34,17 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from validate_translations import MODULES, lesson_shape
+
+MODULES = Path(__file__).resolve().parents[1] / "apps/api/app/content/modules"
 
 _SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _LOCALE = re.compile(r"[a-z]{2,3}(?:-[a-z0-9]{2,8})?")
 _PROSE = {"title", "outcome", "content_markdown", "steps", "translation_status", "source_record_sha256"}
 _STEP_PROSE = {"title", "content"}
+
+
+def lesson_shape(module: dict) -> list[tuple[str, int]]:
+    return [(lesson["id"], len(lesson.get("steps", []))) for lesson in module.get("lessons", [])]
 
 
 def read_module(path: Path) -> tuple[dict | None, str | None]:

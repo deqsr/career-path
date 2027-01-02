@@ -13,13 +13,28 @@ code samples, exercises, assessment rules and user progress stay canonical.
    title, outcome, step titles and step content. If present, translate its
    standalone `content_markdown` too. Do not use the translation to change code,
    exercise behavior or grading.
-3. Have a human check the lesson against its source, then set only that lesson
-   to `translation_status: reviewed`. Never mark generated drafts as reviewed.
-   If source meaning or step order changes, return the affected lesson to draft
-   until checked again.
-4. Run `python scripts/validate_translations.py` to verify module/lesson structure.
+3. Have a human check the exact source and translated lesson. From the repository
+   root, use the read-only preview with your actual locale, module and lesson IDs:
+
+   ```sh
+   python scripts/review_translation_preview.py --locale en --module ai-backend --lesson lesson-ai-1
+   ```
+
+   Record the `Current source_record_sha256` displayed for the source the human
+   actually reviewed in the translated lesson's `source_record_sha256`, then set
+   only that lesson to `translation_status: reviewed`. A fingerprint alone is not
+   approval. Never mark generated drafts as reviewed. If source prose, exercise
+   fields, step order or translated text changes, return the affected lesson to
+   draft until a human checks the changed record; remove the obsolete fingerprint
+   rather than refreshing it without review.
+4. Run `python scripts/validate_translations.py`. This checks every bundled locale
+   file for malformed/ambiguous YAML, lesson/step structure, canonical non-prose
+   fields, and missing or stale fingerprints on reviewed lessons (or any lesson
+   carrying a fingerprint). A zero exit is structural readiness only, not proof
+   of editorial approval or of runtime eligibility against the live database.
    Restart the API after deploying content (loaded locale files are cached).
-   Request the lesson with and without the locale to compare the two reads.
+   Request the lesson with and without the locale to compare the two reads;
+   verify that `lesson_text_locale` matches the requested reviewed translation.
 
 Missing, draft, structurally incompatible or malformed translations fall back
 to the source lesson as a whole. Source DB content is never rewritten.
