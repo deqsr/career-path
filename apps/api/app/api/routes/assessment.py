@@ -8,6 +8,7 @@ from app.api.schemas.assessment import (
     RetentionQuizCreate,
     RetentionQuizSubmit,
 )
+from app.content.assessment_locales import localize_quiz_question
 from app.core.config import get_settings
 from app.core.security import current_user_id
 from app.db.models import QuizAttempt, QuizQuestion, RoadmapNode
@@ -81,19 +82,20 @@ async def post_retention_quiz(run_id: str, payload: RetentionQuizSubmit,
     return await submit_quiz(session, user_id, run_id, payload)
 
 
-def serialize_question(question: QuizQuestion) -> dict:
-    return {
+def serialize_question(question: QuizQuestion, locale: str | None = None) -> dict:
+    display = {
         "id": question.id,
         "node_id": question.node_id,
         "prompt": question.prompt,
         "options": question.options,
     }
+    return localize_quiz_question(display, question, locale) if locale is not None else display
 
 
 @router.get("/diagnostic")
-async def get_diagnostic(session: AsyncSession = Depends(get_session)) -> dict:
+async def get_diagnostic(session: AsyncSession = Depends(get_session), locale: str | None = None) -> dict:
     questions = list((await session.scalars(select(QuizQuestion))).all())
-    return {"questions": [serialize_question(question) for question in questions]}
+    return {"questions": [serialize_question(question, locale) for question in questions]}
 
 
 @router.post("/diagnostic")
@@ -140,7 +142,8 @@ async def submit_diagnostic(
 
 
 @router.get("/nodes/{node_id}/quiz")
-async def get_node_quiz(node_id: str, session: AsyncSession = Depends(get_session)) -> dict:
+async def get_node_quiz(node_id: str, session: AsyncSession = Depends(get_session),
+                        locale: str | None = None) -> dict:
     if not await session.get(RoadmapNode, node_id):
         raise HTTPException(status_code=404, detail="Модуль не знайдено")
     questions = list(
