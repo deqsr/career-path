@@ -24,6 +24,8 @@ export function SessionSummary({
   const { locale } = useTranslation();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
   if (retention) {
+    const followUps = (retention.follow_up_objectives ?? []).filter(item =>
+      (item.observed_status === "partial" || item.observed_status === "incorrect") && item.lesson_id && item.title).slice(0, 3);
     return (
       <section className="mx-auto w-full min-w-0 max-w-2xl space-y-5 rounded-3xl border border-stone-200 bg-white p-3 sm:p-8">
         <h2 id="review-summary-heading" tabIndex={-1} className="text-2xl font-bold text-stone-900 focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Сесію завершено", "Session complete")}</h2>
@@ -57,6 +59,17 @@ export function SessionSummary({
               <time dateTime={item.due_at} className="text-stone-600 sm:shrink-0">
                 {new Date(item.due_at).toLocaleString("uk-UA", { dateStyle: "medium", timeStyle: "short" })}
               </time>
+            </li>)}
+          </ul>
+        </div>}
+        {followUps.length > 0 && <div className="space-y-3">
+          <h3 className="text-sm font-bold text-stone-900">{t("Що переглянути після цієї практики", "What to revisit after this practice")}</h3>
+          <p className="text-sm text-stone-600">{t("Це конкретні часткові або неправильні самостійні перевірені відповіді з цієї сесії, а не оцінка засвоєння. Перегляньте урок і перевірте припущення на новому прикладі.", "These are actual partial or incorrect independent verified answers from this session, not a mastery estimate. Revisit the lesson and check an assumption on a new example.")}</p>
+          <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 px-3">
+            {followUps.map(item => <li key={item.objective_id} className="space-y-1 py-3 text-sm">
+              <p className="break-words font-medium text-stone-800">{item.title}</p>
+              <p className="text-xs text-stone-600">{item.observed_status === "partial" ? t("Спостереження: часткова відповідь", "Observed: partial answer") : t("Спостереження: неправильна відповідь", "Observed: incorrect answer")}</p>
+              <Link href={`/lessons/${encodeURIComponent(item.lesson_id)}`} className="inline-flex min-h-11 items-center font-semibold text-indigo-700 underline focus-visible:ring-2 focus-visible:ring-indigo-500">{t("Переглянути урок", "Revisit lesson")}</Link>
             </li>)}
           </ul>
         </div>}
