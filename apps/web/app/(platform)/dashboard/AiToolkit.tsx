@@ -21,7 +21,7 @@ const copy = {
     workbenchText: "Make a focused brief, AI prompts and a verification checklist for a feature or bug.",
     debug: "Debugging lab",
     debugText: "Three practice incidents: choose a cause, test an experiment and explain what you observe.",
-    action: "Start practice (Ukrainian)",
+    action: "Start practice",
   },
 } as const;
 
