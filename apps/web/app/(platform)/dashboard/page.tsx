@@ -7,15 +7,11 @@ import { currentPracticeReceipt } from "./currentPracticeReceipt";
 import { isDashboardOffline, useDashboardOffline } from "./connection";
 import { useTranslation } from "@/lib/i18n";
 import { Dashboard, DailyPlan, ReadinessData, RetentionMetrics, WeeklyStats, XPProfile } from "@/lib/types";
-import { Card } from "@/components/ui/Card";
-import { ProgressRing } from "@/components/ui/ProgressRing";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ReviewSpotlight } from "./ReviewSpotlight";
 import { UnfinishedSessions } from "./UnfinishedSessions";
 import { AiToolkit } from "./AiToolkit";
 import { ReviewPrioritiesCard } from "./ReviewPrioritiesCard";
-import { XPBar } from "@/components/ui/XPBar";
-import { ArrowRight, CheckCircle2, RotateCcw, BrainCircuit, Activity, Calendar, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 
 export default function DashboardPage() {
@@ -128,245 +124,156 @@ export default function DashboardPage() {
   const quizPercent = retentionStatus === "ready" ? retentionMetrics?.quiz_percent
     : retentionStatus === "legacy" ? dashboard?.quiz_average_percent : null;
 
+  const stale = offline || needsRefresh || isLoading;
+  const firstTask = dailyPlan?.next_tasks[0];
+  const reviewDue = dueCount != null && dueCount > 0;
+  const nextHref = reviewDue ? "/reviews" : firstTask ? `/tasks/${encodeURIComponent(firstTask.id)}` : "/roadmap";
+  const nextTitle = reviewDue
+    ? t("Перевірити те, що час повторити", "Review what is due")
+    : firstTask?.title || dashboard?.next_action || t("Обери наступний крок на карті знань", "Choose your next step on the roadmap");
+  const nextLabel = reviewDue ? t("До повторення", "Start review") : firstTask ? t("Продовжити практику", "Continue practice") : t("До карти знань", "Open knowledge roadmap");
+  const linkClass = "inline-flex min-h-11 max-w-full items-center gap-2 text-sm font-semibold text-primary-ink underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-primary-focus";
+
   return (
-    <div className="min-w-0 space-y-8">
+    <div className="min-w-0 space-y-7 sm:space-y-8">
+      <header className="flex min-w-0 flex-wrap items-end justify-between gap-3 border-b border-border pb-4">
+        <div className="min-w-0">
+          <p className="font-mono text-xs tracking-wide text-text-muted">{t("РОБОЧИЙ ПРОСТІР / СЬОГОДНІ", "WORKSPACE / TODAY")}</p>
+          <h1 className="mt-2 text-3xl font-bold leading-tight text-text-primary sm:text-4xl">{t("Твій навчальний день", "Your learning day")}</h1>
+        </div>
+        <div className="min-w-0 max-w-full text-sm text-text-secondary sm:max-w-md">
+          {offline ? <p role="status" className="text-amber-900">{t("Браузер повідомляє про відсутність з’єднання. Раніше завантажені дані залишаються тут; свіжість не підтверджено. Локальний приклад рев’ю працює без мережі.", "Your browser reports no connection. Previously loaded data remains here; freshness is not confirmed. The local review exercise works offline.")}</p> :
+            isLoading ? <p role="status">{t("Оновлюємо дані…", "Refreshing data…")}</p> :
+            needsRefresh || failedSources.length > 0 ? <p role="status" className="text-amber-900">{t("Не всі дані вдалося підтвердити. Раніше завантажені значення можуть бути застарілими; відсутні дані не означають нуль.", "Not all data is confirmed. Previously loaded values may be stale; missing data does not mean zero.")}</p> : <p role="status">{t("Дані отримано від сервера.", "Data received from the server.")}</p>}
+          <button type="button" disabled={offline || isLoading} onClick={() => { if (!isDashboardOffline()) setReload(value => value + 1); }} className={`${linkClass} disabled:opacity-50`}>{t("Оновити дані", "Refresh data")}</button>
+        </div>
+      </header>
+
       <UnfinishedSessions offline={offline} reload={reload} />
-      <ReviewSpotlight plan={dailyPlan} metrics={retentionMetrics} due={dueCount} stale={offline || needsRefresh || isLoading} />
+
+      <section aria-labelledby="today-title" className="min-w-0 rounded-lg border border-primary-border bg-surface-raised p-5 sm:p-7">
+        <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+          <p className="font-mono text-xs font-medium uppercase tracking-wide text-primary-ink">{dashboard?.next_action || reviewDue || firstTask ? t("Наступний крок", "Next learning action") : t("Навігація навчання", "Learning navigation")}</p>
+          {dailyPlan?.recommended_minutes != null && <span className="text-sm tabular-nums text-text-secondary">~{dailyPlan.recommended_minutes} {t("хв у плані", "min in today's plan")}</span>}
+        </div>
+        <h2 id="today-title" className="mt-3 max-w-4xl text-2xl font-semibold leading-tight [overflow-wrap:anywhere] sm:text-3xl">{nextTitle}</h2>
+        {reviewDue && <p className="mt-2 text-sm text-text-secondary tabular-nums">{t("На повторення:", "Due for review:")} {dueCount} {retentionStatus === "ready" ? t("навчальних цілей", "objectives") : t("карток", "flashcards")}</p>}
+        {firstTask && !reviewDue && <p className="mt-2 text-sm text-text-secondary">{t("Орієнтовно:", "Estimated:")} ~{firstTask.minutes} {t("хв", "min")}</p>}
+        {dailyPlan?.why && <p className="mt-3 max-w-3xl text-sm leading-relaxed text-text-secondary [overflow-wrap:anywhere]">{dailyPlan.why}</p>}
+        {dashboard?.next_action && dashboard.next_action !== nextTitle && <p className="mt-3 text-sm leading-relaxed text-text-secondary [overflow-wrap:anywhere]">{t("Рекомендація сервера:", "Server recommendation:")} {dashboard.next_action}</p>}
+        {stale && (reviewDue || firstTask || dashboard) && <p className="mt-3 text-sm font-medium text-amber-900">{t("Раніше завантажено · свіжість не підтверджено", "Previously loaded · freshness unconfirmed")}</p>}
+        <div className="mt-5 flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
+          <Link href={nextHref} className="inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-primary-focus focus-visible:ring-offset-2">
+            {nextLabel}<ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+          </Link>
+          {nextHref !== "/roadmap" && <Link href="/roadmap" className={linkClass}>{t("Карта знань", "Knowledge roadmap")}</Link>}
+          <Link href="/mentor" className={linkClass}>{t("Запитати ментора", "Ask mentor")}</Link>
+          {practice !== "recorded" && <Link href="/debugging-lab" className={linkClass}>{t("Навчальний інцидент без AI", "Practice incident (no AI needed)")}</Link>}
+        </div>
+        {locale === "en" && <p className="mt-3 text-xs leading-relaxed text-text-muted">Authored task titles and server recommendations are shown in their original language.</p>}
+      </section>
+
+      <section aria-labelledby="evidence-title" className="min-w-0 space-y-3">
+        <div>
+          <h2 id="evidence-title" className="text-2xl font-semibold">{t("Що зафіксовано", "What has been recorded")}</h2>
+          <p className="mt-1 text-sm text-text-secondary">{t("Виконання задач, активність і XP не підтверджують майстерність.", "Task completion, activity and XP are not mastery evidence.")}</p>
+        </div>
+        <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface-raised">
+          <div className="grid min-w-0 divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="min-w-0 p-4 sm:p-5">
+              <Link href="/roadmap" className={linkClass}>{t("Виконано задач поточного курсу", "Current practice tasks completed")}</Link>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-text-primary">{currentPractice ? <>{currentPractice.completed} <span className="text-base font-normal text-text-secondary">/ {currentPractice.total}</span></> : t("Не підтверджено", "Unconfirmed")}</p>
+              {currentPractice && dashboard && Number.isSafeInteger(dashboard.completed_tasks) && dashboard.completed_tasks > currentPractice.completed && <p className="mt-1 text-xs leading-relaxed text-text-secondary">{t(`Усі зафіксовані виконання, включно з попередніми задачами: ${dashboard.completed_tasks}`, `All recorded completions, including earlier tasks: ${dashboard.completed_tasks}`)}</p>}
+            </div>
+            <div className="min-w-0 p-4 sm:p-5">
+              <Link href="/reviews" className={linkClass}>{t("Повторити сьогодні", "Due today")}</Link>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-text-primary">{dueCount ?? t("Немає даних", "No data")} {dueCount != null && <span className="text-sm font-normal text-text-secondary">{retentionStatus === "ready" ? t("навчальних цілей", "objectives") : t("карток", "flashcards")}</span>}</p>
+            </div>
+            <div className="min-w-0 p-4 sm:p-5">
+              <Link href="/interviews" className={linkClass}>{t("Квізи (середній бал)", "Quizzes (average score)")}</Link>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-text-primary">{quizPercent == null ? t("Немає даних", "No data") : `${Math.round(quizPercent)}%`}</p>
+            </div>
+          </div>
+          <div className="min-w-0 border-t border-border p-4 sm:p-5">
+            {retentionStatus === "ready" && retentionMetrics ? <>
+              <h3 className="text-lg font-semibold">{t("Підтверджені відповіді", "Verified answers")}</h3>
+              <div className="mt-3 grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+                <div>
+                  {retentionMetrics.sample_count === 0 ? <p className="text-2xl font-semibold text-text-primary">{t("Немає даних", "No data")}</p> :
+                    <p className="text-4xl font-semibold tabular-nums text-primary-ink">{retentionMetrics.verified_independent}<span className="ml-2 text-sm font-normal text-text-secondary">{t("із", "of")} {retentionMetrics.sample_count} {t("спроб", "attempts")}</span></p>}
+                  <p className="mt-2 text-sm leading-relaxed text-text-secondary">{t("Точність без допомоги:", "Unassisted accuracy:")} {retentionMetrics.verified_percent === null ? t("Немає даних", "No data") : `${retentionMetrics.verified_percent}% ${t("із", "of")} ${retentionMetrics.accuracy_sample_count} ${t("перших перевірених спроб", "first verified attempts")}`}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-text-secondary">{t("Завершення уроку й старі самооцінки тут не зараховуються.", "Lesson completion and legacy self-ratings do not count here.")}</p>
+                </div>
+                <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 text-sm md:border-l md:border-border md:pl-5">
+                  <div><dt className="text-text-secondary">{t("З допомогою", "Assisted")}</dt><dd className="font-semibold tabular-nums">{retentionMetrics.assisted_or_partial}</dd></div>
+                  <div><dt className="text-text-secondary">{t("Самоперевірка", "Self-check")}</dt><dd className="font-semibold tabular-nums">{retentionMetrics.self_checked}</dd></div>
+                  <div><dt className="text-text-secondary">{t("Нове практичне завдання", "New practical variant")}</dt><dd className="font-semibold tabular-nums">{retentionMetrics.transfer_on_new_variant}</dd></div>
+                  <div><dt className="text-text-secondary">{t("Відкладено ≥24 год", "Delayed ≥24 h")}</dt><dd className="font-semibold tabular-nums">{retentionMetrics.delayed_verified}</dd></div>
+                </dl>
+              </div>
+              <details className="mt-4 border-t border-border pt-3">
+                <summary className="min-h-11 cursor-pointer text-sm font-semibold text-primary-ink">{t("Деталі часу й перевірок", "Time and verification details")}</summary>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
+                  <div><dt className="text-text-secondary">{t("Активний час", "Active time")}</dt><dd className="font-semibold tabular-nums">{Math.round(retentionMetrics.active_seconds / 60)} {t("хв", "min")}</dd></div>
+                  <div><dt className="text-text-secondary">{t("Очікування перевірки", "Verification wait")}</dt><dd className="font-semibold tabular-nums">{retentionMetrics.evaluation_wait_seconds} {t("с", "s")}</dd></div>
+                  <div><dt className="text-text-secondary">{t("Перервані сесії", "Interrupted sessions")}</dt><dd className="font-semibold tabular-nums">{retentionMetrics.interrupted_sessions}</dd></div>
+                  <div><dt className="text-text-secondary">{t("Збої перевірки", "Verification errors")}</dt><dd className="font-semibold tabular-nums">{retentionMetrics.verification_errors}</dd></div>
+                </dl>
+              </details>
+            </> : retentionStatus === "error" ? <p role="alert" className="text-sm font-medium text-rose-800">{t("Не вдалося завантажити підтверджені результати. Скористайтеся кнопкою «Оновити дані».", "Could not load verified results. Use Refresh data and try again.")}</p>
+              : retentionStatus === "loading" ? <p role="status" className="text-sm text-text-secondary">{t("Завантажуємо результати…", "Loading results…")}</p>
+              : <>
+                <h3 className="text-lg font-semibold">{t("Зафіксована навчальна активність", "Recorded learning activity")}</h3>
+                <p className="mt-1 text-sm text-text-secondary">{t("Історичний показник, не підтверджена майстерність.", "Legacy activity measure, not verified mastery.")}</p>
+                <p className="mt-3 text-3xl font-semibold tabular-nums text-text-primary">{overallScore === null ? t("Немає даних", "No data") : <>{Math.round(overallScore)} <span className="text-base font-normal text-text-secondary">/ 100</span></>}</p>
+                {currentPractice && overallScore !== null && readiness && <dl className="mt-4 grid min-w-0 grid-cols-2 gap-3 border-t border-border pt-3 text-sm lg:grid-cols-4">
+                  {[
+                    [t("Практичні таски (40%)", "Practice tasks (40%)"), readiness.practice_percent],
+                    [t("Квізи & Теорія (30%)", "Quizzes & theory (30%)"), readiness.quiz_percent],
+                    [t("Інтервальне повторення (20%)", "Spaced review (20%)"), readiness.review_retention_percent],
+                    [t("Співбесіди (10%)", "Interviews (10%)"), readiness.interview_percent],
+                  ].map(([label, value]) => <div key={label}><dt className="text-text-secondary">{label}</dt><dd className="font-semibold tabular-nums">{typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? `${value}%` : t("Не підтверджено", "Unconfirmed")}</dd></div>)}
+                </dl>}
+              </>}
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="plan-title" className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <h2 id="plan-title" className="text-xl font-semibold">{t("План на сьогодні", "Today's plan")}</h2>
+          <div className="mt-3 divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface-raised">
+            {dailyPlan && dailyPlan.next_tasks.length > 0 ? dailyPlan.next_tasks.map(task => <div key={task.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 p-4">
+              <div className="min-w-0 flex-1"><h3 className="font-semibold [overflow-wrap:anywhere]">{task.title}</h3><p className="mt-1 text-xs text-text-secondary tabular-nums">{t("Орієнтовно:", "Estimated:")} ~{task.minutes} {t("хв", "min")}</p></div>
+              <Link href={`/tasks/${encodeURIComponent(task.id)}`} aria-label={t("Почати", "Start") + ": " + task.title} className={linkClass}>{t("Почати", "Start")}<ArrowRight aria-hidden="true" className="size-4 shrink-0" /></Link>
+            </div>) : <div className="p-4 text-sm text-text-secondary"><p>{dailyPlan ? t("У плані більше немає практичних завдань.", "No practice tasks remain in today's plan.") : t("Не вдалося завантажити план на сьогодні.", "Could not load today's plan.")}</p><Link href="/roadmap" className={linkClass}>{t("Оберіть наступний модуль у карті знань.", "Choose the next module on the roadmap.")}</Link></div>}
+          </div>
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-xl font-semibold">{t("Активність за 7 днів", "Activity over 7 days")}</h2>
+          <div className="mt-3 rounded-lg border border-border bg-surface-raised p-4">
+            {weekly && weekly.length > 0 ? <ul className="divide-y divide-border text-xs text-text-secondary">
+              {weekly.map((day, idx) => {
+                const maxMins = Math.max(1, ...weekly.map(w => w.minutes_studied));
+                const percent = Math.min(100, Math.max(0, (day.minutes_studied / maxMins) * 100));
+                const dayLabel = new Date(day.date).toLocaleDateString(locale === "en" ? "en-US" : "uk-UA", { weekday: "short" });
+                return <li key={idx} className="grid min-w-0 grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-2 py-2">
+                  <span className="font-medium">{dayLabel}</span><span aria-hidden="true" className="h-2 min-w-0 rounded-sm bg-surface-alt"><span className="block h-full rounded-sm bg-primary" style={{ width: `${percent}%` }} /></span>
+                  <span className="tabular-nums text-right">{day.minutes_studied} {t("хв", "min")} · {day.tasks_completed} {t("задач", "tasks")}</span>
+                </li>;
+              })}
+            </ul> : <p className="text-sm text-text-secondary">{weekly ? t("Немає зареєстрованої активності за останній тиждень.", "No recorded activity for the last week.") : t("Дані активності не завантажено.", "Activity data not loaded.")}</p>}
+            {xpProfile && <div className="mt-3 border-t border-border pt-3 text-xs leading-relaxed text-text-secondary">
+              <p className="font-medium text-text-primary tabular-nums">{t("Рівень", "Level")} {xpProfile.level} · {xpProfile.xp} XP · {xpProfile.progress_percent}%</p>
+              <p>{xpProfile.title} · {xpProfile.xp_to_next} XP {t("до наступного рівня", "to next level")}. {t("XP не є доказом майстерності.", "XP is not mastery evidence.")}</p>
+            </div>}
+          </div>
+        </div>
+      </section>
+
       <AiToolkit practice={practice} offline={offline} />
       <ReviewPrioritiesCard offline={offline} />
-      <div className="rounded-xl border border-stone-200 bg-white p-3 text-sm text-stone-700">
-        {offline ? <p role="status" className="text-amber-900">{t("Браузер повідомляє про відсутність з’єднання. Раніше завантажені дані залишаються тут; свіжість не підтверджено. Локальний приклад рев’ю працює без мережі.", "Your browser reports no connection. Previously loaded data remains here; freshness is not confirmed. The local review exercise works offline.")}</p> :
-          isLoading ? <p role="status">{t("Оновлюємо дані…", "Refreshing data…")}</p> :
-          needsRefresh || failedSources.length > 0 ? <p role="status" className="text-amber-900">{t("Не всі дані вдалося підтвердити. Раніше завантажені значення можуть бути застарілими; відсутні дані не означають нуль.", "Not all data is confirmed. Previously loaded values may be stale; missing data does not mean zero.")}</p> : <p role="status">{t("Дані отримано від сервера.", "Data received from the server.")}</p>}
-        <button type="button" disabled={offline || isLoading} onClick={() => { if (!isDashboardOffline()) setReload(value => value + 1); }} className="mt-2 min-h-11 font-semibold text-indigo-700 underline disabled:opacity-50">{t("Оновити дані", "Refresh data")}</button>
-      </div>
-      {/* Gamification Level Banner */}
-      {xpProfile && (locale === "uk" ? <XPBar profile={xpProfile} /> : <Card className="p-5 border-amber-200 bg-amber-50/50"><div className="flex flex-wrap justify-between gap-3 text-sm"><div><p className="font-bold text-stone-900">Level {xpProfile.level} · {xpProfile.xp} XP</p><p className="text-xs text-stone-600">{xpProfile.title} (original title)</p></div><p className="text-stone-600">{xpProfile.xp_to_next} XP to next level</p></div><div className="mt-3"><ProgressBar progress={xpProfile.progress_percent} label="Level progress" /></div></Card>)}
-
-      {locale === "en" && <p className="text-xs text-stone-500">Authored task titles and server recommendations are shown in their original language. Activity and XP are not mastery evidence.</p>}
-      {/* Top Hero Section */}
-      <div className="grid min-w-0 grid-cols-1 lg:grid-cols-3 gap-6">
-
-        {/* Readiness Score */}
-        {retentionStatus === "ready" && retentionMetrics ? <Card className="min-w-0 flex flex-col justify-center p-4 sm:p-8 bg-gradient-to-b from-white to-stone-50/50">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500">{t("Підтверджені відповіді", "Verified answers")}</h3>
-          {retentionMetrics.sample_count === 0 ? <p className="mt-6 text-2xl font-bold text-stone-800">{t("Немає даних", "No data")}</p> :
-            <p className="mt-6 text-4xl font-bold text-indigo-800">{retentionMetrics.verified_independent}
-              <span className="ml-2 text-sm font-normal text-stone-500">{t("із", "of")} {retentionMetrics.sample_count} {t("спроб", "attempts")}</span></p>}
-          <p className="mt-2 text-xs text-stone-500">
-            {t("Точність без допомоги:", "Unassisted accuracy:")} {retentionMetrics.verified_percent === null ? t("Немає даних", "No data") : `${retentionMetrics.verified_percent}% ${t("із", "of")} ${retentionMetrics.accuracy_sample_count} ${t("перших перевірених спроб", "first verified attempts")}`}
-          </p>
-          <dl className="mt-6 grid grid-cols-2 gap-3 text-sm">
-            <div><dt className="text-stone-500">{t("З допомогою", "Assisted")}</dt><dd className="font-bold">{retentionMetrics.assisted_or_partial}</dd></div>
-            <div><dt className="text-stone-500">{t("Самоперевірка", "Self-check")}</dt><dd className="font-bold">{retentionMetrics.self_checked}</dd></div>
-            <div><dt className="text-stone-500">{t("Нове практичне завдання", "New practical variant")}</dt><dd className="font-bold">{retentionMetrics.transfer_on_new_variant}</dd></div>
-            <div><dt className="text-stone-500">{t("Відкладено ≥24 год", "Delayed ≥24 h")}</dt><dd className="font-bold">{retentionMetrics.delayed_verified}</dd></div>
-          </dl>
-          <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-stone-200 pt-4 text-xs">
-            <div><dt className="text-stone-500">{t("Активний час", "Active time")}</dt><dd className="font-semibold text-stone-800">{Math.round(retentionMetrics.active_seconds / 60)} {t("хв", "min")}</dd></div>
-            <div><dt className="text-stone-500">{t("Очікування перевірки", "Verification wait")}</dt><dd className="font-semibold text-stone-800">{retentionMetrics.evaluation_wait_seconds} {t("с", "s")}</dd></div>
-            <div><dt className="text-stone-500">{t("Перервані сесії", "Interrupted sessions")}</dt><dd className="font-semibold text-stone-800">{retentionMetrics.interrupted_sessions}</dd></div>
-            <div><dt className="text-stone-500">{t("Збої перевірки", "Verification errors")}</dt><dd className="font-semibold text-stone-800">{retentionMetrics.verification_errors}</dd></div>
-          </dl>
-          <p className="mt-4 text-xs text-stone-500">{t("Завершення уроку й старі самооцінки тут не зараховуються.", "Lesson completion and legacy self-ratings do not count here.")}</p>
-        </Card> : retentionStatus === "error" ? <Card className="p-8 text-rose-800" role="alert">
-          {t("Не вдалося завантажити підтверджені результати. Скористайтеся кнопкою «Оновити дані».", "Could not load verified results. Use Refresh data and try again.")}
-        </Card> : retentionStatus === "loading" ? <Card className="p-8 text-stone-500">{t("Завантажуємо результати…", "Loading results…")}</Card> :
-        <Card className="min-w-0 flex flex-col items-center justify-center text-center p-4 sm:p-8 bg-gradient-to-b from-white to-stone-50/50">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500 mb-6">{t("Зафіксована навчальна активність", "Recorded learning activity")}</h3>
-          <p className="mb-4 text-xs text-stone-600">{t("Історичний показник, не підтверджена майстерність.", "Legacy activity measure, not verified mastery.")}</p>
-          {overallScore === null ? <p className="text-sm text-stone-600">{t("Немає даних", "No data")}</p> : <ProgressRing progress={overallScore} size={150} strokeWidth={12} />}
-          {currentPractice && overallScore !== null && readiness && <div className="w-full mt-6 pt-6 border-t border-stone-100 space-y-2.5 text-left text-xs">
-            <div className="flex justify-between text-stone-600 font-medium">
-              <span>{t("Практичні таски (40%)", "Practice tasks (40%)")}</span>
-              <span className="font-semibold text-stone-900">{readiness.practice_percent}%</span>
-            </div>
-            <ProgressBar progress={readiness.practice_percent} />
-
-            <div className="flex justify-between text-stone-600 font-medium pt-1">
-              <span>{t("Квізи & Теорія (30%)", "Quizzes & theory (30%)")}</span>
-              <span className="font-semibold text-stone-900">{readiness.quiz_percent}%</span>
-            </div>
-            <ProgressBar progress={readiness.quiz_percent} />
-
-            <div className="flex justify-between text-stone-600 font-medium pt-1">
-              <span>{t("Інтервальне повторення (20%)", "Spaced review (20%)")}</span>
-              <span className="font-semibold text-stone-900">{readiness.review_retention_percent}%</span>
-            </div>
-            <ProgressBar progress={readiness.review_retention_percent} />
-
-            <div className="flex justify-between text-stone-600 font-medium pt-1">
-              <span>{t("Співбесіди (10%)", "Interviews (10%)")}</span>
-              <span className="font-semibold text-stone-900">{readiness.interview_percent}%</span>
-            </div>
-            <ProgressBar progress={readiness.interview_percent} />
-          </div>}
-        </Card>}
-
-        {/* Next Action */}
-        <Card className="min-w-0 lg:col-span-2 flex flex-col justify-between bg-gradient-to-br from-white via-stone-50/70 to-emerald-50/30 border border-stone-200 p-4 sm:p-8 shadow-xs hover:shadow-sm transition-all rounded-2xl relative overflow-hidden">
-          <div className="absolute right-0 top-0 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
-          <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 text-xs font-semibold mb-4">
-              <Activity className="w-3.5 h-3.5" />
-              <span>{dashboard?.next_action ? t("Рекомендований крок", "Recommended next step") : t("Навігація навчання", "Learning navigation")}</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold mt-1 text-stone-900 tracking-tight [overflow-wrap:anywhere]">
-              {dashboard?.next_action || t("Оберіть наступний крок на карті знань", "Choose your next step on the roadmap")}
-            </h2>
-            {dailyPlan?.why && (
-              <p className="text-stone-600 mt-4 leading-relaxed text-sm sm:text-base max-w-2xl [overflow-wrap:anywhere]">
-                {dailyPlan.why}
-              </p>
-            )}
-          </div>
-          <div className="mt-8 flex flex-wrap gap-4 relative z-10">
-            <Link href="/roadmap" className="inline-flex min-h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-center font-semibold text-white shadow-xs hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
-              {t("До карти знань", "Open knowledge roadmap")} <ArrowRight aria-hidden="true" className="w-4 h-4 shrink-0" />
-            </Link>
-            <Link href="/mentor" className="inline-flex min-h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-stone-300 bg-white px-4 text-center font-medium text-stone-700 shadow-xs hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
-              <Sparkles aria-hidden="true" className="w-4 h-4 shrink-0 text-amber-500" />
-              {t("Запитати ментора", "Ask mentor")}
-            </Link>
-          </div>
-        </Card>
-      </div>
-
-      {/* KPI Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Link href="/roadmap" className="block group">
-          <Card className="flex items-center p-6 transition-all group-hover:border-emerald-300 group-hover:shadow-sm">
-            <div className="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center mr-4 shrink-0">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-stone-500">{t("Виконано задач поточного курсу", "Current practice tasks completed")}</p>
-              <p className="text-2xl font-bold text-stone-900 mt-0.5">
-                {currentPractice ? <>{currentPractice.completed} <span className="text-stone-400 text-base font-normal">/ {currentPractice.total}</span></> : t("Не підтверджено", "Unconfirmed")}
-              </p>
-              {currentPractice && dashboard && Number.isSafeInteger(dashboard.completed_tasks) && dashboard.completed_tasks > currentPractice.completed && (
-                <p className="text-xs text-stone-500 mt-1">{t(`Усі зафіксовані виконання, включно з попередніми задачами: ${dashboard.completed_tasks}`, `All recorded completions, including earlier tasks: ${dashboard.completed_tasks}`)}</p>
-              )}
-            </div>
-          </Card>
-        </Link>
-
-        <Link href="/reviews" className="block group">
-          <Card className="flex items-center p-6 transition-all group-hover:border-amber-300 group-hover:shadow-sm">
-            <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center mr-4 shrink-0">
-              <RotateCcw className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-stone-500">{t("Повторити сьогодні", "Due today")}</p>
-              <p className="text-2xl font-bold text-stone-900 mt-0.5">
-                {dueCount ?? t("Немає даних", "No data")} {dueCount !== null && dueCount !== undefined && <span className="text-xs font-normal text-stone-400">{retentionStatus === "ready" ? t("навчальних цілей", "objectives") : t("карток", "flashcards")}</span>}
-              </p>
-            </div>
-          </Card>
-        </Link>
-
-        <Link href="/interviews" className="block group">
-          <Card className="flex items-center p-6 transition-all group-hover:border-indigo-300 group-hover:shadow-sm">
-            <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center mr-4 shrink-0">
-              <BrainCircuit className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-stone-500">{t("Квізи (середній бал)", "Quizzes (average score)")}</p>
-              <p className="text-2xl font-bold text-stone-900 mt-0.5">
-                {quizPercent === null || quizPercent === undefined ? t("Немає даних", "No data") : `${Math.round(quizPercent)}%`}
-              </p>
-            </div>
-          </Card>
-        </Link>
-      </div>
-
-      {/* Weekly Activity & Daily Plan */}
-      <div className="grid min-w-0 grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Daily Tasks */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-stone-900">{t("План на сьогодні", "Today's plan")}</h3>
-            {dailyPlan?.recommended_minutes && (
-              <span className="text-xs font-medium text-stone-500 bg-stone-100 px-2.5 py-1 rounded-full">
-                ~{dailyPlan.recommended_minutes} {t("хв", "min")}
-              </span>
-            )}
-          </div>
-          {dailyPlan && dailyPlan.next_tasks.length > 0 ? (
-            <div className="space-y-3">
-              {dailyPlan.next_tasks.map((task) => (
-                <Card key={task.id} className="min-w-0 p-4 flex flex-col gap-3 sm:flex-row justify-between sm:items-center hover:border-emerald-200 transition-colors">
-                  <div>
-                    <h4 className="min-w-0 font-semibold text-stone-900 [overflow-wrap:anywhere]">{task.title}</h4>
-                    <p className="text-xs text-stone-500 mt-1">{t("Орієнтовно:", "Estimated:")} ~{task.minutes} {t("хв", "min")}</p>
-                  </div>
-                  <Link href={`/tasks/${task.id}`} aria-label={t("Почати", "Start") + ": " + task.title} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-stone-300 px-3 text-sm font-semibold text-indigo-700 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-indigo-600">{t("Почати", "Start")}</Link>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <Card className="p-6 text-center text-stone-500">
-              <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
-              <p className="font-medium text-stone-800">{dailyPlan ? t("У плані більше немає практичних завдань.", "No practice tasks remain in today's plan.") : t("Не вдалося завантажити план на сьогодні.", "Could not load today's plan.")}</p>
-              <p className="text-xs text-stone-500 mt-1">{t("Оберіть наступний модуль у карті знань.", "Choose the next module on the roadmap.")}</p>
-            </Card>
-          )}
-        </div>
-
-        {/* 7-Day Activity Chart */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-stone-900 flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-stone-500" />
-              {t("Активність за 7 днів", "Activity over 7 days")}
-            </h3>
-          </div>
-          <Card className="p-6">
-            {weekly && weekly.length > 0 ? (
-              <div className="space-y-4">
-                <div className="grid grid-cols-7 gap-2 items-end h-32 pt-4">
-                  {weekly.map((day, idx) => {
-                    const maxMins = Math.max(1, ...weekly.map((w) => w.minutes_studied));
-                    const heightPercent = Math.max(12, Math.min(100, Math.round((day.minutes_studied / maxMins) * 100)));
-                    const dayLabel = new Date(day.date).toLocaleDateString(locale === "en" ? "en-US" : "uk-UA", { weekday: "short" });
-                    return (
-                      <div key={idx} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                        <div
-                          className={`w-full rounded-md transition-all ${
-                            day.tasks_completed > 0 ? "bg-emerald-500" : day.minutes_studied > 0 ? "bg-stone-400" : "bg-stone-100"
-                          }`}
-                          style={{ height: `${heightPercent}%` }}
-                          title={`${day.date}: ${day.minutes_studied} ${t("хв", "min")} (${day.tasks_completed} ${t("тасків", "tasks")})`}
-                        />
-                        <span className="text-[10px] font-medium text-stone-500 uppercase">{dayLabel}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="flex flex-wrap gap-2 justify-between items-center text-xs text-stone-500 pt-3 border-t border-stone-100">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded bg-emerald-500 inline-block" />
-                    <span>{t("Практика", "Practice")}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded bg-stone-400 inline-block" />
-                    <span>{t("Навчання", "Learning")}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded bg-stone-100 inline-block" />
-                    <span>{t("Відпочинок", "Rest")}</span>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-8 text-stone-400 text-sm">
-                {weekly ? t("Немає зареєстрованої активності за останній тиждень.", "No recorded activity for the last week.") : t("Дані активності не завантажено.", "Activity data not loaded.")}
-              </div>
-            )}
-          </Card>
-        </div>
-      </div>
+      <ReviewSpotlight />
     </div>
   );
 }
-
