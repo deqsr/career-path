@@ -125,13 +125,16 @@ def _utc(value: datetime) -> datetime:
 async def retention_home(db: AsyncSession, user_id: str, now: datetime | None = None) -> dict:
     now = now or datetime.now(UTC)
     states = list((await db.scalars(select(ReviewState).where(ReviewState.user_id == user_id))).all())
-    available = await _eligible_items(db, user_id, now)
     completed = set((await db.scalars(select(UserLessonProgress.lesson_id).where(
         UserLessonProgress.user_id == user_id, UserLessonProgress.is_completed.is_(True)
     ))).all())
     published_lessons = set((await db.scalars(select(CatalogLessonPublication.lesson_id).where(
         CatalogLessonPublication.editorial_status == "published"
     ))).all())
+    available = await _eligible_items_for_context(
+        db, user_id, now, [state for state in states if state.status in _ELIGIBLE_STATE_STATUSES],
+        completed, published_lessons,
+    )
     published_objectives = list((await db.scalars(select(LearningObjective).where(
         LearningObjective.lesson_id.in_(completed & published_lessons)
     ))).all()) if completed & published_lessons else []
@@ -199,37 +202,59 @@ async def retention_home(db: AsyncSession, user_id: str, now: datetime | None = 
     return result
 
 
+_ELIGIBLE_STATE_STATUSES = ("new", "scheduled", "relearning")
+
+
 async def _eligible_items(db: AsyncSession, user_id: str, now: datetime,
                           *, require_fresh_variant: bool = False,
                           include_practice_only: bool = False) -> list[Candidate]:
+    states = list((await db.scalars(select(ReviewState).where(
+        ReviewState.user_id == user_id,
+        ReviewState.status.in_(_ELIGIBLE_STATE_STATUSES),
+    ))).all())
+    if not states:
+        return []
     completed = set((await db.scalars(select(UserLessonProgress.lesson_id).where(
         UserLessonProgress.user_id == user_id, UserLessonProgress.is_completed.is_(True)
     ))).all())
-    states = list((await db.scalars(select(ReviewState).where(
-        ReviewState.user_id == user_id,
-        ReviewState.status.in_(["new", "scheduled", "relearning"])
+    published_lessons = set((await db.scalars(select(CatalogLessonPublication.lesson_id).where(
+        CatalogLessonPublication.editorial_status == "published",
     ))).all())
+    return await _eligible_items_for_context(
+        db, user_id, now, states, completed, published_lessons,
+        require_fresh_variant=require_fresh_variant, include_practice_only=include_practice_only,
+    )
+
+
+async def _eligible_items_for_context(
+    db: AsyncSession, user_id: str, now: datetime, states: list[ReviewState],
+    completed: set[str], published_lessons: set[str], *,
+    require_fresh_variant: bool = False, include_practice_only: bool = False,
+) -> list[Candidate]:
+    """Reuse the caller's per-request state, never load answer or test payloads for planning."""
     if not states:
         return []
     objective_ids = [state.objective_id for state in states]
     objectives = {objective.id: objective for objective in (await db.scalars(
         select(LearningObjective).where(LearningObjective.id.in_(objective_ids))
     )).all()}
-    published_lessons = set((await db.scalars(select(CatalogLessonPublication.lesson_id).where(
-        CatalogLessonPublication.editorial_status == "published",
-    ))).all())
-    versions = list((await db.scalars(select(ReviewItemVersion).where(
+    versions = (await db.execute(select(
+        ReviewItemVersion.objective_id, ReviewItemVersion.item_id, ReviewItemVersion.version,
+        ReviewItemVersion.required_lesson_ids, ReviewItemVersion.practice_only,
+        ReviewItemVersion.kind, ReviewItemVersion.estimated_seconds,
+    ).where(
         ReviewItemVersion.objective_id.in_(objective_ids),
-        ReviewItemVersion.publication_status == "published"
-    ).order_by(ReviewItemVersion.item_id, ReviewItemVersion.version.desc()))).all())
-    items_by_objective: dict[str, list[ReviewItemVersion]] = {}
+        ReviewItemVersion.publication_status == "published",
+    ).order_by(ReviewItemVersion.item_id, ReviewItemVersion.version.desc()))).all()
+    items_by_objective: dict[str, list] = {}
     for item in versions:
         items_by_objective.setdefault(item.objective_id, []).append(item)
     recent_cutoff = now - timedelta(days=7)
     recent_items = set((await db.scalars(select(RetentionAttempt.item_id).where(
         RetentionAttempt.user_id == user_id,
         RetentionAttempt.submitted_at >= recent_cutoff,
-    ))).all())
+    ).distinct())).all())
+    code_enabled = get_settings().retention_code_enabled
     candidates = []
     for state in states:
         objective = objectives.get(state.objective_id)
@@ -242,7 +267,7 @@ async def _eligible_items(db: AsyncSession, user_id: str, now: datetime,
         options = [item for item in items_by_objective.get(state.objective_id, [])
                    if set(item.required_lesson_ids) <= completed
                    and (include_practice_only or not item.practice_only)
-                   and (get_settings().retention_code_enabled or item.kind != "code")]
+                   and (code_enabled or item.kind != "code")]
         if not options:
             continue
         item = next((option for option in options if option.item_id not in recent_items), None)
