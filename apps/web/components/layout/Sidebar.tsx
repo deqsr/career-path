@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, Compass, Map as MapIcon, RotateCcw, StickyNote, Bot, Briefcase, Settings, LogOut, X, Sparkles, Zap, GraduationCap, Code2, Bug, Search } from "lucide-react";
-import { useAuthStore } from "@/lib/store";
+import { isCurrentAuthSession, useAuthStore } from "@/lib/store";
 import { cn } from "@/components/ui/Button";
 import { registerOverlay } from "@/components/ui/overlayStack";
 import { api } from "@/lib/api";
@@ -38,8 +38,9 @@ export function Sidebar({ isOpen, isDesktop, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { t, locale } = useTranslation();
   const router = useRouter();
-  const { email, clearAuth } = useAuthStore();
-  const [xp, setXp] = React.useState<XPProfile | null>(null);
+  const { email, clearAuth, sessionEpoch } = useAuthStore();
+  const [xpReceipt, setXpReceipt] = React.useState<{ epoch: number; profile: XPProfile } | null>(null);
+  const xp = xpReceipt?.epoch === sessionEpoch ? xpReceipt.profile : null;
   const [query, setQuery] = React.useState("");
   const overlayRoot = React.useRef<HTMLDivElement>(null);
   const sidebarRef = React.useRef<HTMLElement>(null);
@@ -61,8 +62,15 @@ export function Sidebar({ isOpen, isDesktop, onClose }: SidebarProps) {
   const selectRoute = () => { setQuery(""); onClose(); };
 
   React.useEffect(() => {
-    api.xpProfile().then(setXp).catch(() => null);
-  }, [pathname]);
+    if (!isCurrentAuthSession(sessionEpoch) || navigator.onLine === false) return;
+    let active = true;
+    api.xpProfile().then(profile => {
+      if (active && isCurrentAuthSession(sessionEpoch) && navigator.onLine !== false) {
+        setXpReceipt({ epoch: sessionEpoch, profile });
+      }
+    }).catch(() => null);
+    return () => { active = false; };
+  }, [pathname, sessionEpoch]);
 
   const handleLogout = () => {
     clearAuth();
