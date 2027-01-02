@@ -1,5 +1,5 @@
-# English lesson prose draft: only lessons 1–6 translated; all lessons remain draft.
-# Later lessons, code, exercises and other curriculum data retain canonical source content.
+# English lesson prose draft: all nine lessons translated; all lessons remain draft.
+# Code, exercises and other curriculum data retain canonical source content.
 id: problem-solving
 title: Алгоритмічне мислення та розв'язання задач
 summary: Детальний розбір алгоритмів, структур даних та їх застосування у бекенд-розробці. Від розуміння Big O нотації до
@@ -353,55 +353,41 @@ lessons:
       \ Бере з кешу\nprint(slow_database_query(99))  # Чекає 1 сек\n"
 - id: lesson-algo-7
   translation_status: draft
-  title: Жадібні алгоритми та практичні патерни
-  outcome: Знайомство з патернами 'Жадібний алгоритм', 'Два вказівники' та 'Ковзне вікно' для вирішення бекенд-задач.
+  title: "Greedy algorithms and practical patterns"
+  outcome: "Understand greedy selection, two pointers, and sliding windows as patterns for solving backend problems."
   sequence: 7
   steps:
-  - title: Жадібні алгоритми (Greedy Algorithms)
-    content: 'Жадібний алгоритм завжди приймає найкраще можливе рішення на поточному кроці (локальний оптимум), сподіваючись,
-      що це призведе до глобально оптимального рішення.
+  - title: "Greedy algorithms"
+    content: |
+      A greedy algorithm chooses a locally favorable option at each step, aiming for a globally good result.
 
-      Він працює швидко (O(n) або O(n log n)), але не завжди гарантує найкращий фінальний результат для всіх типів задач.
+      Greedy approaches can be efficient, often O(n) or O(n log n) in particular problems, but the complexity and correctness depend on the algorithm. A locally optimal choice does not always produce the globally optimal solution.
 
+      A classic example is giving change with coins. Choose the largest available denomination first, then repeat. This is optimal for some usual denomination systems but can fail for other sets, where dynamic programming may be needed.
 
-      > Класичний приклад: видача решти монетами. Алгоритм бере найбільшу доступну монету, потім наступну. Це працює ідеально
-      для стандартних монетних систем, але може збоїти для незвичайних номіналів (де треба динамічне програмування).
-
-
-      У бекенді жадібні алгоритми часто застосовуються для швидкої маршрутизації, планування завдань та апроксимації NP-складних
-      задач, де ідеальне рішення зайняло б роки обчислень.
-
-      '
+      Backend applications use greedy techniques in certain routing, scheduling, and approximation problems. Establish the conditions that make the greedy choice correct or an acceptable approximation.
     code_example: "def get_change(amount, coins):\n    \"\"\"Видає решту мінімальною кількістю монет (жадібно)\"\"\"\n   \
       \ # Сортуємо від найбільших до найменших монет\n    coins.sort(reverse=True)\n    result = []\n    \n    for coin in\
       \ coins:\n        while amount >= coin:\n            amount -= coin\n            result.append(coin)\n            \n\
       \    if amount > 0:\n        return \"Неможливо видати точну суму\"\n    return result\n    \n# Хочемо 47 центів, маємо\
       \ монети 25, 10, 5, 1\nprint(get_change(47, [25, 10, 5, 1])) # [25, 10, 10, 1, 1]\n"
-  - title: Патерн 'Два вказівники' (Two Pointers)
-    content: 'Цей патерн використовується для ітерації через лінійні структури (списки, рядки) з двома індексами (наприклад,
-      один на початку, один в кінці), що рухаються назустріч один одному або в одному напрямку з різною швидкістю.
+  - title: "The two-pointers pattern"
+    content: |
+      Two pointers are indexes moving along a linear structure such as a list or string, often starting at opposite ends or moving in the same direction at different speeds.
 
-      Це допомагає знизити складність з O(n²) до O(n). Часто вимагає попередньо відсортованого списку.
+      This pattern can reduce nested scanning from O(n²) to O(n) when each pointer makes a bounded number of movements. Some applications require sorted input.
 
-
-      Один з різновидів — "Швидкий та повільний вказівник", який ідеально підходить для пошуку циклів у зв''язних списках
-      або графах.
-
-      '
+      A related fast-and-slow-pointer technique detects cycles in linked structures with a well-defined successor relation.
     code_example: "def is_palindrome(text):\n    # Перевірка на паліндром двома вказівниками\n    left = 0\n    right = len(text)\
       \ - 1\n    \n    while left < right:\n        if text[left] != text[right]:\n            return False\n        left\
       \ += 1\n        right -= 1\n    return True\n    \nprint(is_palindrome(\"racecar\")) # True\n"
-  - title: Патерн 'Ковзне вікно' (Sliding Window)
-    content: 'Використовується, коли потрібно знайти певну властивість або метрику безперервного "підмасиву" (ділянки даних).
+  - title: "The sliding-window pattern"
+    content: |
+      A sliding window is useful for computing a property or metric of a contiguous region of data.
 
-      Замість того, щоб щоразу перераховувати все у вікні (що було б O(n*k)), ми оновлюємо вікно, "віднімаючи" елемент, що
-      вийшов, і "додаючи" елемент, що зайшов. Це дає O(n).
+      Instead of recomputing an entire window of size k at every position, update an appropriate aggregate by removing the item that leaves and adding the item that enters. If these updates have constant cost, the overall scan can take O(n) instead of O(nk).
 
-
-      Дуже популярно для задач лімітування запитів (Rate Limiting) в API, де нам треба знати кількість запитів за останні
-      60 секунд.
-
-      '
+      An API rate limiter can use a time-based sliding window to count requests over a recent interval, such as the last 60 seconds. The data structure and cost depend on the window and concurrency requirements.
     code_example: "def max_subarray_sum(arr, k):\n    \"\"\"Знаходить максимальну суму підмасиву довжини k\"\"\"\n    if len(arr)\
       \ < k: return 0\n    \n    # Рахуємо суму першого вікна\n    window_sum = sum(arr[:k])\n    max_sum = window_sum\n \
       \   \n    # Зсуваємо вікно\n    for i in range(len(arr) - k):\n        # Додаємо наступний елемент, віднімаємо перший\
@@ -409,111 +395,87 @@ lessons:
       \        \n    return max_sum\n    \nprint(max_subarray_sum([1, 4, 2, 10, 2, 3, 1, 0, 20], 4)) # 24\n"
 - id: lesson-algo-8
   translation_status: draft
-  title: 'Дерева та графи: BFS та DFS'
-  outcome: Розуміння структур даних дерев та графів, їх представлення в пам'яті, та обходу в глибину та в ширину.
+  title: "Trees and graphs: BFS and DFS"
+  outcome: "Represent trees and graphs in memory and understand depth-first and breadth-first traversal."
   sequence: 8
   steps:
-  - title: Графи та їх представлення
-    content: 'Граф — це набір вузлів (вершин) та зв''язків між ними (ребер). Це найуніверсальніша структура даних: соціальні
-      мережі, карти доріг, залежності в пакетному менеджері — все це графи.
+  - title: "Graphs and their representation"
+    content: |
+      A graph consists of nodes (vertices) and connections (edges). Social relationships, road networks, and package dependencies are examples of graphs.
 
-      Дерево — це просто окремий випадок графа (зв''язний граф без циклів), що має корінь.
+      A tree is a connected acyclic undirected graph; a rooted tree additionally designates a root.
 
+      One common Python representation is an adjacency list stored in a dictionary. Each key identifies a node and its value lists neighboring nodes.
 
-      У Python графи найчастіше представляють за допомогою "Списку суміжності" (Adjacency List) у вигляді словника.
-
-      Кожен ключ у словнику — це вузол, а значення — список його сусідів.
-
-
-      > **Примітка**: Також існує матриця суміжності, але для розріджених графів (де мало зв''язків) вона займає забагато
-      пам''яті O(V²), тому список суміжності краще.
-
-      '
+      An adjacency matrix is another representation, but uses O(V²) space for V vertices. For sparse graphs, adjacency lists are often more space-efficient.
     code_example: "# Представлення графа (соціальна мережа)\n# A дружить з B і C. B дружить з D. C дружить з D і E.\ngraph\
       \ = {\n    'A': ['B', 'C'],\n    'B': ['A', 'D'],\n    'C': ['A', 'D', 'E'],\n    'D': ['B', 'C'],\n    'E': ['C']\n\
       }\n"
-  - title: DFS (Пошук в глибину)
-    content: 'DFS (Depth-First Search) — алгоритм обходу графа, що йде якомога "глибше" по одній гілці, перш ніж повернутися
-      (бек-трекінг) і перевірити інші.
+  - title: "DFS (depth-first search)"
+    content: |
+      Depth-first search (DFS) explores a branch as deeply as possible before backtracking to examine alternatives.
 
-      Реалізується за допомогою стеку (або рекурсії, яка використовує стек викликів).
+      It can be implemented using an explicit stack or recursion, which uses the call stack.
 
-
-      Цей алгоритм ідеально підходить для задач знаходження шляху, пошуку циклів (наприклад, циклічні імпорти) або обходу
-      лабіринтів. Оскільки графи можуть мати цикли, нам завжди потрібно тримати множину `visited`, щоб не потрапити у нескінченний
-      цикл.
-
-      '
+      DFS can help find paths, examine dependency cycles, or traverse structures such as mazes. Because graphs may contain cycles, track visited nodes to avoid repeatedly exploring the same vertices. For directed-cycle detection, distinguish nodes currently on the traversal path from completed nodes.
     code_example: "def dfs(graph, start, visited=None):\n    if visited is None:\n        visited = set()\n        \n    visited.add(start)\n\
       \    print(f\"Відвідали вузол: {start}\")\n    \n    for neighbor in graph[start]:\n        if neighbor not in visited:\n\
       \            dfs(graph, neighbor, visited)\n            \n# Обхід графа з попереднього прикладу\n# dfs(graph, 'A')\n"
-  - title: BFS (Пошук в ширину)
-    content: 'BFS (Breadth-First Search) — алгоритм, який досліджує всі вузли поточного рівня, перш ніж спускатися на наступний
-      рівень вглиб.
+  - title: "BFS (breadth-first search)"
+    content: |
+      Breadth-first search (BFS) explores the nodes at the current distance before moving to the next level.
 
-      Реалізується за допомогою черги (FIFO - `collections.deque`).
+      It uses a FIFO queue, which can be implemented with collections.deque.
 
+      In an unweighted graph, BFS from a source can find a shortest path by edge count to reachable vertices. This guarantee does not apply to arbitrary weighted edges.
 
-      BFS має унікальну та критично важливу властивість для бекенду: **він завжди знаходить найкоротший шлях** у незваженому
-      графі.
-
-
-      Застосування: система рекомендацій (знайти "друзів ваших друзів"), пошук найкоротшого шляху на мапі, розв''язання залежностей.
-
-      '
+      Examples include exploring friends-of-friends relationships, finding shortest routes in unweighted networks, and processing dependencies.
     code_example: "from collections import deque\n\ndef bfs(graph, start):\n    visited = set([start])\n    queue = deque([start])\n\
       \    \n    while queue:\n        node = queue.popleft()\n        print(f\"Відвідали вузол: {node}\")\n        \n   \
       \     for neighbor in graph[node]:\n            if neighbor not in visited:\n                visited.add(neighbor)\n\
       \                queue.append(neighbor)\n                \n# bfs(graph, 'A')\n"
 - id: lesson-algo-9
   translation_status: draft
-  title: Практичні алгоритми для бекенду
-  outcome: 'Застосування алгоритмів для реальних системних задач: балансування навантаження, кешування та хешування.'
+  title: "Practical backend algorithms"
+  outcome: "Apply algorithmic ideas to load balancing, cache placement, and probabilistic membership checks."
   sequence: 9
   steps:
-  - title: Round Robin та балансування навантаження
-    content: "Round Robin — це найпростіший алгоритм планування, що розподіляє задачі між ресурсами по колу. \nЦе база для\
-      \ балансувальників навантаження (наприклад, Nginx), які розподіляють вхідні HTTP-запити між кількома серверами бекенду,\
-      \ щоб жоден з них не був перевантажений.\n\nУ Python Round Robin можна дуже елегантно реалізувати за допомогою генератора\
-      \ `itertools.cycle`.\n"
+  - title: "Round robin and load balancing"
+    content: |
+      Round robin assigns tasks to a sequence of resources in cyclic order.
+
+      This is one approach used by load balancers to distribute incoming requests among multiple backend servers. Distribution alone does not guarantee equal work or prevent overload, since requests and servers may differ.
+
+      Python's itertools.cycle can express cyclic selection for a fixed list of available resources. In a real service, account for health checks, capacity, and changing membership.
     code_example: "import itertools\n\nservers = [\"server-1\", \"server-2\", \"server-3\"]\nload_balancer = itertools.cycle(servers)\n\
       \n# Симулюємо 5 вхідних запитів\nfor i in range(1, 6):\n    target_server = next(load_balancer)\n    print(f\"Запит\
       \ {i} направлено до {target_server}\")\n    \n# Вивід:\n# Запит 1 направлено до server-1\n# Запит 2 направлено до server-2\n\
       # Запит 3 направлено до server-3\n# Запит 4 направлено до server-1 ...\n"
-  - title: Consistent Hashing (Узгоджене хешування)
-    content: 'Звичайне хешування (`hash(key) % N`, де N — кількість серверів) ламається, якщо ми додамо або видалимо сервер,
-      адже всі значення перерозподіляться, і ми втратимо весь кеш.
+  - title: "Consistent hashing"
+    content: |
+      A simple mapping such as hash(key) % N depends on the number N of servers. Adding or removing a server can remap many keys, leading to avoidable cache misses.
 
+      Consistent hashing places servers and keys in a conceptual hash space, often represented as a ring. Each key maps to a suitable server position, for example the next server clockwise. Changing membership affects only the ranges whose assignments change rather than necessarily remapping most keys.
 
-      Узгоджене хешування (Consistent Hashing) вирішує це, розміщуючи сервери та ключі на одному концептуальному "кільці"
-      хешів (від 0 до MAX). Коли приходить ключ, ми шукаємо на кільці найближчий до нього сервер за годинниковою стрілкою.
-      При додаванні/видаленні сервера перерозподіляється лише невелика частина ключів (в середньому K/N).
-
-      Це фундамент роботи сучасних розподілених баз даних (Cassandra, DynamoDB, Redis Cluster).
-
-      '
+      This is an important idea in distributed storage and cache design. Actual balance and remapping depend on placement, virtual nodes, and the hashing scheme; different systems implement related approaches differently.
     code_example: "import bisect\nimport hashlib\n\nclass ConsistentHashRing:\n    def __init__(self):\n        self.keys\
       \ = []\n        self.nodes = {}\n\n    def add_node(self, node_name):\n        # Хешуємо ім'я ноди для позиції на кільці\n\
       \        hash_val = int(hashlib.md5(node_name.encode()).hexdigest(), 16)\n        bisect.insort(self.keys, hash_val)\n\
       \        self.nodes[hash_val] = node_name\n\n    def get_node(self, item_key):\n        if not self.keys: return None\n\
       \        hash_val = int(hashlib.md5(item_key.encode()).hexdigest(), 16)\n        idx = bisect.bisect_right(self.keys,\
       \ hash_val)\n        if idx == len(self.keys): idx = 0  # Замикаємо кільце\n        return self.nodes[self.keys[idx]]\n"
-  - title: Фільтр Блума (Bloom Filter)
-    content: 'Коли у нас є база даних на 1 мільярд вільних юзернеймів, перевіряти, чи існує юзернейм при реєстрації, може
-      бути "дорого". Фільтр Блума — це імовірнісна структура даних, що відповідає на питання "Чи є цей елемент у множині?".
+  - title: "Bloom filters"
+    content: |
+      For a large set of registered identifiers, querying the primary store for every membership question can be expensive. A Bloom filter is a probabilistic data structure that answers an approximate membership question.
 
+      Its normal answers are:
 
-      Відповідь завжди одна з двох:
+      - Definitely not present in the represented set.
+      - Possibly present.
 
-      - "Точно НІ"
+      A standard Bloom filter stores a bit array rather than the original items. Multiple hash positions are set for each inserted item. False positives are possible; under the standard insertion-only assumptions, inserted items are not falsely rejected.
 
-      - "Можливо ТАК"
-
-
-      Фільтр Блума не зберігає самі елементи, а лише встановлює біти в масиві за допомогою декількох хеш-функцій. Він займає
-      вкрай мало місця (лічені мегабайти для мільйонів записів).
-
-      '
+      Memory depends on the number of items and the desired false-positive rate. Verify positive results against the authoritative store when correctness matters.
     code_example: "# Концептуальний приклад (не для продакшену)\nclass SimpleBloomFilter:\n    def __init__(self, size=1000):\n\
       \        self.bit_array = [0] * size\n        self.size = size\n        \n    def add(self, item):\n        # Використовуємо\
       \ два різні хеші\n        h1 = hash(item) % self.size\n        h2 = hash(item + \"_salt\") % self.size\n        self.bit_array[h1]\
