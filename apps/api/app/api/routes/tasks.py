@@ -121,7 +121,7 @@ async def get_task(
         "self_rating": progress.self_rating if progress else None,
         "submitted_code": (
             progress.submitted_code
-            if (progress and progress.submitted_code)
+            if (progress is not None and progress.submitted_code is not None)
             else (task.solution_code if (progress and progress.status == "completed") else None)
         ),
         "hints_used": len(revealed_hints),
