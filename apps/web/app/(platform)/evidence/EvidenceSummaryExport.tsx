@@ -32,11 +32,19 @@ function makeSummary(evidence: Evidence, english: boolean) {
   ].join("\n\n");
 }
 
-export function EvidenceSummaryExport({ evidence, english, freshnessUnconfirmed }: { evidence: Evidence; english: boolean; freshnessUnconfirmed: boolean }) {
+export type EvidenceSummaryPreview = { draft: string; snapshot: string };
+
+export function EvidenceSummaryExport({ evidence, english, freshnessUnconfirmed, preview, onPreviewChange }: {
+  evidence: Evidence;
+  english: boolean;
+  freshnessUnconfirmed: boolean;
+  preview: EvidenceSummaryPreview | null;
+  onPreviewChange: (preview: EvidenceSummaryPreview | null) => void;
+}) {
   const t = (en: string, uk: string) => english ? en : uk;
   const original = makeSummary(evidence, english);
-  const [draft, setDraft] = React.useState<string | null>(null);
-  const [snapshot, setSnapshot] = React.useState<string | null>(null);
+  const draft = preview?.draft ?? null;
+  const snapshot = preview?.snapshot ?? null;
   const [status, setStatus] = React.useState<"idle" | "copied" | "manual">("idle");
   const field = React.useRef<HTMLTextAreaElement>(null);
   const copyField = React.useRef<HTMLTextAreaElement>(null);
@@ -52,11 +60,11 @@ export function EvidenceSummaryExport({ evidence, english, freshnessUnconfirmed 
 
   function openPreview() {
     revision.current += 1;
-    setDraft(original); setSnapshot(original); setStatus("idle");
+    onPreviewChange({ draft: original, snapshot: original }); setStatus("idle");
   }
   function closePreview() {
     revision.current += 1;
-    setDraft(null); setSnapshot(null); setStatus("idle");
+    onPreviewChange(null); setStatus("idle");
   }
   async function copy() {
     if (draft === null || stale) return;
@@ -82,7 +90,7 @@ export function EvidenceSummaryExport({ evidence, english, freshnessUnconfirmed 
       <label className="block text-sm font-medium text-stone-900">
         {t("Preview / edit before copying", "Перегляд / редагування перед копіюванням")}
         <textarea ref={field} value={draft} onChange={event => {
-          revision.current += 1; setDraft(event.target.value); setStatus("idle");
+          revision.current += 1; onPreviewChange({ draft: event.target.value, snapshot: snapshot ?? original }); setStatus("idle");
         }} rows={10} className="mt-1 block w-full min-w-0 rounded-lg border border-stone-300 p-3 text-sm font-normal focus-visible:ring-2 focus-visible:ring-indigo-500" />
       </label>
       {edited && <p className="text-xs text-amber-800">{t("Edited by you; the text may differ from the loaded evidence.", "Відредаговано вами; текст може відрізнятися від завантажених доказів.")}</p>}
@@ -100,7 +108,7 @@ export function EvidenceSummaryExport({ evidence, english, freshnessUnconfirmed 
         <button type="button" onClick={closePreview} className="min-h-11 px-2 text-sm text-stone-700 underline">{t("Discard preview", "Видалити перегляд")}</button>
       </div>
       <p role="status" className="text-xs text-stone-600">{status === "copied" && !stale ? t("Copied.", "Скопійовано.") : status === "manual" ? t("Clipboard unavailable. Select and copy manually.", "Буфер недоступний. Виділіть та скопіюйте вручну.") : ""}</p>
-      <p className="text-xs text-stone-600">{t("Nothing is sent or saved automatically. Closing this card or changing filters so it disappears loses edits.", "Нічого не надсилається й не зберігається автоматично. Закриття картки або зміна фільтрів, що приховає її, втратить редагування.")}</p>
+      <p className="text-xs text-stone-600">{t("Nothing is sent or saved automatically. Filters keep your preview while this page is open. Discarding the preview or leaving the page clears it.", "Нічого не надсилається й не зберігається автоматично. Фільтри зберігають перегляд, доки ця сторінка відкрита. Видалення перегляду або вихід зі сторінки очищає його.")}</p>
     </div>}
   </div>;
 }
