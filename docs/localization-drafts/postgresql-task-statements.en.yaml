@@ -1,0 +1,129 @@
+# EDITORIAL REVIEW ONLY. This is not a runtime locale module.
+# Before transcribing into locale YAML, validate the complete ordered task IDs
+# and every canonical non-display field; only reviewed title/brief text may vary.
+# Never mark generated text reviewed without a separate human review.
+source_commit: "8aacbddaba557d7599cf873d4f140353120af7bb"
+module_id: postgresql
+source_locale: uk
+target_locale: en
+tasks:
+  - id: task-pg-1
+    source_task_position: 1
+    target_lesson_id: lesson-pg-1
+    source_title: "SQL Схема для Блогу"
+    source_brief: "Напишіть сирі SQL запити для створення таблиць `users`, `posts` та `comments` з необхідними зовнішніми ключами, обмеженнями NOT NULL та DEFAULT."
+    title: "SQL schema for a blog"
+    brief: "Write raw SQL statements to create the `users`, `posts`, and `comments` tables with the necessary foreign keys, NOT NULL constraints, and DEFAULT values."
+    task_translation_status: draft
+  - id: task-pg-2
+    source_task_position: 2
+    target_lesson_id: lesson-pg-3
+    source_title: "Вибірка та JOIN"
+    source_brief: "Напишіть запит, який виводить ім'я користувача, заголовок поста та кількість коментарів під цим постом. Використовуйте LEFT JOIN та GROUP BY."
+    title: "Queries and JOINs"
+    brief: "Write a query that returns the user's name, the post title, and the number of comments on that post. Use LEFT JOIN and GROUP BY."
+    task_translation_status: draft
+  - id: task-pg-3
+    source_task_position: 3
+    target_lesson_id: lesson-pg-4
+    source_title: "Оптимізація: Створення індексу"
+    source_brief: "Ви помітили, що пошук постів за певним тегом став повільним. Напишіть SQL для створення індексу на проміжній таблиці."
+    title: "Optimization: create an index"
+    brief: "You notice that searching for posts by a particular tag has become slow. Write SQL to create an index on the junction table."
+    task_translation_status: draft
+  - id: task-pg-4
+    source_task_position: 4
+    target_lesson_id: lesson-pg-5
+    source_title: "SQLAlchemy: Моделі E-commerce"
+    source_brief: "Опишіть SQLAlchemy моделі для Product та Category (зв'язок 1:N). Використовуйте DeclarativeBase."
+    title: "SQLAlchemy: e-commerce models"
+    brief: "Define SQLAlchemy models for Product and Category (a one-to-many relationship). Use DeclarativeBase."
+    task_translation_status: draft
+  - id: task-pg-5
+    source_task_position: 5
+    target_lesson_id: lesson-pg-5
+    source_title: "Асинхронний CRUD з ORM"
+    source_brief: "Реалізуйте асинхронну функцію для створення продукту та функцію для отримання продукту разом з його категорією (eager load)."
+    title: "Asynchronous CRUD with an ORM"
+    brief: "Implement an asynchronous function to create a product and a function to retrieve a product together with its category (eager loading)."
+    task_translation_status: draft
+  - id: task-pg-6
+    source_task_position: 6
+    target_lesson_id: lesson-pg-6
+    source_title: "Alembic міграція вручну"
+    source_brief: "Уявіть, що ви додали поле 'discount' типу Float. Напишіть функцію upgrade() та downgrade() для alembic, використовуючи op.add_column та op.drop_column."
+    title: "Write an Alembic migration manually"
+    brief: "Imagine you have added a field named 'discount' of type Float. Write the upgrade() and downgrade() functions for Alembic using op.add_column and op.drop_column."
+    task_translation_status: draft
+  - id: task-pg-7
+    source_task_position: 7
+    target_lesson_id: lesson-pg-8
+    source_title: "Пагінація: Keyset (Cursor) Pagination"
+    source_brief: "Напишіть ORM запит для отримання наступної сторінки постів, які створені раніше за певну дату (замість використання OFFSET)."
+    title: "Pagination: keyset (cursor) pagination"
+    brief: "Write an ORM query to retrieve the next page of posts created before a specified date, instead of using OFFSET."
+    task_translation_status: draft
+  - id: task-pg-8
+    source_task_position: 8
+    target_lesson_id: lesson-pg-9
+    source_title: "Повнотекстовий пошук (FTS)"
+    source_brief: "Напишіть сирий SQL запит для повнотекстового пошуку по колонці title за допомогою to_tsvector та to_tsquery (українська або англійська)."
+    title: "Full-text search (FTS)"
+    brief: "Write a raw SQL query for full-text search on the title column using to_tsvector and to_tsquery (Ukrainian or English)."
+    task_translation_status: draft
+  - id: task-pg-9
+    source_task_position: 9
+    target_lesson_id: lesson-pg-7
+    source_title: "Управління транзакціями (Rollback)"
+    source_brief: "Реалізуйте функцію переказу коштів між двома юзерами. Використовуйте try/except. У разі помилки робіть session.rollback()."
+    title: "Transaction management (rollback)"
+    brief: "Implement a function to transfer funds between two users. Use try/except. If an error occurs, call session.rollback()."
+    task_translation_status: draft
+  - id: task-pg-10
+    source_task_position: 10
+    target_lesson_id: lesson-pg-5
+    source_title: "Інтеграція з FastAPI (Dependency)"
+    source_brief: "Напишіть FastAPI dependency `get_session`, який піднімає сесію, робить yield, і закриває її (з commit або rollback) після завершення запиту."
+    title: "FastAPI integration (dependency)"
+    brief: "Write a FastAPI dependency called `get_session` that opens a session, yields it, and closes it after the request finishes, with a commit or rollback."
+    task_translation_status: draft
+  - id: task-pg-11
+    source_task_position: 11
+    target_lesson_id: lesson-pg-8
+    source_title: "Window functions for ranking users"
+    source_brief: "Напишіть запит, що ранжує користувачів за кількістю їхніх постів, використовуючи віконну функцію DENSE_RANK()."
+    title: "Window functions for ranking users"
+    brief: "Write a query that ranks users by their number of posts using the DENSE_RANK() window function."
+    task_translation_status: draft
+  - id: task-pg-12
+    source_task_position: 12
+    target_lesson_id: lesson-pg-8
+    source_title: "Recursive CTE for category tree"
+    source_brief: "Напишіть рекурсивний CTE, який виводить всю ієрархію категорій, починаючи з категорії, де parent_id IS NULL."
+    title: "Recursive CTE for a category tree"
+    brief: "Write a recursive CTE that returns the entire category hierarchy, starting with the category where parent_id IS NULL."
+    task_translation_status: draft
+  - id: task-pg-13
+    source_task_position: 13
+    target_lesson_id: lesson-pg-9
+    source_title: "Full-text search implementation"
+    source_brief: "Реалізуйте повнотекстовий пошук українською мовою у таблиці статей (колонка content)."
+    title: "Implement full-text search"
+    brief: "Implement Ukrainian-language full-text search in the articles table (the content column)."
+    task_translation_status: draft
+  - id: task-pg-14
+    source_task_position: 14
+    target_lesson_id: lesson-pg-9
+    source_title: "Connection pool configuration"
+    source_brief: "Налаштуйте AsyncEngine в SQLAlchemy з розміром пулу 30, очікуванням 15с і overflow 20."
+    title: "Connection pool configuration"
+    brief: "Configure SQLAlchemy's AsyncEngine with a pool size of 30, a timeout of 15 seconds, and an overflow of 20."
+    task_translation_status: draft
+  - id: task-pg-15
+    source_task_position: 15
+    target_lesson_id: lesson-pg-9
+    source_title: "Database backup and restore script"
+    source_brief: "Напишіть bash-скрипт (у вигляді коментарів), який робить бекап бази mydb у файл backup.sql, а потім відновлює її."
+    title: "Database backup and restore script"
+    brief: "Write a Bash script (as comments) that backs up the mydb database to backup.sql and then restores it."
+    task_translation_status: draft
