@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
+import { isDashboardOffline, useDashboardOffline } from "./connection";
 import { useTranslation } from "@/lib/i18n";
 import { Dashboard, DailyPlan, ReadinessData, RetentionMetrics, WeeklyStats, XPProfile } from "@/lib/types";
 import { Card } from "@/components/ui/Card";
@@ -16,6 +17,7 @@ import { ArrowRight, CheckCircle2, RotateCcw, BrainCircuit, Activity, Calendar, 
 
 export default function DashboardPage() {
   const { locale } = useTranslation();
+  const offline = useDashboardOffline();
   const t = (uk: string, en: string) => locale === "en" ? en : uk;
   const [dashboard, setDashboard] = React.useState<Dashboard | null>(null);
   const [dailyPlan, setDailyPlan] = React.useState<DailyPlan | null>(null);
@@ -25,49 +27,62 @@ export default function DashboardPage() {
   const [retentionMetrics, setRetentionMetrics] = React.useState<RetentionMetrics | null>(null);
   const [retentionStatus, setRetentionStatus] = React.useState<"loading" | "legacy" | "ready" | "error">("loading");
   const [isLoading, setIsLoading] = React.useState(true);
+  const [reload, setReload] = React.useState(0);
+  const [failedSources, setFailedSources] = React.useState<string[]>([]);
+  const [needsRefresh, setNeedsRefresh] = React.useState(false);
+  React.useEffect(() => { if (offline) setNeedsRefresh(true); }, [offline]);
 
   React.useEffect(() => {
-    api.retentionMetrics().then((metrics) => {
-      setRetentionMetrics(metrics); setRetentionStatus("ready");
-    }).catch((failure: unknown) => {
-      if (failure instanceof ApiError && failure.code === "retention_not_enabled") {
-        setRetentionStatus("legacy");
-        api.getReadiness().then(setReadiness).catch(() => null);
-      } else {
-        setRetentionStatus("error");
-      }
-    });
-    Promise.all([
-      api.dashboard().catch(() => null),
-      api.dailyPlan().catch(() => null),
-      api.getWeeklyStats().catch(() => null),
-      api.xpProfile().catch(() => null),
-    ]).then(([d, dp, w, xp]) => {
-      if (d) setDashboard(d);
-      if (dp) setDailyPlan(dp);
-      if (w) setWeekly(w);
-      if (xp) setXpProfile(xp);
+    let active = true;
+    if (isDashboardOffline()) {
+      setNeedsRefresh(true);
+      setFailedSources(["connection"]);
+      setRetentionStatus(previous => previous === "loading" ? "error" : previous);
       setIsLoading(false);
-    });
-  }, []);
-
+      return;
+    }
+    setIsLoading(true);
+    const load = async () => {
+      const failed: string[] = [];
+      const [d, plan, week, xp, retention] = await Promise.allSettled([
+        api.dashboard(), api.dailyPlan(), api.getWeeklyStats(), api.xpProfile(), api.retentionMetrics(),
+      ] as const);
+      if (!active) return;
+      if (d.status === "fulfilled") setDashboard(d.value); else failed.push("dashboard");
+      if (plan.status === "fulfilled") setDailyPlan(plan.value); else failed.push("plan");
+      if (week.status === "fulfilled") setWeekly(week.value); else failed.push("activity");
+      if (xp.status === "fulfilled") setXpProfile(xp.value); else failed.push("xp");
+      if (retention.status === "fulfilled") {
+        setRetentionMetrics(retention.value);
+        setReadiness(null);
+        setRetentionStatus("ready");
+      } else if (retention.reason instanceof ApiError && retention.reason.code === "retention_not_enabled") {
+        // Only an explicit server response selects the legacy mode.
+        setRetentionMetrics(null);
+        setRetentionStatus("legacy");
+        if (isDashboardOffline()) failed.push("readiness");
+        else {
+          try {
+            const legacy = await api.getReadiness();
+            if (active) setReadiness(legacy);
+          } catch { failed.push("readiness"); }
+        }
+      } else {
+        failed.push("retention");
+        setRetentionStatus(previous => previous === "loading" ? "error" : previous);
+      }
+      if (active) {
+        setFailedSources(failed);
+        setNeedsRefresh(failed.length > 0 || isDashboardOffline());
+        setIsLoading(false);
+      }
+    };
+    void load();
+    return () => { active = false; };
+  }, [reload]);
 
   const dueCount = retentionStatus === "ready" ? retentionMetrics?.due_objectives
     : retentionStatus === "legacy" ? dashboard?.reviews_due : null;
-
-  if (isLoading) {
-    return (
-      <div className="min-w-0 space-y-8">
-        <ReviewSpotlight plan={dailyPlan} metrics={retentionMetrics} due={dueCount} />
-        <AiToolkit />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="h-32 bg-stone-200 rounded-2xl"></div>
-          <div className="h-32 bg-stone-200 rounded-2xl"></div>
-          <div className="h-32 bg-stone-200 rounded-2xl"></div>
-        </div>
-      </div>
-    );
-  }
 
   const overallScore = readiness?.overall_percent ?? dashboard?.readiness_percent ?? null;
   const quizPercent = retentionStatus === "ready" ? retentionMetrics?.quiz_percent
@@ -75,8 +90,14 @@ export default function DashboardPage() {
 
   return (
     <div className="min-w-0 space-y-8">
-      <ReviewSpotlight plan={dailyPlan} metrics={retentionMetrics} due={dueCount} />
+      <ReviewSpotlight plan={dailyPlan} metrics={retentionMetrics} due={dueCount} stale={offline || needsRefresh || isLoading} />
       <AiToolkit />
+      <div className="rounded-xl border border-stone-200 bg-white p-3 text-sm text-stone-700">
+        {offline ? <p role="status" className="text-amber-900">{t("Браузер повідомляє про відсутність з’єднання. Раніше завантажені дані залишаються тут; свіжість не підтверджено. Локальний приклад рев’ю працює без мережі.", "Your browser reports no connection. Previously loaded data remains here; freshness is not confirmed. The local review exercise works offline.")}</p> :
+          isLoading ? <p role="status">{t("Оновлюємо дані…", "Refreshing data…")}</p> :
+          needsRefresh || failedSources.length > 0 ? <p role="status" className="text-amber-900">{t("Не всі дані вдалося підтвердити. Раніше завантажені значення можуть бути застарілими; відсутні дані не означають нуль.", "Not all data is confirmed. Previously loaded values may be stale; missing data does not mean zero.")}</p> : <p role="status">{t("Дані отримано від сервера.", "Data received from the server.")}</p>}
+        <button type="button" disabled={offline || isLoading} onClick={() => { if (!isDashboardOffline()) setReload(value => value + 1); }} className="mt-2 min-h-11 font-semibold text-indigo-700 underline disabled:opacity-50">{t("Оновити дані", "Refresh data")}</button>
+      </div>
       {/* Gamification Level Banner */}
       {xpProfile && (locale === "uk" ? <XPBar profile={xpProfile} /> : <Card className="p-5 border-amber-200 bg-amber-50/50"><div className="flex flex-wrap justify-between gap-3 text-sm"><div><p className="font-bold text-stone-900">Level {xpProfile.level} · {xpProfile.xp} XP</p><p className="text-xs text-stone-600">{xpProfile.title} (original title)</p></div><p className="text-stone-600">{xpProfile.xp_to_next} XP to next level</p></div><div className="mt-3"><ProgressBar progress={xpProfile.progress_percent} label="Level progress" /></div></Card>)}
 
@@ -107,7 +128,7 @@ export default function DashboardPage() {
           </dl>
           <p className="mt-4 text-xs text-stone-500">{t("Завершення уроку й старі самооцінки тут не зараховуються.", "Lesson completion and legacy self-ratings do not count here.")}</p>
         </Card> : retentionStatus === "error" ? <Card className="p-8 text-rose-800" role="alert">
-          {t("Не вдалося завантажити підтверджені результати. Спробуйте оновити сторінку.", "Could not load verified results. Refresh and try again.")}
+          {t("Не вдалося завантажити підтверджені результати. Скористайтеся кнопкою «Оновити дані».", "Could not load verified results. Use Refresh data and try again.")}
         </Card> : retentionStatus === "loading" ? <Card className="p-8 text-stone-500">{t("Завантажуємо результати…", "Loading results…")}</Card> :
         <Card className="min-w-0 flex flex-col items-center justify-center text-center p-4 sm:p-8 bg-gradient-to-b from-white to-stone-50/50">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-stone-500 mb-6">{t("Навчальний прогрес", "Learning progress")}</h3>
@@ -145,10 +166,10 @@ export default function DashboardPage() {
           <div className="relative z-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 text-xs font-semibold mb-4">
               <Activity className="w-3.5 h-3.5" />
-              <span>{t("Рекомендований крок", "Recommended next step")}</span>
+              <span>{dashboard?.next_action ? t("Рекомендований крок", "Recommended next step") : t("Навігація навчання", "Learning navigation")}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold mt-1 text-stone-900 tracking-tight [overflow-wrap:anywhere]">
-              {dashboard?.next_action || t("Продовжте навчання з наступного модуля", "Continue with the next module")}
+              {dashboard?.next_action || t("Оберіть наступний крок на карті знань", "Choose your next step on the roadmap")}
             </h2>
             {dailyPlan?.why && (
               <p className="text-stone-600 mt-4 leading-relaxed text-sm sm:text-base max-w-2xl [overflow-wrap:anywhere]">
@@ -293,7 +314,7 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="text-center py-8 text-stone-400 text-sm">
-                {t("Немає даних активності за останній тиждень.", "No activity data for the last week.")}
+                {weekly ? t("Немає зареєстрованої активності за останній тиждень.", "No recorded activity for the last week.") : t("Дані активності не завантажено.", "Activity data not loaded.")}
               </div>
             )}
           </Card>
